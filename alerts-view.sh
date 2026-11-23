@@ -51,7 +51,7 @@ trap 'rm -f "${report}"' EXIT
 
 {
 	printf '== %s ==\n\n' "${journal_title}"
-	journalctl -b -p error --since=-1h --no-pager || true
+	journalctl -b -p 3 --since=-1h --no-pager || true
 	printf '\n== %s ==\n\n' "${system_title}"
 	systemctl --failed --no-pager || true
 	printf '\n== %s ==\n\n' "${user_title}"
