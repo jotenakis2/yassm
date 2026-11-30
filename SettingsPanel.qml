@@ -273,6 +273,10 @@ PanelWindow {
         {
             value: "custom",
             label: Yassm.I18n.t("click.custom")
+        },
+        {
+            value: "custom_interactive",
+            label: Yassm.I18n.t("click.custom_interactive")
         }
     ]).concat(root.hostWidget ? root.hostWidget.clickAppChoices : [])
 
@@ -1690,6 +1694,10 @@ PanelWindow {
                                     value: {
                                         const target = root.clickTarget(clickRow.modelData.key);
 
+                                        if (target.startsWith("cmd2:")) {
+                                            return "custom_interactive";
+                                        }
+
                                         return target.startsWith("cmd:") ? "custom" : target;
                                     }
                                     options: root.clickOptions
@@ -1701,9 +1709,12 @@ PanelWindow {
                                         const key = clickRow.modelData.key;
                                         const current = root.clickTarget(key);
 
-                                        if (value === "custom") {
-                                            if (!current.startsWith("cmd:")) {
-                                                root.setClickTarget(key, "cmd:");
+                                        if (value === "custom" || value === "custom_interactive") {
+                                            const prefix = value === "custom_interactive" ? "cmd2:" : "cmd:";
+                                            const text = current.startsWith("cmd2:") ? current.slice(5) : (current.startsWith("cmd:") ? current.slice(4) : "");
+
+                                            if (!current.startsWith(prefix)) {
+                                                root.setClickTarget(key, prefix + text);
                                             }
 
                                             // Try immediately as well: Qt.callLater
@@ -1731,7 +1742,11 @@ PanelWindow {
 
                                 Layout.fillWidth: true
                                 Layout.leftMargin: Math.max(0, clickRow.width - Style.space(260))
-                                visible: root.clickTarget(clickRow.modelData.key).startsWith("cmd:")
+                                visible: {
+                                    const target = root.clickTarget(clickRow.modelData.key);
+
+                                    return target.startsWith("cmd:") || target.startsWith("cmd2:");
+                                }
                                 verticalPadding: Style.space(1)
                                 opacity: activeFocus ? 1.0 : 0.45
                                 onActiveFocusChanged: root.commandEditing = activeFocus
@@ -1740,6 +1755,10 @@ PanelWindow {
                                 onAccepted: commandField.focus = false
                                 text: {
                                     const target = root.clickTarget(clickRow.modelData.key);
+
+                                    if (target.startsWith("cmd2:")) {
+                                        return target.slice(5);
+                                    }
 
                                     return target.startsWith("cmd:") ? target.slice(4) : "";
                                 }
@@ -1750,10 +1769,12 @@ PanelWindow {
 
                                 onEditingFinished: {
                                     const key = clickRow.modelData.key;
+                                    const current = root.clickTarget(key);
+                                    const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
                                     const command = text.trim();
 
-                                    if (command !== "" && command !== root.clickTarget(key).slice(4)) {
-                                        root.setClickTarget(key, "cmd:" + command);
+                                    if (command !== "" && command !== current.slice(prefix.length)) {
+                                        root.setClickTarget(key, prefix + command);
                                     }
                                 }
                             }
