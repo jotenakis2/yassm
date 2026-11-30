@@ -2726,6 +2726,19 @@ BarWidget {
             return;
         }
 
+        // "cmd2:" is the interactive flavour: the command runs in a floating
+        // terminal with no "press Enter" prompt and the window closes when it
+        // exits (syswatch, htop), unlike "cmd:" whose output must stay put.
+        if (target.startsWith("cmd2:")) {
+            const command = target.slice(5);
+
+            if (command !== "") {
+                Quickshell.execDetached(["bash", root.commandOpenScriptPath, "--no-wait", command]);
+            }
+
+            return;
+        }
+
         if (target.startsWith("cmd:")) {
             const command = target.slice(4);
 
