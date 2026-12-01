@@ -21,6 +21,7 @@ BarWidget {
     readonly property string appLauncherScriptPath: decodeURIComponent(Qt.resolvedUrl("launch-app.sh").toString().replace("file://", ""))
     readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("list-apps.sh").toString().replace("file://", ""))
     readonly property string settingsSnapshotPath: decodeURIComponent(Qt.resolvedUrl("save-settings.sh").toString().replace("file://", ""))
+    readonly property string windowSizeScriptPath: decodeURIComponent(Qt.resolvedUrl("apply-window-size.sh").toString().replace("file://", ""))
     // Filled on demand for the click picker in Settings.
     property var clickAppChoices: []
 
@@ -296,6 +297,15 @@ BarWidget {
     readonly property int batteryGreen: thresholdValue("batteryGreen", 50, 2, 100)
     readonly property int batteryOrange: thresholdValue("batteryOrange", 20, 1, batteryGreen - 1)
     readonly property int batteryRed: thresholdValue("batteryRed", 10, 0, batteryOrange - 1)
+
+    // Size of the floating windows opened on click. Hyprland applies it, so
+    // the value is written to a rule fragment by apply-window-size.sh.
+    readonly property int windowWidth: Math.max(400, Math.min(4000, Math.round(Number(setting("windowWidth", 1600)) || 1600)))
+    readonly property int windowHeight: Math.max(300, Math.min(3000, Math.round(Number(setting("windowHeight", 1000)) || 1000)))
+
+    function applyWindowSize(width, height) {
+        Quickshell.execDetached(["bash", root.windowSizeScriptPath, String(Math.round(width)), String(Math.round(height))]);
+    }
 
     readonly property int maxProcesses: {
         const value = Math.round(Number(setting("maxProcesses", 10)));
@@ -2565,6 +2575,8 @@ BarWidget {
         entry.batteryGreen = root.batteryGreen;
         entry.batteryOrange = root.batteryOrange;
         entry.batteryRed = root.batteryRed;
+        entry.windowWidth = root.windowWidth;
+        entry.windowHeight = root.windowHeight;
 
         return entry;
     }
