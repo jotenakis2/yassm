@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.8
+Version 1.4.9
 
 [English](README.md) | **Français**
 
@@ -186,7 +186,7 @@ Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
 - **Modules** : activer/désactiver, glisser la poignée pour réordonner ;
 - **Affichage** : cadres, fond des modules, bordure, rayon des coins, couleurs,
   données étendues, espacements, opacité des infobulles, opacité du texte
-  secondaire, processus affichés ;
+  secondaire, taille des fenêtres flottantes, processus affichés ;
 - **Seuils** : utilisation, disque, charge, réseau, batterie, température.
   Masqués tant que **Couleurs** est désactivé ;
 - **Clics** : la cible de chaque module (un préréglage, une application
@@ -196,6 +196,17 @@ Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
 - **Intervalles** : échantillonnage rapide (1–5 s) et lent (5–30 s).
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
+
+### Fenêtres flottantes
+
+Les fenêtres ouvertes par un clic (commande personnalisée, rapport capteurs,
+rapport d'alertes, btop, htop) sont dimensionnées par Hyprland : la section
+**Affichage** écrit donc le choix dans `~/.config/hypr/yassm-windows.lua` et
+demande un rechargement à Hyprland — un fragment généré, plus une ligne
+`require("hypr.yassm-windows")` ajoutée une seule fois à `hyprland.lua`. Les
+tailles sont en pixels logiques ; Hyprland ignore les pourcentages dans une
+règle de taille. Une configuration en `hyprland.conf` n'est pas touchée et le
+réglage signale une erreur.
 
 ## Performances
 

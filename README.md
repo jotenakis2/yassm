@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.8
+Version 1.4.9
 
 **English** | [Français](README-fr.md)
 
@@ -176,8 +176,8 @@ Right-click the widget. The panel has five sections, one open at a time
 
 - **Modules**: toggle a module, drag the handle to reorder;
 - **Layout**: boxes, module background, border width, corner radius, colors,
-  extended data, spacing, tooltip opacity, secondary text opacity, processes
-  shown;
+  extended data, spacing, tooltip opacity, secondary text opacity, floating
+  window size, processes shown;
 - **Thresholds**: usage, disk, load, network, battery, temperature. Hidden
   while **Colors** is off;
 - **Clicks**: the target of each module (a preset, an installed app — terminal
