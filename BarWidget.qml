@@ -1216,15 +1216,9 @@ BarWidget {
             values.push(Number(values0[i]) || 0);
         }
 
-        // The graph fills its height: the scale follows the peak of the
-        // window, quantised to 25 % steps so it does not jitter every second.
-        let peak = 0;
-
-        for (let i = 0; i < values.length; i++) {
-            peak = Math.max(peak, values[i]);
-        }
-
-        const scale = Math.max(10, Math.ceil(peak / 10) * 10);
+        // Absolute scale: one dot row is 100 / (rows * 4) percent, so the
+        // graph reads as a level and not as a variation around its own peak.
+        const scale = 100;
         const out = [];
 
         for (let row = 0; row < rows; row++) {
