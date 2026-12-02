@@ -1211,9 +1211,9 @@ BarWidget {
     // Splice the braille graph in at `index`, as wide as the block it lands
     // in. The 60 samples stay the same everywhere: a wider graph resamples
     // them, so one minute always looks like one minute.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline) {
         const width = root.tooltipWidth(title, lines);
-        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory);
+        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline);
 
         if (graph.length === 0) {
             return;
@@ -1226,7 +1226,7 @@ BarWidget {
         lines.splice(index + graph.length, 0, "");
     }
 
-    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory) {
+    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline) {
         const values0 = history || [];
         const second0 = secondHistory || [];
         const split = secondHistory !== undefined;
@@ -1279,6 +1279,7 @@ BarWidget {
         // up to the next 10 %, so a quiet machine still shows its variations.
         let scale = 100;
         const fixed = Number(forcedScale);
+        const floor = Number(baseline) > 0 ? Number(baseline) : 0;
         let peak = 0;
 
         for (let i = 0; i < values.length; i++) {
@@ -1314,7 +1315,9 @@ BarWidget {
                 return Math.max(0, Math.min(levels, (Math.log2(Math.max(value, logFloor)) - Math.log2(logFloor)) / logSpan * levels));
             }
 
-            return value / scale * levels;
+            // A baseline lifts the bottom of the scale: temperatures never
+            // start at 0 °C, so a 20-100 °C window uses the whole height.
+            return (Math.max(0, value - floor)) / Math.max(1, scale - floor) * levels;
         };
         const out = [];
 
@@ -2620,7 +2623,7 @@ BarWidget {
                 }
             }
 
-            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"));
+            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), root.graphScale === "auto" ? 0 : 100, false, undefined, root.graphScale === "auto" ? 0 : 20);
 
             return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
         }
