@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.5.0
+Version 1.5.1
 
 **English** | [Français](README-fr.md)
 
@@ -114,8 +114,8 @@ rows marked below.
   power and frequency, and a latency ping to omarchy.org (at open then every
   Slow interval while the tooltip stays open);
 - **Temperature**: a one-minute graph of the **hottest sensor** — absolute
-  scale from warm − 5 to critical + 5 °C (35–65 °C with the defaults), or the
-  peak of the minute — then every sensor and fan speed,
+  scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
+  the peak of the minute — then every sensor and fan speed,
   hottest first;
 - **Battery**: a one-minute graph of the flow in watts — normal while
   discharging, dimmed while charging, the machine's draw on mains — plus
