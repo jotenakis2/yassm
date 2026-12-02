@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.5.2
+Version 1.5.3
 
 **English** | [Français](README-fr.md)
 
@@ -48,6 +48,10 @@ omarchy plugin enable io.github.jotenakis2.yassm --section left
 Use `left`, `center` or `right`.
 
 ## What it shows
+
+The widget works in horizontal and vertical bars: in a vertical bar the
+modules stack as icons, and the values stay in the tooltips. It also follows a
+vertical bar's slot width, and the tooltips open on the side of the bar.
 
 | Module | Value |
 | --- | --- |
