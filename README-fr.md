@@ -1,23 +1,19 @@
-# YASSM — Yet Another Simple System Monitor
+<p align="center">
+  <img src="docs/media/banner.png" alt="YASSM — Yet Another Simple System Monitor" width="820">
+</p>
 
-Version 1.4.29
+<p align="center">
+  <a href="https://github.com/jotenakis2/yassm/actions/workflows/check.yml"><img alt="checks" src="https://img.shields.io/github/actions/workflow/status/jotenakis2/yassm/check.yml?label=checks&amp;style=flat-square"></a>
+  <a href="https://github.com/jotenakis2/yassm/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/jotenakis2/yassm?label=release&amp;style=flat-square&amp;color=ec4df0"></a>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/jotenakis2/yassm?label=license&amp;style=flat-square&amp;color=1ce3c0"></a>
+  <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
+</p>
+
+Version 1.5.0
 
 [English](README.md) | **Français**
 
 Un widget compact pour la barre d'Omarchy : CPU, RAM, swap, charge, GPU,
-disque, réseau, température, batterie, uptime et alertes, chacun avec une
-infobulle détaillée.
-
-**Fonctionnalités complètes.** Le widget fait ce qu'il devait faire : aucune
-nouvelle fonctionnalité n'est prévue, seulement des corrections de bugs et la
-compatibilité avec Omarchy.
-
-Dépôt : <https://github.com/jotenakis2/yassm>
-
-Sur la place de marché Omarchy :
-<https://plugins.omarchy.org/plugin.html?id=io.github.jotenakis2.yassm>.
-Une étoile sur GitHub et un cœur là-bas, c'est ce qui aide les autres à
-découvrir YASSM.
 
 ## Captures
 
@@ -25,7 +21,7 @@ découvrir YASSM.
 
 ![Les infobulles de YASSM qui s'ouvrent module par module](docs/media/yassm-demo.gif)
 
-*Les infobulles s'ouvrant module par module — [démonstration complète, MP4 de 88 s](https://github.com/jotenakis2/yassm/releases/download/1.4.2/yassm-demo.mp4).*
+*Les infobulles s'ouvrant module par module — [démonstration complète, MP4 de 41 s](https://github.com/jotenakis2/yassm/releases/download/1.5.0/yassm-demo.mp4).*
 
 | Infobulles | |
 | --- | --- |
@@ -152,6 +148,39 @@ La petite valeur « htop » de l'infobulle RAM applique la définition d'htop
 pour estimer la mémoire utilisée (MemTotal - MemFree - Buffers - Cache +
 Shmem). La 1ère colonne de la ligne « Utilisée » est déduite de l'estimation
 MemAvailable du noyau : MemTotal - MemAvailable (comme l'outil cli free).
+
+## Graphes
+
+Neuf infobulles s'ouvrent sur une minute d'historique en braille : 60
+échantillons, un par tick rapide. Un graphe fait la largeur de l'infobulle qui
+l'accueille, donc la même minute tient dans chaque bulle ; il peut être
+désactivé, et son échelle choisie, dans **Réglages → Affichage**.
+
+| Infobulle | Séries | Échelle | Couleur |
+| --- | --- | --- | --- |
+| CPU, RAM, swap, charge, GPU | une | absolue 0-100 %, ou pic de la minute | normale |
+| Capteurs | capteur le plus chaud | chaud − 5 à critique + 5 °C, ou le pic | normale |
+| Disque | lectures + écritures | logarithmique, 64 Kio/s à la puissance de deux suivante | lectures normales, écritures empilées au-dessus, atténuées |
+| Réseau | descendant + montant | logarithmique | descendant normal, montant empilé au-dessus, atténué |
+| Batterie | flux en watts | pic de la minute | décharge normale, charge atténuée ; sur secteur, la consommation de la machine |
+
+Les deux échelles logarithmiques existent parce qu'un débit n'a pas de sens en
+0-100 % : en linéaire, une seule rafale écrase une minute de trafic de fond en
+une ligne. Les pourcentages gardent une échelle linéaire, où la hauteur se lit
+comme la valeur.
+
+## Choix de conception
+
+| Choix | Pourquoi |
+| --- | --- |
+| Un seul échantillonneur pour tout le shell | les configurations multi-écrans partagent les lectures `/proc` et les timers |
+| Échantillonnage selon les modules | un module masqué arrête ses lectures et ses timers |
+| Aucun processus résident | chaque auxiliaire est un script éphémère encadré par `timeout` |
+| Colonnes fixes dans les infobulles | les valeurs ne bougent pas, la bulle ne tremble pas |
+| Graphes d'une minute, à la largeur de leur infobulle | la même fenêtre partout, et pas de défilement dans une bulle |
+| Échelles linéaires pour les pourcentages, logarithmiques pour les débits | 47 % se lit 47 %, et un fond de 500 Kio/s reste visible sous une rafale |
+| De la couleur seulement là où elle signifie quelque chose | les seuils colorent la barre ; dans les graphes, l'atténué marque la direction secondaire |
+| Les réglages restent dans `shell.json` | un seul fichier que le shell possède, sauvegardé à côté par le widget |
 
 ## Couleurs
 
