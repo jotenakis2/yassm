@@ -1903,7 +1903,7 @@ BarWidget {
 
             if (graph.length > 0) {
                 for (let i = 0; i < graph.length; i++) {
-                    lines.push(graph[i]);
+                    lines.push(root.centeredMark + graph[i]);
                 }
 
                 lines.push("");
