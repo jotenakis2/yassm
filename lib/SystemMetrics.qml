@@ -23,6 +23,8 @@ Singleton {
     // tooltip draws it as a braille graph. Kept here so the graph is already
     // full when the tooltip opens.
     property var cpuHistory: []
+    property var memoryHistory: []
+    property var swapHistory: []
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
     property real systemPowerW: 0
@@ -676,6 +678,25 @@ Singleton {
         }
     }
 
+    // One sample per fast tick, a minute long: the tooltips draw it in braille.
+    function pushHistory(name, value) {
+        const entry = Number(value);
+
+        if (!Number.isFinite(entry)) {
+            return;
+        }
+
+        const history = (metrics[name] || []).slice();
+
+        history.push(Math.max(0, Math.min(100, entry)));
+
+        while (history.length > 60) {
+            history.shift();
+        }
+
+        metrics[name] = history;
+    }
+
     function applyCpuTimes(content) {
         const lines = content.split("\n");
         let aggregate = null;
@@ -740,15 +761,7 @@ Singleton {
                 metrics.cpuPercent = Math.max(0, Math.min(100, 100 * (totalDelta - idleDelta) / totalDelta));
                 metrics.kernelPercent = Math.max(0, Math.min(100, 100 * kernelDelta / totalDelta));
 
-                const history = metrics.cpuHistory.slice();
-
-                history.push(metrics.cpuPercent);
-
-                while (history.length > 60) {
-                    history.shift();
-                }
-
-                metrics.cpuHistory = history;
+                metrics.pushHistory("cpuHistory", metrics.cpuPercent);
             }
         }
 
@@ -873,6 +886,7 @@ Singleton {
         metrics.memoryUsedKb = Math.max(0, total - availableKb);
         metrics.memoryAvailableKb = availableKb;
         metrics.memoryPercent = Math.max(0, Math.min(100, 100 * metrics.memoryUsedKb / total));
+        metrics.pushHistory("memoryHistory", metrics.memoryPercent);
         // Buffer and Cache are shown separately; Cache keeps SReclaimable so
         // Buffer + Cache still matches the classic Buff/cache total.
         metrics.memoryBuffersKb = buffers;
@@ -887,11 +901,13 @@ Singleton {
             metrics.swapTotalKb = swapTotal;
             metrics.swapUsedKb = Math.max(0, swapTotal - swapFree);
             metrics.swapPercent = Math.max(0, Math.min(100, 100 * metrics.swapUsedKb / swapTotal));
+            metrics.pushHistory("swapHistory", metrics.swapPercent);
         } else {
             metrics.hasSwap = false;
             metrics.swapTotalKb = 0;
             metrics.swapUsedKb = 0;
             metrics.swapPercent = 0;
+            metrics.pushHistory("swapHistory", 0);
         }
 
         metrics.zswapCompressedKb = zswapCompressed;
