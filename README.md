@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.23
+Version 1.4.24
 
 **English** | [Français](README-fr.md)
 
@@ -100,9 +100,10 @@ rows marked below.
   the htop-style used figure and PSI (extended);
 - **Swap**: a one-minute braille graph, per-device usage, zram and zswap
   details (extended; they read *Empty* until something is compressed);
-- **Disk**: a one-minute throughput graph (read + write) on a logarithmic
-  scale — one row is a constant factor — so background traffic stays visible
-  under a burst; usage per local filesystem
+- **Disk**: a one-minute throughput graph on a logarithmic scale — one row is
+  a constant factor — with reads in the normal colour and writes stacked on
+  top in dim, so background traffic stays visible under a burst; usage per
+  local filesystem
   and NFS/CIFS mounts (queried when the tooltip opens; a mount that does not
   answer within 2 s is omitted); I/O rates, PSI and per-process I/O
   (extended);
