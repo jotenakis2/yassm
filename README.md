@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.9
+Version 1.4.10
 
 **English** | [Français](README-fr.md)
 
@@ -90,7 +90,8 @@ generic target: `btop`, then `htop`; Settings when neither is installed.
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below.
 
-- **CPU**: per-core usage; top userland processes, split between you, root and
+- **CPU**: a one-minute braille graph, per-core usage; top userland processes,
+  split between you, root and
   other accounts, each row showing its owner; PSI and per-core
   frequencies (extended);
 - **RAM**: total, used, available; top userland processes, split between you,

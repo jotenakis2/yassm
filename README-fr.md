@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.9
+Version 1.4.10
 
 [English](README.md) | **Français**
 
@@ -94,7 +94,8 @@ si aucun des deux n'est installé.
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous.
 
-- **CPU** : utilisation par cœur ; top des processus utilisateur, réparti entre
+- **CPU** : un graphe braille de la dernière minute, utilisation par cœur ; top
+  des processus utilisateur, réparti entre
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
   PSI et
   fréquences par cœur (étendu) ;

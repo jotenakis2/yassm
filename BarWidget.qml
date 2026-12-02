@@ -1167,6 +1167,77 @@ BarWidget {
         root.processCpu = entries.slice(0, root.maxProcesses);
     }
 
+    // Braille graph of the CPU history: one glyph is two samples wide and four
+    // levels tall, so three text rows give twelve levels over sixty seconds.
+    // Dots fill from the bottom: the left column is dots 1,2,3,7 and the right
+    // column 4,5,6,8 of the Unicode block.
+    function brailleCpuGraph(textRows) {
+        const history = Yassm.SystemMetrics.cpuHistory || [];
+        const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
+
+        if (history.length < 2) {
+            return [];
+        }
+
+        const samples = 60;
+        const levels = rows * 4;
+        const leftDots = [0x01, 0x02, 0x04, 0x40];
+        const rightDots = [0x08, 0x10, 0x20, 0x80];
+        const values = [];
+
+        // Oldest on the left, newest on the right; the first seconds of a
+        // session leave the left of the graph empty.
+        const pad = Math.max(0, samples - history.length);
+
+        for (let i = 0; i < pad; i++) {
+            values.push(0);
+        }
+
+        for (let i = Math.max(0, history.length - samples); i < history.length; i++) {
+            values.push(Number(history[i]) || 0);
+        }
+
+        // The graph fills its height: the scale follows the peak of the
+        // window, quantised to 25 % steps so it does not jitter every second.
+        let peak = 0;
+
+        for (let i = 0; i < values.length; i++) {
+            peak = Math.max(peak, values[i]);
+        }
+
+        const scale = Math.max(10, Math.ceil(peak / 10) * 10);
+        const out = [];
+
+        for (let row = 0; row < rows; row++) {
+            let text = "";
+
+            for (let glyph = 0; glyph < samples / 2; glyph++) {
+                let mask = 0;
+
+                for (let column = 0; column < 2; column++) {
+                    const filled = values[glyph * 2 + column] / scale * levels;
+                    const dots = column === 0 ? leftDots : rightDots;
+
+                    for (let dot = 0; dot < 4; dot++) {
+                        // Level counted from the bottom of the whole graph;
+                        // dot 0 is the top row of the glyph.
+                        const level = (rows - 1 - row) * 4 + (3 - dot);
+
+                        if (level < filled) {
+                            mask |= dots[dot];
+                        }
+                    }
+                }
+
+                text += String.fromCharCode(0x2800 + mask);
+            }
+
+            out.push(text);
+        }
+
+        return out;
+    }
+
     function processTable(entries, memory) {
         let nameWidth = 0;
         let valueWidth = 0;
@@ -1825,6 +1896,16 @@ BarWidget {
             // split is a meaningless row of zeros.
             if (root.processCpu.length > 0) {
                 lines.push(root.userSummaryLine(root.processCpuSelf, root.processCpuRoot, root.processCpuOther, false));
+                lines.push("");
+            }
+
+            const graph = root.brailleCpuGraph(4);
+
+            if (graph.length > 0) {
+                for (let i = 0; i < graph.length; i++) {
+                    lines.push(graph[i]);
+                }
+
                 lines.push("");
             }
 
