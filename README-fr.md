@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.28
+Version 1.4.29
 
 [English](README.md) | **Français**
 
@@ -127,8 +127,10 @@ marquées ci-dessous.
   (35–65 °C avec les seuils par défaut), ou pic de la minute — puis tous les
   capteurs et ventilateurs, du plus chaud au plus
   froid ;
-- **Batterie** : état, temps restant et durée de l'état en cours (en
-  charge, sur secteur ou sur batterie) ; puissance batterie et système,
+- **Batterie** : un graphe braille du flux en watts — normal en décharge,
+  atténué en charge, consommation de la machine sur secteur — état, temps
+  restant, débit lissé sur 15 minutes et l'autonomie qu'il implique ;
+  puissance batterie et système,
   température du pack, cycles et santé (étendu) ;
 - **Uptime** : temps depuis le démarrage ; âge et date d'installation, date
   de la dernière mise à jour des paquets (étendu) ;

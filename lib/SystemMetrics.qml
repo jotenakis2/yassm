@@ -35,6 +35,17 @@ Singleton {
     property var netTxHistory: []
     // Hottest sensor, in °C: the SENSORS tooltip draws it from 0 to 100 °C.
     property var tempHistory: []
+    // Battery flow in W, split by direction like the network graph: the power
+    // leaving the pack (or the machine's draw on mains) and the power going in
+    // while charging.
+    property var powerOutHistory: []
+    property var powerInHistory: []
+    // 15-minute smoothed average of that power, and when it was last updated.
+    property real powerAverageW: 0
+    property real powerAverageAt: 0
+    readonly property real batteryEnergyWh: hasBattery ? (Number(batteryDevice.energy) || 0) : 0
+    // Estimated runtime at the smoothed rate; 0 when unknown or plugged.
+    readonly property real batteryEstimateHours: !batteryPlugged && batteryEnergyWh > 0 && powerAverageW > 0.5 ? batteryEnergyWh / powerAverageW : 0
     property var swapHistory: []
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
@@ -2003,6 +2014,44 @@ Singleton {
             if (metrics.hasTemperature) {
                 metrics.pushHistory("tempHistory", metrics.temperatureC);
             }
+        }
+    }
+
+    Timer {
+        // Battery flow: the pack rate while discharging, the charge rate while
+        // charging, and the machine's draw on mains with a full pack (so the
+        // graph is never empty while plugged).
+        interval: metrics.fastIntervalMs
+        running: metrics.hasBattery
+        repeat: true
+        triggeredOnStart: true
+
+        onTriggered: {
+            if (!metrics.hasBattery) {
+                return;
+            }
+
+            const outW = metrics.batteryCharging ? 0 : (metrics.systemPowerW > 0 ? metrics.systemPowerW : Math.abs(metrics.batteryPowerW));
+            const inW = metrics.batteryCharging ? Math.abs(metrics.batteryPowerW) : 0;
+
+            metrics.pushRateHistory("powerOutHistory", outW);
+            metrics.pushRateHistory("powerInHistory", inW);
+
+            const now = Date.now();
+            const elapsed = metrics.powerAverageAt > 0 ? Math.min(60000, now - metrics.powerAverageAt) : 0;
+            const total = outW + inW;
+
+            if (elapsed > 0) {
+                // Exponential average with a 15-minute time constant: no ring
+                // of 900 samples, and it follows a change of use in minutes.
+                const alpha = 1 - Math.exp(-elapsed / (15 * 60 * 1000));
+
+                metrics.powerAverageW = metrics.powerAverageW > 0 ? metrics.powerAverageW + alpha * (total - metrics.powerAverageW) : total;
+            } else {
+                metrics.powerAverageW = total;
+            }
+
+            metrics.powerAverageAt = now;
         }
     }
 

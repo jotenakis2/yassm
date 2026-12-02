@@ -2339,6 +2339,24 @@ BarWidget {
                 dim: remaining === "--"
             });
 
+            // Smoothed rate and the runtime it implies: UPower's own estimate
+            // is a running average too, and the two rarely agree.
+            const averageText = metrics.powerAverageW > 0 ? metrics.powerAverageW.toFixed(1) + " W" : "--";
+
+            rows.push({
+                label: Yassm.I18n.t("battery.average"),
+                value: averageText,
+                dim: averageText === "--"
+            });
+
+            const estimateText = metrics.batteryEstimateHours > 0 ? Yassm.Format.formatDuration(metrics.batteryEstimateHours * 3600) : "--";
+
+            rows.push({
+                label: Yassm.I18n.t("battery.estimate"),
+                value: estimateText,
+                dim: estimateText === "--"
+            });
+
             // How long the current state has lasted: charging, on mains, or on
             // battery. The sampler stamps each change, UPower exposes none.
             let since = 0;
@@ -2425,6 +2443,22 @@ BarWidget {
                 // whole row instead of letting it read as a real value.
                 lines.push(rows[i].dim ? root.dimMark + text + root.dimEndMark : text);
             }
+
+            const outHistory = Yassm.SystemMetrics.powerOutHistory || [];
+            const inHistory = Yassm.SystemMetrics.powerInHistory || [];
+            let powerPeak = 0;
+
+            for (let i = 0; i < outHistory.length; i++) {
+                powerPeak = Math.max(powerPeak, outHistory[i]);
+            }
+
+            for (let i = 0; i < inHistory.length; i++) {
+                powerPeak = Math.max(powerPeak, inHistory[i]);
+            }
+
+            const powerScale = Math.max(5, Math.ceil(powerPeak / 5) * 5);
+
+            root.insertGraph(lines, 0, outHistory, Yassm.I18n.t("title.battery"), powerScale, false, inHistory);
 
             return tooltipBlock(Yassm.I18n.t("title.battery"), lines.join("\n"));
         }

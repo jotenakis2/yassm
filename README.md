@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.28
+Version 1.4.29
 
 **English** | [Français](README-fr.md)
 
@@ -118,9 +118,11 @@ rows marked below.
   scale from warm − 5 to critical + 5 °C (35–65 °C with the defaults), or the
   peak of the minute — then every sensor and fan speed,
   hottest first;
-- **Battery**: state, time remaining and how long the current state
-  (charging, on mains or on battery) has lasted; battery and system power,
-  pack temperature, cycles and health (extended);
+- **Battery**: a one-minute graph of the flow in watts — normal while
+  discharging, dimmed while charging, the machine's draw on mains — plus
+  state, time remaining, the rate smoothed over 15 minutes and the runtime it
+  implies; battery and system power, pack temperature, cycles and health
+  (extended);
 - **Uptime**: time since boot; installation age and date, date of the last
   package update (extended);
 - **GPU**: a one-minute braille graph, utilisation (from `gpu_busy_percent`, or
