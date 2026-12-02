@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.14
+Version 1.4.15
 
 **English** | [Français](README-fr.md)
 
@@ -118,7 +118,8 @@ rows marked below.
   derived from the AGX busy counter on Apple Silicon), power draw, and the GPU
   memory breakdown
   (objects and driver) when the kernel exposes `gpu_memory`;
-- **Load**, **Alerts**: a short summary, or the alert list (failed units,
+- **Load**: a one-minute braille graph of the live reading; **Alerts**: a short
+  summary, or the alert list (failed units,
   zombies with their parent, disk/RAM, battery health under 20 %).
 
 Extended data adds per-core frequencies and PSI, disk and per-process I/O,

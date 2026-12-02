@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.14
+Version 1.4.15
 
 [English](README.md) | **Français**
 
@@ -127,8 +127,9 @@ marquées ci-dessous.
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
   puissance, et détail de la mémoire GPU
   (objets et pilote) quand le noyau expose `gpu_memory` ;
-- **Charge**, **Alertes** : résumé court, ou liste des alertes (unités en
-  échec, zombies avec leur parent, disque/RAM, santé de la batterie sous 20 %).
+- **Charge** : un graphe braille de la dernière minute ; **Alertes** : résumé
+  court, ou liste des alertes (unités en échec, zombies avec leur parent,
+  disque/RAM, santé de la batterie sous 20 %).
 
 Données étendues ajoute les fréquences et PSI CPU, les E/S disque et par
 processus, les détails swap/zram/zswap, la puissance et la fréquence Wi-Fi, les IP
