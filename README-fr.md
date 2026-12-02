@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.16
+Version 1.4.17
 
 [English](README.md) | **Français**
 
@@ -107,7 +107,9 @@ marquées ci-dessous.
 - **Swap** : un graphe braille de la dernière minute, usage par périphérique,
   détails zram et zswap (étendu ; ils affichent *Vide* tant que rien n'est
   compressé) ;
-- **Disque** : usage par système de fichiers local et montages NFS/CIFS
+- **Disque** : un graphe braille du débit de la dernière minute (lecture +
+  écriture, échelle au pic de la minute, un débit n'ayant pas de sens en
+  0–100 %) ; usage par système de fichiers local et montages NFS/CIFS
   (interrogés à l'ouverture de l'infobulle ; un montage qui ne répond pas en
   2 s est omis) ; débits d'E/S, PSI et E/S par processus (étendu) ;
 - **Réseau** : débits et totaux de session (conservés d'un redémarrage du
