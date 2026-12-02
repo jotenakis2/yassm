@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "lib" as Yassm
 
@@ -70,7 +71,7 @@ BarWidget {
     // instead of drawing a broken bar.
     readonly property bool paletteMissing: {
         try {
-            return typeof Color === "undefined" || Color === null;
+            return typeof Commons.Color === "undefined" || Commons.Color === null;
         } catch (error) {
             return true;
         }
@@ -3697,8 +3698,8 @@ BarWidget {
             // the right border (visible on the NET tooltip).
             implicitWidth: Math.ceil(tooltipColumn.implicitWidth + Style.space(20)) + 2
             implicitHeight: Math.ceil(tooltipColumn.implicitHeight + Style.space(14)) + 2
-            color: Qt.rgba(Color.tooltip.background.r, Color.tooltip.background.g, Color.tooltip.background.b, Color.tooltip.background.a * root.tooltipOpacity / 100)
-            borderSpec: Border.surfaceSpec("tooltip", "border", Color.tooltip.border, 1)
+            color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a * root.tooltipOpacity / 100)
+            borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
             radius: Style.cornerRadius
 
             Column {
@@ -3712,7 +3713,7 @@ BarWidget {
 
                     textFormat: Text.PlainText
                     text: root.tooltipContent.title
-                    color: Color.tooltip.text
+                    color: Commons.Color.tooltip.text
                     font.family: button.fontFamily
                     font.pixelSize: Style.font.body
                     font.weight: Font.Bold
@@ -3733,7 +3734,7 @@ BarWidget {
                         // Lines with a dim run are drawn as several Texts in a
                         // Row; plain lines stay one Text.
                         readonly property bool split: root.hasRuns(lineText)
-                        readonly property color textColor: lineHeading ? Color.tooltip.text : Color.muted
+                        readonly property color textColor: lineHeading ? Commons.Color.tooltip.text : Commons.Color.muted
                         readonly property var runs: split ? root.splitRuns(lineText) : []
 
                         implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
