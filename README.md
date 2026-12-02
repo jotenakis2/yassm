@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.27
+Version 1.4.28
 
 **English** | [Français](README-fr.md)
 
@@ -115,8 +115,8 @@ rows marked below.
   power and frequency, and a latency ping to omarchy.org (at open then every
   Slow interval while the tooltip stays open);
 - **Temperature**: a one-minute graph of the **hottest sensor** — absolute
-  scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
-  the peak of the minute — then every sensor and fan speed,
+  scale from warm − 5 to critical + 5 °C (35–65 °C with the defaults), or the
+  peak of the minute — then every sensor and fan speed,
   hottest first;
 - **Battery**: state, time remaining and how long the current state
   (charging, on mains or on battery) has lasted; battery and system power,
