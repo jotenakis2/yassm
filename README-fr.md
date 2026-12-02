@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.19
+Version 1.4.20
 
 [English](README.md) | **Français**
 
@@ -113,7 +113,8 @@ marquées ci-dessous.
   fichiers local et montages NFS/CIFS
   (interrogés à l'ouverture de l'infobulle ; un montage qui ne répond pas en
   2 s est omis) ; débits d'E/S, PSI et E/S par processus (étendu) ;
-- **Réseau** : débits et totaux de session (conservés d'un redémarrage du
+- **Réseau** : un graphe braille du débit de la dernière minute (↓ + ↑,
+  logarithmique), débits et totaux de session (conservés d'un redémarrage du
   shell à l'autre, remis à zéro au reboot), IP LAN et SSID ; les données
   étendues ajoutent l'IP Gateway, l'IP WAN (avec le drapeau du pays), le nom de
   l'interface, la puissance et la fréquence Wi-Fi, ainsi qu'un ping de latence
