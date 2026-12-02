@@ -189,6 +189,10 @@ BarWidget {
     property bool showDisk: setting("showDisk", true)
     property bool showColors: setting("showColors", true)
     property bool showBoxes: setting("showBoxes", true)
+    // Tooltip graphs: the braille history in the CPU, RAM, swap and GPU
+    // tooltips, on an absolute 0-100 % scale or one that follows the minute.
+    property bool showGraphs: setting("showGraphs", true)
+    readonly property string graphScale: setting("graphScale", "absolute") === "auto" ? "auto" : "absolute"
 
     // Module frame style. An absent boxBorder means "use the theme's border
     // width"; boxRadius defaults to 4 px. Both are scaled like the rest of
@@ -1194,7 +1198,7 @@ BarWidget {
         const values0 = history || [];
         const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
 
-        if (values0.length < 2) {
+        if (!root.showGraphs || values0.length < 2) {
             return [];
         }
 
@@ -1216,9 +1220,20 @@ BarWidget {
             values.push(Number(values0[i]) || 0);
         }
 
-        // Absolute scale: one dot row is 100 / (rows * 4) percent, so the
-        // graph reads as a level and not as a variation around its own peak.
-        const scale = 100;
+        // Absolute: one dot row is 100 / (rows * 4) percent, so the graph reads
+        // as a level. Auto: the scale follows the peak of the window, rounded
+        // up to the next 10 %, so a quiet machine still shows its variations.
+        let scale = 100;
+
+        if (root.graphScale === "auto") {
+            let peak = 0;
+
+            for (let i = 0; i < values.length; i++) {
+                peak = Math.max(peak, values[i]);
+            }
+
+            scale = Math.max(10, Math.ceil(peak / 10) * 10);
+        }
         const out = [];
 
         for (let row = 0; row < rows; row++) {
@@ -2697,6 +2712,8 @@ BarWidget {
         entry.batteryGreen = root.batteryGreen;
         entry.batteryOrange = root.batteryOrange;
         entry.batteryRed = root.batteryRed;
+        entry.showGraphs = root.showGraphs;
+        entry.graphScale = root.graphScale;
         entry.windowWidth = root.windowWidth;
         entry.windowHeight = root.windowHeight;
 
