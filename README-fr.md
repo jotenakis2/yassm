@@ -122,7 +122,9 @@ marquées ci-dessous.
   l'interface, la puissance et la fréquence Wi-Fi, ainsi qu'un ping de latence
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte) ;
-- **Température** : tous les capteurs et ventilateurs, du plus chaud au plus
+- **Température** : un graphe braille du **capteur le plus chaud** sur la
+  dernière minute (absolu 0–100 °C, ou pic de la minute), puis tous les
+  capteurs et ventilateurs, du plus chaud au plus
   froid ;
 - **Batterie** : état, temps restant et durée de l'état en cours (en
   charge, sur secteur ou sur batterie) ; puissance batterie et système,
