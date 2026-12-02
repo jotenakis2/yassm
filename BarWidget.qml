@@ -1211,9 +1211,9 @@ BarWidget {
     // Splice the braille graph in at `index`, as wide as the block it lands
     // in. The 60 samples stay the same everywhere: a wider graph resamples
     // them, so one minute always looks like one minute.
-    function insertGraph(lines, index, history, title, forcedScale, logScale) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory) {
         const width = root.tooltipWidth(title, lines);
-        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale);
+        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory);
 
         if (graph.length === 0) {
             return;
@@ -1226,8 +1226,10 @@ BarWidget {
         lines.splice(index + graph.length, 0, "");
     }
 
-    function brailleGraph(history, textRows, widthChars, forcedScale, logScale) {
+    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory) {
         const values0 = history || [];
+        const second0 = secondHistory || [];
+        const split = secondHistory !== undefined;
         const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
         const glyphs = Math.max(8, Math.min(120, Math.round(Number(widthChars) || 30)));
         const columns = glyphs * 2;
@@ -1252,6 +1254,24 @@ BarWidget {
 
         for (let i = Math.max(0, values0.length - samples); i < values0.length; i++) {
             values.push(Number(values0[i]) || 0);
+        }
+
+        // Second series (download vs upload): the column is the sum, the run
+        // colour says which half dominates in that glyph.
+        const other = [];
+
+        for (let i = 0; i < pad; i++) {
+            other.push(0);
+        }
+
+        for (let i = Math.max(0, second0.length - samples); i < second0.length; i++) {
+            other.push(Number(second0[i]) || 0);
+        }
+
+        for (let i = 0; i < values.length; i++) {
+            if (split) {
+                values[i] += other[i];
+            }
         }
 
         // Absolute: one dot row is 100 / (rows * 4) percent, so the graph reads
@@ -1300,14 +1320,22 @@ BarWidget {
 
         for (let row = 0; row < rows; row++) {
             let text = "";
+            let dimmed = false;
 
             for (let glyph = 0; glyph < glyphs; glyph++) {
                 let mask = 0;
+                let own = 0;
+                let theirs = 0;
 
                 for (let column = 0; column < 2; column++) {
                     const at = Math.round((glyph * 2 + column) * (samples - 1) / (columns - 1));
                     const filled = levelFor(values[at]);
                     const dots = column === 0 ? leftDots : rightDots;
+
+                    if (split) {
+                        own += values[at] - other[at];
+                        theirs += other[at];
+                    }
 
                     for (let dot = 0; dot < 4; dot++) {
                         // Level counted from the bottom of the whole graph;
@@ -1320,7 +1348,20 @@ BarWidget {
                     }
                 }
 
+                // Second series wins the glyph when it provides most of it:
+                // the run is dimmed, the first series keeps the normal colour.
+                const dim = split && theirs > own;
+
+                if (dim !== dimmed) {
+                    text += dim ? root.dimMark : root.dimEndMark;
+                    dimmed = dim;
+                }
+
                 text += String.fromCharCode(0x2800 + mask);
+            }
+
+            if (dimmed) {
+                text += root.dimEndMark;
             }
 
             out.push(text);
@@ -2252,7 +2293,7 @@ BarWidget {
                 lines.push(root.dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
             }
 
-            root.insertGraph(lines, 0, Yassm.SystemMetrics.netIoHistory, Yassm.I18n.t("title.net"), 0, true);
+            root.insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, true, Yassm.SystemMetrics.netTxHistory);
 
             return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
         }
