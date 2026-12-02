@@ -2252,6 +2252,8 @@ BarWidget {
                 lines.push(root.dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
             }
 
+            root.insertGraph(lines, 0, Yassm.SystemMetrics.netIoHistory, Yassm.I18n.t("title.net"), 0, true);
+
             return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
         }
 
