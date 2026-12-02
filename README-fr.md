@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.17
+Version 1.4.18
 
 [English](README.md) | **Français**
 
