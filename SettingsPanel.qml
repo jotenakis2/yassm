@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "lib" as Yassm
 
@@ -370,9 +371,9 @@ PanelWindow {
         width: root.panelWidth
         height: root.panelHeight
         radius: Style.cornerRadius
-        color: Color.popups.background
-        borderSpec: Border.surfaceSpec("menu", "border", Color.popups.border, Style.normalBorderWidth)
-        palette.windowText: Color.popups.text
+        color: Commons.Color.popups.background
+        borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.popups.border, Style.normalBorderWidth)
+        palette.windowText: Commons.Color.popups.text
         antialiasing: true
         smooth: true
 
@@ -393,7 +394,7 @@ PanelWindow {
             id: gearIcon
 
             text: String.fromCodePoint(0xF0493)
-            color: Color.popups.text
+            color: Commons.Color.popups.text
             font.family: Style.font.family
             font.pixelSize: Style.font.title
             x: settingsPanel.width - width - root.panelPadding
@@ -473,7 +474,7 @@ PanelWindow {
                                 }).join(", ")])
                             elide: Text.ElideRight
                             wrapMode: Text.NoWrap
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.bodySmall
                         }
@@ -501,7 +502,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: Style.space(10)
                         text: String.fromCodePoint(root.openSection === "modules" ? 0xF0140 : 0xF0142)
-                        color: modulesChevronArea.containsMouse ? Color.popups.text : Qt.darker(Color.popups.text, 1.4)
+                        color: modulesChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
 
@@ -519,7 +520,7 @@ PanelWindow {
 
                     PanelSectionHeader {
                         text: Yassm.I18n.t("settings.modules")
-                        foreground: Color.popups.text
+                        foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
 
                         HoverHandler {
@@ -556,7 +557,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             radius: Style.space(4)
-                            color: root.dragFrom >= 0 && root.dragTo === moduleRow.index ? Qt.rgba(Color.accent.r, Color.accent.g, Color.accent.b, 0.12) : "transparent"
+                            color: root.dragFrom >= 0 && root.dragTo === moduleRow.index ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.12) : "transparent"
 
                             RowLayout {
                                 anchors.fill: parent
@@ -568,12 +569,12 @@ PanelWindow {
                                     Layout.preferredWidth: Style.space(18)
                                     Layout.fillHeight: true
                                     radius: Style.space(4)
-                                    color: dragArea.containsMouse ? Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.08) : "transparent"
+                                    color: dragArea.containsMouse ? Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08) : "transparent"
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: "⠿"
-                                        color: Color.popups.text
+                                        color: Commons.Color.popups.text
                                         opacity: 0.7
                                         font.family: Style.font.family
                                         font.pixelSize: Style.font.body
@@ -640,7 +641,7 @@ PanelWindow {
                                     label: String.fromCodePoint(moduleRow.modelData.icon) + "  " + moduleRow.modelData.label
                                     fontFamily: Style.font.family
                                     titleSize: Style.font.body
-                                    foreground: Color.popups.text
+                                    foreground: Commons.Color.popups.text
                                     checked: root.hostWidget ? root.hostWidget.setting(moduleRow.modelData.key, moduleRow.modelData.defaultValue !== false) : false
 
                                     onClicked: {
@@ -667,7 +668,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(12)
                     Layout.preferredHeight: 1
-                    color: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.12)
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
                 }
 
                 RowLayout {
@@ -682,7 +683,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: Style.space(10)
                         text: String.fromCodePoint(root.openSection === "layout" ? 0xF0140 : 0xF0142)
-                        color: layoutChevronArea.containsMouse ? Color.popups.text : Qt.darker(Color.popups.text, 1.4)
+                        color: layoutChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
 
@@ -700,7 +701,7 @@ PanelWindow {
 
                     PanelSectionHeader {
                         text: Yassm.I18n.t("settings.layout")
-                        foreground: Color.popups.text
+                        foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
                     }
 
@@ -731,7 +732,7 @@ PanelWindow {
                             label: Yassm.I18n.t("settings.boxes")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
-                            foreground: Color.popups.text
+                            foreground: Commons.Color.popups.text
                             checked: root.hostWidget ? root.hostWidget.setting("showBoxes", true) : false
 
                             onClicked: {
@@ -759,7 +760,7 @@ PanelWindow {
                             label: Yassm.I18n.t("settings.colors")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
-                            foreground: Color.popups.text
+                            foreground: Commons.Color.popups.text
                             checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : false
 
                             onClicked: {
@@ -787,7 +788,7 @@ PanelWindow {
                             label: Yassm.I18n.t("settings.extended")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
-                            foreground: Color.popups.text
+                            foreground: Commons.Color.popups.text
                             checked: root.hostWidget ? root.hostWidget.setting("extendedTooltips", true) : true
 
                             onClicked: {
@@ -814,7 +815,7 @@ PanelWindow {
                             label: Yassm.I18n.t("settings.graphs")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
-                            foreground: Color.popups.text
+                            foreground: Commons.Color.popups.text
                             checked: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
 
                             onClicked: {
@@ -854,7 +855,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.graph_scale")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -873,8 +874,8 @@ PanelWindow {
                                     label: Yassm.I18n.t("settings.graph_auto")
                                 }
                             ]
-                            foreground: Color.popups.text
-                            background: Color.popups.background
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
                             fontFamily: Style.font.family
 
                             onChanged: function (value) {
@@ -915,7 +916,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.box_opacity")
                             elide: Text.ElideRight
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -925,7 +926,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(boxOpacitySlider.liveValue) + "%"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -979,7 +980,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.box_border")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -989,7 +990,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(borderSlider.liveValue)) + " px"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1043,7 +1044,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.box_radius")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1053,7 +1054,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(radiusSlider.liveValue)) + " px"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1105,7 +1106,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.modules_gap")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1115,7 +1116,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(spacingSlider.liveValue))
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1167,7 +1168,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.icon_gap")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1177,7 +1178,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(iconGapSlider.liveValue))
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1230,7 +1231,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.tooltip_opacity")
                             elide: Text.ElideRight
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1240,7 +1241,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(tooltipOpacitySlider.liveValue) + "%"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1293,7 +1294,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.secondary_opacity")
                             elide: Text.ElideRight
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1303,7 +1304,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(secondaryOpacitySlider.liveValue) + "%"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1332,7 +1333,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.topMargin: Style.space(6)
                         text: Yassm.I18n.t("settings.window_size")
-                        color: Qt.darker(Color.popups.text, 1.4)
+                        color: Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body * 0.85
                     }
@@ -1364,7 +1365,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.window_width")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1374,7 +1375,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(windowWidthSlider.liveValue) + " px"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1418,7 +1419,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.window_height")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1428,7 +1429,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(windowHeightSlider.liveValue) + " px"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1458,7 +1459,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.space(26)
                         text: Yassm.I18n.t("settings.window_size_note")
-                        color: Qt.darker(Color.popups.text, 1.4)
+                        color: Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body * 0.8
                         wrapMode: Text.WordWrap
@@ -1491,7 +1492,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.processes_shown")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1501,7 +1502,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(maxProcessesSlider.liveValue))
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -1532,7 +1533,7 @@ PanelWindow {
                     Layout.topMargin: Style.space(12)
                     Layout.preferredHeight: 1
                     visible: root.thresholdsVisible
-                    color: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.12)
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
                 }
 
                 RowLayout {
@@ -1548,7 +1549,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: Style.space(10)
                         text: String.fromCodePoint(root.openSection === "thresholds" ? 0xF0140 : 0xF0142)
-                        color: temperatureChevronArea.containsMouse ? Color.popups.text : Qt.darker(Color.popups.text, 1.4)
+                        color: temperatureChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
 
@@ -1566,7 +1567,7 @@ PanelWindow {
 
                     PanelSectionHeader {
                         text: Yassm.I18n.t("settings.thresholds")
-                        foreground: Color.popups.text
+                        foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
                     }
 
@@ -1749,7 +1750,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(12)
                     Layout.preferredHeight: 1
-                    color: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.12)
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
                 }
 
                 RowLayout {
@@ -1764,7 +1765,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: Style.space(10)
                         text: String.fromCodePoint(root.openSection === "clicks" ? 0xF0140 : 0xF0142)
-                        color: clicksChevronArea.containsMouse ? Color.popups.text : Qt.darker(Color.popups.text, 1.4)
+                        color: clicksChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
 
@@ -1782,7 +1783,7 @@ PanelWindow {
 
                     PanelSectionHeader {
                         text: Yassm.I18n.t("settings.clicks")
-                        foreground: Color.popups.text
+                        foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
                     }
 
@@ -1807,7 +1808,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.settings_button")
                             elide: Text.ElideRight
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
 
@@ -1835,8 +1836,8 @@ PanelWindow {
                                     label: Yassm.I18n.t("click.button_left")
                                 }
                             ]
-                            foreground: Color.popups.text
-                            background: Color.popups.background
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
                             fontFamily: Style.font.family
 
                             onChanged: function (value) {
@@ -1896,7 +1897,7 @@ PanelWindow {
                                 Text {
                                     Layout.preferredWidth: Style.space(14)
                                     text: String.fromCodePoint(clickRow.modelData.icon)
-                                    color: Color.popups.text
+                                    color: Commons.Color.popups.text
                                     font.family: Style.font.family
                                     font.pixelSize: Style.font.body
                                 }
@@ -1906,7 +1907,7 @@ PanelWindow {
                                     Layout.alignment: Qt.AlignVCenter
                                     text: clickRow.modelData.label
                                     elide: Text.ElideRight
-                                    palette.windowText: Color.popups.text
+                                    palette.windowText: Commons.Color.popups.text
                                     font.family: Style.font.family
                                     font.pixelSize: Style.font.body
                                 }
@@ -1924,8 +1925,8 @@ PanelWindow {
                                         return target.startsWith("cmd:") ? "custom" : target;
                                     }
                                     options: root.clickOptions
-                                    foreground: Color.popups.text
-                                    background: Color.popups.background
+                                    foreground: Commons.Color.popups.text
+                                    background: Commons.Color.popups.background
                                     fontFamily: Style.font.family
 
                                     onChanged: function (value) {
@@ -1986,8 +1987,8 @@ PanelWindow {
                                     return target.startsWith("cmd:") ? target.slice(4) : "";
                                 }
                                 placeholderText: Yassm.I18n.t("click.custom_placeholder")
-                                foreground: Color.popups.text
-                                accent: Color.accent
+                                foreground: Commons.Color.popups.text
+                                accent: Commons.Color.accent
                                 font.family: Style.font.family
 
                                 onEditingFinished: {
@@ -2009,7 +2010,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(12)
                     Layout.preferredHeight: 1
-                    color: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, 0.12)
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
                 }
 
                 RowLayout {
@@ -2024,7 +2025,7 @@ PanelWindow {
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: Style.space(10)
                         text: String.fromCodePoint(root.openSection === "timers" ? 0xF0140 : 0xF0142)
-                        color: timersChevronArea.containsMouse ? Color.popups.text : Qt.darker(Color.popups.text, 1.4)
+                        color: timersChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
 
@@ -2042,7 +2043,7 @@ PanelWindow {
 
                     PanelSectionHeader {
                         text: Yassm.I18n.t("settings.timers")
-                        foreground: Color.popups.text
+                        foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
                     }
 
@@ -2083,7 +2084,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.refresh")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -2093,7 +2094,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(fastSlider.liveValue)) + " s"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -2145,7 +2146,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.slow")
-                            palette.windowText: Color.popups.text
+                            palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -2155,7 +2156,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(slowSlider.liveValue)) + " s"
-                            color: Color.popups.text
+                            color: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                         }
@@ -2193,7 +2194,7 @@ PanelWindow {
             width: Style.space(4)
             height: handleHeight
             radius: width / 2
-            color: Qt.rgba(Color.popups.text.r, Color.popups.text.g, Color.popups.text.b, Yassm.ThemePalette.dimOpacity)
+            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, Yassm.ThemePalette.dimOpacity)
             x: settingsFlick.x + settingsFlick.width - width
             y: settingsFlick.y + (settingsFlick.height - height) * (settingsFlick.contentY / maxOffset)
 
