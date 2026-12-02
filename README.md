@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.22
+Version 1.4.23
 
 **English** | [Français](README-fr.md)
 
@@ -107,7 +107,7 @@ rows marked below.
   answer within 2 s is omitted); I/O rates, PSI and per-process I/O
   (extended);
 - **Network**: a one-minute throughput graph (down + up, logarithmic; the
-  upload part is dimmed where it dominates), rates and session totals (kept
+  upload part is stacked on top and dimmed), rates and session totals (kept
   across shell restarts, reset on reboot), LAN IP and SSID; extended data
   adds
   the gateway IP, WAN IP (with its country flag), the interface name, Wi-Fi
