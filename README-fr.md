@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.15
+Version 1.4.16
 
 [English](README.md) | **Français**
 
@@ -191,7 +191,8 @@ Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
 - **Modules** : activer/désactiver, glisser la poignée pour réordonner ;
 - **Affichage** : cadres, fond des modules, bordure, rayon des coins, couleurs,
   données étendues, graphes des infobulles (activer/désactiver et échelle :
-  absolue 0–100 % ou pic de la minute), espacements, opacité des infobulles,
+  absolue 0–100 % ou pic de la minute ; un graphe fait la largeur de son
+  infobulle), espacements, opacité des infobulles,
   opacité du texte secondaire, taille des fenêtres flottantes, processus
   affichés ;
 - **Seuils** : utilisation, disque, charge, réseau, batterie, température.
