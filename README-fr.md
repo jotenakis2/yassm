@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.11
+Version 1.4.12
 
 [English](README.md) | **Français**
 
@@ -99,12 +99,14 @@ marquées ci-dessous.
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
   PSI et
   fréquences par cœur (étendu) ;
-- **RAM** : total, utilisée, disponible ; top des processus utilisateur, réparti
+- **RAM** : un graphe braille de la dernière minute, total, utilisée,
+  disponible ; top des processus utilisateur, réparti
   entre vous, root et les autres comptes, chaque ligne indiquant son
   propriétaire ;
   tampon, cache, la valeur « utilisée » façon htop et PSI (étendu) ;
-- **Swap** : usage par périphérique, détails zram et zswap (étendu ;
-  ils affichent *Vide* tant que rien n'est compressé) ;
+- **Swap** : un graphe braille de la dernière minute, usage par périphérique,
+  détails zram et zswap (étendu ; ils affichent *Vide* tant que rien n'est
+  compressé) ;
 - **Disque** : usage par système de fichiers local et montages NFS/CIFS
   (interrogés à l'ouverture de l'infobulle ; un montage qui ne répond pas en
   2 s est omis) ; débits d'E/S, PSI et E/S par processus (étendu) ;
@@ -121,8 +123,9 @@ marquées ci-dessous.
   température du pack, cycles et santé (étendu) ;
 - **Uptime** : temps depuis le démarrage ; âge et date d'installation, date
   de la dernière mise à jour des paquets (étendu) ;
-- **GPU** : utilisation (via `gpu_busy_percent`, ou calculée depuis le
-  compteur AGX sur Apple Silicon), puissance, et détail de la mémoire GPU
+- **GPU** : un graphe braille de la dernière minute, utilisation (via
+  `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
+  puissance, et détail de la mémoire GPU
   (objets et pilote) quand le noyau expose `gpu_memory` ;
 - **Charge**, **Alertes** : résumé court, ou liste des alertes (unités en
   échec, zombies avec leur parent, disque/RAM, santé de la batterie sous 20 %).

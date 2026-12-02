@@ -35,6 +35,25 @@ BarWidget {
     readonly property int clkTck: 100
 
     property var gpu: null
+    property var gpuHistory: []
+
+    function noteGpuSample(value) {
+        const entry = Number(value);
+
+        if (!Number.isFinite(entry)) {
+            return;
+        }
+
+        const history = root.gpuHistory.slice();
+
+        history.push(Math.max(0, Math.min(100, entry)));
+
+        while (history.length > 60) {
+            history.shift();
+        }
+
+        root.gpuHistory = history;
+    }
 
     property var cpuSnapshot: null
     property real cpuSnapshotTime: 0
@@ -1171,11 +1190,11 @@ BarWidget {
     // levels tall, so three text rows give twelve levels over sixty seconds.
     // Dots fill from the bottom: the left column is dots 1,2,3,7 and the right
     // column 4,5,6,8 of the Unicode block.
-    function brailleCpuGraph(textRows) {
-        const history = Yassm.SystemMetrics.cpuHistory || [];
+    function brailleGraph(history, textRows) {
+        const values0 = history || [];
         const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
 
-        if (history.length < 2) {
+        if (values0.length < 2) {
             return [];
         }
 
@@ -1187,14 +1206,14 @@ BarWidget {
 
         // Oldest on the left, newest on the right; the first seconds of a
         // session leave the left of the graph empty.
-        const pad = Math.max(0, samples - history.length);
+        const pad = Math.max(0, samples - values0.length);
 
         for (let i = 0; i < pad; i++) {
             values.push(0);
         }
 
-        for (let i = Math.max(0, history.length - samples); i < history.length; i++) {
-            values.push(Number(history[i]) || 0);
+        for (let i = Math.max(0, values0.length - samples); i < values0.length; i++) {
+            values.push(Number(values0[i]) || 0);
         }
 
         // The graph fills its height: the scale follows the peak of the
@@ -1716,6 +1735,16 @@ BarWidget {
                 lines.push("");
             }
 
+            const memoryGraph = root.brailleGraph(Yassm.SystemMetrics.memoryHistory, 4);
+
+            if (memoryGraph.length > 0) {
+                for (let i = 0; i < memoryGraph.length; i++) {
+                    lines.push(root.centeredMark + memoryGraph[i]);
+                }
+
+                lines.push("");
+            }
+
             lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("head.data"));
 
             // htop does not use MemAvailable: it subtracts MemFree, Buffers,
@@ -1777,6 +1806,15 @@ BarWidget {
             const devices = metrics.swapDevices || [];
             const totalPercent = metrics.swapTotalKb > 0 ? Math.round(100 * metrics.swapUsedKb / metrics.swapTotalKb) : 0;
             const lines = [];
+            const swapGraph = metrics.swapTotalKb > 0 ? root.brailleGraph(Yassm.SystemMetrics.swapHistory, 4) : [];
+
+            for (let i = 0; i < swapGraph.length; i++) {
+                lines.push(root.centeredMark + swapGraph[i]);
+            }
+
+            if (swapGraph.length > 0) {
+                lines.push("");
+            }
 
             if (root.showExtended && devices.length > 0) {
                 let nameWidth = 0;
@@ -1899,7 +1937,7 @@ BarWidget {
                 lines.push("");
             }
 
-            const graph = root.brailleCpuGraph(4);
+            const graph = root.brailleGraph(Yassm.SystemMetrics.cpuHistory, 4);
 
             if (graph.length > 0) {
                 for (let i = 0; i < graph.length; i++) {
@@ -2026,6 +2064,15 @@ BarWidget {
             }
 
             const lines = [];
+            const gpuGraph = gpu === null ? [] : root.brailleGraph(root.gpuHistory, 4);
+
+            for (let i = 0; i < gpuGraph.length; i++) {
+                lines.push(root.centeredMark + gpuGraph[i]);
+            }
+
+            if (gpuGraph.length > 0) {
+                lines.push("");
+            }
 
             for (let i = 0; i < headRows.length; i++) {
                 lines.push(root.dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
@@ -2762,6 +2809,7 @@ BarWidget {
         const alpha = 1 - Math.exp(-elapsed / 2000);
 
         root.gpu = root.gpu === null ? instant : root.gpu + alpha * (instant - root.gpu);
+        root.noteGpuSample(root.gpu);
         root.gpuBusyNs = busy;
         root.gpuBusyAt = now;
     }
@@ -3006,6 +3054,7 @@ BarWidget {
             const value = raw === "" ? NaN : Number(raw);
 
             root.gpu = Number.isFinite(value) ? value : null;
+            root.noteGpuSample(root.gpu);
         }
         onLoadFailed: root.gpu = null
     }
@@ -3134,6 +3183,7 @@ BarWidget {
                 const value = first === "" ? NaN : Number(first);
 
                 root.gpu = Number.isFinite(value) ? value : null;
+                root.noteGpuSample(root.gpu);
             }
         }
 

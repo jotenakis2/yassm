@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.11
+Version 1.4.12
 
 **English** | [Français](README-fr.md)
 
@@ -94,11 +94,12 @@ rows marked below.
   split between you, root and
   other accounts, each row showing its owner; PSI and per-core
   frequencies (extended);
-- **RAM**: total, used, available; top userland processes, split between you,
+- **RAM**: a one-minute braille graph, total, used, available; top userland
+  processes, split between you,
   root and other accounts, each row showing its owner; buffers, cache,
   the htop-style used figure and PSI (extended);
-- **Swap**: per-device usage, zram and zswap details (extended; they
-  read *Empty* until something is compressed);
+- **Swap**: a one-minute braille graph, per-device usage, zram and zswap
+  details (extended; they read *Empty* until something is compressed);
 - **Disk**: usage per local filesystem and NFS/CIFS mounts (queried when the
   tooltip opens; a mount that does not answer within 2 s is omitted); I/O
   rates, PSI and per-process I/O (extended);
@@ -113,8 +114,9 @@ rows marked below.
   pack temperature, cycles and health (extended);
 - **Uptime**: time since boot; installation age and date, date of the last
   package update (extended);
-- **GPU**: utilisation (from `gpu_busy_percent`, or derived from the AGX busy
-  counter on Apple Silicon), power draw, and the GPU memory breakdown
+- **GPU**: a one-minute braille graph, utilisation (from `gpu_busy_percent`, or
+  derived from the AGX busy counter on Apple Silicon), power draw, and the GPU
+  memory breakdown
   (objects and driver) when the kernel exposes `gpu_memory`;
 - **Load**, **Alerts**: a short summary, or the alert list (failed units,
   zombies with their parent, disk/RAM, battery health under 20 %).
