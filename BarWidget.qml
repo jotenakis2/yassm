@@ -2620,6 +2620,8 @@ BarWidget {
                 }
             }
 
+            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"));
+
             return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
         }
 
