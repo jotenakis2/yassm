@@ -33,6 +33,8 @@ Singleton {
     // and dims the glyphs where the upload dominates.
     property var netRxHistory: []
     property var netTxHistory: []
+    // Hottest sensor, in °C: the SENSORS tooltip draws it from 0 to 100 °C.
+    property var tempHistory: []
     property var swapHistory: []
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
@@ -1985,6 +1987,21 @@ Singleton {
 
             if (metrics.wifiDetailEnabled && metrics.activeWifi) {
                 procWireless.reload();
+            }
+        }
+    }
+
+    Timer {
+        // The sensors are read at the slow cadence; the graph samples the last
+        // reading every second so its window stays one minute.
+        interval: metrics.fastIntervalMs
+        running: metrics.temperatureEnabled
+        repeat: true
+        triggeredOnStart: true
+
+        onTriggered: {
+            if (metrics.hasTemperature) {
+                metrics.pushHistory("tempHistory", metrics.temperatureC);
             }
         }
     }
