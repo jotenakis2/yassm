@@ -1324,18 +1324,16 @@ BarWidget {
 
             for (let glyph = 0; glyph < glyphs; glyph++) {
                 let mask = 0;
-                let own = 0;
-                let theirs = 0;
+                let downDots = 0;
+                let upDots = 0;
 
                 for (let column = 0; column < 2; column++) {
                     const at = Math.round((glyph * 2 + column) * (samples - 1) / (columns - 1));
                     const filled = levelFor(values[at]);
+                    // The first series is the bottom of the stack, the second
+                    // one sits on top of it.
+                    const downLevel = split ? levelFor(Math.max(0, values[at] - other[at])) : 0;
                     const dots = column === 0 ? leftDots : rightDots;
-
-                    if (split) {
-                        own += values[at] - other[at];
-                        theirs += other[at];
-                    }
 
                     for (let dot = 0; dot < 4; dot++) {
                         // Level counted from the bottom of the whole graph;
@@ -1344,13 +1342,22 @@ BarWidget {
 
                         if (level < filled) {
                             mask |= dots[dot];
+
+                            if (split) {
+                                if (level < downLevel) {
+                                    downDots++;
+                                } else {
+                                    upDots++;
+                                }
+                            }
                         }
                     }
                 }
 
-                // Second series wins the glyph when it provides most of it:
-                // the run is dimmed, the first series keeps the normal colour.
-                const dim = split && theirs > own;
+                // A glyph is dimmed when the second series (the top of the
+                // stack) provides most of its dots: the graph reads as two
+                // bars, the bottom one normal and the top one dimmed.
+                const dim = split && upDots > downDots;
 
                 if (dim !== dimmed) {
                     text += dim ? root.dimMark : root.dimEndMark;
