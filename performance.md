@@ -152,6 +152,11 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
   the background. Frequency sampling stops as soon as the tooltip closes.
 - **No polling where the system can push.** Battery state, health, SSID and
   link state come from UPower and NetworkManager over D-Bus.
+- **Graphs are nearly free.** A tooltip graph costs one array push per tick
+  (≈10 µs) and a glyph rebuild (≈0.05 ms), and only while the tooltip is open.
+  The disk and battery graphs need a filled minute, so `/proc/diskstats` is now
+  read at the fast tick while the DISK module is visible (< 1 ms) and the
+  battery flow comes from UPower properties already in memory.
 - **Routes re-read on change, not every second.** `/proc/net/route` and
   `/proc/net/ipv6_route` are only read when NetworkManager reports a link
   appearing, disappearing or changing state, when the NET tooltip opens, and

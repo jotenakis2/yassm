@@ -157,6 +157,12 @@ la machine).
 - **Pas de polling quand le système peut pousser.** État et santé de la
   batterie, SSID et état du lien viennent d'UPower et de NetworkManager via
   D-Bus.
+- **Les graphes ne coûtent presque rien.** Un graphe d'infobulle, c'est un
+  ajout dans un tableau par tick (≈10 µs) et une reconstruction des glyphes
+  (≈0,05 ms), et seulement tant que l'infobulle est ouverte. Les graphes disque
+  et batterie ont besoin d'une minute pleine : `/proc/diskstats` est donc relu
+  au tick rapide tant que le module DISQUE est visible (< 1 ms) et le flux
+  batterie vient de propriétés UPower déjà en mémoire.
 - **Routes relues au changement, pas chaque seconde.** `/proc/net/route` et
   `/proc/net/ipv6_route` ne sont relus que lorsque NetworkManager signale un
   lien qui apparaît, disparaît ou change d'état, à l'ouverture du tooltip NET,

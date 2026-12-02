@@ -1,20 +1,19 @@
-# YASSM — Yet Another Simple System Monitor
+<p align="center">
+  <img src="docs/media/banner.png" alt="YASSM — Yet Another Simple System Monitor" width="820">
+</p>
 
-Version 1.4.29
+<p align="center">
+  <a href="https://github.com/jotenakis2/yassm/actions/workflows/check.yml"><img alt="checks" src="https://img.shields.io/github/actions/workflow/status/jotenakis2/yassm/check.yml?label=checks&amp;style=flat-square"></a>
+  <a href="https://github.com/jotenakis2/yassm/releases/latest"><img alt="release" src="https://img.shields.io/github/v/release/jotenakis2/yassm?label=release&amp;style=flat-square&amp;color=ec4df0"></a>
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/jotenakis2/yassm?label=license&amp;style=flat-square&amp;color=1ce3c0"></a>
+  <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
+</p>
+
+Version 1.5.0
 
 **English** | [Français](README-fr.md)
 
 A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
-temperature, battery, uptime and alerts, each with a detailed tooltip.
-
-**Feature complete.** The widget covers what it set out to do: new features
-are not planned, only bug fixes and Omarchy compatibility updates.
-
-Repository: <https://github.com/jotenakis2/yassm>
-
-On the Omarchy plugin marketplace:
-<https://plugins.omarchy.org/plugin.html?id=io.github.jotenakis2.yassm>.
-A star on GitHub and a heart there are what help other people find YASSM.
 
 ## Screenshots
 
@@ -22,7 +21,7 @@ A star on GitHub and a heart there are what help other people find YASSM.
 
 ![YASSM tooltips opening across the modules](docs/media/yassm-demo.gif)
 
-*Tooltips opening across the modules — [full tour, 88 s MP4](https://github.com/jotenakis2/yassm/releases/download/1.4.2/yassm-demo.mp4).*
+*Tooltips opening across the modules — [full tour, 41 s MP4](https://github.com/jotenakis2/yassm/releases/download/1.5.0/yassm-demo.mp4).*
 
 | Tooltips | |
 | --- | --- |
@@ -142,6 +141,38 @@ The small "htop" value in the RAM tooltip applies htop's definition of used
 memory (MemTotal - MemFree - Buffers - Cache + Shmem). The first column of
 the *Used* row is derived from the kernel's MemAvailable estimate: MemTotal -
 MemAvailable (like the `free` CLI tool).
+
+## Graphs
+
+Nine tooltips open on a one-minute braille history: 60 samples, one per fast
+tick. A graph is as wide as the tooltip it lands in, so the same minute fits
+every bubble; it can be switched off, and its scale chosen, in
+**Settings → Layout**.
+
+| Tooltip | Series | Scale | Colour |
+| --- | --- | --- | --- |
+| CPU, RAM, swap, load, GPU | one | absolute 0-100 %, or the peak of the minute | normal |
+| Sensors | hottest sensor | warm − 5 to critical + 5 °C, or the peak | normal |
+| Disk | reads + writes | logarithmic, 64 KiB/s to the next power of two | reads normal, writes stacked on top and dimmed |
+| Network | download + upload | logarithmic | download normal, upload stacked on top and dimmed |
+| Battery | flow in watts | peak of the minute | discharge normal, charge dimmed; on mains, the machine's draw |
+
+The two logarithmic scales exist because a rate has no 0-100 % meaning: with a
+linear scale, one burst flattens a minute of background traffic into a line.
+Percentages keep a linear scale, where the height reads as the value.
+
+## Design choices
+
+| Choice | Why |
+| --- | --- |
+| One sampler for the whole shell | multi-monitor setups share the `/proc` reads and the timers |
+| Module-aware sampling | a hidden module stops its reads and its timers |
+| No resident process | every helper is a short-lived script wrapped in `timeout` |
+| Fixed columns in tooltips | values never shift, the bubble never jitters |
+| One-minute graphs, as wide as their tooltip | the same window everywhere, and no scrolling inside a tooltip |
+| Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
+| Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
+| Settings stay in `shell.json` | one file the shell owns, snapshotted next to it by the widget |
 
 ## Colors
 
