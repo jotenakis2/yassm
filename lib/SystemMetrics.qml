@@ -24,6 +24,7 @@ Singleton {
     // full when the tooltip opens.
     property var cpuHistory: []
     property var memoryHistory: []
+    property var loadHistory: []
     property var swapHistory: []
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
@@ -993,6 +994,9 @@ Singleton {
         metrics.load1 = Number(fields[0]) || 0;
         metrics.load5 = Number(fields[1]) || 0;
         metrics.load15 = Number(fields[2]) || 0;
+        // The graph plots the live one-minute value, capped at the machine's
+        // capacity so it reads like the other percentage graphs.
+        metrics.pushHistory("loadHistory", Math.min(100, metrics.loadPercent));
     }
 
     // /proc/net/route stores the gateway as little-endian hex.

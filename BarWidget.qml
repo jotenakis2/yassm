@@ -1698,6 +1698,15 @@ BarWidget {
             const labels = [" 1 min ", " 5 min ", "15 min "];
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
+            const loadGraph = root.brailleGraph(Yassm.SystemMetrics.loadHistory, 4);
+
+            for (let i = 0; i < loadGraph.length; i++) {
+                lines.push(root.centeredMark + loadGraph[i]);
+            }
+
+            if (loadGraph.length > 0) {
+                lines.push("");
+            }
 
             for (let i = 0; i < loads.length; i++) {
                 const percent = Math.round(100 * Number(loads[i]) / cores);
