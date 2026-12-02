@@ -1777,8 +1777,12 @@ BarWidget {
             width = Math.max(width, visible(lines[i]));
         }
 
-        if (network.length > 0) {
-            root.mountsWidth = width;
+        // Written outside the tooltip evaluation: assigning it here made Qt
+        // report a binding loop on tooltipContent (one warning per start).
+        if (network.length > 0 && root.mountsWidth !== width) {
+            Qt.callLater(function () {
+                root.mountsWidth = width;
+            });
         }
 
         return tooltipBlock(Yassm.I18n.t("title.disk"), lines.join("\n"), root.mountsWidth);
