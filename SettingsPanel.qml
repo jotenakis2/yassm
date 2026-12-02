@@ -800,6 +800,93 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        // Spacer matching the drag handle of the module rows.
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.graphs")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("showGraphs", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: graphScaleHover
+                        }
+
+                        PanelToolTip {
+                            visible: graphScaleHover.hovered
+                            text: Yassm.I18n.t("settings.graphs_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.graph_scale")
+                            palette.windowText: Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.graphScale : "absolute"
+                            options: [
+                                {
+                                    value: "absolute",
+                                    label: Yassm.I18n.t("settings.graph_absolute")
+                                },
+                                {
+                                    value: "auto",
+                                    label: Yassm.I18n.t("settings.graph_auto")
+                                }
+                            ]
+                            foreground: Color.popups.text
+                            background: Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.graphScale) {
+                                    root.hostWidget.updateSetting("graphScale", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
                         // The fill of the boxes has no effect when they are off.
