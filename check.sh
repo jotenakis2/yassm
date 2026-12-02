@@ -117,6 +117,18 @@ if [[ -n ${unexpected} ]]; then
 	fail "qmllint reported unexpected warnings"
 fi
 
+# Qt 6.12, shipped by Omarchy 4.6, adds its own QtQuick.Color type which
+# shadows the Omarchy singleton of the same name. Every theme access must be
+# qualified through `import qs.Commons as Commons`.
+unqualified=$(grep -rnE '(^|[^.A-Za-z_])Color\.' --include="*.qml" . \
+	| grep -v 'Commons\.Color\.' \
+	| grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' || true)
+
+if [[ -n ${unqualified} ]]; then
+	printf '%s\n' "${unqualified}" >&2
+	fail "unqualified Color reference (shadowed by Qt 6.12's QtQuick.Color)"
+fi
+
 warning_count=$(grep -c '^Warning:' "${lint_log}" || true)
 printf 'qmllint: %s expected advisory warning(s) in the widgets (Quickshell qmltypes unavailable)\n' \
 	"${warning_count}"
