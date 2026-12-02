@@ -1,6 +1,6 @@
 # YASSM — Yet Another Simple System Monitor
 
-Version 1.4.26
+Version 1.4.27
 
 [English](README.md) | **Français**
 
@@ -123,8 +123,8 @@ marquées ci-dessous.
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte) ;
 - **Température** : un graphe braille du **capteur le plus chaud** sur la
-  dernière minute (absolu 20–100 °C — 0 °C n'arrive jamais — ou pic de la
-  minute), puis tous les
+  dernière minute — échelle absolue de « chaud − 10 » à « critique + 10 » °C
+  (30–70 °C avec les seuils par défaut), ou pic de la minute — puis tous les
   capteurs et ventilateurs, du plus chaud au plus
   froid ;
 - **Batterie** : état, temps restant et durée de l'état en cours (en
