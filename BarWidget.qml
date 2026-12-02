@@ -2672,13 +2672,16 @@ BarWidget {
         return "";
     }
 
-    function segmentHitAt(x) {
+    function segmentHitAt(x, y) {
         if (!labelRow || labelRow.width <= 0) {
             return null;
         }
 
+        // Modules stack horizontally on a horizontal bar and vertically on a
+        // vertical one: follow the bar's axis, not just X.
+        const vertical = root.barVertical;
         const origin = labelRow.mapToItem(button, 0, 0);
-        const localX = x - origin.x;
+        const local = (vertical ? y : x) - (vertical ? origin.y : origin.x);
         const children = labelRow.children;
         let nearest = null;
         let nearestCenter = 0;
@@ -2686,26 +2689,29 @@ BarWidget {
 
         for (let i = 0; i < children.length; i++) {
             const child = children[i];
+            const start = vertical ? child.y : child.x;
+            const extent = vertical ? child.height : child.width;
+            const center = vertical ? origin.y + child.y + child.height / 2 : origin.x + child.x + child.width / 2;
 
-            if (!child.visible || child.width <= 0) {
+            if (!child.visible || extent <= 0) {
                 continue;
             }
 
-            if (localX >= child.x && localX <= child.x + child.width) {
+            if (local >= start && local <= start + extent) {
                 return {
                     key: child.metricKey,
-                    center: origin.x + child.x + child.width / 2
+                    center: center
                 };
             }
 
             // The gap between two modules belongs to the nearest one: without
             // this, crossing the gap hides the tooltip and restarts ps.
-            const distance = localX < child.x ? child.x - localX : localX - (child.x + child.width);
+            const distance = local < start ? start - local : local - (start + extent);
 
             if (distance < nearestDistance) {
                 nearestDistance = distance;
                 nearest = child;
-                nearestCenter = origin.x + child.x + child.width / 2;
+                nearestCenter = center;
             }
         }
 
@@ -2742,7 +2748,7 @@ BarWidget {
             return;
         }
 
-        const hit = root.segmentHitAt(tooltipTracker.mouseX);
+        const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
 
         if (!hit) {
             root.hideSegmentTooltip();
@@ -2808,7 +2814,13 @@ BarWidget {
 
             if (child.metricKey === root.hoveredSegment) {
                 const origin = labelRow.mapToItem(button, 0, 0);
-                tooltipAnchor.x = origin.x + child.x + child.width / 2 - tooltipAnchor.width / 2;
+
+                if (root.barVertical) {
+                    tooltipAnchor.y = origin.y + child.y + child.height / 2 - tooltipAnchor.height / 2;
+                } else {
+                    tooltipAnchor.x = origin.x + child.x + child.width / 2 - tooltipAnchor.width / 2;
+                }
+
                 return;
             }
         }
@@ -3632,14 +3644,17 @@ BarWidget {
 
             onEntered: Qt.callLater(root.refreshTooltip)
             onMouseXChanged: root.updateTooltip()
+            onMouseYChanged: root.updateTooltip()
             onExited: root.hideSegmentTooltip()
         }
 
         Item {
             id: tooltipAnchor
 
-            width: 1
-            height: button.height
+            // A point along the bar, the full widget across it: the popup
+            // placement reads the other dimension to clear the bar.
+            width: root.barVertical ? button.width : 1
+            height: root.barVertical ? 1 : button.height
             visible: true
         }
     }
