@@ -1194,9 +1194,43 @@ BarWidget {
     // levels tall, so three text rows give twelve levels over sixty seconds.
     // Dots fill from the bottom: the left column is dots 1,2,3,7 and the right
     // column 4,5,6,8 of the Unicode block.
-    function brailleGraph(history, textRows) {
+    // Width a tooltip block will occupy, in visible characters.
+    function tooltipWidth(title, lines) {
+        const visible = function (text) {
+            return String(text).replace(/[\u0001-\u0007]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+        };
+        let width = visible(title || "");
+
+        for (let i = 0; i < lines.length; i++) {
+            width = Math.max(width, visible(lines[i]));
+        }
+
+        return width;
+    }
+
+    // Splice the braille graph in at `index`, as wide as the block it lands
+    // in. The 60 samples stay the same everywhere: a wider graph resamples
+    // them, so one minute always looks like one minute.
+    function insertGraph(lines, index, history, title) {
+        const width = root.tooltipWidth(title, lines);
+        const graph = root.brailleGraph(history, 4, width);
+
+        if (graph.length === 0) {
+            return;
+        }
+
+        for (let i = 0; i < graph.length; i++) {
+            lines.splice(index + i, 0, root.centeredMark + graph[i]);
+        }
+
+        lines.splice(index + graph.length, 0, "");
+    }
+
+    function brailleGraph(history, textRows, widthChars) {
         const values0 = history || [];
         const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
+        const glyphs = Math.max(8, Math.min(120, Math.round(Number(widthChars) || 30)));
+        const columns = glyphs * 2;
 
         if (!root.showGraphs || values0.length < 2) {
             return [];
@@ -1239,11 +1273,12 @@ BarWidget {
         for (let row = 0; row < rows; row++) {
             let text = "";
 
-            for (let glyph = 0; glyph < samples / 2; glyph++) {
+            for (let glyph = 0; glyph < glyphs; glyph++) {
                 let mask = 0;
 
                 for (let column = 0; column < 2; column++) {
-                    const filled = values[glyph * 2 + column] / scale * levels;
+                    const at = Math.round((glyph * 2 + column) * (samples - 1) / (columns - 1));
+                    const filled = values[at] / scale * levels;
                     const dots = column === 0 ? leftDots : rightDots;
 
                     for (let dot = 0; dot < 4; dot++) {
@@ -1698,15 +1733,7 @@ BarWidget {
             const labels = [" 1 min ", " 5 min ", "15 min "];
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
-            const loadGraph = root.brailleGraph(Yassm.SystemMetrics.loadHistory, 4);
-
-            for (let i = 0; i < loadGraph.length; i++) {
-                lines.push(root.centeredMark + loadGraph[i]);
-            }
-
-            if (loadGraph.length > 0) {
-                lines.push("");
-            }
+            const loadGraphAt = 0;
 
             for (let i = 0; i < loads.length; i++) {
                 const percent = Math.round(100 * Number(loads[i]) / cores);
@@ -1716,6 +1743,8 @@ BarWidget {
                 // context and stay in the background.
                 lines.push(root.dimWhen(text, i > 0));
             }
+
+            root.insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"));
 
             return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));
         }
@@ -1753,15 +1782,7 @@ BarWidget {
                 lines.push("");
             }
 
-            const memoryGraph = root.brailleGraph(Yassm.SystemMetrics.memoryHistory, 4);
-
-            if (memoryGraph.length > 0) {
-                for (let i = 0; i < memoryGraph.length; i++) {
-                    lines.push(root.centeredMark + memoryGraph[i]);
-                }
-
-                lines.push("");
-            }
+            const memoryGraphAt = lines.length;
 
             lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("head.data"));
 
@@ -1817,6 +1838,8 @@ BarWidget {
                 appendTableRows(lines, table, nameWidth, valueWidth);
             }
 
+            root.insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"));
+
             return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), root.userSummaryLine(0, 0, 0, true).length);
         }
 
@@ -1824,15 +1847,7 @@ BarWidget {
             const devices = metrics.swapDevices || [];
             const totalPercent = metrics.swapTotalKb > 0 ? Math.round(100 * metrics.swapUsedKb / metrics.swapTotalKb) : 0;
             const lines = [];
-            const swapGraph = metrics.swapTotalKb > 0 ? root.brailleGraph(Yassm.SystemMetrics.swapHistory, 4) : [];
-
-            for (let i = 0; i < swapGraph.length; i++) {
-                lines.push(root.centeredMark + swapGraph[i]);
-            }
-
-            if (swapGraph.length > 0) {
-                lines.push("");
-            }
+            const swapGraphAt = 0;
 
             if (root.showExtended && devices.length > 0) {
                 let nameWidth = 0;
@@ -1871,6 +1886,8 @@ BarWidget {
             }
 
             if (!root.showExtended) {
+                root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"));
+
                 return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
             }
 
@@ -1937,6 +1954,8 @@ BarWidget {
                 }
             }
 
+            root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"));
+
             return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
         }
 
@@ -1955,15 +1974,7 @@ BarWidget {
                 lines.push("");
             }
 
-            const graph = root.brailleGraph(Yassm.SystemMetrics.cpuHistory, 4);
-
-            if (graph.length > 0) {
-                for (let i = 0; i < graph.length; i++) {
-                    lines.push(root.centeredMark + graph[i]);
-                }
-
-                lines.push("");
-            }
+            const graphAt = lines.length;
 
             if (cores.length > 0) {
                 lines.push(root.centeredMark + root.iconCpu + " " + Yassm.I18n.t("head.cores"));
@@ -2033,6 +2044,8 @@ BarWidget {
                 }
             }
 
+            root.insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"));
+
             return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), root.userSummaryLine(0, 0, 0, false).length);
         }
 
@@ -2082,15 +2095,7 @@ BarWidget {
             }
 
             const lines = [];
-            const gpuGraph = gpu === null ? [] : root.brailleGraph(root.gpuHistory, 4);
-
-            for (let i = 0; i < gpuGraph.length; i++) {
-                lines.push(root.centeredMark + gpuGraph[i]);
-            }
-
-            if (gpuGraph.length > 0) {
-                lines.push("");
-            }
+            const gpuGraphAt = 0;
 
             for (let i = 0; i < headRows.length; i++) {
                 lines.push(root.dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
@@ -2104,6 +2109,8 @@ BarWidget {
                     lines.push(root.dimWhen(memoryRows[i].label.padEnd(gpuLabelWidth) + " : " + memoryRows[i].value, memoryRows[i].dim === true));
                 }
             }
+
+            root.insertGraph(lines, gpuGraphAt, gpu === null ? [] : root.gpuHistory, Yassm.I18n.t("title.gpu"));
 
             return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
         }
