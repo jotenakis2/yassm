@@ -2623,7 +2623,14 @@ BarWidget {
                 }
             }
 
-            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), root.graphScale === "auto" ? 0 : 100, false, undefined, root.graphScale === "auto" ? 0 : 20);
+            // Absolute mode frames the graph on the thresholds: ten degrees
+            // below warm at the bottom, ten above critical at the top, so the
+            // height reads against the colours the bar already uses.
+            const tempAuto = root.graphScale === "auto";
+            const tempFloor = Math.max(0, root.temperatureWarm - 10);
+            const tempTop = Math.min(130, Math.max(tempFloor + 20, root.temperatureCritical + 10));
+
+            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : tempTop, false, undefined, tempAuto ? 0 : tempFloor);
 
             return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
         }
