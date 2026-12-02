@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.5.0
+Version 1.5.1
 
 [English](README.md) | **Français**
 
@@ -119,8 +119,8 @@ marquées ci-dessous.
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte) ;
 - **Température** : un graphe braille du **capteur le plus chaud** sur la
-  dernière minute — échelle absolue de « chaud − 5 » à « critique + 5 » °C
-  (35–65 °C avec les seuils par défaut), ou pic de la minute — puis tous les
+  dernière minute — échelle absolue de « chaud − 10 » à « critique + 10 » °C
+  (30–70 °C avec les seuils par défaut), ou pic de la minute — puis tous les
   capteurs et ventilateurs, du plus chaud au plus
   froid ;
 - **Batterie** : un graphe braille du flux en watts — normal en décharge,
