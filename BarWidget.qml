@@ -1771,7 +1771,7 @@ BarWidget {
 
         // Throughput graph: a rate has no 0-100 % meaning and is bursty, so it
         // is drawn on a logarithmic scale (see brailleGraph).
-        root.insertGraph(lines, 0, Yassm.SystemMetrics.diskIoHistory || [], Yassm.I18n.t("title.disk"), 0, true);
+        root.insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || []);
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.

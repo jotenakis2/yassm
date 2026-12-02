@@ -27,7 +27,8 @@ Singleton {
     property var loadHistory: []
     // Disk throughput in KiB/s: rates have no 0-100 % meaning, so the graph
     // picks its own scale.
-    property var diskIoHistory: []
+    property var diskReadHistory: []
+    property var diskWriteHistory: []
     // Network throughput in KiB/s, one ring per direction: the graph sums them
     // and dims the glyphs where the upload dominates.
     property var netRxHistory: []
@@ -1483,7 +1484,8 @@ Singleton {
 
             metrics.diskReadKib = readSectors * 512 / 1024 / elapsed;
             metrics.diskWriteKib = writeSectors * 512 / 1024 / elapsed;
-            metrics.pushRateHistory("diskIoHistory", metrics.diskReadKib + metrics.diskWriteKib);
+            metrics.pushRateHistory("diskReadHistory", metrics.diskReadKib);
+            metrics.pushRateHistory("diskWriteHistory", metrics.diskWriteKib);
         } else {
             metrics.diskReadKib = 0;
             metrics.diskWriteKib = 0;
