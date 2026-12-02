@@ -1636,18 +1636,28 @@ BarWidget {
             });
         }
 
-        const lines = [root.centeredMark + root.iconDisk + " " + Yassm.I18n.t("head.usage")];
+        const metrics = Yassm.SystemMetrics;
+        const usage = [root.centeredMark + root.iconDisk + " " + Yassm.I18n.t("head.usage")];
 
         for (let i = 0; i < rows.length; i++) {
-            lines.push(rows[i].target.padEnd(targetWidth) + "  " + rows[i].used.padStart(usedWidth) + " / " + rows[i].total.padStart(totalWidth) + " " + rows[i].percent.padStart(percentWidth));
+            usage.push(rows[i].target.padEnd(targetWidth) + "  " + rows[i].used.padStart(usedWidth) + " / " + rows[i].total.padStart(totalWidth) + " " + rows[i].percent.padStart(percentWidth));
         }
 
-        const metrics = Yassm.SystemMetrics;
+        // Rates first: they are the live reading, the mount table is the slow
+        // reference below it.
+        const lines = [];
 
         if (root.showExtended) {
-            lines.push("");
             lines.push(root.centeredMark + root.iconSwap + " " + Yassm.I18n.t("head.io"));
             lines.push("R" + Yassm.Format.formatRateField(metrics.diskReadKib) + "  W" + Yassm.Format.formatRateField(metrics.diskWriteKib));
+            lines.push("");
+        }
+
+        for (let i = 0; i < usage.length; i++) {
+            lines.push(usage[i]);
+        }
+
+        if (root.showExtended) {
             lines.push("");
             lines.push(root.centeredMark + root.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
 
