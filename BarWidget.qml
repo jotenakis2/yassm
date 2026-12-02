@@ -1211,9 +1211,9 @@ BarWidget {
     // Splice the braille graph in at `index`, as wide as the block it lands
     // in. The 60 samples stay the same everywhere: a wider graph resamples
     // them, so one minute always looks like one minute.
-    function insertGraph(lines, index, history, title, forcedScale) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale) {
         const width = root.tooltipWidth(title, lines);
-        const graph = root.brailleGraph(history, 4, width, forcedScale);
+        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale);
 
         if (graph.length === 0) {
             return;
@@ -1226,7 +1226,7 @@ BarWidget {
         lines.splice(index + graph.length, 0, "");
     }
 
-    function brailleGraph(history, textRows, widthChars, forcedScale) {
+    function brailleGraph(history, textRows, widthChars, forcedScale, logScale) {
         const values0 = history || [];
         const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
         const glyphs = Math.max(8, Math.min(120, Math.round(Number(widthChars) || 30)));
@@ -1259,18 +1259,43 @@ BarWidget {
         // up to the next 10 %, so a quiet machine still shows its variations.
         let scale = 100;
         const fixed = Number(forcedScale);
+        let peak = 0;
 
-        if (Number.isFinite(fixed) && fixed > 0) {
+        for (let i = 0; i < values.length; i++) {
+            peak = Math.max(peak, values[i]);
+        }
+
+        if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
             scale = fixed;
-        } else if (root.graphScale === "auto") {
-            let peak = 0;
-
-            for (let i = 0; i < values.length; i++) {
-                peak = Math.max(peak, values[i]);
-            }
-
+        } else if (logScale !== true && root.graphScale === "auto") {
             scale = Math.max(10, Math.ceil(peak / 10) * 10);
         }
+        // Rates use a logarithmic scale: a fixed 64 KiB/s floor and a ceiling
+        // at the next power of two above the peak, so one row is always a
+        // constant factor and the background traffic stays visible under a
+        // burst. Percentages keep the linear scales above.
+        let logFloor = 0;
+        let logSpan = 0;
+
+        if (logScale === true) {
+            logFloor = 64;
+
+            const top = Math.pow(2, Math.ceil(Math.log2(Math.max(peak, logFloor * 2))));
+
+            logSpan = Math.log2(top / logFloor);
+        }
+
+        const levelFor = function (value) {
+            if (logFloor > 0) {
+                if (!(value > 0)) {
+                    return 0;
+                }
+
+                return Math.max(0, Math.min(levels, (Math.log2(Math.max(value, logFloor)) - Math.log2(logFloor)) / logSpan * levels));
+            }
+
+            return value / scale * levels;
+        };
         const out = [];
 
         for (let row = 0; row < rows; row++) {
@@ -1281,7 +1306,7 @@ BarWidget {
 
                 for (let column = 0; column < 2; column++) {
                     const at = Math.round((glyph * 2 + column) * (samples - 1) / (columns - 1));
-                    const filled = values[at] / scale * levels;
+                    const filled = levelFor(values[at]);
                     const dots = column === 0 ? leftDots : rightDots;
 
                     for (let dot = 0; dot < 4; dot++) {
@@ -1696,18 +1721,9 @@ BarWidget {
             }
         }
 
-        // Throughput graph: rates are not percentages, so the scale is the peak
-        // of the minute rounded to the next MiB/s, with a 1 MiB/s floor.
-        const ioHistory = Yassm.SystemMetrics.diskIoHistory || [];
-        let ioPeak = 0;
-
-        for (let i = 0; i < ioHistory.length; i++) {
-            ioPeak = Math.max(ioPeak, ioHistory[i]);
-        }
-
-        const ioScale = Math.max(1024, Math.ceil(ioPeak / 1024) * 1024);
-
-        root.insertGraph(lines, 0, ioHistory, Yassm.I18n.t("title.disk"), ioScale);
+        // Throughput graph: a rate has no 0-100 % meaning and is bursty, so it
+        // is drawn on a logarithmic scale (see brailleGraph).
+        root.insertGraph(lines, 0, Yassm.SystemMetrics.diskIoHistory || [], Yassm.I18n.t("title.disk"), 0, true);
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
