@@ -2785,7 +2785,12 @@ BarWidget {
             gpuMemoryFile.reload();
         }
 
-        tooltipAnchor.x = hit.center - tooltipAnchor.width / 2;
+        // The anchor sits at the module's centre along the bar's axis.
+        if (root.barVertical) {
+            tooltipAnchor.y = hit.center - tooltipAnchor.height / 2;
+        } else {
+            tooltipAnchor.x = hit.center - tooltipAnchor.width / 2;
+        }
     }
 
     function refreshTooltip() {
