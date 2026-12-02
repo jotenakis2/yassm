@@ -1211,9 +1211,9 @@ BarWidget {
     // Splice the braille graph in at `index`, as wide as the block it lands
     // in. The 60 samples stay the same everywhere: a wider graph resamples
     // them, so one minute always looks like one minute.
-    function insertGraph(lines, index, history, title) {
+    function insertGraph(lines, index, history, title, forcedScale) {
         const width = root.tooltipWidth(title, lines);
-        const graph = root.brailleGraph(history, 4, width);
+        const graph = root.brailleGraph(history, 4, width, forcedScale);
 
         if (graph.length === 0) {
             return;
@@ -1226,7 +1226,7 @@ BarWidget {
         lines.splice(index + graph.length, 0, "");
     }
 
-    function brailleGraph(history, textRows, widthChars) {
+    function brailleGraph(history, textRows, widthChars, forcedScale) {
         const values0 = history || [];
         const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
         const glyphs = Math.max(8, Math.min(120, Math.round(Number(widthChars) || 30)));
@@ -1258,8 +1258,11 @@ BarWidget {
         // as a level. Auto: the scale follows the peak of the window, rounded
         // up to the next 10 %, so a quiet machine still shows its variations.
         let scale = 100;
+        const fixed = Number(forcedScale);
 
-        if (root.graphScale === "auto") {
+        if (Number.isFinite(fixed) && fixed > 0) {
+            scale = fixed;
+        } else if (root.graphScale === "auto") {
             let peak = 0;
 
             for (let i = 0; i < values.length; i++) {
@@ -1682,6 +1685,19 @@ BarWidget {
                 }
             }
         }
+
+        // Throughput graph: rates are not percentages, so the scale is the peak
+        // of the minute rounded to the next MiB/s, with a 1 MiB/s floor.
+        const ioHistory = Yassm.SystemMetrics.diskIoHistory || [];
+        let ioPeak = 0;
+
+        for (let i = 0; i < ioHistory.length; i++) {
+            ioPeak = Math.max(ioPeak, ioHistory[i]);
+        }
+
+        const ioScale = Math.max(1024, Math.ceil(ioPeak / 1024) * 1024);
+
+        root.insertGraph(lines, 0, ioHistory, Yassm.I18n.t("title.disk"), ioScale);
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.

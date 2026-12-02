@@ -25,6 +25,9 @@ Singleton {
     property var cpuHistory: []
     property var memoryHistory: []
     property var loadHistory: []
+    // Disk throughput in KiB/s: rates have no 0-100 % meaning, so the graph
+    // picks its own scale.
+    property var diskIoHistory: []
     property var swapHistory: []
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
@@ -690,6 +693,25 @@ Singleton {
         const history = (metrics[name] || []).slice();
 
         history.push(Math.max(0, Math.min(100, entry)));
+
+        while (history.length > 60) {
+            history.shift();
+        }
+
+        metrics[name] = history;
+    }
+
+    // Same ring as pushHistory, for values that are not percentages.
+    function pushRateHistory(name, value) {
+        const entry = Number(value);
+
+        if (!Number.isFinite(entry) || entry < 0) {
+            return;
+        }
+
+        const history = (metrics[name] || []).slice();
+
+        history.push(entry);
 
         while (history.length > 60) {
             history.shift();
@@ -1455,6 +1477,7 @@ Singleton {
 
             metrics.diskReadKib = readSectors * 512 / 1024 / elapsed;
             metrics.diskWriteKib = writeSectors * 512 / 1024 / elapsed;
+            metrics.pushRateHistory("diskIoHistory", metrics.diskReadKib + metrics.diskWriteKib);
         } else {
             metrics.diskReadKib = 0;
             metrics.diskWriteKib = 0;
@@ -1939,16 +1962,16 @@ Singleton {
         }
     }
 
-    // Tooltip-only fast data (disk I/O rates, Wi-Fi signal): read only while
-    // the matching tooltip is open.
+    // Disk I/O rates feed the graph, so they are read while the DISK module is
+    // visible; the Wi-Fi signal stays tooltip-only.
     Timer {
         interval: metrics.fastIntervalMs
-        running: metrics.diskIoEnabled || metrics.wifiDetailEnabled
+        running: metrics.diskEnabled || metrics.wifiDetailEnabled
         repeat: true
         triggeredOnStart: true
 
         onTriggered: {
-            if (metrics.diskIoEnabled) {
+            if (metrics.diskEnabled) {
                 procDiskStats.reload();
             }
 
