@@ -29,6 +29,18 @@ jobs:
             bash -n "$script"
           done
 
+      - name: Theme colours qualified for Qt 6.12
+        run: |
+          # QtQuick.Color (Qt 6.12, Omarchy 4.6) shadows the Omarchy Color
+          # singleton: only `Commons.Color.*` may be used.
+          if grep -rnE '(^|[^.A-Za-z_])Color\.' --include="*.qml" . \
+              | grep -v 'Commons\.Color\.' \
+              | grep -qvE '^[^:]+:[0-9]+:[[:space:]]*//'; then
+            echo "unqualified Color reference found:" >&2
+            grep -rnE '(^|[^.A-Za-z_])Color\.' --include="*.qml" . | grep -v 'Commons\.Color\.' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' >&2
+            exit 1
+          fi
+
       - name: Manifest and README versions agree
         run: |
           python3 - <<'PY'
