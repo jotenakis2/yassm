@@ -19,6 +19,10 @@ Singleton {
     property int nproc: 1
 
     property real cpuPercent: 0
+    // One minute of whole-machine CPU, one sample per fast tick: the CPU
+    // tooltip draws it as a braille graph. Kept here so the graph is already
+    // full when the tooltip opens.
+    property var cpuHistory: []
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
     property real systemPowerW: 0
@@ -735,6 +739,16 @@ Singleton {
             if (totalDelta > 0) {
                 metrics.cpuPercent = Math.max(0, Math.min(100, 100 * (totalDelta - idleDelta) / totalDelta));
                 metrics.kernelPercent = Math.max(0, Math.min(100, 100 * kernelDelta / totalDelta));
+
+                const history = metrics.cpuHistory.slice();
+
+                history.push(metrics.cpuPercent);
+
+                while (history.length > 60) {
+                    history.shift();
+                }
+
+                metrics.cpuHistory = history;
             }
         }
 
