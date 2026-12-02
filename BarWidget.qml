@@ -64,7 +64,6 @@ BarWidget {
     // The widget is built as a horizontal row of modules. A vertical bar only
     // offers a barSize-wide slot, so hide gracefully instead of overflowing.
     readonly property bool barVertical: root.bar ? root.bar.vertical === true : false
-    visible: !root.barVertical
 
     // Omarchy 4.5 renamed the ShellColor singleton to Color. When it is
     // missing every surface falls back to white, so the widget says so once
@@ -3212,8 +3211,8 @@ BarWidget {
         }
     }
 
-    implicitWidth: root.barVertical ? 0 : (emptyLabel.visible ? Math.ceil(emptyLabel.implicitWidth) : Math.ceil(labelRow.width))
-    implicitHeight: root.barVertical ? 0 : button.implicitHeight
+    implicitWidth: root.barVertical ? Math.ceil(labelRow.width) : (emptyLabel.visible ? Math.ceil(emptyLabel.implicitWidth) : Math.ceil(labelRow.width))
+    implicitHeight: root.barVertical ? Math.ceil(labelRow.height) : button.implicitHeight
 
     FileView {
         id: gpuBusyFile
@@ -3541,11 +3540,14 @@ BarWidget {
             text: " "
         }
 
-        Row {
+        Grid {
             id: labelRow
 
             anchors.centerIn: parent
-            spacing: root.moduleGap
+            // Horizontal bar: one row. Vertical bar: one column of icons.
+            columns: root.barVertical ? 1 : Math.max(1, root.segmentOrder.length)
+            flow: Grid.LeftToRight
+            spacing: root.barVertical ? Style.space(2) : root.moduleGap
             onWidthChanged: root.recenterTooltip()
 
             Repeater {
@@ -3586,7 +3588,7 @@ BarWidget {
                         Item {
                             width: Math.max(2, root.iconGap * cellMetrics.advanceWidth)
                             height: 1
-                            visible: root.segmentValue(metricKey) !== ""
+                            visible: !root.barVertical && root.segmentValue(metricKey) !== ""
                         }
 
                         Text {
@@ -3598,7 +3600,7 @@ BarWidget {
                             font.family: button.fontFamily
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
-                            visible: root.segmentValue(metricKey) !== ""
+                            visible: !root.barVertical && root.segmentValue(metricKey) !== ""
                         }
                     }
                 }

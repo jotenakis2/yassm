@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.5.2
+Version 1.5.3
 
 [English](README.md) | **Français**
 
@@ -48,6 +48,11 @@ omarchy plugin enable io.github.jotenakis2.yassm --section left
 Utilisez `left`, `center` ou `right`.
 
 ## Ce qu'il affiche
+
+Le widget fonctionne dans une barre horizontale comme verticale : en vertical,
+les modules s'empilent en icônes et les valeurs restent dans les infobulles. Il
+respecte la largeur de l'emplacement d'une barre verticale, et les infobulles
+s'ouvrent sur le côté de la barre.
 
 | Module | Valeur |
 | --- | --- |
