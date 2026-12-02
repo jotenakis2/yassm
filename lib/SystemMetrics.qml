@@ -28,8 +28,10 @@ Singleton {
     // Disk throughput in KiB/s: rates have no 0-100 % meaning, so the graph
     // picks its own scale.
     property var diskIoHistory: []
-    // Network throughput (down + up) in KiB/s, same log-scaled graph as disk.
-    property var netIoHistory: []
+    // Network throughput in KiB/s, one ring per direction: the graph sums them
+    // and dims the glyphs where the upload dominates.
+    property var netRxHistory: []
+    property var netTxHistory: []
     property var swapHistory: []
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
@@ -1179,7 +1181,8 @@ Singleton {
             metrics.networkTxKib = txDelta / seconds;
             metrics.networkRxSessionKb += rxDelta;
             metrics.networkTxSessionKb += txDelta;
-            metrics.pushRateHistory("netIoHistory", metrics.networkRxKib + metrics.networkTxKib);
+            metrics.pushRateHistory("netRxHistory", metrics.networkRxKib);
+            metrics.pushRateHistory("netTxHistory", metrics.networkTxKib);
         } else {
             metrics.networkRxKib = 0;
             metrics.networkTxKib = 0;
