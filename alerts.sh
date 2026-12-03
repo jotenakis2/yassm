@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # shellcheck enable=all
 set -euo pipefail
+# Helpers run in command substitutions: without this, a failing probe would
+# come back as a valid empty reading instead of stopping the script.
+shopt -s inherit_errexit
 
 # Alerts are deliberately conservative:
 # - systemd units in the failed state (system and user managers);

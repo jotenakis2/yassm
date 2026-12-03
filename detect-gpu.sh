@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # shellcheck enable=all
 set -euo pipefail
+# Helpers run in command substitutions: without this, a failing probe would
+# come back as a valid empty reading instead of stopping the script.
+shopt -s inherit_errexit
 
 emit() {
 	printf '{"kind":"%s","path":"%s","command":"%s","memory":"%s"}\n' "$1" "$2" "$3" "$4"

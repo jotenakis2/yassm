@@ -1394,7 +1394,6 @@ PanelWindow {
 
                             onReleased: function (value) {
                                 if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("windowWidth", Math.round(value));
                                     root.hostWidget.applyWindowSize(Math.round(value), root.hostWidget.windowHeight);
                                 }
                             }
@@ -1448,7 +1447,6 @@ PanelWindow {
 
                             onReleased: function (value) {
                                 if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("windowHeight", Math.round(value));
                                     root.hostWidget.applyWindowSize(root.hostWidget.windowWidth, Math.round(value));
                                 }
                             }
@@ -1460,6 +1458,17 @@ PanelWindow {
                         Layout.leftMargin: Style.space(26)
                         text: Yassm.I18n.t("settings.window_size_note")
                         color: Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body * 0.8
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(26)
+                        visible: root.hostWidget ? root.hostWidget.windowSizeError === true : false
+                        text: Yassm.I18n.t("settings.window_size_failed")
+                        color: Commons.Color.urgent
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body * 0.8
                         wrapMode: Text.WordWrap
