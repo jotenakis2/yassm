@@ -326,8 +326,32 @@ BarWidget {
     readonly property int windowWidth: Math.max(400, Math.min(4000, Math.round(Number(setting("windowWidth", 1600)) || 1600)))
     readonly property int windowHeight: Math.max(300, Math.min(3000, Math.round(Number(setting("windowHeight", 1000)) || 1000)))
 
+    // A failed run puts the previous size back: apply-window-size.sh restores
+    // the Hyprland configuration and reloads it, so the settings follow here
+    // and the settings panel says the change did not happen.
+    property var pendingWindowSize: null
+    property bool windowSizeError: false
+
     function applyWindowSize(width, height) {
-        Quickshell.execDetached(["bash", root.windowSizeScriptPath, String(Math.round(width)), String(Math.round(height))]);
+        const nextWidth = Math.max(400, Math.min(4000, Math.round(width)));
+        const nextHeight = Math.max(300, Math.min(3000, Math.round(height)));
+
+        root.pendingWindowSize = {
+            width: nextWidth,
+            height: nextHeight,
+            previousWidth: root.windowWidth,
+            previousHeight: root.windowHeight
+        };
+        root.windowSizeError = false;
+        root.updateSetting("windowWidth", nextWidth);
+        root.updateSetting("windowHeight", nextHeight);
+
+        if (windowSizeProcess.running) {
+            windowSizeProcess.running = false;
+        }
+
+        windowSizeProcess.command = ["bash", root.windowSizeScriptPath, String(nextWidth), String(nextHeight)];
+        windowSizeProcess.running = true;
     }
 
     readonly property int maxProcesses: {
@@ -3243,6 +3267,29 @@ BarWidget {
             root.noteGpuSample(root.gpu);
         }
         onLoadFailed: root.gpu = null
+    }
+
+    // Writing the rule fragment and reloading Hyprland can fail (unwritable
+    // configuration, a rejected rule): the script has already rolled the files
+    // back, and the size is restored here so the two stay in step.
+    Process {
+        id: windowSizeProcess
+
+        command: []
+
+        onExited: function (exitCode, exitStatus) {
+            const pending = root.pendingWindowSize;
+
+            root.pendingWindowSize = null;
+
+            if (!pending || exitCode === 0) {
+                return;
+            }
+
+            root.windowSizeError = true;
+            root.updateSetting("windowWidth", pending.previousWidth);
+            root.updateSetting("windowHeight", pending.previousHeight);
+        }
     }
 
     Process {

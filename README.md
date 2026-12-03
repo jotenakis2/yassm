@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.0
+Version 1.6.1
 
 **English** | [Français](README-fr.md)
 
@@ -238,6 +238,19 @@ Right-click the widget. The panel has five sections, one open at a time
 - **Timers**: fast sampling (1–5 s) and slow sampling (5–30 s).
 
 Preferences are stored in `~/.config/omarchy/shell.json`.
+
+### Floating windows
+
+Windows opened from a click (custom command, sensors report, alerts report,
+btop, htop) are sized by Hyprland: the **Layout** section writes the choice to
+`~/.config/hypr/yassm-windows.lua` and asks Hyprland to reload — a generated
+fragment plus a `require("hypr.yassm-windows")` line added once to
+`hyprland.lua`. Sizes are logical pixels; Hyprland ignores percentages in a
+window-rule size. A `hyprland.conf` configuration is left alone and the setting
+reports an error. Both files are written through their resolved path, so a
+Hyprland configuration kept as a symlink (dotfiles) stays a symlink; if
+Hyprland rejects the change, the previous size and the previous configuration
+are restored.
 
 ## Performance
 

@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.0
+Version 1.6.1
 
 [English](README.md) | **Français**
 
@@ -259,7 +259,10 @@ demande un rechargement à Hyprland — un fragment généré, plus une ligne
 `require("hypr.yassm-windows")` ajoutée une seule fois à `hyprland.lua`. Les
 tailles sont en pixels logiques ; Hyprland ignore les pourcentages dans une
 règle de taille. Une configuration en `hyprland.conf` n'est pas touchée et le
-réglage signale une erreur.
+réglage signale une erreur. Les deux fichiers sont écrits via leur chemin
+résolu : une configuration gérée en symlink (dotfiles) le reste, et si Hyprland
+refuse le changement, la taille et la configuration précédentes sont
+restaurées.
 
 ## Performances
 

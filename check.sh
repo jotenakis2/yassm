@@ -18,11 +18,15 @@ bash -n check.sh alerts.sh alerts-view.sh cpu-freq.sh deps.sh detect-gpu.sh disk
 # served by shuck's compatibility engine, which omits the optional style rules
 # (SC2248, SC2249, SC2250, SC2292, SC2312) and drops parse errors silently.
 shellcheck_bin=
-if command -v shellcheck >/dev/null 2>&1 \
-	&& shellcheck --version 2>/dev/null | grep -q 'shell script analysis tool'; then
-	shellcheck_bin=shellcheck
-elif command -v shellcheck >/dev/null 2>&1; then
-	printf 'check: shellcheck is not the real ShellCheck (shuck compat), style rules unchecked\n' >&2
+if command -v shellcheck >/dev/null 2>&1; then
+	# Reading the version through grep -q would race with pipefail.
+	shellcheck_version=$(shellcheck --version 2>/dev/null || true)
+
+	if [[ ${shellcheck_version} == *"shell script analysis tool"* ]]; then
+		shellcheck_bin=shellcheck
+	else
+		printf 'check: shellcheck is not the real ShellCheck (shuck compat), style rules unchecked\n' >&2
+	fi
 else
 	printf 'check: shellcheck missing\n' >&2
 fi
