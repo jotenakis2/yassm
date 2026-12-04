@@ -19,12 +19,16 @@ if [[ ${LANG:-} == fr* ]]; then
 	user_title="unités systemd en échec : utilisateur"
 	zombie_title="processus zombie (pid, âge, parent)"
 	zombie_none="aucun"
+	history_title="alertes récentes (10 dernières)"
+	history_none="aucune"
 else
 	journal_title="journal: last hour errors"
 	system_title="failed units: system"
 	user_title="failed units: user"
 	zombie_title="zombie processes (pid, age, parent)"
 	zombie_none="none"
+	history_title="recent alerts (last 10)"
+	history_none="none"
 fi
 
 # alerts.sh owns the thresholds and the ps walk; reuse it so the report and the
@@ -58,6 +62,18 @@ trap 'rm -f "${report}"' EXIT
 	systemctl --failed --user --no-pager || true
 	printf '\n== %s ==\n\n' "${zombie_title}"
 	printf '%s\n' "${zombies}"
+	printf '\n== %s ==\n\n' "${history_title}"
+
+	history_file=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm/alerts.log
+
+	if [[ -s ${history_file} ]]; then
+		tail -n 10 "${history_file}" | while IFS=$'\t' read -r epoch key message; do
+			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M')
+			printf '%s  %-8s %s\n' "${stamp}" "${key}" "${message}"
+		done
+	else
+		printf '%s\n' "${history_none}"
+	fi
 } >"${report}" 2>&1
 
 less -R +G "${report}"
