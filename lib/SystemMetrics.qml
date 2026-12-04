@@ -593,11 +593,20 @@ Singleton {
         Quickshell.execDetached(["bash", metrics.powerStateScriptPath, "write", metrics.powerStatePlugged ? "1" : "0", String(metrics.batteryStateSince), String(metrics.batteryChargingSince)]);
     }
 
+    // The smoothed rate describes the state it was measured in: plugging in,
+    // unplugging or starting to charge makes it meaningless, so it restarts
+    // from the new state instead of blending a discharge rate into a charge.
+    function resetPowerAverage() {
+        metrics.powerAverageW = 0;
+        metrics.powerAverageAt = 0;
+    }
+
     function notePowerState(plugged) {
         if (!metrics.powerStateKnown || metrics.powerStatePlugged !== plugged) {
             metrics.batteryStateSince = Date.now();
             metrics.powerStatePlugged = plugged;
             metrics.powerStateKnown = true;
+            metrics.resetPowerAverage();
             metrics.persistPowerState();
         }
     }
@@ -607,6 +616,7 @@ Singleton {
             metrics.batteryChargingSince = charging ? Date.now() : 0;
             metrics.chargingStateCharging = charging;
             metrics.chargingStateKnown = true;
+            metrics.resetPowerAverage();
             metrics.persistPowerState();
         }
     }
