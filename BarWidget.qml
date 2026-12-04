@@ -2030,6 +2030,8 @@ BarWidget {
             const lines = [];
             const loadGraphAt = 0;
 
+            lines.push(root.centeredMark + root.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
+
             for (let i = 0; i < loads.length; i++) {
                 const percent = Math.round(100 * Number(loads[i]) / cores);
                 const text = labels[i] + Yassm.Format.formatLoad(loads[i]) + " → " + String(percent).padStart(3, " ") + "%";
@@ -2392,6 +2394,8 @@ BarWidget {
             const lines = [];
             const gpuGraphAt = 0;
 
+            lines.push(root.centeredMark + root.iconGpu + " " + Yassm.I18n.t("gpu.usage"));
+
             for (let i = 0; i < headRows.length; i++) {
                 lines.push(root.dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
             }
@@ -2633,6 +2637,8 @@ BarWidget {
             }
 
             const lines = [];
+
+            lines.push(root.centeredMark + root.iconBatteryFull + " " + Yassm.I18n.t("head.data"));
 
             for (let i = 0; i < rows.length; i++) {
                 const text = rows[i].label.padEnd(labelWidth) + " : " + rows[i].value;
