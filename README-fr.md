@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.5
+Version 1.8.6
 
 [English](README.md) | **Français**
 
@@ -105,6 +105,9 @@ hors des modules garde la cible générique : `btop`, puis `htop` ; les Réglage
 si aucun des deux n'est installé.
 
 ## Infobulles
+
+Un clic du milieu sur un module épingle son infobulle — l'épingle en haut à
+droite de la bulle indique l'état, un second clic la libère.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous.
