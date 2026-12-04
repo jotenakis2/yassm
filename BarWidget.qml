@@ -1237,7 +1237,7 @@ BarWidget {
     }
 
     // Braille graph of the CPU history: one glyph is two samples wide and four
-    // levels tall, so three text rows give twelve levels over sixty seconds.
+    // levels tall, so three text rows give twelve levels over the window.
     // Dots fill from the bottom: the left column is dots 1,2,3,7 and the right
     // column 4,5,6,8 of the Unicode block.
     // Width a tooltip block will occupy, in visible characters.
@@ -1255,11 +1255,12 @@ BarWidget {
     }
 
     // Splice the braille graph in at `index`, as wide as the block it lands
-    // in. The 60 samples stay the same everywhere: a wider graph resamples
-    // them, so one minute always looks like one minute.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline) {
+    // in. The five-minute window stays the same everywhere: a wider graph
+    // resamples it, so a minute always looks like a minute.
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples) {
         const width = root.tooltipWidth(title, lines);
-        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline);
+        const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
+        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window);
 
         if (graph.length === 0) {
             return;
@@ -1269,10 +1270,41 @@ BarWidget {
             lines.splice(index + i, 0, root.centeredMark + graph[i]);
         }
 
-        lines.splice(index + graph.length, 0, "");
+        lines.splice(index + graph.length, 0, root.centeredMark + root.graphRuler(graph[0].length));
+        lines.splice(index + graph.length + 1, 0, "");
     }
 
-    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline) {
+    // Time ruler under a graph: one tick per minute across the five-minute
+    // window, from -5m to 0m, in both cases. It is exactly as wide as the
+    // graph, so it never widens the tooltip.
+    function graphRuler(widthChars) {
+        const width = Math.max(8, Math.round(Number(widthChars) || 30));
+        const chars = new Array(width).fill(" ");
+        const left = "-5m";
+        const right = "0m";
+
+        if (width >= 16) {
+            for (let i = 0; i < left.length; i++) {
+                chars[i] = left[i];
+            }
+
+            for (let i = 0; i < right.length; i++) {
+                chars[width - right.length + i] = right[i];
+            }
+        }
+
+        for (let minute = 1; minute <= 4; minute++) {
+            const column = Math.round(minute * (width - 1) / 5);
+
+            if (chars[column] === " ") {
+                chars[column] = "┴";
+            }
+        }
+
+        return chars.join("");
+    }
+
+    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples) {
         const values0 = history || [];
         const second0 = secondHistory || [];
         const split = secondHistory !== undefined;
@@ -1284,7 +1316,7 @@ BarWidget {
             return [];
         }
 
-        const samples = 60;
+        const samples = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
         const levels = rows * 4;
         const leftDots = [0x01, 0x02, 0x04, 0x40];
         const rightDots = [0x08, 0x10, 0x20, 0x80];
@@ -2253,7 +2285,7 @@ BarWidget {
                 }
             }
 
-            root.insertGraph(lines, gpuGraphAt, gpu === null ? [] : root.gpuHistory, Yassm.I18n.t("title.gpu"));
+            root.insertGraph(lines, gpuGraphAt, gpu === null ? [] : root.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, root.gpuHistoryLength);
 
             return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
         }
