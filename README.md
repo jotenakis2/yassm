@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.7.1
+Version 1.7.2
 
 **English** | [Français](README-fr.md)
 
@@ -162,8 +162,9 @@ MemAvailable (like the `free` CLI tool).
 
 Nine tooltips open on a five-minute braille history: one sample per fast tick,
 300 of them at the default interval. A graph is as wide as the tooltip it lands
-in, so the same five minutes fit every bubble; it can be switched off, and its scale chosen, in
-**Settings → Layout**.
+in, so the same five minutes fit every bubble. A ruler under each graph marks
+the minutes, from `-5m` to `0m`. The graphs can be switched off, and their
+scale chosen, in **Settings → Layout**.
 
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
