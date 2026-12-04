@@ -91,6 +91,12 @@ if [[ ! ${columns} =~ ^[0-9]+$ ]] || ((columns < 40)); then
 	columns=80
 fi
 
+# bat prefixes each line with its number, right-aligned in a gutter: the rule
+# has to stop that many columns earlier or it wraps to a second line.
+if command -v bat &>/dev/null; then
+	columns=$((columns - 7))
+fi
+
 # Section title: "══ name ══" then a dimmed double line that extends from it to
 # the width of the window.
 section() {
