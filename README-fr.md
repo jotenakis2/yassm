@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.7.2
+Version 1.7.3
 
 [English](README.md) | **Français**
 
@@ -171,10 +171,11 @@ MemAvailable du noyau : MemTotal - MemAvailable (comme l'outil cli free).
 ## Graphes
 
 Neuf infobulles s'ouvrent sur cinq minutes d'historique en braille : un
-échantillon par tick rapide, 300 au rythme par défaut. Un graphe fait la largeur
-de l'infobulle qui l'accueille, donc les mêmes cinq minutes tiennent dans chaque
-bulle. Une règle sous chaque graphe marque les minutes, de `-5m` à `0m`. Les
-graphes peuvent être désactivés, et leur échelle choisie, dans
+échantillon par tick rapide, 300 au rythme par défaut. Tous les graphes font la
+même largeur (250 px avec la police par défaut, 35 caractères), centrés dans
+leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. Une règle
+sous chaque graphe marque les minutes, de `-5m` à `0m`, atténuée comme le texte
+secondaire. Les graphes peuvent être désactivés, et leur échelle choisie, dans
 **Réglages → Affichage**.
 
 | Infobulle | Séries | Échelle | Couleur |

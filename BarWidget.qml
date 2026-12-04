@@ -1254,11 +1254,18 @@ BarWidget {
         return width;
     }
 
-    // Splice the braille graph in at `index`, as wide as the block it lands
-    // in. The five-minute window stays the same everywhere: a wider graph
-    // resamples it, so a minute always looks like a minute.
+    // Every graph is the same width, in pixels of the tooltip font: the
+    // content decides the rest, and the graph is centred in it. The character
+    // count is rounded to a multiple of five so the five minutes and the
+    // minute ruler divide evenly.
+    readonly property int graphWidthPx: 250
+    readonly property int graphWidthChars: Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5)
+
+    // Splice the braille graph in at `index`. The five-minute window stays the
+    // same everywhere, and so does the width, so a minute looks the same in
+    // every tooltip.
     function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples) {
-        const width = root.tooltipWidth(title, lines);
+        const width = root.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
         const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window);
 
@@ -1270,7 +1277,7 @@ BarWidget {
             lines.splice(index + i, 0, root.centeredMark + graph[i]);
         }
 
-        lines.splice(index + graph.length, 0, root.centeredMark + root.graphRuler(graph[0].length));
+        lines.splice(index + graph.length, 0, root.centeredMark + root.dimMark + root.graphRuler(graph[0].length) + root.dimEndMark);
         lines.splice(index + graph.length + 1, 0, "");
     }
 
@@ -1294,7 +1301,7 @@ BarWidget {
         }
 
         for (let minute = 1; minute <= 4; minute++) {
-            const column = Math.round(minute * (width - 1) / 5);
+            const column = Math.round(minute * width / 5);
 
             if (chars[column] === " ") {
                 chars[column] = "┴";
@@ -1456,6 +1463,14 @@ BarWidget {
         }
 
         return out;
+    }
+
+    TextMetrics {
+        id: tooltipMetrics
+
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        text: " "
     }
 
     function processTable(entries, memory) {
