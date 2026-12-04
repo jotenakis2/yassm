@@ -140,8 +140,7 @@ fi
 
 had_fragment=0
 fragment_changed=0
-main_appended=0
-append_complete=0
+main_touched=0
 
 if (( ! fragment_same )) && [[ -f ${fragment_target} ]]; then
 	cp -p -- "${fragment_target}" "${work}/fragment_before"
@@ -189,13 +188,26 @@ stage_and_replace() {
 restore() {
 	local restored=0
 	local include_needed=0
+	local main_owned=0
+	local before_size
+	local size
 
-	# hyprland.lua first: it decides whether the fragment is still referenced.
-	if [[ ${main_appended} == 1 ]]; then
-		# A finished append is only undone while the file is byte-for-byte what
-		# this run wrote; an append that did not finish wrote last, so it goes.
-		if [[ ${append_complete} == 0 ]] \
-			|| cmp -s -- "${work}/main_expected" "${main_target}"; then
+	# hyprland.lua: only when this run opened it, and only while the current
+	# bytes are this run's own — the expected content, or a prefix of it when
+	# the append was interrupted. A save made by the user is never touched,
+	# even when this run wrote nothing.
+	if [[ ${main_touched} == 1 ]]; then
+		size=$(stat -c %s -- "${main_target}" 2>/dev/null || true)
+		before_size=$(stat -c %s -- "${work}/main_before" 2>/dev/null || printf '0')
+
+		# This run only ever appends, so a file shorter than the backup was
+		# truncated by somebody else and is not ours to touch.
+		if [[ -n ${size} && ${size} -ge ${before_size} ]] \
+			&& head -c "${size}" -- "${work}/main_expected" | cmp -s - "${main_target}"; then
+			main_owned=1
+		fi
+
+		if (( main_owned )) && ! cmp -s -- "${work}/main_before" "${main_target}"; then
 			stage_and_replace "${work}/main_before" "${main_target}"
 			restored=1
 		fi
@@ -203,7 +215,7 @@ restore() {
 
 	# An include this run added and could not remove keeps the fragment alive:
 	# dropping the fragment would leave Hyprland with a require to nowhere.
-	if [[ ${main_appended} == 1 ]] && grep -qE "${include_pattern}" -- "${main_target}"; then
+	if [[ ${main_touched} == 1 ]] && grep -qE "${include_pattern}" -- "${main_target}"; then
 		include_needed=1
 	fi
 
@@ -249,7 +261,9 @@ fi
 # One include line, added the first time only. Appending writes through the
 # resolved path, so a symlinked hyprland.lua stays a symlink.
 if (( ! include_present )); then
-	main_appended=1
+	# The flag only says "this run opened the file for writing"; the rollback
+	# still verifies that the current bytes are ours before touching it.
+	main_touched=1
 
 	if [[ -n $(tail -c 1 -- "${main_target}" || true) ]]; then
 		printf '\n' >>"${main_target}"
@@ -262,8 +276,6 @@ if (( ! include_present )); then
 		printf 'cannot update %s\n' "${main_config}" >&2
 		exit 1
 	fi
-
-	append_complete=1
 fi
 
 if command -v hyprctl >/dev/null 2>&1; then
