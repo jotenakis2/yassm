@@ -1261,10 +1261,6 @@ BarWidget {
     readonly property int graphWidthPx: 250
     readonly property int graphWidthChars: Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5)
 
-    // The top of the vertical scale, set by brailleGraph and shown above the
-    // graph so the height of a bar can be read in its own unit.
-    property real graphTopValue: 0
-
     function graphScaleText(value, unit) {
         const number = Number(value);
 
@@ -1291,12 +1287,12 @@ BarWidget {
             return;
         }
 
-        // The top of the scale, right-aligned over the plot, dimmed like the
-        // ruler: the same width as the graph, so nothing moves.
-        const scale = root.graphScaleText(root.graphTopValue, unit || "");
+        // The top of the scale, at the left of the plot in its margin, dimmed
+        // like the ruler: the same width as the graph, so nothing moves.
+        const scale = root.graphScaleText(graph.topValue, unit || "");
 
         if (scale !== "") {
-            lines.splice(index, 0, root.centeredMark + root.dimMark + scale.padStart(width) + root.dimEndMark);
+            lines.splice(index, 0, root.centeredMark + root.dimMark + scale.padEnd(width) + root.dimEndMark);
         }
 
         const offset = scale !== "" ? 1 : 0;
@@ -1423,8 +1419,6 @@ BarWidget {
             logSpan = Math.log2(top / logFloor);
         }
 
-        root.graphTopValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
-
         const levelFor = function (value) {
             if (logFloor > 0) {
                 if (!(value > 0)) {
@@ -1526,6 +1520,10 @@ BarWidget {
 
             out.push(text);
         }
+
+        // The top of the scale rides on the returned rows: a QML property
+        // written here would be a binding loop inside tooltipContent.
+        out.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
 
         return out;
     }
