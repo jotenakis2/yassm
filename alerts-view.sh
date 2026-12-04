@@ -90,7 +90,7 @@ section() {
 		done
 	fi
 
-	printf '\n%s%s%s%s%s%s\n\n' "${c_title}" "${title}" "${c_reset}" "${c_dim}" "${rule}" "${c_reset}"
+	printf '\n%s%s%s%s\n\n' "${c_title}" "${title}" "${rule}" "${c_reset}"
 }
 
 {
