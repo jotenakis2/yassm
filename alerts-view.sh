@@ -106,7 +106,7 @@ section() {
 	while read -r unit; do
 		[[ -n ${unit} ]] || continue
 		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
-		journalctl -u "${unit}" -n 20 --no-pager || true
+		${GRC} journalctl -u "${unit}" -n 20 --no-pager || true
 	done < <(systemctl --failed --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
 
 	section "${user_title}"
@@ -115,7 +115,7 @@ section() {
 	while read -r unit; do
 		[[ -n ${unit} ]] || continue
 		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
-		journalctl --user -u "${unit}" -n 20 --no-pager || true
+		${GRC} journalctl --user -u "${unit}" -n 20 --no-pager || true
 	done < <(systemctl --failed --user --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
 	section "${zombie_title}"
 	printf '%s\n' "${zombies}"
