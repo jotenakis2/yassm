@@ -1374,7 +1374,9 @@ BarWidget {
             const column = Math.round(minute * width / 5);
 
             if (chars[column] === " ") {
-                chars[column] = "┴";
+                // A half-height tick: the full "┴" reads as a bar continuing
+                // into the axis.
+                chars[column] = "╵";
             }
         }
 
