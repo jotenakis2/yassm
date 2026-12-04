@@ -8,6 +8,10 @@ the current HEAD; pick a tag to stay on a version.
 - The alerts report ends with the last ten events from `alerts.log`, with their
   date and time.
 
+## 1.8.6
+
+- Documented the middle-click pin.
+
 ## 1.8.3
 
 - The trend arrow compares the last minute with the minute before, instead of

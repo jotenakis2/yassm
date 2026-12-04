@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.5
+Version 1.8.6
 
 **English** | [Français](README-fr.md)
 
@@ -101,6 +101,9 @@ in the same floating terminal but closes with the program — `syswatch`, `htop`
 generic target: `btop`, then `htop`; Settings when neither is installed.
 
 ## Tooltips
+
+Middle-click a module to pin its tooltip open — the pin at the top right of
+the bubble shows the state, and a second middle-click releases it.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below.
