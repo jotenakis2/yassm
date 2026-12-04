@@ -49,7 +49,8 @@ BarWidget {
 
         history.push(Math.max(0, Math.min(100, entry)));
 
-        while (history.length > 60) {
+        // Five minutes at the GPU sampling rate, like the other graphs.
+        while (history.length > root.gpuHistoryLength) {
             history.shift();
         }
 
@@ -170,6 +171,7 @@ BarWidget {
     // follows the Fast cadence. The DRM counter and nvidia-smi stay on Slow:
     // one is a wake-up cost, the other spawns a process.
     readonly property int gpuSampleInterval: root.gpuKind === "agx" ? root.refreshInterval * 1000 : root.slowInterval * 1000
+    readonly property int gpuHistoryLength: Math.max(2, Math.round(Yassm.SystemMetrics.historySeconds * 1000 / Math.max(250, root.gpuSampleInterval)))
     // agx_stats: cumulative busy counter, power draw, and the last sample.
     property real gpuBusyNs: -1
     property real gpuBusyAt: 0

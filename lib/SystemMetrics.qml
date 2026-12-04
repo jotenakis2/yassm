@@ -700,7 +700,13 @@ Singleton {
         }
     }
 
-    // One sample per fast tick, a minute long: the tooltips draw it in braille.
+    // The tooltip graphs keep five minutes of history. The number of samples
+    // follows the fast tick, so the window stays five minutes whatever the
+    // interval (1 s, 5 s, ...).
+    readonly property int historySeconds: 300
+    readonly property int historyLength: Math.max(2, Math.round(historySeconds * 1000 / Math.max(250, fastIntervalMs)))
+
+    // One sample per fast tick: the tooltips draw it in braille.
     function pushHistory(name, value) {
         const entry = Number(value);
 
@@ -712,7 +718,7 @@ Singleton {
 
         history.push(Math.max(0, Math.min(100, entry)));
 
-        while (history.length > 60) {
+        while (history.length > metrics.historyLength) {
             history.shift();
         }
 
@@ -731,7 +737,7 @@ Singleton {
 
         history.push(entry);
 
-        while (history.length > 60) {
+        while (history.length > metrics.historyLength) {
             history.shift();
         }
 

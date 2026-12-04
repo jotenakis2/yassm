@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.13
+Version 1.7.0
 
 **English** | [Français](README-fr.md)
 
@@ -105,46 +105,46 @@ generic target: `btop`, then `htop`; Settings when neither is installed.
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below.
 
-- **CPU**: a one-minute braille graph, per-core usage; top userland processes,
+- **CPU**: a five-minute braille graph, per-core usage; top userland processes,
   split between you, root and
   other accounts, each row showing its owner; PSI and per-core
   frequencies (extended);
-- **RAM**: a one-minute braille graph, total, used, available; top userland
+- **RAM**: a five-minute braille graph, total, used, available; top userland
   processes, split between you,
   root and other accounts, each row showing its owner; buffers, cache,
   the htop-style used figure and PSI (extended);
-- **Swap**: a one-minute braille graph, per-device usage, zram and zswap
+- **Swap**: a five-minute braille graph, per-device usage, zram and zswap
   details (extended; they read *Empty* until something is compressed);
-- **Disk**: a one-minute throughput graph on a logarithmic scale — one row is
+- **Disk**: a five-minute throughput graph on a logarithmic scale — one row is
   a constant factor — with reads in the normal colour and writes stacked on
   top in dim, so background traffic stays visible under a burst; usage per
   local filesystem
   and NFS/CIFS mounts (queried when the tooltip opens; a mount that does not
   answer within 2 s is omitted); I/O rates, PSI and per-process I/O
   (extended);
-- **Network**: a one-minute throughput graph (down + up, logarithmic; the
+- **Network**: a five-minute throughput graph (down + up, logarithmic; the
   upload part is stacked on top and dimmed), rates and session totals (kept
   across shell restarts, reset on reboot), LAN IP and SSID; extended data
   adds
   the gateway IP, WAN IP (with its country flag), the interface name, Wi-Fi
   power and frequency, and a latency ping to omarchy.org (at open then every
   Slow interval while the tooltip stays open);
-- **Temperature**: a one-minute graph of the **hottest sensor** — absolute
+- **Temperature**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
-  the peak of the minute — then every sensor and fan speed,
+  the peak of the window — then every sensor and fan speed,
   hottest first;
-- **Battery**: a one-minute graph of the flow in watts — normal while
+- **Battery**: a five-minute graph of the flow in watts — normal while
   discharging, dimmed while charging, the machine's draw on mains — plus
   state, time remaining, the rate smoothed over 15 minutes and the runtime it
   implies; battery and system power, pack temperature, cycles and health
   (extended);
 - **Uptime**: time since boot; installation age and date, date of the last
   package update (extended);
-- **GPU**: a one-minute braille graph, utilisation (from `gpu_busy_percent`, or
+- **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw, and the GPU
   memory breakdown
   (objects and driver) when the kernel exposes `gpu_memory`;
-- **Load**: a one-minute braille graph of the live reading; **Alerts**: a short
+- **Load**: a five-minute braille graph of the live reading; **Alerts**: a short
   summary, or the alert list (failed units,
   zombies with their parent, disk/RAM, battery health under 20 %).
 
@@ -160,21 +160,21 @@ MemAvailable (like the `free` CLI tool).
 
 ## Graphs
 
-Nine tooltips open on a one-minute braille history: 60 samples, one per fast
-tick. A graph is as wide as the tooltip it lands in, so the same minute fits
-every bubble; it can be switched off, and its scale chosen, in
+Nine tooltips open on a five-minute braille history: one sample per fast tick,
+300 of them at the default interval. A graph is as wide as the tooltip it lands
+in, so the same five minutes fit every bubble; it can be switched off, and its scale chosen, in
 **Settings → Layout**.
 
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
-| CPU, RAM, swap, load, GPU | one | absolute 0-100 %, or the peak of the minute | normal |
-| Sensors | hottest sensor | warm − 5 to critical + 5 °C, or the peak | normal |
+| CPU, RAM, swap, load, GPU | one | absolute 0-100 %, or the peak of the window | normal |
+| Sensors | hottest sensor | warm − 10 to critical + 10 °C, or the peak | normal |
 | Disk | reads + writes | logarithmic, 64 KiB/s to the next power of two | reads normal, writes stacked on top and dimmed |
 | Network | download + upload | logarithmic | download normal, upload stacked on top and dimmed |
-| Battery | flow in watts | peak of the minute | discharge normal, charge dimmed; on mains, the machine's draw |
+| Battery | flow in watts | peak of the window | discharge normal, charge dimmed; on mains, the machine's draw |
 
 The two logarithmic scales exist because a rate has no 0-100 % meaning: with a
-linear scale, one burst flattens a minute of background traffic into a line.
+linear scale, one burst flattens the rest of the window into a line.
 Percentages keep a linear scale, where the height reads as the value.
 
 ## Design choices
@@ -185,7 +185,7 @@ Percentages keep a linear scale, where the height reads as the value.
 | Module-aware sampling | a hidden module stops its reads and its timers |
 | No resident process | every helper is a short-lived script wrapped in `timeout` |
 | Fixed columns in tooltips | values never shift, the bubble never jitters |
-| One-minute graphs, as wide as their tooltip | the same window everywhere, and no scrolling inside a tooltip |
+| Five-minute graphs, as wide as their tooltip | the same window everywhere, and no scrolling inside a tooltip |
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
 | Settings stay in `shell.json` | one file the shell owns, snapshotted next to it by the widget |
@@ -239,7 +239,7 @@ Right-click the widget. The panel has five sections, one open at a time
 - **Modules**: toggle a module, drag the handle to reorder;
 - **Layout**: boxes, module background, border width, corner radius, colors,
   extended data, tooltip graphs (on or off, and their scale: absolute 0–100 %
-  or the peak of the minute; a graph is as wide as its tooltip), spacing,
+  or the peak of the window; a graph is as wide as its tooltip), spacing,
   tooltip opacity, secondary text
   opacity, floating window size, processes shown;
 - **Thresholds**: usage, disk, load, network, battery, temperature. Hidden

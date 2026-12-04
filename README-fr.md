@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.13
+Version 1.7.0
 
 [English](README.md) | **Français**
 
@@ -109,27 +109,27 @@ si aucun des deux n'est installé.
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous.
 
-- **CPU** : un graphe braille de la dernière minute, utilisation par cœur ; top
+- **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur ; top
   des processus utilisateur, réparti entre
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
   PSI et
   fréquences par cœur (étendu) ;
-- **RAM** : un graphe braille de la dernière minute, total, utilisée,
+- **RAM** : un graphe braille des cinq dernières minutes, total, utilisée,
   disponible ; top des processus utilisateur, réparti
   entre vous, root et les autres comptes, chaque ligne indiquant son
   propriétaire ;
   tampon, cache, la valeur « utilisée » façon htop et PSI (étendu) ;
-- **Swap** : un graphe braille de la dernière minute, usage par périphérique,
+- **Swap** : un graphe braille des cinq dernières minutes, usage par périphérique,
   détails zram et zswap (étendu ; ils affichent *Vide* tant que rien n'est
   compressé) ;
-- **Disque** : un graphe braille du débit de la dernière minute en échelle
+- **Disque** : un graphe braille du débit des cinq dernières minutes en échelle
   logarithmique — une rangée = un facteur constant — les lectures en couleur
   normale et les écritures empilées au-dessus en atténué, pour que le trafic de
   fond reste visible sous une rafale ; usage par système de fichiers local et
   montages NFS/CIFS
   (interrogés à l'ouverture de l'infobulle ; un montage qui ne répond pas en
   2 s est omis) ; débits d'E/S, PSI et E/S par processus (étendu) ;
-- **Réseau** : un graphe braille du débit de la dernière minute (↓ + ↑,
+- **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
   logarithmique, la part montante empilée au-dessus et atténuée), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
   zéro au reboot), IP LAN et SSID ; les données
@@ -138,8 +138,8 @@ marquées ci-dessous.
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte) ;
 - **Température** : un graphe braille du **capteur le plus chaud** sur la
-  dernière minute — échelle absolue de « chaud − 10 » à « critique + 10 » °C
-  (30–70 °C avec les seuils par défaut), ou pic de la minute — puis tous les
+  cinq dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
+  (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
   capteurs et ventilateurs, du plus chaud au plus
   froid ;
 - **Batterie** : un graphe braille du flux en watts — normal en décharge,
@@ -149,11 +149,11 @@ marquées ci-dessous.
   température du pack, cycles et santé (étendu) ;
 - **Uptime** : temps depuis le démarrage ; âge et date d'installation, date
   de la dernière mise à jour des paquets (étendu) ;
-- **GPU** : un graphe braille de la dernière minute, utilisation (via
+- **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
   puissance, et détail de la mémoire GPU
   (objets et pilote) quand le noyau expose `gpu_memory` ;
-- **Charge** : un graphe braille de la dernière minute ; **Alertes** : résumé
+- **Charge** : un graphe braille des cinq dernières minutes ; **Alertes** : résumé
   court, ou liste des alertes (unités en échec, zombies avec leur parent,
   disque/RAM, santé de la batterie sous 20 %).
 
@@ -170,21 +170,22 @@ MemAvailable du noyau : MemTotal - MemAvailable (comme l'outil cli free).
 
 ## Graphes
 
-Neuf infobulles s'ouvrent sur une minute d'historique en braille : 60
-échantillons, un par tick rapide. Un graphe fait la largeur de l'infobulle qui
-l'accueille, donc la même minute tient dans chaque bulle ; il peut être
+Neuf infobulles s'ouvrent sur cinq minutes d'historique en braille : un
+échantillon par tick rapide, 300 au rythme par défaut. Un graphe fait la largeur
+de l'infobulle qui l'accueille, donc les mêmes cinq minutes tiennent dans chaque
+bulle ; il peut être
 désactivé, et son échelle choisie, dans **Réglages → Affichage**.
 
 | Infobulle | Séries | Échelle | Couleur |
 | --- | --- | --- | --- |
-| CPU, RAM, swap, charge, GPU | une | absolue 0-100 %, ou pic de la minute | normale |
-| Capteurs | capteur le plus chaud | chaud − 5 à critique + 5 °C, ou le pic | normale |
+| CPU, RAM, swap, charge, GPU | une | absolue 0-100 %, ou pic de la fenêtre | normale |
+| Capteurs | capteur le plus chaud | chaud − 10 à critique + 10 °C, ou le pic | normale |
 | Disque | lectures + écritures | logarithmique, 64 Kio/s à la puissance de deux suivante | lectures normales, écritures empilées au-dessus, atténuées |
 | Réseau | descendant + montant | logarithmique | descendant normal, montant empilé au-dessus, atténué |
-| Batterie | flux en watts | pic de la minute | décharge normale, charge atténuée ; sur secteur, la consommation de la machine |
+| Battery | flow in watts | peak of the window | discharge normal, charge dimmed; on mains, the machine's draw |
 
 Les deux échelles logarithmiques existent parce qu'un débit n'a pas de sens en
-0-100 % : en linéaire, une seule rafale écrase une minute de trafic de fond en
+0-100 % : en linéaire, une seule rafale écrase le reste de la fenêtre de trafic de fond en
 une ligne. Les pourcentages gardent une échelle linéaire, où la hauteur se lit
 comme la valeur.
 
@@ -196,7 +197,7 @@ comme la valeur.
 | Échantillonnage selon les modules | un module masqué arrête ses lectures et ses timers |
 | Aucun processus résident | chaque auxiliaire est un script éphémère encadré par `timeout` |
 | Colonnes fixes dans les infobulles | les valeurs ne bougent pas, la bulle ne tremble pas |
-| Graphes d'une minute, à la largeur de leur infobulle | la même fenêtre partout, et pas de défilement dans une bulle |
+| Graphes de cinq minutes, à la largeur de leur infobulle | la même fenêtre partout, et pas de défilement dans une bulle |
 | Échelles linéaires pour les pourcentages, logarithmiques pour les débits | 47 % se lit 47 %, et un fond de 500 Kio/s reste visible sous une rafale |
 | De la couleur seulement là où elle signifie quelque chose | les seuils colorent la barre ; dans les graphes, l'atténué marque la direction secondaire |
 | Les réglages restent dans `shell.json` | un seul fichier que le shell possède, sauvegardé à côté par le widget |
@@ -250,7 +251,7 @@ Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
 - **Modules** : activer/désactiver, glisser la poignée pour réordonner ;
 - **Affichage** : cadres, fond des modules, bordure, rayon des coins, couleurs,
   données étendues, graphes des infobulles (activer/désactiver et échelle :
-  absolue 0–100 % ou pic de la minute ; un graphe fait la largeur de son
+  absolue 0–100 % ou pic de la fenêtre ; un graphe fait la largeur de son
   infobulle), espacements, opacité des infobulles,
   opacité du texte secondaire, taille des fenêtres flottantes, processus
   affichés ;
