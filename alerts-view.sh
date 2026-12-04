@@ -59,7 +59,7 @@ else
 fi
 
 if command -v bat &>/dev/null; then
-	BAT="$(command -v bat 2>/dev/null) -pn --color=always"
+	BAT="$(command -v bat 2>/dev/null) -n --paging=always --color=always"
 fi
 
 
