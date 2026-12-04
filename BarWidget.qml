@@ -2394,7 +2394,7 @@ BarWidget {
             const lines = [];
             const gpuGraphAt = 0;
 
-            lines.push(root.centeredMark + root.iconGpu + " " + Yassm.I18n.t("gpu.usage"));
+            lines.push(root.centeredMark + root.iconGpu + " " + Yassm.I18n.t("gpu.consumption"));
 
             for (let i = 0; i < headRows.length; i++) {
                 lines.push(root.dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
