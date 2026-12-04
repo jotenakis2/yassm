@@ -3,6 +3,12 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.3
+
+- The trend arrow compares the last minute with the minute before, instead of
+  two thirds of the window: the same rule at any sampling rate, and easy to
+  explain.
+
 ## 1.8.0
 
 - **Graphs survive a shell restart.** The histories are written to

@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.2
+Version 1.8.3
 
 **English** | [Français](README-fr.md)
 
@@ -166,7 +166,8 @@ the default font, 35 characters), centred in its tooltip, so the same five
 minutes look the same everywhere. A ruler under each graph marks the minutes,
 from `-5m` to `0m`, dimmed like the secondary text. The histories are stored in
 `~/.local/state/yassm/history.json`, so restarting the shell does not empty
-them. The graphs can be switched off, and their scale chosen, in
+them. The arrow in the graph title compares the last minute with the minute before.
+The graphs can be switched off, and their scale chosen, in
 **Settings → Layout**.
 
 | Tooltip | Series | Scale | Colour |
