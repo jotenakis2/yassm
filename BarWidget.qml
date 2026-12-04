@@ -355,6 +355,7 @@ BarWidget {
     // A pinned tooltip stays open when the pointer leaves, until the pin is
     // clicked again.
     property bool tooltipPinned: false
+    readonly property bool barHovered: root.tooltipTracker ? root.tooltipTracker.containsMouse : false
 
     // hyprland.lua is never written by the widget: the panel only says whether
     // the one line that loads the fragment is there.
@@ -2956,14 +2957,11 @@ BarWidget {
         root.updateTooltip();
     }
 
-    // A tooltip closes when the pointer leaves, but only after a short grace:
-    // reaching the pin means crossing the gap between the bar and the bubble.
+    // Moving into the tooltip is not reliable enough to hang the close on it
+    // (layer surfaces do not always deliver a leave event), so the tooltip
+    // closes at once; the pin is armed from the bar with the middle button.
     function hideSegmentTooltip() {
-        if (root.tooltipPinned) {
-            return;
-        }
-
-        tooltipHideTimer.restart();
+        root.clearTooltip();
     }
 
     function clearTooltip() {
@@ -3742,6 +3740,18 @@ BarWidget {
         // press), so the segment under the cursor is taken from the hover
         // tracker rather than from a MouseArea of ours.
         onPressed: function (buttonCode) {
+            if (buttonCode === Qt.MiddleButton) {
+                // Middle click keeps the tooltip open; a second one releases
+                // it and the next tick closes it.
+                root.tooltipPinned = !root.tooltipPinned;
+
+                if (!root.tooltipPinned && !root.barHovered) {
+                    root.clearTooltip();
+                }
+
+                return;
+            }
+
             const isRight = buttonCode === Qt.RightButton;
 
             if (buttonCode !== Qt.LeftButton && !isRight) {
@@ -3938,17 +3948,6 @@ BarWidget {
             borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
             radius: Style.cornerRadius
 
-            // The bubble holds the pointer: crossing from the bar to the pin
-            // keeps the tooltip open.
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-
-                onEntered: tooltipHideTimer.stop()
-                onExited: root.hideSegmentTooltip()
-            }
-
             // Pin toggle, top right: a dimmed pin while the tooltip follows
             // the pointer, the accent one while it stays.
             Text {
@@ -4056,15 +4055,6 @@ BarWidget {
 
         active: false
         source: Qt.resolvedUrl("SettingsPanel.qml").toString()
-    }
-
-    Timer {
-        id: tooltipHideTimer
-
-        interval: 400
-        repeat: false
-
-        onTriggered: root.clearTooltip()
     }
 
     // The graph histories survive a shell restart: a timer stores them, and
