@@ -147,7 +147,14 @@ o.window({ class = "^org\\.omarchy\\.btop$", tag = "floating-window" }, {
 FRAGMENT
 
 sed -i "s/@SIZE@/${width} ${height}/" "${tmp_fragment}"
+
+# A fragment that already exists keeps its permissions: publishing must not
+# widen access to a file the user narrowed.
 chmod 0644 "${tmp_fragment}"
+
+if [[ -f ${fragment_target} ]]; then
+	chmod --reference="${fragment_target}" "${tmp_fragment}" 2>/dev/null || true
+fi
 
 # Nothing to write: leave the file alone, and Hyprland too.
 if [[ -f ${fragment_target} ]] && cmp -s -- "${tmp_fragment}" "${fragment_target}"; then
@@ -225,11 +232,23 @@ cleanup() {
 
 	if (( stage_failed )); then
 		backup_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
+		backup_file=""
 
-		if mkdir -p -- "${backup_dir}" 2>/dev/null \
-			&& cp -p -- "${work}/fragment_before" "${backup_dir}/yassm-windows.lua.bak" 2>/dev/null; then
-			printf 'could not restore the previous fragment; it is kept at %s/yassm-windows.lua.bak\n' \
-				"${backup_dir}" >&2
+		if mkdir -p -- "${backup_dir}" 2>/dev/null; then
+			# Every unresolved backup is kept: a later failure must not
+			# overwrite the content an earlier one could not put back.
+			backup_file=$(mktemp "${backup_dir}/yassm-windows.lua.bak.XXXXXX" 2>/dev/null || true)
+
+			if [[ -n ${backup_file} ]] \
+				&& ! cp -p -- "${work}/fragment_before" "${backup_file}" 2>/dev/null; then
+				rm -f -- "${backup_file}"
+				backup_file=""
+			fi
+		fi
+
+		if [[ -n ${backup_file} ]]; then
+			printf 'could not restore the previous fragment; it is kept at %s\n' \
+				"${backup_file}" >&2
 			rm -rf -- "${work}"
 		else
 			printf 'could not restore the previous fragment; it is kept at %s/fragment_before\n' \
@@ -266,6 +285,11 @@ if [[ ${had_fragment} == 0 && -e ${fragment_target} ]]; then
 	exit 1
 fi
 
+# The identity of the file this run is about to publish, taken from the staged
+# file: the rename keeps it, so a save landing after the publish is seen as
+# somebody else's whatever the timing.
+fragment_identity=$(stat -c '%d:%i:%s:%y' -- "${tmp_fragment}" 2>/dev/null || true)
+
 if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
 	printf 'cannot write %s\n' "${fragment_target}" >&2
 	exit 1
@@ -273,11 +297,9 @@ fi
 
 # Rollback is armed on the file this run published, and on nothing before it:
 # a save made while the compositor was queried aborts above and is left alone,
-# even when it happens to match the content this run was about to write. The
-# identity is recorded so an in-place rewrite is not mistaken for our file.
+# even when it happens to match the content this run was about to write.
 fragment_changed=1
 restore_pending=1
-fragment_identity=$(stat -c '%d:%i:%s:%y' -- "${fragment_target}" 2>/dev/null || true)
 
 if command -v hyprctl >/dev/null 2>&1; then
 	if ! hyprctl reload >/dev/null 2>&1; then
