@@ -402,6 +402,7 @@ BarWidget {
     readonly property string iconTemp: String.fromCodePoint(0xF050F)
     readonly property string iconFan: String.fromCodePoint(0xF0210)
     readonly property string iconProc: String.fromCodePoint(0xF018D)
+    readonly property string iconGraph: String.fromCodePoint(0xF0128)
     // Material "zip-box": a box with a zipper, used to mark the compressed
     // size in the swap tooltip.
     readonly property string iconZip: String.fromCodePoint(0xF05C4)
@@ -1261,6 +1262,40 @@ BarWidget {
     readonly property int graphWidthPx: 250
     readonly property int graphWidthChars: Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5)
 
+    // Direction of the last third of the window against the third before it:
+    // 1 rising, -1 falling, 0 steady. Rates are compared relatively, so a
+    // quiet disk and a busy one use the same threshold.
+    function historyTrend(history) {
+        const values = history || [];
+        const count = values.length;
+
+        if (count < 6) {
+            return 0;
+        }
+
+        const third = Math.max(1, Math.floor(count / 3));
+        let older = 0;
+        let recent = 0;
+
+        for (let i = count - 2 * third; i < count - third; i++) {
+            older += Number(values[i]) || 0;
+        }
+
+        for (let i = count - third; i < count; i++) {
+            recent += Number(values[i]) || 0;
+        }
+
+        const before = older / third;
+        const after = recent / third;
+        const reference = Math.max(0.5, Math.abs(before), Math.abs(after));
+
+        if (Math.abs(after - before) < 0.08 * reference) {
+            return 0;
+        }
+
+        return after > before ? 1 : -1;
+    }
+
     function graphScaleText(value, unit) {
         const number = Number(value);
 
@@ -1287,15 +1322,22 @@ BarWidget {
             return;
         }
 
+        // Section title like the other blocks: a glyph, a label and the trend
+        // of the window.
+        const trend = root.historyTrend(history);
+        const arrow = trend > 0 ? "↗" : (trend < 0 ? "↘" : "→");
+
+        lines.splice(index, 0, root.centeredMark + root.iconGraph + " " + Yassm.I18n.t("head.trend") + " " + arrow);
+
         // The top of the scale, at the left of the plot in its margin, dimmed
         // like the ruler: the same width as the graph, so nothing moves.
         const scale = root.graphScaleText(graph.topValue, unit || "");
+        let offset = 1;
 
         if (scale !== "") {
-            lines.splice(index, 0, root.centeredMark + root.dimMark + scale.padEnd(width) + root.dimEndMark);
+            lines.splice(index + offset, 0, root.centeredMark + root.dimMark + scale.padEnd(width) + root.dimEndMark);
+            offset += 1;
         }
-
-        const offset = scale !== "" ? 1 : 0;
 
         for (let i = 0; i < graph.length; i++) {
             lines.splice(index + offset + i, 0, root.centeredMark + graph[i]);
