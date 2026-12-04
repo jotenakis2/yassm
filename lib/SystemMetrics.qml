@@ -754,6 +754,70 @@ Singleton {
         metrics[name] = history;
     }
 
+    // The graph histories, for the file BarWidget writes: a shell restart
+    // should not empty the five-minute window. Samples are shifted by the time
+    // the shell was down, so the axis stays honest.
+    function historySnapshot() {
+        return {
+            savedAt: Date.now(),
+            series: {
+                cpu: cpuHistory,
+                memory: memoryHistory,
+                load: loadHistory,
+                diskRead: diskReadHistory,
+                diskWrite: diskWriteHistory,
+                netRx: netRxHistory,
+                netTx: netTxHistory,
+                temp: tempHistory,
+                powerOut: powerOutHistory,
+                powerIn: powerInHistory,
+                swap: swapHistory
+            }
+        };
+    }
+
+    function restoreHistories(data) {
+        const savedAt = Number(data && data.savedAt);
+
+        if (!data || !data.series || !Number.isFinite(savedAt)) {
+            return;
+        }
+
+        const age = Date.now() - savedAt;
+
+        if (age < 0 || age > historySeconds * 1000) {
+            return;
+        }
+
+        const gap = Math.round(age / Math.max(250, fastIntervalMs));
+        const pairs = [
+            ["cpu", "cpuHistory"], ["memory", "memoryHistory"], ["load", "loadHistory"],
+            ["diskRead", "diskReadHistory"], ["diskWrite", "diskWriteHistory"],
+            ["netRx", "netRxHistory"], ["netTx", "netTxHistory"], ["temp", "tempHistory"],
+            ["powerOut", "powerOutHistory"], ["powerIn", "powerInHistory"], ["swap", "swapHistory"]
+        ];
+
+        for (let i = 0; i < pairs.length; i++) {
+            const values = (data.series[pairs[i][0]] || []).map(Number).filter(Number.isFinite);
+
+            // The newest saved sample is `gap` samples old now: drop the oldest
+            // ones and leave the outage empty on the right.
+            if (gap > 0) {
+                values.splice(0, Math.min(gap, values.length));
+
+                for (let j = 0; j < gap; j++) {
+                    values.push(0);
+                }
+            }
+
+            while (values.length < historyLength) {
+                values.push(0);
+            }
+
+            metrics[pairs[i][1]] = values.slice(values.length - historyLength);
+        }
+    }
+
     function applyCpuTimes(content) {
         const lines = content.split("\n");
         let aggregate = null;

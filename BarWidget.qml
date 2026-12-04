@@ -7,6 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "lib" as Yassm
+import "lib/Graph.js" as Graph
 
 BarWidget {
     id: root
@@ -23,6 +24,9 @@ BarWidget {
     readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("list-apps.sh").toString().replace("file://", ""))
     readonly property string settingsSnapshotPath: decodeURIComponent(Qt.resolvedUrl("save-settings.sh").toString().replace("file://", ""))
     readonly property string windowSizeScriptPath: decodeURIComponent(Qt.resolvedUrl("apply-window-size.sh").toString().replace("file://", ""))
+    readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("save-history.sh").toString().replace("file://", ""))
+    readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("alerts-log.sh").toString().replace("file://", ""))
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/yassm"
     // Filled on demand for the click picker in Settings.
     property var clickAppChoices: []
 
@@ -78,6 +82,16 @@ BarWidget {
     }
 
     readonly property string sectionMark: "\u0001"
+
+    // Addresses and SSIDs are private: digits become dots (letters for the
+    // SSID), so the column keeps its shape and the value keeps its secret.
+    readonly property bool maskAddresses: root.setting("maskAddresses", true) === true
+
+    function masked(text, all) {
+        const value = String(text);
+
+        return root.maskAddresses ? value.replace(all === true ? /./g : /[0-9]/g, "•") : value;
+    }
     readonly property string centeredMark: "\u0002"
     readonly property string boldMark: "\u0003"
     // Runs between these two control characters are drawn dimmer than the
@@ -337,6 +351,10 @@ BarWidget {
     property var queuedWindowSize: null
     property bool windowSizeBusy: false
     property bool windowSizeError: false
+
+    // A pinned tooltip stays open when the pointer leaves, until the pin is
+    // clicked again.
+    property bool tooltipPinned: false
 
     // hyprland.lua is never written by the widget: the panel only says whether
     // the one line that loads the fragment is there.
@@ -1266,34 +1284,7 @@ BarWidget {
     // 1 rising, -1 falling, 0 steady. Rates are compared relatively, so a
     // quiet disk and a busy one use the same threshold.
     function historyTrend(history) {
-        const values = history || [];
-        const count = values.length;
-
-        if (count < 6) {
-            return 0;
-        }
-
-        const third = Math.max(1, Math.floor(count / 3));
-        let older = 0;
-        let recent = 0;
-
-        for (let i = count - 2 * third; i < count - third; i++) {
-            older += Number(values[i]) || 0;
-        }
-
-        for (let i = count - third; i < count; i++) {
-            recent += Number(values[i]) || 0;
-        }
-
-        const before = older / third;
-        const after = recent / third;
-        const reference = Math.max(0.5, Math.abs(before), Math.abs(after));
-
-        if (Math.abs(after - before) < 0.08 * reference) {
-            return 0;
-        }
-
-        return after > before ? 1 : -1;
+        return Graph.historyTrend(history);
     }
 
     function graphScaleText(value, unit) {
@@ -1355,32 +1346,7 @@ BarWidget {
     // window, from -5m to 0m, in both cases. It is exactly as wide as the
     // graph, so it never widens the tooltip.
     function graphRuler(widthChars) {
-        const width = Math.max(8, Math.round(Number(widthChars) || 30));
-        const chars = new Array(width).fill(" ");
-        const left = "-5m";
-        const right = "0m";
-
-        if (width >= 16) {
-            for (let i = 0; i < left.length; i++) {
-                chars[i] = left[i];
-            }
-
-            for (let i = 0; i < right.length; i++) {
-                chars[width - right.length + i] = right[i];
-            }
-        }
-
-        for (let minute = 1; minute <= 4; minute++) {
-            const column = Math.round(minute * width / 5);
-
-            if (chars[column] === " ") {
-                // A half-height tick: the full "┴" reads as a bar continuing
-                // into the axis.
-                chars[column] = "╵";
-            }
-        }
-
-        return chars.join("");
+        return Graph.graphRuler(widthChars);
     }
 
     function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples) {
@@ -1481,32 +1447,8 @@ BarWidget {
         // seconds, and picking a single sample made spikes appear, vanish and
         // come back as the mapping drifted.
         const bucketPeak = function (index) {
-            const start = Math.floor(index * samples / columns);
-            const end = Math.max(start + 1, Math.floor((index + 1) * samples / columns));
-            let peak = 0;
-            let down = 0;
-
-            for (let i = start; i < end && i < samples; i++) {
-                const total = values[i];
-
-                if (total > peak) {
-                    peak = total;
-                }
-
-                if (split) {
-                    const first = total - other[i];
-
-                    if (first > down) {
-                        down = first;
-                    }
-                }
-            }
-
-            return {
-                total: peak,
-                down: down
-            };
-        };
+            return Graph.bucketPeak(values, other, index, samples, columns, split);
+        };;
         const out = [];
 
         for (let row = 0; row < rows; row++) {
@@ -2451,21 +2393,21 @@ BarWidget {
 
             ifaceRows.push({
                 label: Yassm.I18n.t("net.lan_ip"),
-                value: metrics.ifaceIpv4 !== "" ? metrics.ifaceIpv4 : "--",
+                value: metrics.ifaceIpv4 !== "" ? root.masked(metrics.ifaceIpv4) : "--",
                 dim: true
             });
 
             if (root.showExtended) {
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.gateway"),
-                    value: metrics.gatewayV4 !== "" ? metrics.gatewayV4 : "--",
+                    value: metrics.gatewayV4 !== "" ? root.masked(metrics.gatewayV4) : "--",
                     dim: true
                 });
                 const wanFlag = Yassm.Format.countryFlag(metrics.wanCountry);
 
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.wan_ip"),
-                    value: metrics.wanIp !== "" ? metrics.wanIp + (wanFlag !== "" ? " " + wanFlag : "") : "--"
+                    value: metrics.wanIp !== "" ? root.masked(metrics.wanIp) + (wanFlag !== "" ? " " + wanFlag : "") : "--"
                 });
             }
 
@@ -2483,7 +2425,7 @@ BarWidget {
             if (metrics.activeWifi) {
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.ssid"),
-                    value: metrics.wifiSsid !== "" ? metrics.wifiSsid : Yassm.I18n.t("common.hidden_ssid")
+                    value: metrics.wifiSsid !== "" ? root.masked(metrics.wifiSsid, true) : Yassm.I18n.t("common.hidden_ssid")
                 });
             }
 
@@ -3015,6 +2957,10 @@ BarWidget {
     }
 
     function hideSegmentTooltip() {
+        if (root.tooltipPinned) {
+            return;
+        }
+
         if (root.hoveredSegment === "cpu") {
             root.cpuSnapshot = null;
             root.cpuSnapshotTime = 0;
@@ -3925,7 +3871,7 @@ BarWidget {
     PopupWindow {
         id: widgetTooltip
 
-        visible: root.hoveredSegment !== "" && root.segmentVisible(root.hoveredSegment)
+        visible: (root.hoveredSegment !== "" || root.tooltipPinned) && root.segmentVisible(root.hoveredSegment)
         color: "transparent"
         implicitWidth: tooltipBubble.implicitWidth
         implicitHeight: tooltipBubble.implicitHeight
@@ -3981,6 +3927,28 @@ BarWidget {
             color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a * root.tooltipOpacity / 100)
             borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
             radius: Style.cornerRadius
+
+            // Pin toggle, top right: a dimmed pin while the tooltip follows
+            // the pointer, the accent one while it stays.
+            Text {
+                id: pinIcon
+
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: Style.space(2)
+                text: String.fromCodePoint(0xF0403)
+                color: root.tooltipPinned ? Commons.Color.accent : Qt.darker(Commons.Color.tooltip.text, 1.7)
+                font.family: button.fontFamily
+                font.pixelSize: Style.font.body
+                z: 2
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -Style.space(2)
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.tooltipPinned = !root.tooltipPinned
+                }
+            }
 
             Column {
                 id: tooltipColumn
@@ -4065,6 +4033,70 @@ BarWidget {
 
         active: false
         source: Qt.resolvedUrl("SettingsPanel.qml").toString()
+    }
+
+    // The graph histories survive a shell restart: a timer stores them, and
+    // the file is read back at startup (restoreHistories shifts the samples by
+    // the time the shell was down).
+    FileView {
+        id: historyFile
+
+        path: root.stateDir + "/history.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+
+                Yassm.SystemMetrics.restoreHistories(data);
+
+                if (Array.isArray(data.gpu)) {
+                    root.gpuHistory = data.gpu.map(Number).filter(Number.isFinite);
+                }
+            } catch (error) {
+                // A truncated or outdated file is simply ignored.
+            }
+        }
+    }
+
+    Timer {
+        interval: 15000
+        running: true
+        repeat: true
+
+        onTriggered: {
+            const snapshot = Yassm.SystemMetrics.historySnapshot();
+
+            snapshot.gpu = root.gpuHistory;
+            Quickshell.execDetached(["bash", root.historyScriptPath, JSON.stringify(snapshot)]);
+        }
+    }
+
+    // One line per alert that appears, for the report the alerts module opens.
+    property var alertFlags: ({})
+    Timer {
+        interval: 5000
+        running: true
+        repeat: true
+
+        onTriggered: {
+            const metrics = Yassm.SystemMetrics;
+            const current = {
+                service: metrics.hasSystemFailure,
+                zombie: metrics.hasZombies,
+                disk: metrics.diskAlert,
+                memory: metrics.memoryAlert,
+                battery: metrics.batteryHealthAlert
+            };
+            const previous = root.alertFlags || {};
+
+            for (const key in current) {
+                if (current[key] === true && previous[key] !== true) {
+                    Quickshell.execDetached(["bash", root.alertsLogScriptPath, key, key]);
+                }
+            }
+
+            root.alertFlags = current;
+        }
     }
 
     IpcHandler {

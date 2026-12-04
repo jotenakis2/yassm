@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.7.15
+Version 1.8.0
 
 [English](README.md) | **Français**
 
@@ -177,6 +177,9 @@ leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. Une règl
 sous chaque graphe marque les minutes, de `-5m` à `0m`, atténuée comme le texte
 secondaire. Les graphes peuvent être désactivés, et leur échelle choisie, dans
 **Réglages → Affichage**.
+
+Les historiques sont conservés dans `~/.local/state/yassm/history.json` :
+un redémarrage du shell ne les vide plus.
 
 | Infobulle | Séries | Échelle | Couleur |
 | --- | --- | --- | --- |

@@ -1,0 +1,165 @@
+# Changelog
+
+The releases after 1.5.1, newest first. `omarchy plugin add` always installs
+the current HEAD; pick a tag to stay on a version.
+
+## 1.8.0
+
+- **Graphs survive a shell restart.** The histories are written to
+  `~/.local/state/yassm/history.json` every 15 s and read back at startup, with
+  the outage left empty on the right of the plot.
+- **Pinned tooltip.** A pin at the top right of a tooltip keeps it open when
+  the pointer leaves; click it again to release.
+- **Alert history.** Every alert that appears is appended to
+  `~/.local/state/yassm/alerts.log` (last 200 events), so a failure that
+  cleared before you looked is still visible.
+- **Masked addresses.** The network tooltip masks the LAN, gateway, WAN and SSID
+  values by default; the Layout section can reveal them again.
+- **Tests for the graph logic.** `lib/Graph.js` holds the trend, the bucket
+  peak and the minute ruler; `tests/graph.test.mjs` runs them under node and
+  `check.sh` fails if they regress.
+- A `CHANGELOG.md`.
+
+## 1.7.15
+
+- Screenshots and demo regenerated for the current build.
+
+## 1.7.14
+
+- CPU and RAM: the `vous / root / autres` split moved under the graph, as an
+  **utilisation** section.
+
+## 1.7.13
+
+- The minute tick uses `╵`, a bare half-line, instead of `┴`.
+
+## 1.7.12
+
+- The GPU block is titled "Consumption" only when it has a power reading,
+  "Usage" otherwise.
+
+## 1.7.11
+
+- The GPU block is titled "Consumption" instead of "Usage", which duplicated
+  the row label.
+
+## 1.7.10
+
+- Load, GPU and battery got their section titles (`données`, `usage`,
+  `données`).
+
+## 1.7.9
+
+- Graph section title: chart glyph, "trend" and an arrow from the last third of
+  the window.
+
+## 1.7.8
+
+- The graph scale label sits at the left of the plot, in its margin.
+
+## 1.7.7
+
+- The top of the scale is shown above each graph (percent, °C, W, KiB/s).
+
+## 1.7.6
+
+- The settings gear tooltip shows the plugin version.
+
+## 1.7.5
+
+- Graph columns take the peak of their bucket: no more spikes that vanish and
+  come back.
+
+## 1.7.4
+
+- The minute ruler measures the visible glyphs, so it stops moving on DISK and
+  NET.
+
+## 1.7.3
+
+- Every graph has the same width (250 px, 35 characters); the ruler is dimmed.
+
+## 1.7.2
+
+- The graphs draw the whole five-minute window, with a minute ruler.
+
+## 1.7.1
+
+- The smoothed battery rate restarts when UPower reports a power or charging
+  change.
+
+## 1.7.0
+
+- The tooltip graphs keep five minutes of history.
+
+## 1.6.13
+
+- The rollback identity is taken from the staged file before the rename;
+  publishing keeps the fragment mode; each failed recovery keeps its backup.
+
+## 1.6.12
+
+- Rollback bound to the published file (device, inode, size, mtime); failed
+  recovery keeps the backup.
+
+## 1.6.11
+
+- Rollback armed on the published file only.
+
+## 1.6.10
+
+- The fragment write is bounded to its own file: destination checks, staging
+  beside it, no cross-filesystem copy.
+
+## 1.6.9
+
+- The plugin never writes `hyprland.lua`: it writes only its fragment, and the
+  loading line is added once by hand (documented, with a panel reminder).
+
+## 1.6.8
+
+- The include is appended only when the configuration still matches the
+  snapshot.
+
+## 1.6.7
+
+- A backed-up fragment is restored unconditionally; a fragment edited since the
+  backup is never replaced.
+
+## 1.6.6
+
+- Ownership is re-checked before the rename; every spelling of the include is
+  recognised.
+
+## 1.6.5
+
+- Rollback decides from the bytes (prefix of the expected content), not from a
+  flag.
+
+## 1.6.4
+
+- Rollback scoped to the files this run wrote, and only while they still hold
+  what it wrote.
+
+## 1.6.3
+
+- The Hyprland error baseline is read before writing; a failed post-reload
+  query rolls back.
+
+## 1.6.2
+
+- Rollback is an EXIT trap armed before the first write; window-size runs are
+  serialized.
+
+## 1.6.1
+
+- The Hyprland configuration link is preserved; a failed change is rolled back.
+
+## 1.6.0
+
+- Omarchy 4.6 readiness (Qt 6.12 `Commons.Color`), vertical bars.
+
+## 1.5.0 / 1.5.1
+
+- Identity (logo, banner, badges), graphs on every tooltip, refreshed docs; the
+  temperature graph widens to warm − 10 … critical + 10 °C.

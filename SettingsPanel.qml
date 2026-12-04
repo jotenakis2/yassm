@@ -767,6 +767,32 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.mask_addresses")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("maskAddresses", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("maskAddresses", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
                         // Spacer matching the drag handle of the module rows, so
                         // the Layout boxes line up with the module boxes.
                         Item {
