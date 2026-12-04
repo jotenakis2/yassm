@@ -1261,10 +1261,28 @@ BarWidget {
     readonly property int graphWidthPx: 250
     readonly property int graphWidthChars: Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5)
 
+    // The top of the vertical scale, set by brailleGraph and shown above the
+    // graph so the height of a bar can be read in its own unit.
+    property real graphTopValue: 0
+
+    function graphScaleText(value, unit) {
+        const number = Number(value);
+
+        if (!Number.isFinite(number) || number <= 0) {
+            return "";
+        }
+
+        if (unit === "rate") {
+            return String(Yassm.Format.formatRate(number)).replace(/^\s+/, "") + "iB/s";
+        }
+
+        return String(Math.round(number)).padStart(3, " ") + " " + unit;
+    }
+
     // Splice the braille graph in at `index`. The five-minute window stays the
     // same everywhere, and so does the width, so a minute looks the same in
     // every tooltip.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit) {
         const width = root.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
         const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window);
@@ -1273,16 +1291,26 @@ BarWidget {
             return;
         }
 
+        // The top of the scale, right-aligned over the plot, dimmed like the
+        // ruler: the same width as the graph, so nothing moves.
+        const scale = root.graphScaleText(root.graphTopValue, unit || "");
+
+        if (scale !== "") {
+            lines.splice(index, 0, root.centeredMark + root.dimMark + scale.padStart(width) + root.dimEndMark);
+        }
+
+        const offset = scale !== "" ? 1 : 0;
+
         for (let i = 0; i < graph.length; i++) {
-            lines.splice(index + i, 0, root.centeredMark + graph[i]);
+            lines.splice(index + offset + i, 0, root.centeredMark + graph[i]);
         }
 
         // The dim markers are control characters: the ruler takes the visible
         // width, or it would grow and shift as the second series appears.
         const visibleWidth = graph[0].replace(/[\u0001-\u0007]/g, "").length;
 
-        lines.splice(index + graph.length, 0, root.centeredMark + root.dimMark + root.graphRuler(visibleWidth) + root.dimEndMark);
-        lines.splice(index + graph.length + 1, 0, "");
+        lines.splice(index + offset + graph.length, 0, root.centeredMark + root.dimMark + root.graphRuler(visibleWidth) + root.dimEndMark);
+        lines.splice(index + offset + graph.length + 1, 0, "");
     }
 
     // Time ruler under a graph: one tick per minute across the five-minute
@@ -1394,6 +1422,8 @@ BarWidget {
 
             logSpan = Math.log2(top / logFloor);
         }
+
+        root.graphTopValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
 
         const levelFor = function (value) {
             if (logFloor > 0) {
@@ -1902,7 +1932,7 @@ BarWidget {
 
         // Throughput graph: a rate has no 0-100 % meaning and is bursty, so it
         // is drawn on a logarithmic scale (see brailleGraph).
-        root.insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || []);
+        root.insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate");
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
@@ -1969,7 +1999,7 @@ BarWidget {
                 lines.push(root.dimWhen(text, i > 0));
             }
 
-            root.insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"));
+            root.insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%");
 
             return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));
         }
@@ -2063,7 +2093,7 @@ BarWidget {
                 appendTableRows(lines, table, nameWidth, valueWidth);
             }
 
-            root.insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"));
+            root.insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"), 0, false, undefined, undefined, undefined, "%");
 
             return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), root.userSummaryLine(0, 0, 0, true).length);
         }
@@ -2111,7 +2141,7 @@ BarWidget {
             }
 
             if (!root.showExtended) {
-                root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"));
+                root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
 
                 return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
             }
@@ -2179,7 +2209,7 @@ BarWidget {
                 }
             }
 
-            root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"));
+            root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
 
             return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
         }
@@ -2269,7 +2299,7 @@ BarWidget {
                 }
             }
 
-            root.insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"));
+            root.insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"), 0, false, undefined, undefined, undefined, "%");
 
             return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), root.userSummaryLine(0, 0, 0, false).length);
         }
@@ -2335,7 +2365,7 @@ BarWidget {
                 }
             }
 
-            root.insertGraph(lines, gpuGraphAt, gpu === null ? [] : root.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, root.gpuHistoryLength);
+            root.insertGraph(lines, gpuGraphAt, gpu === null ? [] : root.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, root.gpuHistoryLength, "%");
 
             return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
         }
@@ -2435,7 +2465,7 @@ BarWidget {
                 lines.push(root.dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
             }
 
-            root.insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, true, Yassm.SystemMetrics.netTxHistory);
+            root.insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, true, Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate");
 
             return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
         }
@@ -2586,7 +2616,7 @@ BarWidget {
 
             const powerScale = Math.max(5, Math.ceil(powerPeak / 5) * 5);
 
-            root.insertGraph(lines, 0, outHistory, Yassm.I18n.t("title.battery"), powerScale, false, inHistory);
+            root.insertGraph(lines, 0, outHistory, Yassm.I18n.t("title.battery"), powerScale, false, inHistory, undefined, undefined, "W");
 
             return tooltipBlock(Yassm.I18n.t("title.battery"), lines.join("\n"));
         }
@@ -2792,7 +2822,7 @@ BarWidget {
             const tempFloor = Math.max(0, root.temperatureWarm - 10);
             const tempTop = Math.min(130, Math.max(tempFloor + 20, root.temperatureCritical + 10));
 
-            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : tempTop, false, undefined, tempAuto ? 0 : tempFloor);
+            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : tempTop, false, undefined, tempAuto ? 0 : tempFloor, undefined, "\u00B0C");
 
             return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
         }
