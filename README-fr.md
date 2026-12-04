@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.2
+Version 1.8.3
 
 [English](README.md) | **Français**
 
@@ -175,7 +175,10 @@ Neuf infobulles s'ouvrent sur cinq minutes d'historique en braille : un
 même largeur (250 px avec la police par défaut, 35 caractères), centrés dans
 leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. Une règle
 sous chaque graphe marque les minutes, de `-5m` à `0m`, atténuée comme le texte
-secondaire. Les graphes peuvent être désactivés, et leur échelle choisie, dans
+secondaire. La flèche du titre de section compare la dernière minute à la minute
+précédente.
+
+Les graphes peuvent être désactivés, et leur échelle choisie, dans
 **Réglages → Affichage**.
 
 Les historiques sont conservés dans `~/.local/state/yassm/history.json` :

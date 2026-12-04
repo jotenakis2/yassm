@@ -34,13 +34,14 @@ function check(label, actual, expected) {
 const series = (count, fn) => Array.from({ length: count }, (_, index) => fn(index));
 
 console.log("trend");
-check("rising", historyTrend(series(60, (i) => i)), 1);
-check("falling", historyTrend(series(60, (i) => 60 - i)), -1);
-check("flat", historyTrend(series(60, () => 30)), 0);
-check("too short", historyTrend([1, 2, 3]), 0);
-check("empty", historyTrend([]), 0);
-check("relative threshold on a quiet disk", historyTrend(series(60, (i) => (i < 40 ? 1.0 : 1.05))), 0);
-check("clear rise on a quiet disk", historyTrend(series(60, (i) => (i < 40 ? 1 : 2))), 1);
+check("rising", historyTrend(series(180, (i) => i), 60), 1);
+check("falling", historyTrend(series(180, (i) => 180 - i), 60), -1);
+check("flat", historyTrend(series(180, () => 30), 60), 0);
+check("too short", historyTrend([1, 2, 3], 60), 0);
+check("empty", historyTrend([], 60), 0);
+check("relative threshold on a quiet disk", historyTrend(series(120, (i) => (i < 60 ? 1.0 : 1.05)), 60), 0);
+check("clear rise on a quiet disk", historyTrend(series(120, (i) => (i < 60 ? 1 : 2)), 60), 1);
+check("last minute only", historyTrend(series(180, (i) => (i < 120 ? 50 : 0.5)), 60), -1);
 
 console.log("arrow");
 check("up", trendArrow(1), "↗");

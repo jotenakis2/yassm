@@ -1285,7 +1285,7 @@ BarWidget {
     // 1 rising, -1 falling, 0 steady. Rates are compared relatively, so a
     // quiet disk and a busy one use the same threshold.
     function historyTrend(history) {
-        return Graph.historyTrend(history);
+        return Graph.historyTrend(history, Math.max(2, Math.round(60000 / Math.max(250, Yassm.SystemMetrics.fastIntervalMs))));
     }
 
     function graphScaleText(value, unit) {
