@@ -118,12 +118,16 @@ FRAGMENT
 sed -i "s/@SIZE@/${width} ${height}/" "${tmp_fragment}"
 chmod 0644 "${tmp_fragment}"
 
-include_pattern='^[[:space:]]*require\("hypr\.yassm-windows"\)'
 include_line='require("hypr.yassm-windows")'
 include_comment='-- YASSM : taille des fenêtres flottantes (géré par le plugin)'
+# Any spelling Lua accepts, on a line that is not commented out.
+load_pattern='^[[:space:]]*([^-].*)?(require|dofile|loadfile)[^[:alnum:]_].*yassm-windows'
+# Any non-comment line that mentions the fragment. Used before removing it:
+# being wrong there would delete a file the configuration still loads.
+mention_pattern='^[[:space:]]*[^-].*yassm-windows'
 
 include_present=0
-if grep -qE "${include_pattern}" -- "${main_target}"; then
+if grep -qE "${load_pattern}" -- "${main_target}"; then
 	include_present=1
 fi
 
@@ -164,12 +168,18 @@ if (( ! include_present )); then
 	} >"${work}/main_expected"
 fi
 
-# Replace a file with the staged content: written next to the target, then
-# renamed, so an interruption cannot leave a half-written configuration.
-stage_and_replace() {
+# Put one file back from the previous content: the content is staged next to
+# the target, ownership is checked again right before the rename (the file can
+# be saved while the staged copy is written), and the rename makes the
+# replacement atomic. Sets the caller's restored flag when it replaced it.
+guarded_restore() {
 	local source=$1
 	local target=$2
+	local expected=$3
+	local prefix_ok=$4
 	local staged
+	local before_size
+	local size
 
 	staged=$(mktemp "${target%/*}/.yassm-restore.XXXXXX")
 
@@ -179,55 +189,64 @@ stage_and_replace() {
 		return 0
 	fi
 
+	# Ownership, last check: the file must still hold what this run wrote —
+	# the expected content, or a prefix of it when the append was interrupted,
+	# and never less than the backup, since this run only appends.
+	if (( prefix_ok )); then
+		size=$(stat -c %s -- "${target}" 2>/dev/null || true)
+		before_size=$(stat -c %s -- "${work}/main_before" 2>/dev/null || printf '0')
+
+		if [[ -z ${size} ]] || (( size < before_size )); then
+			rm -f -- "${staged}"
+			return 0
+		fi
+
+		if ! head -c "${size}" -- "${expected}" | cmp -s - "${target}"; then
+			rm -f -- "${staged}"
+			return 0
+		fi
+	else
+		if ! cmp -s -- "${expected}" "${target}"; then
+			rm -f -- "${staged}"
+			return 0
+		fi
+	fi
+
 	if ! mv -f -- "${staged}" "${target}"; then
 		rm -f -- "${staged}"
 		printf 'could not restore %s\n' "${target}" >&2
+		return 0
 	fi
+
+	restored=1
 }
 
 restore() {
 	local restored=0
 	local include_needed=0
-	local main_owned=0
-	local before_size
-	local size
 
-	# hyprland.lua: only when this run opened it, and only while the current
-	# bytes are this run's own — the expected content, or a prefix of it when
-	# the append was interrupted. A save made by the user is never touched,
-	# even when this run wrote nothing.
-	if [[ ${main_touched} == 1 ]]; then
-		size=$(stat -c %s -- "${main_target}" 2>/dev/null || true)
-		before_size=$(stat -c %s -- "${work}/main_before" 2>/dev/null || printf '0')
-
-		# This run only ever appends, so a file shorter than the backup was
-		# truncated by somebody else and is not ours to touch.
-		if [[ -n ${size} && ${size} -ge ${before_size} ]] \
-			&& head -c "${size}" -- "${work}/main_expected" | cmp -s - "${main_target}"; then
-			main_owned=1
-		fi
-
-		if (( main_owned )) && ! cmp -s -- "${work}/main_before" "${main_target}"; then
-			stage_and_replace "${work}/main_before" "${main_target}"
-			restored=1
-		fi
+	# hyprland.lua: only when this run opened it, and only while it still holds
+	# this run's own bytes. A save made by the user is never touched, even when
+	# this run wrote nothing.
+	if [[ ${main_touched} == 1 ]] \
+		&& ! cmp -s -- "${work}/main_before" "${main_target}"; then
+		guarded_restore "${work}/main_before" "${main_target}" "${work}/main_expected" 1
 	fi
 
 	# An include this run added and could not remove keeps the fragment alive:
-	# dropping the fragment would leave Hyprland with a require to nowhere.
-	if [[ ${main_touched} == 1 ]] && grep -qE "${include_pattern}" -- "${main_target}"; then
+	# dropping the fragment would leave a require to a missing file. Any
+	# spelling of the include counts.
+	if [[ ${main_touched} == 1 ]] && grep -qE "${mention_pattern}" -- "${main_target}"; then
 		include_needed=1
 	fi
 
-	if [[ ${fragment_changed} == 1 ]] \
-		&& cmp -s -- "${work}/fragment_after" "${fragment_target}" \
-		&& (( ! include_needed )); then
+	if [[ ${fragment_changed} == 1 ]] && (( ! include_needed )); then
 		if [[ ${had_fragment} == 1 ]]; then
-			stage_and_replace "${work}/fragment_before" "${fragment_target}"
-		else
+			guarded_restore "${work}/fragment_before" "${fragment_target}" "${work}/fragment_after" 0
+		elif cmp -s -- "${work}/fragment_after" "${fragment_target}"; then
 			rm -f -- "${fragment_target}"
+			restored=1
 		fi
-		restored=1
 	fi
 
 	if (( restored )) && command -v hyprctl >/dev/null 2>&1; then
@@ -272,7 +291,7 @@ if (( ! include_present )); then
 	printf '\n%s\n' "${include_comment}" >>"${main_target}"
 	printf '%s\n' "${include_line}" >>"${main_target}"
 
-	if ! grep -qE "${include_pattern}" -- "${main_target}"; then
+	if ! grep -qE "${load_pattern}" -- "${main_target}"; then
 		printf 'cannot update %s\n' "${main_config}" >&2
 		exit 1
 	fi
