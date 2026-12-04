@@ -1277,7 +1277,11 @@ BarWidget {
             lines.splice(index + i, 0, root.centeredMark + graph[i]);
         }
 
-        lines.splice(index + graph.length, 0, root.centeredMark + root.dimMark + root.graphRuler(graph[0].length) + root.dimEndMark);
+        // The dim markers are control characters: the ruler takes the visible
+        // width, or it would grow and shift as the second series appears.
+        const visibleWidth = graph[0].replace(/[\u0001-\u0007]/g, "").length;
+
+        lines.splice(index + graph.length, 0, root.centeredMark + root.dimMark + root.graphRuler(visibleWidth) + root.dimEndMark);
         lines.splice(index + graph.length + 1, 0, "");
     }
 
