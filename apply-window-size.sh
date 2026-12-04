@@ -164,29 +164,47 @@ if [[ -f ${fragment_target} ]]; then
 fi
 
 # Replace the fragment with the staged content: written next to the target,
-# then renamed, so an interruption cannot leave a half-written file.
+# then renamed, so an interruption cannot leave a half-written file. The mode
+# the file has now is kept, so a chmod is not undone.
+stage_failed=0
+
 stage_and_replace() {
 	local source=$1
 	local target=$2
 	local staged
 
-	staged=$(mktemp "${target%/*}/.yassm-restore.XXXXXX")
-
-	if ! cp -p -- "${source}" "${staged}"; then
-		rm -f -- "${staged}"
+	if ! staged=$(mktemp "${target%/*}/.yassm-restore.XXXXXX" 2>/dev/null); then
 		printf 'could not restore %s\n' "${target}" >&2
+		stage_failed=1
 		return 0
 	fi
+
+	if ! cp -- "${source}" "${staged}"; then
+		rm -f -- "${staged}"
+		printf 'could not restore %s\n' "${target}" >&2
+		stage_failed=1
+		return 0
+	fi
+
+	chmod --reference="${target}" "${staged}" 2>/dev/null || true
 
 	if ! mv -f -- "${staged}" "${target}"; then
 		rm -f -- "${staged}"
 		printf 'could not restore %s\n' "${target}" >&2
+		stage_failed=1
 	fi
 }
 
 cleanup() {
-	if (( restore_pending )); then
-		if [[ ${fragment_changed} == 1 ]] \
+	local identity=""
+
+	if (( restore_pending )) && [[ ${fragment_changed} == 1 ]]; then
+		identity=$(stat -c '%d:%i:%s:%y' -- "${fragment_target}" 2>/dev/null || true)
+
+		# Only the file this run published is rolled back. A save that replaced
+		# it, or rewrote it in place, has another identity and is left alone,
+		# even when its bytes are the ones this run wrote.
+		if [[ -n ${fragment_identity} && ${identity} == "${fragment_identity}" ]] \
 			&& cmp -s -- "${work}/fragment_after" "${fragment_target}"; then
 			if [[ ${had_fragment} == 1 ]]; then
 				stage_and_replace "${work}/fragment_before" "${fragment_target}"
@@ -194,7 +212,9 @@ cleanup() {
 				rm -f -- "${fragment_target}"
 			fi
 
-			if command -v hyprctl >/dev/null 2>&1; then
+			if (( stage_failed )); then
+				:
+			elif command -v hyprctl >/dev/null 2>&1; then
 				hyprctl reload >/dev/null 2>&1 \
 					|| printf 'hyprctl reload failed after restoring the previous fragment\n' >&2
 			fi
@@ -202,7 +222,22 @@ cleanup() {
 	fi
 
 	rm -f -- "${tmp_fragment}"
-	rm -rf -- "${work}"
+
+	if (( stage_failed )); then
+		backup_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
+
+		if mkdir -p -- "${backup_dir}" 2>/dev/null \
+			&& cp -p -- "${work}/fragment_before" "${backup_dir}/yassm-windows.lua.bak" 2>/dev/null; then
+			printf 'could not restore the previous fragment; it is kept at %s/yassm-windows.lua.bak\n' \
+				"${backup_dir}" >&2
+			rm -rf -- "${work}"
+		else
+			printf 'could not restore the previous fragment; it is kept at %s/fragment_before\n' \
+				"${work}" >&2
+		fi
+	else
+		rm -rf -- "${work}"
+	fi
 }
 trap cleanup EXIT
 
@@ -238,26 +273,28 @@ fi
 
 # Rollback is armed on the file this run published, and on nothing before it:
 # a save made while the compositor was queried aborts above and is left alone,
-# even when it happens to match the content this run was about to write.
+# even when it happens to match the content this run was about to write. The
+# identity is recorded so an in-place rewrite is not mistaken for our file.
 fragment_changed=1
 restore_pending=1
+fragment_identity=$(stat -c '%d:%i:%s:%y' -- "${fragment_target}" 2>/dev/null || true)
 
 if command -v hyprctl >/dev/null 2>&1; then
 	if ! hyprctl reload >/dev/null 2>&1; then
-		printf 'hyprctl reload failed, previous window size kept\n' >&2
+		printf 'hyprctl reload failed\n' >&2
 		exit 1
 	fi
 
 	# A query that fails says nothing about the configuration: treat the change
 	# as unverified rather than assuming the rules are fine.
 	if ! errors_after=$(hyprctl configerrors 2>/dev/null); then
-		printf 'could not read the Hyprland configuration state, previous window size kept\n' >&2
+		printf 'could not read the Hyprland configuration state\n' >&2
 		exit 1
 	fi
 
 	if [[ -n ${errors_after//[[:space:]]/} ]] \
 		&& { [[ ${errors_before_known} == 0 ]] || [[ ${errors_after} != "${errors_before}" ]]; }; then
-		printf 'Hyprland rejects the new configuration, previous window size kept:\n%s\n' "${errors_after}" >&2
+		printf 'Hyprland rejects the new configuration:\n%s\n' "${errors_after}" >&2
 		exit 1
 	fi
 fi
