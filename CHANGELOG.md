@@ -3,6 +3,12 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.8
+
+- The alerts report shows the failed units' journal for the current boot
+  (`journalctl -b`), and bat prints it plain (`-p`): no line numbers, so the
+  section rule reaches the edge of the window exactly.
+
 ## 1.8.5
 
 - The alerts report ends with the last ten events from `alerts.log`, with their
