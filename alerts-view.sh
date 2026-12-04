@@ -76,16 +76,23 @@ readonly c_service=$'\033[1;31m' # hard failures
 readonly c_zombie=$'\033[1;35m'
 readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
 
+# Section rule: a double line across the report's 80 columns.
+rule=$(printf '\u2550%.0s' {1..80})
+
+section() {
+	printf '\n%s== %s ==%s\n%s%s%s\n\n' "${c_title}" "$1" "${c_reset}" "${c_dim}" "${rule}" "${c_reset}"
+}
+
 {
-	printf '%s== %s ==%s\n\n' "${c_title}" "${journal_title}" "${c_reset}"
+	section "${journal_title}"
 	${GRC} journalctl -b -p 3 --since=-1h --no-pager || true
-	printf '\n%s== %s ==%s\n\n' "${c_title}" "${system_title}" "${c_reset}"
+	section "${system_title}"
 	${GRC} systemctl --failed --no-pager || true
-	printf '\n%s== %s ==%s\n\n' "${c_title}" "${user_title}" "${c_reset}"
+	section "${user_title}"
 	${GRC} systemctl --failed --user --no-pager || true
-	printf '\n%s== %s ==%s\n\n' "${c_title}" "${zombie_title}" "${c_reset}"
+	section "${zombie_title}"
 	printf '%s\n' "${zombies}"
-	printf '\n%s== %s ==%s\n\n' "${c_title}" "${history_title}" "${c_reset}"
+	section "${history_title}"
 
 	history_file=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm/alerts.log
 
