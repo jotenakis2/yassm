@@ -298,6 +298,15 @@ fi
 # One include line, added the first time only. Appending writes through the
 # resolved path, so a symlinked hyprland.lua stays a symlink.
 if (( ! include_present )); then
+	# The snapshot is only worth appending to if the file still holds it. A
+	# save made since would receive our block and can become invalid Lua, and
+	# the rollback would then refuse the stale backup — leaving the include
+	# behind in a file this run must not rewrite. Keep their version instead.
+	if ! cmp -s -- "${work}/main_before" "${main_target}"; then
+		printf '%s changed while applying, keeping it\n' "${main_config}" >&2
+		exit 1
+	fi
+
 	# The flag only says "this run opened the file for writing"; the rollback
 	# still verifies that the current bytes are ours before touching it.
 	main_touched=1
