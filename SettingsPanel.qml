@@ -1474,6 +1474,17 @@ PanelWindow {
                         wrapMode: Text.WordWrap
                     }
 
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(26)
+                        visible: root.hostWidget ? (root.hostWidget.windowRulesChecked === true && root.hostWidget.windowRulesLinked !== true) : false
+                        text: Yassm.I18n.t("settings.window_rules_missing")
+                        color: Commons.Color.urgent
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body * 0.8
+                        wrapMode: Text.WordWrap
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)

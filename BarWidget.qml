@@ -336,6 +336,17 @@ BarWidget {
     property bool windowSizeBusy: false
     property bool windowSizeError: false
 
+    // hyprland.lua is never written by the widget: the panel only says whether
+    // the one line that loads the fragment is there.
+    property bool windowRulesChecked: false
+    property bool windowRulesLinked: false
+
+    function checkWindowRules() {
+        windowRulesCheck.command = ["bash", root.windowSizeScriptPath, "--check"];
+        windowRulesCheck.running = false;
+        windowRulesCheck.running = true;
+    }
+
     function applyWindowSize(width, height) {
         const nextWidth = Math.max(400, Math.min(4000, Math.round(width)));
         const nextHeight = Math.max(300, Math.min(3000, Math.round(height)));
@@ -3282,6 +3293,17 @@ BarWidget {
     // configuration, a rejected rule): the script has already rolled the files
     // back, and the size is restored here so the two stay in step.
     Process {
+        id: windowRulesCheck
+
+        command: []
+
+        onExited: function (exitCode, exitStatus) {
+            root.windowRulesChecked = true;
+            root.windowRulesLinked = exitCode === 0;
+        }
+    }
+
+    Process {
         id: windowSizeProcess
 
         command: []
@@ -3299,6 +3321,8 @@ BarWidget {
                 root.updateSetting("windowWidth", pending.previousWidth);
                 root.updateSetting("windowHeight", pending.previousHeight);
             }
+
+            root.checkWindowRules();
 
             // The change asked for while this one was running goes now.
             if (queued) {
@@ -3892,6 +3916,7 @@ BarWidget {
     }
 
     Component.onCompleted: {
+        root.checkWindowRules();
         root.detectGpuIfNeeded();
         root.syncMetricsSubscriptions();
         btopCheck.running = true;

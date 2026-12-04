@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.8
+Version 1.6.9
 
 **English** | [Français](README-fr.md)
 
@@ -46,6 +46,18 @@ omarchy plugin enable io.github.jotenakis2.yassm --section left
 ```
 
 Use `left`, `center` or `right`.
+
+The floating windows opened from the widget (command, sensors, alerts, btop,
+htop) get their size from a fragment the plugin writes. Hyprland has to load
+it once: add this line to `~/.config/hypr/hyprland.lua`
+
+```lua
+require("hypr.yassm-windows")
+```
+
+The plugin never edits `hyprland.lua` itself. Without the line the widget works
+as usual and the size setting simply has no effect (and the settings panel says
+so); with it, the windows open floating at the size you chose.
 
 ## What it shows
 
@@ -243,16 +255,16 @@ Preferences are stored in `~/.config/omarchy/shell.json`.
 
 Windows opened from a click (custom command, sensors report, alerts report,
 btop, htop) are sized by Hyprland: the **Layout** section writes the choice to
-`~/.config/hypr/yassm-windows.lua` and asks Hyprland to reload — a generated
-fragment plus a `require("hypr.yassm-windows")` line added once to
-`hyprland.lua`. Sizes are logical pixels; Hyprland ignores percentages in a
-window-rule size. A `hyprland.conf` configuration is left alone and the setting
-reports an error. Both files are written through their resolved path, so a
-Hyprland configuration kept as a symlink (dotfiles) stays a symlink; if
-Hyprland rejects the change, the previous size and the previous configuration
-are restored. Only the files the change wrote are rolled back, and only while
-they still hold exactly what it wrote: a save you make in another editor during
-the change is left alone. One change runs at a time.
+`~/.config/hypr/yassm-windows.lua` and asks Hyprland to reload. That fragment
+is the only file the plugin writes — it never modifies `hyprland.lua`, which
+stays yours. Add `require("hypr.yassm-windows")` to it once (see **Install**);
+the panel reminds you while the line is missing. Sizes are logical pixels;
+Hyprland ignores percentages in a window-rule size. A `hyprland.conf`
+configuration is left alone and the setting reports an error. The fragment is
+written through its resolved path, so a copy kept as a symlink (dotfiles) stays
+a symlink; if Hyprland rejects the change, the previous fragment is restored —
+only while it still holds exactly what the change wrote. One change runs at a
+time.
 
 ## Performance
 
