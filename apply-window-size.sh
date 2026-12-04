@@ -71,10 +71,29 @@ fi
 
 # readlink -f keeps the last component when the target does not exist yet, so
 # the resolved path is usable for a file that is about to be created.
+main_target=$(readlink -f -- "${main_config}" 2>/dev/null || printf '%s' "${main_config}")
 fragment_target=$(readlink -f -- "${fragment}" 2>/dev/null || true)
 
 if [[ -z ${fragment_target} ]]; then
 	fragment_target=${fragment}
+fi
+
+# A symlink decides where the write lands, so the destination is checked before
+# anything is staged: it must be the fragment and never another configuration
+# file. A regular file (or nothing yet) is the only shape it may have.
+if [[ ${fragment_target} == "${main_target}" ]]; then
+	printf 'refusing to write %s: it resolves to %s\n' "${fragment}" "${main_config}" >&2
+	exit 1
+fi
+
+if [[ ${fragment_target##*/} != "yassm-windows.lua" ]]; then
+	printf 'refusing to write %s: the fragment must stay named yassm-windows.lua\n' "${fragment_target}" >&2
+	exit 1
+fi
+
+if [[ -e ${fragment_target} && ! -f ${fragment_target} ]]; then
+	printf 'refusing to write %s: not a regular file\n' "${fragment_target}" >&2
+	exit 1
 fi
 
 # One run at a time: two overlapping runs would each restore the other's work.
@@ -88,12 +107,17 @@ if ! flock -w 10 9; then
 fi
 
 # A killed run can leave a staged file behind. The lock is held, so none of
-# them belongs to a live run: clear them before creating a new one.
-find "${hypr_dir}" -maxdepth 1 -type f \
-	\( -name '.yassm-windows.*' -o -name '.yassm-restore.*' \) -delete 2>/dev/null || true
+# them belongs to a live run: clear them before creating a new one. The fragment
+# is staged in its own directory, which a symlink may put outside the config.
+for stage_dir in "${hypr_dir}" "${fragment_target%/*}"; do
+	find "${stage_dir}" -maxdepth 1 -type f \
+		\( -name '.yassm-windows.*' -o -name '.yassm-restore.*' \) -delete 2>/dev/null || true
+done
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/yassm-window-size.XXXXXX")
-tmp_fragment=$(mktemp "${hypr_dir}/.yassm-windows.XXXXXX")
+# Staged next to the destination, so the publish is a rename on the same
+# filesystem even when a symlink points into a dotfiles repository.
+tmp_fragment=$(mktemp "${fragment_target%/*}/.yassm-windows.XXXXXX")
 
 restore_pending=0
 
@@ -199,6 +223,19 @@ cp -p -- "${tmp_fragment}" "${work}/fragment_after"
 # Set before the rename: if the run is interrupted right after it, the cleanup
 # still sees the fragment as this run's and can put the previous one back.
 fragment_changed=1
+
+# The snapshot was taken before the compositor was queried: only publish when
+# the file still holds it, so a save made in the meantime is never replaced.
+if [[ ${had_fragment} == 1 ]] \
+	&& ! cmp -s -- "${work}/fragment_before" "${fragment_target}"; then
+	printf '%s changed while applying, keeping it\n' "${fragment}" >&2
+	exit 1
+fi
+
+if [[ ${had_fragment} == 0 && -e ${fragment_target} ]]; then
+	printf '%s appeared while applying, keeping it\n' "${fragment}" >&2
+	exit 1
+fi
 
 if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
 	printf 'cannot write %s\n' "${fragment_target}" >&2
