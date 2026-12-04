@@ -2018,6 +2018,12 @@ BarWidget {
         }
     }
 
+    // The GPU block holds the power reading only when the GPU exposes one;
+    // without it, "usage" describes the single row it has.
+    function gpuSectionTitle(rowCount) {
+        return Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage");
+    }
+
     function moduleTooltip(key) {
         const metrics = Yassm.SystemMetrics;
 
@@ -2394,7 +2400,7 @@ BarWidget {
             const lines = [];
             const gpuGraphAt = 0;
 
-            lines.push(root.centeredMark + root.iconGpu + " " + Yassm.I18n.t("gpu.consumption"));
+            lines.push(root.centeredMark + root.iconGpu + " " + root.gpuSectionTitle(headRows.length));
 
             for (let i = 0; i < headRows.length; i++) {
                 lines.push(root.dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
