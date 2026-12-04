@@ -2956,7 +2956,17 @@ BarWidget {
         root.updateTooltip();
     }
 
+    // A tooltip closes when the pointer leaves, but only after a short grace:
+    // reaching the pin means crossing the gap between the bar and the bubble.
     function hideSegmentTooltip() {
+        if (root.tooltipPinned) {
+            return;
+        }
+
+        tooltipHideTimer.restart();
+    }
+
+    function clearTooltip() {
         if (root.tooltipPinned) {
             return;
         }
@@ -3928,6 +3938,17 @@ BarWidget {
             borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
             radius: Style.cornerRadius
 
+            // The bubble holds the pointer: crossing from the bar to the pin
+            // keeps the tooltip open.
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.NoButton
+
+                onEntered: tooltipHideTimer.stop()
+                onExited: root.hideSegmentTooltip()
+            }
+
             // Pin toggle, top right: a dimmed pin while the tooltip follows
             // the pointer, the accent one while it stays.
             Text {
@@ -3935,16 +3956,18 @@ BarWidget {
 
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.margins: Style.space(2)
+                anchors.margins: Style.space(4)
                 text: String.fromCodePoint(0xF0403)
                 color: root.tooltipPinned ? Commons.Color.accent : Qt.darker(Commons.Color.tooltip.text, 1.7)
                 font.family: button.fontFamily
-                font.pixelSize: Style.font.body
+                font.pixelSize: Style.font.title
                 z: 2
 
+                // A comfortable target: the glyph is small, the bubble's
+                // padding gives room for a larger hit area.
                 MouseArea {
                     anchors.fill: parent
-                    anchors.margins: -Style.space(2)
+                    anchors.margins: -Style.space(6)
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.tooltipPinned = !root.tooltipPinned
                 }
@@ -4033,6 +4056,15 @@ BarWidget {
 
         active: false
         source: Qt.resolvedUrl("SettingsPanel.qml").toString()
+    }
+
+    Timer {
+        id: tooltipHideTimer
+
+        interval: 400
+        repeat: false
+
+        onTriggered: root.clearTooltip()
     }
 
     // The graph histories survive a shell restart: a timer stores them, and
