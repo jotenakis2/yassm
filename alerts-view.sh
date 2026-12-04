@@ -21,6 +21,7 @@ if [[ ${LANG:-} == fr* ]]; then
 	zombie_title="processus zombie (pid, âge, parent)"
 	zombie_none="aucun"
 	history_title="alertes récentes (10 dernières)"
+	unit_journal="journal de l'unité en échec (20 dernières lignes)"
 	history_none="aucune"
 else
 	journal_title="journal: last hour errors"
@@ -29,6 +30,7 @@ else
 	zombie_title="zombie processes (pid, age, parent)"
 	zombie_none="none"
 	history_title="recent alerts (last 10)"
+	unit_journal="journal of the failed unit (last 20 lines)"
 	history_none="none"
 fi
 
@@ -98,8 +100,23 @@ section() {
 	${GRC} journalctl -b -p 3 --since=-1h --no-pager || true
 	section "${system_title}"
 	${GRC} systemctl --failed --no-pager || true
+
+	# The failed units are worth their own log: the state says "failed", the
+	# journal says why.
+	while read -r unit; do
+		[[ -n ${unit} ]] || continue
+		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
+		journalctl -u "${unit}" -n 20 --no-pager || true
+	done < <(systemctl --failed --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
+
 	section "${user_title}"
 	${GRC} systemctl --failed --user --no-pager || true
+
+	while read -r unit; do
+		[[ -n ${unit} ]] || continue
+		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
+		journalctl --user -u "${unit}" -n 20 --no-pager || true
+	done < <(systemctl --failed --user --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
 	section "${zombie_title}"
 	printf '%s\n' "${zombies}"
 	section "${history_title}"
