@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.3
+Version 1.6.4
 
 [English](README.md) | **Français**
 
@@ -262,7 +262,10 @@ règle de taille. Une configuration en `hyprland.conf` n'est pas touchée et le
 réglage signale une erreur. Les deux fichiers sont écrits via leur chemin
 résolu : une configuration gérée en symlink (dotfiles) le reste, et si Hyprland
 refuse le changement, la taille et la configuration précédentes sont
-restaurées.
+restaurées. Seuls les fichiers écrits par le changement sont remis en place, et
+seulement tant qu'ils contiennent exactement ce qu'il a écrit : une sauvegarde
+faite dans un autre éditeur pendant l'opération n'est pas écrasée. Un seul
+changement tourne à la fois.
 
 ## Performances
 
