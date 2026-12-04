@@ -2083,11 +2083,13 @@ BarWidget {
             const lines = [];
 
             if (root.processMemory.length > 0) {
+                lines.push(root.centeredMark + root.iconUser + " " + Yassm.I18n.t("head.usage"));
                 lines.push(root.userSummaryLine(root.processMemorySelfKb, root.processMemoryRootKb, root.processMemoryOtherKb, true));
                 lines.push("");
             }
 
-            const memoryGraphAt = lines.length;
+            // The graph opens the tooltip: the usage split reads under it.
+            const memoryGraphAt = 0;
 
             lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("head.data"));
 
@@ -2275,11 +2277,13 @@ BarWidget {
             // Hidden until the first pair of snapshots lands: before that the
             // split is a meaningless row of zeros.
             if (root.processCpu.length > 0) {
+                lines.push(root.centeredMark + root.iconUser + " " + Yassm.I18n.t("head.usage"));
                 lines.push(root.userSummaryLine(root.processCpuSelf, root.processCpuRoot, root.processCpuOther, false));
                 lines.push("");
             }
 
-            const graphAt = lines.length;
+            // The graph opens the tooltip: the usage split reads under it.
+            const graphAt = 0;
 
             if (cores.length > 0) {
                 lines.push(root.centeredMark + root.iconCpu + " " + Yassm.I18n.t("head.cores"));
