@@ -76,11 +76,21 @@ readonly c_service=$'\033[1;31m' # hard failures
 readonly c_zombie=$'\033[1;35m'
 readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
 
-# Section rule: a double line across the report's 80 columns.
-rule=$(printf '\u2550%.0s' {1..80})
-
+# Section title: "== name ==" then a dimmed double line that extends from it to
+# column 80.
 section() {
-	printf '\n%s== %s ==%s\n%s%s%s\n\n' "${c_title}" "$1" "${c_reset}" "${c_dim}" "${rule}" "${c_reset}"
+	local title="== $1 =="
+	local pad=$((80 - ${#title}))
+	local rule=""
+	local i
+
+	if ((pad > 0)); then
+		for ((i = 0; i < pad; i++)); do
+			rule+="═"
+		done
+	fi
+
+	printf '\n%s%s%s%s%s%s\n\n' "${c_title}" "${title}" "${c_reset}" "${c_dim}" "${rule}" "${c_reset}"
 }
 
 {
