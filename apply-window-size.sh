@@ -128,6 +128,16 @@ FRAGMENT
 sed -i "s/@SIZE@/${width} ${height}/" "${tmp_fragment}"
 chmod 0644 "${tmp_fragment}"
 
+# The error state before the change: a rule that was already broken must not
+# turn a good change into a rollback.
+errors_before=""
+errors_before_known=0
+if command -v hyprctl >/dev/null 2>&1; then
+	if errors_before=$(hyprctl configerrors 2>/dev/null); then
+		errors_before_known=1
+	fi
+fi
+
 restore_pending=1
 
 if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
@@ -152,16 +162,20 @@ if ! grep -qF 'require("hypr.yassm-windows")' -- "${main_target}"; then
 fi
 
 if command -v hyprctl >/dev/null 2>&1; then
-	errors_before=$(hyprctl configerrors 2>/dev/null || true)
-
 	if ! hyprctl reload >/dev/null 2>&1; then
 		printf 'hyprctl reload failed, previous window size kept\n' >&2
 		exit 1
 	fi
 
-	errors_after=$(hyprctl configerrors 2>/dev/null || true)
+	# A query that fails says nothing about the configuration: treat the change
+	# as unverified rather than assuming the rules are fine.
+	if ! errors_after=$(hyprctl configerrors 2>/dev/null); then
+		printf 'could not read the Hyprland configuration state, previous window size kept\n' >&2
+		exit 1
+	fi
 
-	if [[ ${errors_after} != "${errors_before}" && -n ${errors_after//[[:space:]]/} ]]; then
+	if [[ -n ${errors_after//[[:space:]]/} ]] && \
+		{ [[ ${errors_before_known} == 0 ]] || [[ ${errors_after} != "${errors_before}" ]]; }; then
 		printf 'Hyprland rejects the new configuration, previous window size kept:\n%s\n' "${errors_after}" >&2
 		exit 1
 	fi
