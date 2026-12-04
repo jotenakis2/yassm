@@ -61,7 +61,7 @@ else
 fi
 
 if command -v bat &>/dev/null; then
-	BAT="$(command -v bat 2>/dev/null) -n --paging=always --color=always"
+	BAT="$(command -v bat 2>/dev/null) -p --paging=always --color=always"
 fi
 
 
@@ -89,12 +89,6 @@ fi
 
 if [[ ! ${columns} =~ ^[0-9]+$ ]] || ((columns < 40)); then
 	columns=80
-fi
-
-# bat prefixes each line with its number, right-aligned in a gutter: the rule
-# has to stop that many columns earlier or it wraps to a second line.
-if command -v bat &>/dev/null; then
-	columns=$((columns - 7))
 fi
 
 # Section title: "══ name ══" then a dimmed double line that extends from it to
@@ -125,7 +119,7 @@ section() {
 	while read -r unit; do
 		[[ -n ${unit} ]] || continue
 		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
-		${GRC} journalctl -u "${unit}" -n 20 --no-pager || true
+		${GRC} journalctl -b -u "${unit}" -n 20 --no-pager || true
 	done < <(systemctl --failed --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
 
 	section "${user_title}"
@@ -134,7 +128,7 @@ section() {
 	while read -r unit; do
 		[[ -n ${unit} ]] || continue
 		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
-		${GRC} journalctl --user -u "${unit}" -n 20 --no-pager || true
+		${GRC} journalctl -b --user -u "${unit}" -n 20 --no-pager || true
 	done < <(systemctl --failed --user --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
 	section "${zombie_title}"
 	printf '%s\n' "${zombies}"
