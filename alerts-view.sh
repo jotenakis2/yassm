@@ -81,7 +81,7 @@ readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
 # Section title: "== name ==" then a dimmed double line that extends from it to
 # column 80.
 section() {
-	local title="== $1 =="
+	local title="══ $1 ══"
 	local pad=$((80 - ${#title}))
 	local rule=""
 	local i
