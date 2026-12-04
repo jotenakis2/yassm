@@ -4093,8 +4093,25 @@ BarWidget {
         }
     }
 
-    // One line per alert that appears, for the report the alerts module opens.
-    property var alertFlags: ({})
+    // One line per alert with what it is about, and at most one line per kind
+    // every ten minutes: a flag that flaps used to fill the log with the same
+    // word over and over.
+    property var alertLoggedAt: ({})
+
+    function alertMessage(metrics) {
+        const units = metrics.failedSystemUnits.length + metrics.failedUserUnits.length;
+        const first = (metrics.failedSystemUnits[0] || metrics.failedUserUnits[0] || "").toString();
+        const others = units > 1 ? " +" + String(units - 1) : "";
+
+        return {
+            service: first !== "" ? first + others : String(units) + " failed",
+            zombie: String(metrics.zombieAlerts.length) + " zombies",
+            disk: "disk " + String(Math.round(metrics.diskPercent)) + "%",
+            memory: "memory " + String(Math.round(metrics.memoryPercent)) + "%",
+            battery: "battery health " + String(Math.round(metrics.batteryHealth)) + "%"
+        };
+    }
+
     Timer {
         interval: 5000
         running: true
@@ -4102,22 +4119,31 @@ BarWidget {
 
         onTriggered: {
             const metrics = Yassm.SystemMetrics;
-            const current = {
+            const now = Date.now();
+            const messages = root.alertMessage(metrics);
+            const flags = {
                 service: metrics.hasSystemFailure,
                 zombie: metrics.hasZombies,
                 disk: metrics.diskAlert,
                 memory: metrics.memoryAlert,
                 battery: metrics.batteryHealthAlert
             };
-            const previous = root.alertFlags || {};
+            const logged = root.alertLoggedAt || {};
 
-            for (const key in current) {
-                if (current[key] === true && previous[key] !== true) {
-                    Quickshell.execDetached(["bash", root.alertsLogScriptPath, key, key]);
+            for (const key in flags) {
+                if (flags[key] !== true) {
+                    continue;
                 }
+
+                if (now - (logged[key] || 0) < 600000) {
+                    continue;
+                }
+
+                logged[key] = now;
+                Quickshell.execDetached(["bash", root.alertsLogScriptPath, key, messages[key] || key]);
             }
 
-            root.alertFlags = current;
+            root.alertLoggedAt = logged;
         }
     }
 
