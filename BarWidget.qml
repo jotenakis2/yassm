@@ -1408,6 +1408,37 @@ BarWidget {
             // start at 0 °C, so a 20-100 °C window uses the whole height.
             return (Math.max(0, value - floor)) / Math.max(1, scale - floor) * levels;
         };
+        // One glyph column covers several samples. Take the peak of the bucket
+        // instead of one sample: at five minutes a column is about four
+        // seconds, and picking a single sample made spikes appear, vanish and
+        // come back as the mapping drifted.
+        const bucketPeak = function (index) {
+            const start = Math.floor(index * samples / columns);
+            const end = Math.max(start + 1, Math.floor((index + 1) * samples / columns));
+            let peak = 0;
+            let down = 0;
+
+            for (let i = start; i < end && i < samples; i++) {
+                const total = values[i];
+
+                if (total > peak) {
+                    peak = total;
+                }
+
+                if (split) {
+                    const first = total - other[i];
+
+                    if (first > down) {
+                        down = first;
+                    }
+                }
+            }
+
+            return {
+                total: peak,
+                down: down
+            };
+        };
         const out = [];
 
         for (let row = 0; row < rows; row++) {
@@ -1420,11 +1451,11 @@ BarWidget {
                 let upDots = 0;
 
                 for (let column = 0; column < 2; column++) {
-                    const at = Math.round((glyph * 2 + column) * (samples - 1) / (columns - 1));
-                    const filled = levelFor(values[at]);
+                    const bucket = bucketPeak(glyph * 2 + column);
+                    const filled = levelFor(bucket.total);
                     // The first series is the bottom of the stack, the second
                     // one sits on top of it.
-                    const downLevel = split ? levelFor(Math.max(0, values[at] - other[at])) : 0;
+                    const downLevel = split ? levelFor(bucket.down) : 0;
                     const dots = column === 0 ? leftDots : rightDots;
 
                     for (let dot = 0; dot < 4; dot++) {
