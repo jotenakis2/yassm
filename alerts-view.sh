@@ -78,11 +78,24 @@ readonly c_service=$'\033[1;31m' # hard failures
 readonly c_zombie=$'\033[1;35m'
 readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
 
-# Section title: "== name ==" then a dimmed double line that extends from it to
-# column 80.
+# The rule runs to the edge of the terminal, not to a fixed 80: the report is
+# shown in the same window it was built in. tput sees the terminal before the
+# report is redirected; COLUMNS is the fallback for a pager started elsewhere.
+columns=$(tput cols 2>/dev/null || true)
+
+if [[ ! ${columns} =~ ^[0-9]+$ ]] || ((columns < 40)); then
+	columns=${COLUMNS:-80}
+fi
+
+if [[ ! ${columns} =~ ^[0-9]+$ ]] || ((columns < 40)); then
+	columns=80
+fi
+
+# Section title: "══ name ══" then a dimmed double line that extends from it to
+# the width of the window.
 section() {
 	local title="══ $1 ══"
-	local pad=$((80 - ${#title}))
+	local pad=$((columns - ${#title}))
 	local rule=""
 	local i
 
