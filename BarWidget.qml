@@ -328,13 +328,25 @@ BarWidget {
 
     // A failed run puts the previous size back: apply-window-size.sh restores
     // the Hyprland configuration and reloads it, so the settings follow here
-    // and the settings panel says the change did not happen.
+    // and the settings panel says the change did not happen. Only one run at a
+    // time: a second change waits for the first to report its outcome, so a
+    // new run can never interrupt a write before its rollback.
     property var pendingWindowSize: null
+    property var queuedWindowSize: null
+    property bool windowSizeBusy: false
     property bool windowSizeError: false
 
     function applyWindowSize(width, height) {
         const nextWidth = Math.max(400, Math.min(4000, Math.round(width)));
         const nextHeight = Math.max(300, Math.min(3000, Math.round(height)));
+
+        if (root.windowSizeBusy) {
+            root.queuedWindowSize = {
+                width: nextWidth,
+                height: nextHeight
+            };
+            return;
+        }
 
         root.pendingWindowSize = {
             width: nextWidth,
@@ -342,13 +354,10 @@ BarWidget {
             previousWidth: root.windowWidth,
             previousHeight: root.windowHeight
         };
+        root.windowSizeBusy = true;
         root.windowSizeError = false;
         root.updateSetting("windowWidth", nextWidth);
         root.updateSetting("windowHeight", nextHeight);
-
-        if (windowSizeProcess.running) {
-            windowSizeProcess.running = false;
-        }
 
         windowSizeProcess.command = ["bash", root.windowSizeScriptPath, String(nextWidth), String(nextHeight)];
         windowSizeProcess.running = true;
@@ -3279,16 +3288,22 @@ BarWidget {
 
         onExited: function (exitCode, exitStatus) {
             const pending = root.pendingWindowSize;
+            const queued = root.queuedWindowSize;
 
             root.pendingWindowSize = null;
+            root.queuedWindowSize = null;
+            root.windowSizeBusy = false;
 
-            if (!pending || exitCode === 0) {
-                return;
+            if (pending && exitCode !== 0) {
+                root.windowSizeError = true;
+                root.updateSetting("windowWidth", pending.previousWidth);
+                root.updateSetting("windowHeight", pending.previousHeight);
             }
 
-            root.windowSizeError = true;
-            root.updateSetting("windowWidth", pending.previousWidth);
-            root.updateSetting("windowHeight", pending.previousHeight);
+            // The change asked for while this one was running goes now.
+            if (queued) {
+                root.applyWindowSize(queued.width, queued.height);
+            }
         }
     }
 
