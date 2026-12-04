@@ -8,9 +8,10 @@ set -euo pipefail
 # scrollable; less starts at the end, where the units and the zombies are.
 
 # journalctl and systemctl only colorize on a tty; the report goes through a
-# file for the pager, so ask systemd for colors explicitly.
-export SYSTEMD_COLORS=1
-
+# file for the pager. When grc is installed it does the colouring itself,
+# otherwise systemd is asked for its own colours.
+GRC=''
+BAT='less -R +G'
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 
 if [[ ${LANG:-} == fr* ]]; then
@@ -31,6 +32,7 @@ else
 	history_none="none"
 fi
 
+
 # alerts.sh owns the thresholds and the ps walk; reuse it so the report and the
 # tooltip always agree, and only reformat the zombie rows here.
 zombies=$(
@@ -50,30 +52,64 @@ if [[ -z ${zombies} ]]; then
 	zombies=${zombie_none}
 fi
 
+if command -v grc &>/dev/null; then
+	GRC="grc --colour=on"
+else
+	export SYSTEMD_COLORS=1
+fi
+
+if command -v bat &>/dev/null; then
+	BAT="$(command -v bat 2>/dev/null) -pn --color=always"
+fi
+
+
 report=$(mktemp)
 trap 'rm -f "${report}"' EXIT
 
+# The report is a file, so the escapes are written literally and left for the
+# pager to interpret: less -R for the fallback, bat passes them through as
+# well. Same reason as SYSTEMD_COLORS above — no tty to detect here.
+readonly c_title=$'\033[1;34m' # bold blue
+readonly c_reset=$'\033[0m'
+readonly c_dim=$'\033[90m'       # grey: timestamps, "none"
+readonly c_service=$'\033[1;31m' # hard failures
+readonly c_zombie=$'\033[1;35m'
+readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
+
 {
-	printf '== %s ==\n\n' "${journal_title}"
-	journalctl -b -p 3 --since=-1h --no-pager || true
-	printf '\n== %s ==\n\n' "${system_title}"
-	systemctl --failed --no-pager || true
-	printf '\n== %s ==\n\n' "${user_title}"
-	systemctl --failed --user --no-pager || true
-	printf '\n== %s ==\n\n' "${zombie_title}"
+	printf '%s== %s ==%s\n\n' "${c_title}" "${journal_title}" "${c_reset}"
+	${GRC} journalctl -b -p 3 --since=-1h --no-pager || true
+	printf '\n%s== %s ==%s\n\n' "${c_title}" "${system_title}" "${c_reset}"
+	${GRC} systemctl --failed --no-pager || true
+	printf '\n%s== %s ==%s\n\n' "${c_title}" "${user_title}" "${c_reset}"
+	${GRC} systemctl --failed --user --no-pager || true
+	printf '\n%s== %s ==%s\n\n' "${c_title}" "${zombie_title}" "${c_reset}"
 	printf '%s\n' "${zombies}"
-	printf '\n== %s ==\n\n' "${history_title}"
+	printf '\n%s== %s ==%s\n\n' "${c_title}" "${history_title}" "${c_reset}"
 
 	history_file=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm/alerts.log
 
 	if [[ -s ${history_file} ]]; then
 		tail -n 10 "${history_file}" | while IFS=$'\t' read -r epoch key message; do
 			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M')
-			printf '%s  %-8s %s\n' "${stamp}" "${key}" "${message}"
+			# Colour by what the key means, not by position: a failed unit
+			# and a leaked zombie are failures, the rest are thresholds.
+			# Unknown keys stay plain.
+			case ${key} in
+				service) key_colour=${c_service} ;;
+				zombie) key_colour=${c_zombie} ;;
+				disk | memory | battery) key_colour=${c_thresh} ;;
+				*) key_colour='' ;;
+			esac
+			# Pad before colouring: printf counts the escape bytes in the
+			# field width, which would otherwise shift the column.
+			printf -v key_padded '%-8s' "${key}"
+			printf '%s  %s%s%s %s\n' "${c_dim}${stamp}${c_reset}" \
+				"${key_colour}" "${key_padded}" "${c_reset}" "${message}"
 		done
 	else
-		printf '%s\n' "${history_none}"
+		printf '%s%s%s\n' "${c_dim}" "${history_none}" "${c_reset}"
 	fi
 } >"${report}" 2>&1
 
-less -R +G "${report}"
+${BAT} "${report}"
