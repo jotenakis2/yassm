@@ -233,20 +233,25 @@ restore() {
 		guarded_restore "${work}/main_before" "${main_target}" "${work}/main_expected" 1
 	fi
 
-	# An include this run added and could not remove keeps the fragment alive:
-	# dropping the fragment would leave a require to a missing file. Any
-	# spelling of the include counts.
-	if [[ ${main_touched} == 1 ]] && grep -qE "${mention_pattern}" -- "${main_target}"; then
+	# A fragment that existed before goes back to its previous content, whatever
+	# the configuration does with it: the file was there, restoring it cannot
+	# break a reference, and it drops the size this run was rejected for.
+	if [[ ${fragment_changed} == 1 && ${had_fragment} == 1 ]]; then
+		guarded_restore "${work}/fragment_before" "${fragment_target}" "${work}/fragment_after" 0
+	fi
+
+	# A fragment this run created is removed only when nothing loads it — not
+	# directly, not through another module. Any non-comment mention counts.
+	include_needed=0
+	if grep -qE "${mention_pattern}" -- "${main_target}"; then
 		include_needed=1
 	fi
 
-	if [[ ${fragment_changed} == 1 ]] && (( ! include_needed )); then
-		if [[ ${had_fragment} == 1 ]]; then
-			guarded_restore "${work}/fragment_before" "${fragment_target}" "${work}/fragment_after" 0
-		elif cmp -s -- "${work}/fragment_after" "${fragment_target}"; then
-			rm -f -- "${fragment_target}"
-			restored=1
-		fi
+	if [[ ${fragment_changed} == 1 && ${had_fragment} == 0 ]] \
+		&& (( ! include_needed )) \
+		&& cmp -s -- "${work}/fragment_after" "${fragment_target}"; then
+		rm -f -- "${fragment_target}"
+		restored=1
 	fi
 
 	if (( restored )) && command -v hyprctl >/dev/null 2>&1; then
@@ -270,6 +275,19 @@ restore_pending=1
 if (( ! fragment_same )); then
 	cp -p -- "${tmp_fragment}" "${work}/fragment_after"
 	fragment_changed=1
+
+	# Do not replace a fragment written since the backup: the copy taken at the
+	# start is no longer what is on disk, so the user's version wins.
+	if [[ ${had_fragment} == 1 ]] \
+		&& ! cmp -s -- "${work}/fragment_before" "${fragment_target}"; then
+		printf '%s changed while applying, keeping it\n' "${fragment}" >&2
+		exit 1
+	fi
+
+	if [[ ${had_fragment} == 0 && -e ${fragment_target} ]]; then
+		printf '%s appeared while applying, keeping it\n' "${fragment}" >&2
+		exit 1
+	fi
 
 	if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
 		printf 'cannot write %s\n' "${fragment_target}" >&2
