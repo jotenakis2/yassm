@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.3
+Version 1.6.4
 
 **English** | [Français](README-fr.md)
 
@@ -250,7 +250,9 @@ window-rule size. A `hyprland.conf` configuration is left alone and the setting
 reports an error. Both files are written through their resolved path, so a
 Hyprland configuration kept as a symlink (dotfiles) stays a symlink; if
 Hyprland rejects the change, the previous size and the previous configuration
-are restored.
+are restored. Only the files the change wrote are rolled back, and only while
+they still hold exactly what it wrote: a save you make in another editor during
+the change is left alone. One change runs at a time.
 
 ## Performance
 

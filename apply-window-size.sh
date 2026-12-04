@@ -11,10 +11,13 @@ set -euo pipefail
 # Sizes are logical pixels: Hyprland ignores percentages in a window-rule size.
 #
 # The Hyprland files are often symlinks into a dotfiles repository. They are
-# resolved first and written through, never replaced: renaming over the link
-# would turn it into a regular file. If Hyprland refuses the new configuration,
-# both files go back to their previous content and are reloaded, so a failed
-# change leaves nothing behind.
+# resolved once and written through, never replaced: renaming over the link
+# would turn it into a regular file.
+#
+# A change is a small transaction. The previous content of the files it is
+# about to modify is saved first, an EXIT trap restores on any failure, and a
+# file is only put back when it still holds exactly what this run wrote there:
+# a save made by the user in the meantime is never overwritten.
 
 width=${1:-}
 height=${2:-}
@@ -57,37 +60,24 @@ if [[ -z ${fragment_target} ]]; then
 	fragment_target=${fragment}
 fi
 
+# One run at a time: two overlapping runs would each restore the other's work.
+# The lock lives in the user runtime directory, not next to the configuration.
+lock_file=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/yassm-window-size.lock
+exec 9>"${lock_file}"
+
+if ! flock -w 10 9; then
+	printf 'another window-size change is still running\n' >&2
+	exit 1
+fi
+
+# A killed run can leave a staged file behind. The lock is held, so none of
+# them belongs to a live run: clear them before creating a new one.
+find "${hypr_dir}" -maxdepth 1 -type f \
+	\( -name '.yassm-windows.*' -o -name '.yassm-restore.*' \) -delete 2>/dev/null || true
+
 work=$(mktemp -d "${TMPDIR:-/tmp}/yassm-window-size.XXXXXX")
 tmp_fragment=$(mktemp "${hypr_dir}/.yassm-windows.XXXXXX")
 
-# Previous state, put back if the change is interrupted or rejected.
-had_fragment=0
-if [[ -f ${fragment_target} ]]; then
-	cp -p -- "${fragment_target}" "${work}/fragment"
-	had_fragment=1
-fi
-
-cp -p -- "${main_target}" "${work}/main"
-
-restore() {
-	if [[ ${had_fragment} == 1 ]]; then
-		cp -p -- "${work}/fragment" "${fragment_target}" \
-			|| printf 'could not restore %s\n' "${fragment_target}" >&2
-	else
-		rm -f -- "${fragment_target}"
-	fi
-
-	cp -p -- "${work}/main" "${main_target}" \
-		|| printf 'could not restore %s\n' "${main_target}" >&2
-
-	if command -v hyprctl >/dev/null 2>&1; then
-		hyprctl reload >/dev/null 2>&1 || true
-	fi
-}
-
-# Armed right before the first write: every exit from here on — an unexpected
-# failure in the middle of an append, a signal, a rejected reload — restores
-# the previous state before the script ends.
 restore_pending=0
 
 cleanup() {
@@ -128,6 +118,112 @@ FRAGMENT
 sed -i "s/@SIZE@/${width} ${height}/" "${tmp_fragment}"
 chmod 0644 "${tmp_fragment}"
 
+include_pattern='^[[:space:]]*require\("hypr\.yassm-windows"\)'
+include_line='require("hypr.yassm-windows")'
+include_comment='-- YASSM : taille des fenêtres flottantes (géré par le plugin)'
+
+include_present=0
+if grep -qE "${include_pattern}" -- "${main_target}"; then
+	include_present=1
+fi
+
+fragment_same=0
+if [[ -f ${fragment_target} ]] && cmp -s -- "${tmp_fragment}" "${fragment_target}"; then
+	fragment_same=1
+fi
+
+# Nothing to write: leave both files alone, and Hyprland too.
+if (( fragment_same && include_present )); then
+	printf 'floating windows already set to %sx%s\n' "${width}" "${height}"
+	exit 0
+fi
+
+had_fragment=0
+fragment_changed=0
+main_appended=0
+append_complete=0
+
+if (( ! fragment_same )) && [[ -f ${fragment_target} ]]; then
+	cp -p -- "${fragment_target}" "${work}/fragment_before"
+	had_fragment=1
+fi
+
+if (( ! include_present )); then
+	cp -p -- "${main_target}" "${work}/main_before"
+
+	# The exact content this run is about to write into hyprland.lua. Used to
+	# tell "the file is still ours" from "the user saved it in the meantime".
+	{
+		cat -- "${work}/main_before"
+
+		if [[ -n $(tail -c 1 -- "${work}/main_before" || true) ]]; then
+			printf '\n'
+		fi
+
+		printf '\n%s\n' "${include_comment}"
+		printf '%s\n' "${include_line}"
+	} >"${work}/main_expected"
+fi
+
+# Replace a file with the staged content: written next to the target, then
+# renamed, so an interruption cannot leave a half-written configuration.
+stage_and_replace() {
+	local source=$1
+	local target=$2
+	local staged
+
+	staged=$(mktemp "${target%/*}/.yassm-restore.XXXXXX")
+
+	if ! cp -p -- "${source}" "${staged}"; then
+		rm -f -- "${staged}"
+		printf 'could not restore %s\n' "${target}" >&2
+		return 0
+	fi
+
+	if ! mv -f -- "${staged}" "${target}"; then
+		rm -f -- "${staged}"
+		printf 'could not restore %s\n' "${target}" >&2
+	fi
+}
+
+restore() {
+	local restored=0
+	local include_needed=0
+
+	# hyprland.lua first: it decides whether the fragment is still referenced.
+	if [[ ${main_appended} == 1 ]]; then
+		# A finished append is only undone while the file is byte-for-byte what
+		# this run wrote; an append that did not finish wrote last, so it goes.
+		if [[ ${append_complete} == 0 ]] \
+			|| cmp -s -- "${work}/main_expected" "${main_target}"; then
+			stage_and_replace "${work}/main_before" "${main_target}"
+			restored=1
+		fi
+	fi
+
+	# An include this run added and could not remove keeps the fragment alive:
+	# dropping the fragment would leave Hyprland with a require to nowhere.
+	if [[ ${main_appended} == 1 ]] && grep -qE "${include_pattern}" -- "${main_target}"; then
+		include_needed=1
+	fi
+
+	if [[ ${fragment_changed} == 1 ]] \
+		&& cmp -s -- "${work}/fragment_after" "${fragment_target}" \
+		&& (( ! include_needed )); then
+		if [[ ${had_fragment} == 1 ]]; then
+			stage_and_replace "${work}/fragment_before" "${fragment_target}"
+		else
+			rm -f -- "${fragment_target}"
+		fi
+		restored=1
+	fi
+
+	if (( restored )) && command -v hyprctl >/dev/null 2>&1; then
+		hyprctl reload >/dev/null 2>&1 \
+			|| printf 'hyprctl reload failed after restoring the previous configuration\n' >&2
+	fi
+}
+
 # The error state before the change: a rule that was already broken must not
 # turn a good change into a rollback.
 errors_before=""
@@ -140,25 +236,34 @@ fi
 
 restore_pending=1
 
-if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
-	printf 'cannot write %s\n' "${fragment_target}" >&2
-	exit 1
+if (( ! fragment_same )); then
+	cp -p -- "${tmp_fragment}" "${work}/fragment_after"
+	fragment_changed=1
+
+	if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
+		printf 'cannot write %s\n' "${fragment_target}" >&2
+		exit 1
+	fi
 fi
 
 # One include line, added the first time only. Appending writes through the
 # resolved path, so a symlinked hyprland.lua stays a symlink.
-if ! grep -qF 'require("hypr.yassm-windows")' -- "${main_target}"; then
+if (( ! include_present )); then
+	main_appended=1
+
 	if [[ -n $(tail -c 1 -- "${main_target}" || true) ]]; then
 		printf '\n' >>"${main_target}"
 	fi
 
-	printf '\n-- YASSM : taille des fenêtres flottantes (géré par le plugin)\n' >>"${main_target}"
-	printf 'require("hypr.yassm-windows")\n' >>"${main_target}"
+	printf '\n%s\n' "${include_comment}" >>"${main_target}"
+	printf '%s\n' "${include_line}" >>"${main_target}"
 
-	if ! grep -qF 'require("hypr.yassm-windows")' -- "${main_target}"; then
+	if ! grep -qE "${include_pattern}" -- "${main_target}"; then
 		printf 'cannot update %s\n' "${main_config}" >&2
 		exit 1
 	fi
+
+	append_complete=1
 fi
 
 if command -v hyprctl >/dev/null 2>&1; then
@@ -174,8 +279,8 @@ if command -v hyprctl >/dev/null 2>&1; then
 		exit 1
 	fi
 
-	if [[ -n ${errors_after//[[:space:]]/} ]] && \
-		{ [[ ${errors_before_known} == 0 ]] || [[ ${errors_after} != "${errors_before}" ]]; }; then
+	if [[ -n ${errors_after//[[:space:]]/} ]] \
+		&& { [[ ${errors_before_known} == 0 ]] || [[ ${errors_after} != "${errors_before}" ]]; }; then
 		printf 'Hyprland rejects the new configuration, previous window size kept:\n%s\n' "${errors_after}" >&2
 		exit 1
 	fi
