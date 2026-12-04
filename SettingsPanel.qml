@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
@@ -15,6 +16,24 @@ PanelWindow {
 
     property var hostWidget: null
     property real panelX: 0
+
+    // The manifest is the source of truth for the version: the gear tooltip
+    // shows it without a second place to bump.
+    property string pluginVersion: ""
+
+    FileView {
+        id: manifestFile
+
+        path: decodeURIComponent(Qt.resolvedUrl("manifest.json").toString().replace("file://", ""))
+        printErrors: false
+        onLoaded: {
+            try {
+                root.pluginVersion = String(JSON.parse(text()).version || "");
+            } catch (error) {
+                root.pluginVersion = "";
+            }
+        }
+    }
 
     readonly property var missingDeps: Yassm.SystemMetrics.missingDeps
     readonly property var missingRequired: root.missingDeps.filter(function (dep) {
@@ -414,7 +433,7 @@ PanelWindow {
             PanelToolTip {
                 parent: settingsPanel
                 visible: gearArea.containsMouse
-                text: Yassm.I18n.t("settings.gear")
+                text: root.pluginVersion !== "" ? Yassm.I18n.t("settings.gear") + " · " + root.pluginVersion : Yassm.I18n.t("settings.gear")
                 x: settingsPanel.width - width - root.panelPadding
                 y: gearIcon.y + gearIcon.height + Style.space(4)
             }
