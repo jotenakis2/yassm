@@ -216,13 +216,7 @@ if command -v hyprctl >/dev/null 2>&1; then
 	fi
 fi
 
-restore_pending=1
-
 cp -p -- "${tmp_fragment}" "${work}/fragment_after"
-
-# Set before the rename: if the run is interrupted right after it, the cleanup
-# still sees the fragment as this run's and can put the previous one back.
-fragment_changed=1
 
 # The snapshot was taken before the compositor was queried: only publish when
 # the file still holds it, so a save made in the meantime is never replaced.
@@ -241,6 +235,12 @@ if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
 	printf 'cannot write %s\n' "${fragment_target}" >&2
 	exit 1
 fi
+
+# Rollback is armed on the file this run published, and on nothing before it:
+# a save made while the compositor was queried aborts above and is left alone,
+# even when it happens to match the content this run was about to write.
+fragment_changed=1
+restore_pending=1
 
 if command -v hyprctl >/dev/null 2>&1; then
 	if ! hyprctl reload >/dev/null 2>&1; then
