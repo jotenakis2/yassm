@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.6.8
+Version 1.6.9
 
 [English](README.md) | **Français**
 
@@ -46,6 +46,20 @@ omarchy plugin enable io.github.jotenakis2.yassm --section left
 ```
 
 Utilisez `left`, `center` ou `right`.
+
+Les fenêtres flottantes ouvertes depuis le widget (commande, capteurs, alertes,
+btop, htop) prennent leur taille dans un fragment écrit par le plugin.
+Hyprland doit le charger une fois : ajoutez cette ligne à
+`~/.config/hypr/hyprland.lua`
+
+```lua
+require("hypr.yassm-windows")
+```
+
+Le plugin ne modifie jamais `hyprland.lua` lui-même. Sans la ligne, le widget
+fonctionne normalement et le réglage de taille n'a simplement aucun effet (le
+panneau de réglages le signale) ; avec elle, les fenêtres s'ouvrent flottantes à
+la taille choisie.
 
 ## Ce qu'il affiche
 
@@ -255,17 +269,16 @@ Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 Les fenêtres ouvertes par un clic (commande personnalisée, rapport capteurs,
 rapport d'alertes, btop, htop) sont dimensionnées par Hyprland : la section
 **Affichage** écrit donc le choix dans `~/.config/hypr/yassm-windows.lua` et
-demande un rechargement à Hyprland — un fragment généré, plus une ligne
-`require("hypr.yassm-windows")` ajoutée une seule fois à `hyprland.lua`. Les
-tailles sont en pixels logiques ; Hyprland ignore les pourcentages dans une
-règle de taille. Une configuration en `hyprland.conf` n'est pas touchée et le
-réglage signale une erreur. Les deux fichiers sont écrits via leur chemin
-résolu : une configuration gérée en symlink (dotfiles) le reste, et si Hyprland
-refuse le changement, la taille et la configuration précédentes sont
-restaurées. Seuls les fichiers écrits par le changement sont remis en place, et
-seulement tant qu'ils contiennent exactement ce qu'il a écrit : une sauvegarde
-faite dans un autre éditeur pendant l'opération n'est pas écrasée. Un seul
-changement tourne à la fois.
+demande un rechargement à Hyprland. Ce fragment est le seul fichier que le
+plugin écrit — il ne modifie jamais `hyprland.lua`, qui reste le vôtre. Ajoutez
+`require("hypr.yassm-windows")` une fois dedans (voir **Installation**) ; le
+panneau le rappelle tant que la ligne manque. Les tailles sont en pixels
+logiques ; Hyprland ignore les pourcentages dans une règle de taille. Une
+configuration en `hyprland.conf` n'est pas touchée et le réglage signale une
+erreur. Le fragment est écrit via son chemin résolu : une copie gérée en
+symlink (dotfiles) le reste, et si Hyprland refuse le changement, le fragment
+précédent est restauré — seulement tant qu'il contient exactement ce que le
+changement a écrit. Un seul changement tourne à la fois.
 
 ## Performances
 
