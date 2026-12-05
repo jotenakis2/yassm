@@ -336,11 +336,16 @@ PanelWindow {
                 TooltipView {
                     id: view
 
-                    anchors.centerIn: parent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.leftMargin: Style.space(10)
+                    anchors.rightMargin: Style.space(10)
+                    anchors.topMargin: Style.space(7)
                     title: bubble.content.title
                     lines: bubble.content.lines
                     fontFamily: Style.font.family
-                    centerTitle: true
+                    alignLeft: true
                 }
             }
         }
