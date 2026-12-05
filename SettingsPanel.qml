@@ -2952,7 +2952,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         Item {
-                            Layout.preferredWidth: Style.space(24)
+                            Layout.preferredWidth: Style.space(16)
                         }
 
                         Label {
@@ -2988,7 +2988,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         Item {
-                            Layout.preferredWidth: Style.space(24)
+                            Layout.preferredWidth: Style.space(16)
                         }
 
                         Label {
