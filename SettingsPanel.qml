@@ -257,6 +257,21 @@ PanelWindow {
         return root.hiddenSensors.indexOf(String(key)) >= 0;
     }
 
+    // Only sensors that still exist count: a key left behind by a sensor that
+    // disappeared (a thermal zone that turned out to duplicate an hwmon
+    // reading, for instance) must not make the master toggle say Show all.
+    readonly property int hiddenDetectedCount: {
+        let count = 0;
+
+        for (let i = 0; i < root.detectedSensors.length; i++) {
+            if (root.sensorIsHidden(root.detectedSensors[i].key)) {
+                count += 1;
+            }
+        }
+
+        return count;
+    }
+
     // Key of the sensor whose name field is open, or "".
     property string renamingSensor: ""
 
@@ -1805,11 +1820,11 @@ PanelWindow {
                             Layout.preferredHeight: root.toggleRowHeight
                             // Master toggle: "Hide all" while everything is
                             // shown, "Show all" as soon as one row is hidden.
-                            label: root.hiddenSensors.length === 0 ? Yassm.I18n.t("settings.sensors_hide_all") : Yassm.I18n.t("settings.sensors_all")
+                            label: root.hiddenDetectedCount === 0 ? Yassm.I18n.t("settings.sensors_hide_all") : Yassm.I18n.t("settings.sensors_all")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
-                            checked: root.hiddenSensors.length === 0
+                            checked: root.hiddenDetectedCount === 0
 
                             onClicked: root.setAllSensorsVisible(!checked)
                         }

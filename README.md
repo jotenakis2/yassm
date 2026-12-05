@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.14
+Version 1.8.15
 
 **English** | [Français](README-fr.md)
 
@@ -135,7 +135,9 @@ rows marked below.
 - **Temperature**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
   the peak of the window — then every sensor kept in the settings and fan
-  speed, hottest first;
+  speed, hottest first; a thermal zone that mirrors an hwmon reading is the
+  same physical sensor and is listed once, under the hwmon name `sensors`
+  shows;
 - **Battery**: a five-minute graph of the flow in watts — normal while
   discharging, dimmed while charging, the machine's draw on mains — plus
   state, time remaining, the rate smoothed over 15 minutes and the runtime it
