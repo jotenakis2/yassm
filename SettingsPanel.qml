@@ -1135,7 +1135,6 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
                     visible: root.openSection === "data"
 
@@ -1143,6 +1142,10 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
 
                         Toggle {
                             Layout.fillWidth: true
@@ -1230,6 +1233,10 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
 
                         Toggle {
                             Layout.fillWidth: true
@@ -1729,260 +1736,6 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
-                RowLayout {
-                    Layout.leftMargin: Style.space(18)
-                    Layout.fillWidth: true
-                    visible: root.openSection === "bar"
-                    Layout.topMargin: Style.space(10)
-                    Layout.bottomMargin: Style.space(2)
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: clicksChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSubsection === "clicks" ? 0xF0140 : 0xF0142)
-                        color: clicksChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: clicksChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSubsection("clicks")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.clicks")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Style.space(18)
-                    spacing: Style.space(4)
-                    visible: root.openSection === "bar" && root.openSubsection === "clicks"
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        Layout.leftMargin: Style.space(8)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.settings_button")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-
-                            HoverHandler {
-                                id: settingsButtonHover
-                            }
-
-                            PanelToolTip {
-                                visible: settingsButtonHover.hovered
-                                text: Yassm.I18n.t("settings.settings_button_tip")
-                            }
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.settingsButton : "right"
-                            options: [
-                                {
-                                    value: "right",
-                                    label: Yassm.I18n.t("click.button_right")
-                                },
-                                {
-                                    value: "left",
-                                    label: Yassm.I18n.t("click.button_left")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.settingsButton) {
-                                    root.hostWidget.updateSetting("settingsButton", value);
-                                }
-                            }
-                        }
-                    }
-
-                    Repeater {
-                        model: root.clickModules
-
-                        ColumnLayout {
-                            id: clickRow
-
-                            required property var modelData
-
-                            // Retry counter for the custom command field: the
-                            // dropdown popup keeps the focus for a moment and
-                            // the field only shows once the setting lands.
-                            property int focusAttempts: 0
-
-                            function focusCommand() {
-                                focusAttempts = 0;
-                                focusRetry.restart();
-                            }
-
-                            Timer {
-                                id: focusRetry
-
-                                interval: 120
-                                repeat: true
-
-                                onTriggered: {
-                                    clickRow.focusAttempts += 1;
-
-                                    if (commandField.visible) {
-                                        commandField.forceActiveFocus();
-                                    }
-
-                                    if (commandField.activeFocus || clickRow.focusAttempts >= 12) {
-                                        stop();
-                                    }
-                                }
-                            }
-
-                            Layout.fillWidth: true
-                            spacing: Style.space(2)
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Style.space(32)
-                                Layout.leftMargin: Style.space(8)
-                                spacing: Style.space(8)
-
-                                Text {
-                                    Layout.preferredWidth: Style.space(14)
-                                    text: String.fromCodePoint(clickRow.modelData.icon)
-                                    color: Commons.Color.popups.text
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
-                                }
-
-                                Label {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: clickRow.modelData.label
-                                    elide: Text.ElideRight
-                                    palette.windowText: Commons.Color.popups.text
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
-                                }
-
-                                Dropdown {
-                                    Layout.preferredWidth: Style.space(260)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    value: {
-                                        const target = root.clickTarget(clickRow.modelData.key);
-
-                                        if (target.startsWith("cmd2:")) {
-                                            return "custom_interactive";
-                                        }
-
-                                        return target.startsWith("cmd:") ? "custom" : target;
-                                    }
-                                    options: root.clickOptions
-                                    foreground: Commons.Color.popups.text
-                                    background: Commons.Color.popups.background
-                                    fontFamily: Style.font.family
-
-                                    onChanged: function (value) {
-                                        const key = clickRow.modelData.key;
-                                        const current = root.clickTarget(key);
-
-                                        if (value === "custom" || value === "custom_interactive") {
-                                            const prefix = value === "custom_interactive" ? "cmd2:" : "cmd:";
-                                            const text = current.startsWith("cmd2:") ? current.slice(5) : (current.startsWith("cmd:") ? current.slice(4) : "");
-
-                                            if (!current.startsWith(prefix)) {
-                                                root.setClickTarget(key, prefix + text);
-                                            }
-
-                                            // Try immediately as well: Qt.callLater
-                                            // lands after the popup closes, and the
-                                            // retry loop covers the rest.
-                                            Qt.callLater(function () {
-                                                commandField.forceActiveFocus();
-                                            });
-                                            clickRow.focusCommand();
-                                            return;
-                                        }
-
-                                        if (value !== current) {
-                                            root.setClickTarget(key, value);
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Indented to the dropdown's left edge and kept to
-                            // its width: the command refines the choice above.
-                            // Dimmed until it takes the keyboard.
-                            TextField {
-                                id: commandField
-
-                                Layout.fillWidth: true
-                                Layout.leftMargin: Math.max(0, clickRow.width - Style.space(260))
-                                visible: {
-                                    const target = root.clickTarget(clickRow.modelData.key);
-
-                                    return target.startsWith("cmd:") || target.startsWith("cmd2:");
-                                }
-                                verticalPadding: Style.space(1)
-                                opacity: activeFocus ? 1.0 : 0.45
-                                onActiveFocusChanged: root.commandEditing = activeFocus
-                                // Enter commits and hands the keyboard back: the
-                                // field loses the cursor and dims again.
-                                onAccepted: commandField.focus = false
-                                text: {
-                                    const target = root.clickTarget(clickRow.modelData.key);
-
-                                    if (target.startsWith("cmd2:")) {
-                                        return target.slice(5);
-                                    }
-
-                                    return target.startsWith("cmd:") ? target.slice(4) : "";
-                                }
-                                placeholderText: Yassm.I18n.t("click.custom_placeholder")
-                                foreground: Commons.Color.popups.text
-                                accent: Commons.Color.accent
-                                font.family: Style.font.family
-
-                                onEditingFinished: {
-                                    const key = clickRow.modelData.key;
-                                    const current = root.clickTarget(key);
-                                    const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
-                                    const command = text.trim();
-
-                                    if (command !== "" && command !== current.slice(prefix.length)) {
-                                        root.setClickTarget(key, prefix + command);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
@@ -2362,6 +2115,261 @@ PanelWindow {
                         }
                     }
 
+                }
+
+                RowLayout {
+                    Layout.leftMargin: Style.space(18)
+                    Layout.fillWidth: true
+                    visible: root.openSection === "bar"
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: clicksChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "clicks" ? 0xF0140 : 0xF0142)
+                        color: clicksChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: clicksChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("clicks")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.clicks")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "bar" && root.openSubsection === "clicks"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        Layout.leftMargin: Style.space(8)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.settings_button")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            HoverHandler {
+                                id: settingsButtonHover
+                            }
+
+                            PanelToolTip {
+                                visible: settingsButtonHover.hovered
+                                text: Yassm.I18n.t("settings.settings_button_tip")
+                            }
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.settingsButton : "right"
+                            options: [
+                                {
+                                    value: "right",
+                                    label: Yassm.I18n.t("click.button_right")
+                                },
+                                {
+                                    value: "left",
+                                    label: Yassm.I18n.t("click.button_left")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.settingsButton) {
+                                    root.hostWidget.updateSetting("settingsButton", value);
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: root.clickModules
+
+                        ColumnLayout {
+                            id: clickRow
+
+                            required property var modelData
+
+                            // Retry counter for the custom command field: the
+                            // dropdown popup keeps the focus for a moment and
+                            // the field only shows once the setting lands.
+                            property int focusAttempts: 0
+
+                            function focusCommand() {
+                                focusAttempts = 0;
+                                focusRetry.restart();
+                            }
+
+                            Timer {
+                                id: focusRetry
+
+                                interval: 120
+                                repeat: true
+
+                                onTriggered: {
+                                    clickRow.focusAttempts += 1;
+
+                                    if (commandField.visible) {
+                                        commandField.forceActiveFocus();
+                                    }
+
+                                    if (commandField.activeFocus || clickRow.focusAttempts >= 12) {
+                                        stop();
+                                    }
+                                }
+                            }
+
+                            Layout.fillWidth: true
+                            spacing: Style.space(2)
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Style.space(32)
+                                Layout.leftMargin: Style.space(8)
+                                spacing: Style.space(8)
+
+                                Text {
+                                    Layout.preferredWidth: Style.space(14)
+                                    text: String.fromCodePoint(clickRow.modelData.icon)
+                                    color: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: clickRow.modelData.label
+                                    elide: Text.ElideRight
+                                    palette.windowText: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+
+                                Dropdown {
+                                    Layout.preferredWidth: Style.space(260)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    value: {
+                                        const target = root.clickTarget(clickRow.modelData.key);
+
+                                        if (target.startsWith("cmd2:")) {
+                                            return "custom_interactive";
+                                        }
+
+                                        return target.startsWith("cmd:") ? "custom" : target;
+                                    }
+                                    options: root.clickOptions
+                                    foreground: Commons.Color.popups.text
+                                    background: Commons.Color.popups.background
+                                    fontFamily: Style.font.family
+
+                                    onChanged: function (value) {
+                                        const key = clickRow.modelData.key;
+                                        const current = root.clickTarget(key);
+
+                                        if (value === "custom" || value === "custom_interactive") {
+                                            const prefix = value === "custom_interactive" ? "cmd2:" : "cmd:";
+                                            const text = current.startsWith("cmd2:") ? current.slice(5) : (current.startsWith("cmd:") ? current.slice(4) : "");
+
+                                            if (!current.startsWith(prefix)) {
+                                                root.setClickTarget(key, prefix + text);
+                                            }
+
+                                            // Try immediately as well: Qt.callLater
+                                            // lands after the popup closes, and the
+                                            // retry loop covers the rest.
+                                            Qt.callLater(function () {
+                                                commandField.forceActiveFocus();
+                                            });
+                                            clickRow.focusCommand();
+                                            return;
+                                        }
+
+                                        if (value !== current) {
+                                            root.setClickTarget(key, value);
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Indented to the dropdown's left edge and kept to
+                            // its width: the command refines the choice above.
+                            // Dimmed until it takes the keyboard.
+                            TextField {
+                                id: commandField
+
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Math.max(0, clickRow.width - Style.space(260))
+                                visible: {
+                                    const target = root.clickTarget(clickRow.modelData.key);
+
+                                    return target.startsWith("cmd:") || target.startsWith("cmd2:");
+                                }
+                                verticalPadding: Style.space(1)
+                                opacity: activeFocus ? 1.0 : 0.45
+                                onActiveFocusChanged: root.commandEditing = activeFocus
+                                // Enter commits and hands the keyboard back: the
+                                // field loses the cursor and dims again.
+                                onAccepted: commandField.focus = false
+                                text: {
+                                    const target = root.clickTarget(clickRow.modelData.key);
+
+                                    if (target.startsWith("cmd2:")) {
+                                        return target.slice(5);
+                                    }
+
+                                    return target.startsWith("cmd:") ? target.slice(4) : "";
+                                }
+                                placeholderText: Yassm.I18n.t("click.custom_placeholder")
+                                foreground: Commons.Color.popups.text
+                                accent: Commons.Color.accent
+                                font.family: Style.font.family
+
+                                onEditingFinished: {
+                                    const key = clickRow.modelData.key;
+                                    const current = root.clickTarget(key);
+                                    const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
+                                    const command = text.trim();
+
+                                    if (command !== "" && command !== current.slice(prefix.length)) {
+                                        root.setClickTarget(key, prefix + command);
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 RowLayout {
                     Layout.leftMargin: Style.space(18)
