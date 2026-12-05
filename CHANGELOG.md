@@ -6,10 +6,10 @@ the current HEAD; pick a tag to stay on a version.
 ## 2.0.99
 
 - **A module can stay on the desktop.** Settings → Modules gains a Desktop
-  widget block: pick a module, a screen and a corner, and that module's
-  tooltip stays on the wallpaper as a click-through surface below the
-  windows. It shows the tooltip content without the process tables, and the
-  module keeps sampling even when it is hidden from the bar.
+  widget block: pick a module, a screen, a corner, a margin and an opacity,
+  and that module's tooltip stays on the wallpaper as a click-through surface
+  below the windows. It shows the tooltip content without the process tables,
+  and the module keeps sampling even when it is hidden from the bar.
 - The tooltip body is shared by the bar popup and the desktop window
   (`TooltipView.qml`), so the two surfaces cannot drift apart.
 - The desktop window pulls its content at the bar's fast interval while it is

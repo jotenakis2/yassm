@@ -70,6 +70,8 @@ BarWidget {
     readonly property string desktopModule: String(root.setting("desktopModule", "cpu") || "cpu")
     readonly property string desktopCorner: String(root.setting("desktopCorner", "top-right") || "top-right")
     readonly property string desktopScreenSetting: String(root.setting("desktopScreen", "") || "")
+    readonly property int desktopOpacity: Math.max(0, Math.min(100, Math.round(Number(root.setting("desktopOpacity", 100)))))
+    readonly property int desktopInset: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopInset", 16)))))
     readonly property string desktopScreenTarget: {
         if (root.desktopScreenSetting !== "") {
             return root.desktopScreenSetting;
@@ -4002,6 +4004,8 @@ BarWidget {
                 host: root
                 corner: root.desktopCorner
                 screenName: root.desktopScreenTarget
+                inset: root.desktopInset
+                contentOpacity: root.desktopOpacity
             }
         }
     }

@@ -1021,6 +1021,96 @@ PanelWindow {
                             }
                         }
                     }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_opacity")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: Math.round(desktopOpacitySlider.liveValue) + "%"
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopOpacitySlider
+
+                            Layout.preferredWidth: Style.space(160)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 100
+                            step: 5
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.setting("desktopOpacity", 100) : 100
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopOpacity", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_inset")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(desktopInsetSlider.liveValue))
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopInsetSlider
+
+                            Layout.preferredWidth: Style.space(160)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 64
+                            step: 2
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.setting("desktopInset", 16) : 16
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopInset", Math.round(value));
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Rectangle {

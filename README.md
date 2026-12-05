@@ -89,6 +89,23 @@ in the same floating terminal but closes with the program — `syswatch`, `htop`
 — or *Nothing* to make the click inert). A click outside the modules keeps the
 generic target: `btop`, then `htop`; Settings when neither is installed.
 
+## Desktop widget
+
+Settings → Modules can keep a module's content on the desktop as a permanent,
+click-through surface: on the wallpaper, below every window, on the screen and
+in the corner you choose. Pick the module, screen, corner, margin and opacity
+there. The layout leaves the space the bar reserves, so a top-right widget
+starts under a top bar, and a vertical bar pushes it sideways.
+
+The widget shows the module's tooltip content without the process tables. It
+follows the fast interval while it is visible; once a mapped window covers it
+entirely, it pulls its content once a minute. The sampler keeps running, so the
+five-minute graphs stay complete and the window is current as soon as it is
+revealed. A partial overlap leaves it at the fast interval.
+
+The module may stay hidden from the bar: the desktop widget keeps its sampler
+registered. The window takes no clicks; disable it in the same place.
+
 ## Tooltips
 
 Middle-click a module to pin its tooltip open — the pin at the top right of

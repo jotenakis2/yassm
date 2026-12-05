@@ -40,6 +40,7 @@ fi
 # file the tooltip imports, so the tests cover the shipped code.
 if command -v node >/dev/null 2>&1; then
 	node tests/graph.test.mjs >/dev/null || fail "graph tests failed"
+	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"
 else
 	printf 'check: node missing, graph tests skipped\n' >&2
 fi

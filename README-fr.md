@@ -92,6 +92,26 @@ interactive lancée dans le même terminal mais qui se ferme avec le programme �
 hors des modules garde la cible générique : `btop`, puis `htop` ; les Réglages
 si aucun des deux n'est installé.
 
+## Widget de bureau
+
+**Réglages → Modules** peut garder le contenu d'un module sur le bureau, comme
+une surface permanente et transparente aux clics : sur le papier peint, sous
+toutes les fenêtres, sur l'écran et dans le coin choisis. On y règle le module,
+l'écran, le coin, la marge et l'opacité. La mise en place laisse la place
+réservée par la barre : un widget en haut à droite commence sous une barre
+haute, et une barre verticale le décale sur le côté.
+
+Le widget affiche le contenu de l'infobulle du module, sans les tables de
+processus. Il suit l'intervalle rapide tant qu'il est visible ; dès qu'une
+fenêtre le recouvre entièrement, il ne tire son contenu qu'une fois par minute.
+L'échantillonneur continue, donc les graphes de cinq minutes restent complets
+et la fenêtre est à jour dès qu'elle est révélée. Un recouvrement partiel le
+laisse à l'intervalle rapide.
+
+Le module peut rester masqué sur la barre : le widget de bureau maintient son
+échantillonnage. La fenêtre ne prend aucun clic ; elle se désactive au même
+endroit.
+
 ## Infobulles
 
 Un clic du milieu sur un module épingle son infobulle — l'épingle en haut à

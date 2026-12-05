@@ -157,6 +157,10 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
   The disk and battery graphs need a filled minute, so `/proc/diskstats` is now
   read at the fast tick while the DISK module is visible (< 1 ms) and the
   battery flow comes from UPower properties already in memory.
+- **The desktop widget adds no sampler.** It reuses the bar's module data: one
+  content rebuild per fast tick while visible (≈0.05 ms, no process) and one a
+  minute when a window covers it. Occlusion is computed from Hyprland's client
+  geometry, with no polling process.
 - **Routes re-read on change, not every second.** `/proc/net/route` and
   `/proc/net/ipv6_route` are only read when NetworkManager reports a link
   appearing, disappearing or changing state, when the NET tooltip opens, and

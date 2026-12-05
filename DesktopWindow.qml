@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "lib/DesktopGeometry.js" as DesktopGeometry
 
 // A module's tooltip, kept on the desktop as a permanent surface: below the
 // windows (Bottom layer), above the wallpaper, and click-through.
@@ -67,7 +68,7 @@ PanelWindow {
                 continue;
             }
 
-            if (rect.x >= client.at[0] && rect.y >= client.at[1] && rect.x + rect.width <= client.at[0] + client.size[0] && rect.y + rect.height <= client.at[1] + client.size[1]) {
+            if (DesktopGeometry.covers(rect, client.at[0], client.at[1], client.size[0], client.size[1])) {
                 return false;
             }
         }
@@ -94,38 +95,26 @@ PanelWindow {
     }
 
     // The window's rectangle in Hyprland's global logical coordinates,
-    // worked out from the same anchors and margins the surface uses.
+    // worked out from the same anchors and margins the surface uses. The
+    // Quickshell screen size is logical; the monitor's own IPC width is
+    // physical and would put the rect off a scaled output.
     function widgetRect() {
-        const ipc = root.monitor ? root.monitor.lastIpcObject : null;
         const screen = root.screen;
-        // Hyprland's client geometry and the reserved edges are logical
-        // pixels, and so is the Quickshell screen. The monitor's own width and
-        // height from the IPC are physical: using them on a scaled output
-        // would place the rect off the screen and never see the covering
-        // window.
-        const mx = Number(screen ? screen.x : (ipc ? ipc.x : 0));
-        const my = Number(screen ? screen.y : (ipc ? ipc.y : 0));
-        const mw = Number(screen ? screen.width : (ipc ? ipc.width : 0));
-        const mh = Number(screen ? screen.height : (ipc ? ipc.height : 0));
-        const left = Number(root.reserved[0] || 0);
-        const top = Number(root.reserved[1] || 0);
-        const right = Number(root.reserved[2] || 0);
-        const bottom = Number(root.reserved[3] || 0);
-        const width = Math.ceil(root.implicitWidth);
-        const height = Math.ceil(root.implicitHeight);
-        const availX = mx + left;
-        const availY = my + top;
-        const availW = mw - left - right;
-        const availH = mh - top - bottom;
-        const anchoredLeft = root.corner.indexOf("left") >= 0;
-        const anchoredTop = root.corner.indexOf("top") === 0;
+        const ipc = root.monitor ? root.monitor.lastIpcObject : null;
 
-        return {
-            x: anchoredLeft ? availX + root.inset : availX + availW - root.inset - width,
-            y: anchoredTop ? availY + root.inset : availY + availH - root.inset - height,
-            width: width,
-            height: height
-        };
+        return DesktopGeometry.rect(
+            {
+                x: screen ? screen.x : (ipc ? ipc.x : 0),
+                y: screen ? screen.y : (ipc ? ipc.y : 0),
+                width: screen ? screen.width : (ipc ? ipc.width : 0),
+                height: screen ? screen.height : (ipc ? ipc.height : 0)
+            },
+            root.reserved,
+            root.corner,
+            root.inset,
+            Math.ceil(root.implicitWidth),
+            Math.ceil(root.implicitHeight)
+        );
     }
 
     function refresh() {
