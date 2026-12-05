@@ -29,13 +29,13 @@ command -v jq >/dev/null 2>&1 || {
 printf 'snapshot: %s\n' "${snapshot}"
 
 if [[ ${dry_run} == true ]]; then
-	jq -r 'to_entries[] | select(.key != "id") | "omarchy bar set '"${id}"' \(.key) \(.value | tojson) --json"' "${snapshot}"
+	jq -r 'to_entries[] | select(.key != "id" and .key != "windowWidth" and .key != "windowHeight") | "omarchy bar set '"${id}"' \(.key) \(.value | tojson) --json"' "${snapshot}"
 	exit 0
 fi
 
 omarchy bar put "${id}" --section left --after omarchy.menu
 
-rows=$(jq -r 'to_entries[] | select(.key != "id") | [.key, (.value | tojson)] | @tsv' "${snapshot}")
+rows=$(jq -r 'to_entries[] | select(.key != "id" and .key != "windowWidth" and .key != "windowHeight") | [.key, (.value | tojson)] | @tsv' "${snapshot}")
 
 while IFS=$'\t' read -r key value; do
 	[[ -n ${key} ]] || continue

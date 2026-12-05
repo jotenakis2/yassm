@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.18
+Version 1.8.19
 
 [English](README.md) | **Français**
 
@@ -46,20 +46,6 @@ omarchy plugin enable io.github.jotenakis2.yassm --section left
 ```
 
 Utilisez `left`, `center` ou `right`.
-
-Les fenêtres flottantes ouvertes depuis le widget (commande, capteurs, alertes,
-btop, htop) prennent leur taille dans un fragment écrit par le plugin.
-Hyprland doit le charger une fois : ajoutez cette ligne à
-`~/.config/hypr/hyprland.lua`
-
-```lua
-require("hypr.yassm-windows")
-```
-
-Le plugin ne modifie jamais `hyprland.lua` lui-même. Sans la ligne, le widget
-fonctionne normalement et le réglage de taille n'a simplement aucun effet (le
-panneau de réglages le signale) ; avec elle, les fenêtres s'ouvrent flottantes à
-la taille choisie.
 
 ## Ce qu'il affiche
 
@@ -266,8 +252,7 @@ Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
   absolue 0–100 % ou pic de la fenêtre ; un graphe fait la largeur de son
   infobulle), espacements, opacité des infobulles,
   opacité du texte secondaire, séparateurs de sections (actifs ou non,
-  plein/pointillés/points), taille des fenêtres flottantes, processus
-  affichés ;
+  plein/pointillés/points), processus affichés ;
 - **Capteurs** : un interrupteur par capteur de température et par
   ventilateur détecté, plus un interrupteur maître « Tout masquer / Tout
   afficher ». Un capteur masqué disparaît de l'infobulle Température ; le
@@ -286,27 +271,10 @@ Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 
 ### Fenêtres flottantes
 
-Les fenêtres ouvertes par un clic (commande personnalisée, rapport capteurs,
-rapport d'alertes, btop, htop) sont dimensionnées par Hyprland. La section
-**Affichage** écrit la taille choisie dans `~/.local/state/yassm/window-size.lua`
-(mode 0600) et demande un rechargement à Hyprland. Le fragment de règles
-`~/.config/hypr/yassm-windows.lua` est écrit **une fois** et lit ce fichier
-d'état ; il n'est plus jamais remplacé ensuite, donc une sauvegarde d'éditeur
-dedans ne peut plus être perdue par un changement de taille. Aucun des deux
-n'est `hyprland.lua`, qui reste le vôtre. Ajoutez
-`require("hypr.yassm-windows")` une fois dedans (voir **Installation**) ; le
-panneau le rappelle tant que la ligne manque. Les tailles sont en pixels
-logiques ; Hyprland ignore les pourcentages dans une règle de taille. Une
-configuration en `hyprland.conf` n'est pas touchée et le réglage signale une
-erreur. Le fragment est créé via son chemin résolu : une copie gérée en symlink
-(dotfiles) le reste. Un fragment généré par une ancienne version est migré une
-fois, et seulement tant qu'il correspond octet pour octet à l'ancien modèle ; un
-fragment que vous avez modifié n'est pas touché. Le mode et les ACL sont
-préservés à la création ou à la migration, et le changement s'arrête s'ils ne
-peuvent pas l'être. Un seul changement tourne à la fois ; si Hyprland le
-refuse, la taille précédente (et le fragment précédent, quand cette exécution
-l'a créé ou migré) est restaurée, et seulement tant que le fichier contient
-encore ce que l'exécution y a écrit.
+YASSM laisse les règles de fenêtres à vous. Il ouvre ses fenêtres d'aide
+(commande personnalisée, rapport capteurs, rapport d'alertes, btop, htop) comme
+n'importe quelle application et n'écrit pas dans `~/.config/hypr` ; dimensionnez
+ou rendez-les flottantes avec vos propres règles Hyprland.
 
 ## Performances
 

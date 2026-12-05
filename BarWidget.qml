@@ -23,7 +23,6 @@ BarWidget {
     readonly property string appLauncherScriptPath: decodeURIComponent(Qt.resolvedUrl("launch-app.sh").toString().replace("file://", ""))
     readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("list-apps.sh").toString().replace("file://", ""))
     readonly property string settingsSnapshotPath: decodeURIComponent(Qt.resolvedUrl("save-settings.sh").toString().replace("file://", ""))
-    readonly property string windowSizeScriptPath: decodeURIComponent(Qt.resolvedUrl("apply-window-size.sh").toString().replace("file://", ""))
     readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("save-history.sh").toString().replace("file://", ""))
     readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("alerts-log.sh").toString().replace("file://", ""))
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/yassm"
@@ -393,64 +392,6 @@ BarWidget {
     readonly property int batteryGreen: thresholdValue("batteryGreen", 50, 2, 100)
     readonly property int batteryOrange: thresholdValue("batteryOrange", 20, 1, batteryGreen - 1)
     readonly property int batteryRed: thresholdValue("batteryRed", 10, 0, batteryOrange - 1)
-
-    // Size of the floating windows opened on click. Hyprland applies it, so
-    // the value is written to a rule fragment by apply-window-size.sh.
-    readonly property int windowWidth: Math.max(400, Math.min(4000, Math.round(Number(setting("windowWidth", 1600)) || 1600)))
-    readonly property int windowHeight: Math.max(300, Math.min(3000, Math.round(Number(setting("windowHeight", 1000)) || 1000)))
-
-    // A failed run puts the previous size back: apply-window-size.sh restores
-    // the Hyprland configuration and reloads it, so the settings follow here
-    // and the settings panel says the change did not happen. Only one run at a
-    // time: a second change waits for the first to report its outcome, so a
-    // new run can never interrupt a write before its rollback.
-    property var pendingWindowSize: null
-    property var queuedWindowSize: null
-    property bool windowSizeBusy: false
-    property bool windowSizeError: false
-
-    // A pinned tooltip stays open when the pointer leaves, until the pin is
-    // clicked again.
-    property bool tooltipPinned: false
-    readonly property bool barHovered: root.tooltipTracker ? root.tooltipTracker.containsMouse : false
-
-    // hyprland.lua is never written by the widget: the panel only says whether
-    // the one line that loads the fragment is there.
-    property bool windowRulesChecked: false
-    property bool windowRulesLinked: false
-
-    function checkWindowRules() {
-        windowRulesCheck.command = ["bash", root.windowSizeScriptPath, "--check"];
-        windowRulesCheck.running = false;
-        windowRulesCheck.running = true;
-    }
-
-    function applyWindowSize(width, height) {
-        const nextWidth = Math.max(400, Math.min(4000, Math.round(width)));
-        const nextHeight = Math.max(300, Math.min(3000, Math.round(height)));
-
-        if (root.windowSizeBusy) {
-            root.queuedWindowSize = {
-                width: nextWidth,
-                height: nextHeight
-            };
-            return;
-        }
-
-        root.pendingWindowSize = {
-            width: nextWidth,
-            height: nextHeight,
-            previousWidth: root.windowWidth,
-            previousHeight: root.windowHeight
-        };
-        root.windowSizeBusy = true;
-        root.windowSizeError = false;
-        root.updateSetting("windowWidth", nextWidth);
-        root.updateSetting("windowHeight", nextHeight);
-
-        windowSizeProcess.command = ["bash", root.windowSizeScriptPath, String(nextWidth), String(nextHeight)];
-        windowSizeProcess.running = true;
-    }
 
     readonly property int maxProcesses: {
         const value = Math.round(Number(setting("maxProcesses", 10)));
@@ -3161,8 +3102,6 @@ BarWidget {
         entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.hiddenSensors = root.hiddenSensors.slice();
         entry.sensorNames = Object.assign({}, root.sensorNames);
-        entry.windowWidth = root.windowWidth;
-        entry.windowHeight = root.windowHeight;
 
         return entry;
     }
@@ -3554,48 +3493,6 @@ BarWidget {
             root.noteGpuSample(root.gpu);
         }
         onLoadFailed: root.gpu = null
-    }
-
-    // Writing the rule fragment and reloading Hyprland can fail (unwritable
-    // configuration, a rejected rule): the script has already rolled the files
-    // back, and the size is restored here so the two stay in step.
-    Process {
-        id: windowRulesCheck
-
-        command: []
-
-        onExited: function (exitCode, exitStatus) {
-            root.windowRulesChecked = true;
-            root.windowRulesLinked = exitCode === 0;
-        }
-    }
-
-    Process {
-        id: windowSizeProcess
-
-        command: []
-
-        onExited: function (exitCode, exitStatus) {
-            const pending = root.pendingWindowSize;
-            const queued = root.queuedWindowSize;
-
-            root.pendingWindowSize = null;
-            root.queuedWindowSize = null;
-            root.windowSizeBusy = false;
-
-            if (pending && exitCode !== 0) {
-                root.windowSizeError = true;
-                root.updateSetting("windowWidth", pending.previousWidth);
-                root.updateSetting("windowHeight", pending.previousHeight);
-            }
-
-            root.checkWindowRules();
-
-            // The change asked for while this one was running goes now.
-            if (queued) {
-                root.applyWindowSize(queued.width, queued.height);
-            }
-        }
     }
 
     Process {
@@ -4349,7 +4246,6 @@ BarWidget {
     }
 
     Component.onCompleted: {
-        root.checkWindowRules();
         root.detectGpuIfNeeded();
         root.syncMetricsSubscriptions();
         btopCheck.running = true;
