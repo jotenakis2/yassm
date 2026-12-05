@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck enable=all
 set -euo pipefail
+shopt -s inherit_errexit
 
 # Battery timestamps: when the cable state and the charging state last changed.
 # Stored in the user state dir so the tooltip keeps the right durations across
@@ -9,13 +10,22 @@ set -euo pipefail
 #   plugged <0|1>
 #   plugged_since <epoch_ms>
 #   charging_since <epoch_ms>   (0 when not charging)
+#
+# A linked state directory, or a linked/non-regular state file, is refused:
+# reading a FIFO would block the caller, and a link would read or write another
+# file. Writes go through an exclusively created file and a rename.
 
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 state_file=${state_dir}/power
 
+if [[ -L ${state_dir} ]]; then
+	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
+	exit 1
+fi
+
 case ${1:-read} in
 read)
-	[[ -r ${state_file} ]] || exit 0
+	[[ -f ${state_file} && ! -L ${state_file} ]] || exit 0
 	cat "${state_file}"
 	;;
 write)
@@ -23,9 +33,27 @@ write)
 	plugged_since=${3:-0}
 	charging_since=${4:-0}
 
-	mkdir -p "${state_dir}"
+	umask 077
+	mkdir -p -- "${state_dir}"
+
+	if [[ -L ${state_dir} || ! -d ${state_dir} ]]; then
+		printf 'refusing non-directory state path %s\n' "${state_dir}" >&2
+		exit 1
+	fi
+
+	if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
+		printf 'cannot make %s private\n' "${state_dir}" >&2
+		exit 1
+	fi
+
+	tmp=$(mktemp "${state_dir}/.power.XXXXXX")
+	trap 'rm -f -- "${tmp}"' EXIT
+
 	printf 'plugged %s\nplugged_since %s\ncharging_since %s\n' \
-		"${plugged}" "${plugged_since}" "${charging_since}" >"${state_file}"
+		"${plugged}" "${plugged_since}" "${charging_since}" >"${tmp}"
+	chmod 600 -- "${tmp}"
+	mv -f -- "${tmp}" "${state_file}"
+	trap - EXIT
 	;;
 *)
 	printf 'usage: %s [read|write <0|1> <plugged_ms> <charging_ms>]\n' "$0" >&2

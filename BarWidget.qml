@@ -4093,7 +4093,7 @@ BarWidget {
             const snapshot = Yassm.SystemMetrics.historySnapshot();
 
             snapshot.gpu = root.gpuHistory;
-            Quickshell.execDetached(["bash", root.historyScriptPath, JSON.stringify(snapshot)]);
+            Quickshell.execDetached(["timeout", "5", "bash", root.historyScriptPath, JSON.stringify(snapshot)]);
         }
     }
 
@@ -4174,7 +4174,7 @@ BarWidget {
                 }
 
                 logged[key] = now;
-                Quickshell.execDetached(["bash", root.alertsLogScriptPath, key, messages[key] || key]);
+                Quickshell.execDetached(["timeout", "5", "bash", root.alertsLogScriptPath, key, messages[key] || key]);
             }
 
             root.alertLoggedAt = logged;

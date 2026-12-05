@@ -137,7 +137,7 @@ section() {
 	history_file=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm/alerts.log
 
 	# A link is not the log: never display another file through it.
-	if [[ -s ${history_file} && ! -L ${history_file} ]]; then
+	if [[ -f ${history_file} && ! -L ${history_file} && -s ${history_file} ]]; then
 		tail -n 10 "${history_file}" | while IFS=$'\t' read -r epoch key message; do
 			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M')
 			# Colour by what the key means, not by position: a failed unit
