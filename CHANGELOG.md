@@ -3,6 +3,13 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.16
+
+- Tooltip section titles are separators now: a dim rule fills the bubble on
+  both sides of the icon and label (`──── utilisation ────`), the same
+  treatment as the alerts report. The graph rows, its scale and the minute
+  ruler keep their centring.
+
 ## 1.8.15
 
 - Thermal zones that mirror an hwmon reading are no longer listed: on Apple

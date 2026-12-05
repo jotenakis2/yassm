@@ -1834,6 +1834,23 @@ BarWidget {
 
             if (line.startsWith(root.centeredMark)) {
                 const body = line.slice(1);
+
+                // Section titles become a dim rule across the bubble, like the
+                // alerts report's sections. The graph rows (braille), its
+                // dimmed scale and the minute ruler stay centred: they are the
+                // plot, not a title.
+                const plotted = body.startsWith(root.dimMark) || /^[\u2800-\u28FF]/.test(body);
+
+                if (!plotted && width - visible >= 4) {
+                    const rule = width - visible - 2;
+                    const left = Math.floor(rule / 2);
+                    const right = rule - left;
+                    const before = left > 0 ? root.dimMark + "─".repeat(left) + root.dimEndMark + " " : "";
+                    const after = right > 0 ? " " + root.dimMark + "─".repeat(right) + root.dimEndMark : "";
+
+                    return root.centeredMark + before + body + after;
+                }
+
                 const indent = Math.max(0, Math.floor((width - visible) / 2));
 
                 return root.centeredMark + "\u00A0".repeat(indent) + body + "\u00A0".repeat(Math.max(0, width - indent - visible));
