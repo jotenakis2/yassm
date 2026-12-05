@@ -2066,12 +2066,14 @@ BarWidget {
                 }
             }
 
-            if (showKernel || (withProcesses && root.processMemory.length > 0)) {
+            // The process section is the process table and the kernel row:
+            // the desktop widget hides the whole block, header included.
+            if (withProcesses && (showKernel || root.processMemory.length > 0)) {
                 lines.push("");
                 lines.push(root.centeredMark + root.iconProc + " " + Yassm.I18n.t("head.proc"));
             }
 
-            if (showKernel) {
+            if (withProcesses && showKernel) {
                 lines.push(root.boldMark + root.dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + root.dimEndMark);
             }
 
@@ -2271,7 +2273,9 @@ BarWidget {
             const nameWidth = 15;
             const valueWidth = 6;
 
-            if (showKernel || (withProcesses && root.processCpu.length > 0)) {
+            // The process section is the process table and the kernel row:
+            // the desktop widget hides the whole block, header included.
+            if (withProcesses && (showKernel || root.processCpu.length > 0)) {
                 if (lines.length > 0) {
                     lines.push("");
                 }
@@ -2282,7 +2286,7 @@ BarWidget {
                     lines.push(root.boldMark + root.dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + root.dimEndMark);
                 }
 
-                if (withProcesses && root.processCpu.length > 0) {
+                if (root.processCpu.length > 0) {
                     appendTableRows(lines, table, nameWidth, valueWidth);
                 }
             }
