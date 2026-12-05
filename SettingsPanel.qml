@@ -3132,6 +3132,11 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "desktop"
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight

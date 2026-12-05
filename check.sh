@@ -41,6 +41,7 @@ fi
 if command -v node >/dev/null 2>&1; then
 	node tests/graph.test.mjs >/dev/null || fail "graph tests failed"
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"
+	node tests/settings-panel.test.mjs >/dev/null || fail "settings panel visibility test failed"
 else
 	printf 'check: node missing, graph tests skipped\n' >&2
 fi
