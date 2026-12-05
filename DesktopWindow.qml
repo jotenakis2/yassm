@@ -67,9 +67,11 @@ PanelWindow {
 
         return Math.max(120, Number(height) - top - bottom - 2 * root.inset);
     }
-    // A stack that fits uses its content height; a taller one caps at the
-    // available height and the Flow wraps the extra widgets into new columns.
-    readonly property int flowHeight: Math.min(root.availableHeight, Math.max(1, root.localHeight))
+    // A stack that fits keeps its size; a taller one is scaled down as one
+    // block. Every stack uses the smallest scale on the screen, so their
+    // visual width stays equal.
+    readonly property real localScale: Math.min(1, root.availableHeight / Math.max(1, root.localHeight))
+    readonly property real stackScale: root.host ? Math.min(Number(root.host.desktopScale) || 1, root.localScale) : root.localScale
 
     function noteBubbleSize(module, width, height) {
         const w = Math.round(Number(width) || 0);
@@ -243,12 +245,16 @@ PanelWindow {
     }
     // qmllint enable unresolved-type unqualified
 
-    implicitWidth: Math.ceil(stack.implicitWidth)
-    implicitHeight: Math.ceil(root.flowHeight)
+    implicitWidth: Math.ceil(root.sharedWidth * root.stackScale)
+    implicitHeight: Math.ceil(root.localHeight * root.stackScale)
 
-    Component.onCompleted: root.refresh()
+    Component.onCompleted: {
+        root.refresh();
+    }
     onExposedChanged: root.refresh()
-    onModulesChanged: root.refresh()
+    onModulesChanged: {
+        root.refresh();
+    }
     onLocalWidthChanged: {
         if (root.host) {
             root.host.noteDesktopWidth(root.corner, root.localWidth);
@@ -257,6 +263,7 @@ PanelWindow {
     Component.onDestruction: {
         if (root.host) {
             root.host.forgetDesktopWidth(root.corner);
+            root.host.forgetDesktopScale(root.corner);
         }
     }
 
@@ -273,12 +280,13 @@ PanelWindow {
         onTriggered: root.refresh()
     }
 
-    Flow {
+    Column {
         id: stack
 
-        flow: Flow.TopToBottom
+        width: root.sharedWidth
         spacing: root.gap
-        height: root.flowHeight
+        scale: root.stackScale
+        transformOrigin: root.corner === "top-left" ? Item.TopLeft : root.corner === "top-right" ? Item.TopRight : root.corner === "bottom-left" ? Item.BottomLeft : Item.BottomRight
 
         Repeater {
             model: root.modules

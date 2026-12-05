@@ -108,6 +108,43 @@ BarWidget {
         delete next[corner];
         root.desktopWidths = next;
     }
+
+    // All stacks share the smallest scale, so a tall stack does not make the
+    // others wider or narrower than it.
+    property var desktopScales: ({})
+    readonly property real desktopScale: {
+        let min = 1;
+
+        for (const corner in root.desktopScales) {
+            min = Math.min(min, Number(root.desktopScales[corner]) || 1);
+        }
+
+        return min;
+    }
+
+    function noteDesktopScale(corner, scale) {
+        const value = Math.max(0.1, Math.min(1, Number(scale) || 1));
+
+        if (Math.abs((Number(root.desktopScales[corner]) || 0) - value) < 0.001) {
+            return;
+        }
+
+        const next = Object.assign({}, root.desktopScales);
+
+        next[corner] = value;
+        root.desktopScales = next;
+    }
+
+    function forgetDesktopScale(corner) {
+        if (!(corner in root.desktopScales)) {
+            return;
+        }
+
+        const next = Object.assign({}, root.desktopScales);
+
+        delete next[corner];
+        root.desktopScales = next;
+    }
     readonly property string desktopScreenTarget: {
         if (root.desktopScreenSetting !== "") {
             return root.desktopScreenSetting;

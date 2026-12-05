@@ -101,9 +101,9 @@ peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un module avec
 modules d'un même coin s'empilent verticalement dans une seule surface (quatre
 piles maximum par écran). L'écran, l'opacité, la marge et l'espacement sont
 partagés par les piles. Elles prennent toutes la largeur de la bulle la plus
-large de l'écran, plafonnée à 450 px, et une pile plus haute que l'écran se
-replie en colonnes supplémentaires : aucun widget n'est poussé hors de
-l'écran.
+large de l'écran, plafonnée à 450 px, et partagent la même échelle : une pile
+plus haute que l'écran est réduite d'un bloc, donc aucun widget n'est poussé
+hors de l'écran.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
