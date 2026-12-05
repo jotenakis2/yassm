@@ -234,6 +234,21 @@ PanelWindow {
         return root.hiddenSensors.indexOf(String(key)) >= 0;
     }
 
+    function setAllSensorsVisible(visible) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        if (!visible) {
+            root.hostWidget.updateSetting("hiddenSensors", root.detectedSensors.map(function (row) {
+                return row.key;
+            }));
+            return;
+        }
+
+        root.hostWidget.updateSetting("hiddenSensors", []);
+    }
+
     function setSensorVisible(key, visible) {
         if (!root.hostWidget) {
             return;
@@ -1732,17 +1747,15 @@ PanelWindow {
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.sensors_all")
+                            // Master toggle: "Hide all" while everything is
+                            // shown, "Show all" as soon as one row is hidden.
+                            label: root.hiddenSensors.length === 0 ? Yassm.I18n.t("settings.sensors_hide_all") : Yassm.I18n.t("settings.sensors_all")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
                             checked: root.hiddenSensors.length === 0
 
-                            onClicked: {
-                                if (root.hostWidget && root.hiddenSensors.length > 0) {
-                                    root.hostWidget.updateSetting("hiddenSensors", []);
-                                }
-                            }
+                            onClicked: root.setAllSensorsVisible(!checked)
                         }
                     }
 
