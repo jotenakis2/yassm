@@ -1380,8 +1380,6 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        // Spacer matching the drag handle of the module rows, so
-                        // the sensor toggles line up with the other sections.
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -1739,8 +1737,6 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        // Spacer matching the drag handle of the module rows, so
-                        // the Layout boxes line up with the module boxes.
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -1763,8 +1759,6 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        // Spacer matching the drag handle of the module rows, so
-                        // the Layout boxes line up with the module boxes.
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
