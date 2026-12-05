@@ -6,9 +6,10 @@ the current HEAD; pick a tag to stay on a version.
 ## 2.0.0
 
 - **Modules can stay on the desktop.** Settings gains a Desktop widgets
-  section: add modules and give each a corner (top or bottom, left,
-  centre or right), and the modules of a corner share one click-through
-  surface below the windows (up to six stacks per screen). **Stack direction**
+  section: add modules and give each a corner (top or bottom, left, centre or
+  right, plus mid-height left or right in horizontal mode), and the modules of
+  a corner share one click-through surface below the windows (up to eight
+  stacks per screen). **Stack direction**
   lays them out in a column or a row. Screen, opacity, margin and spacing are
   shared. In a column every bubble of a stack uses its widest width, capped at
   450 px; in a row every bubble of a stack uses its tallest height. Each stack

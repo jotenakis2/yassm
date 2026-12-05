@@ -60,6 +60,16 @@ checkRect(
     { x: 810, y: 1035, width: 100, height: 50 },
 );
 checkRect(
+    "middle-left is centred vertically",
+    [screen, [0, 32, 0, 0], "middle-left", 10, 100, 50],
+    { x: 10, y: 550, width: 100, height: 50 },
+);
+checkRect(
+    "middle-right clears the right edge and is centred vertically",
+    [screen, [0, 0, 10, 20], "middle-right", 5, 100, 50],
+    { x: 1613, y: 524, width: 100, height: 50 },
+);
+checkRect(
     "bottom-right clears right and bottom edges",
     [screen, [0, 0, 10, 20], "bottom-right", 5, 100, 50],
     { x: 1613, y: 1042, width: 100, height: 50 },

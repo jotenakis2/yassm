@@ -100,7 +100,7 @@ BarWidget {
             return [];
         }
 
-        const corners = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
+        const corners = ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
         const order = root.moduleOrder || [];
         const widgets = root.desktopWidgets || ({});
         const stacks = [];

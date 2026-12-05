@@ -661,6 +661,39 @@ PanelWindow {
         }
     ]
 
+    readonly property var desktopMiddleCornerOptions: [
+        {
+            value: "middle-left",
+            label: Yassm.I18n.t("settings.desktop_middle_left")
+        },
+        {
+            value: "middle-right",
+            label: Yassm.I18n.t("settings.desktop_middle_right")
+        }
+    ]
+
+    // A row can sit at mid-height on either edge: offer the middle corners in
+    // horizontal mode. A column keeps them too if they were already chosen,
+    // so switching direction never leaves a module without a corner.
+    function desktopCornerOptionsFor(horizontal, current) {
+        const value = String(current || "");
+        const options = root.desktopCornerOptions.slice();
+
+        if (horizontal) {
+            options.splice(3, 0, root.desktopMiddleCornerOptions[0], root.desktopMiddleCornerOptions[1]);
+
+            return options;
+        }
+
+        if (value === "middle-left" || value === "middle-right") {
+            return options.concat(root.desktopMiddleCornerOptions.filter(function (option) {
+                return option.value === value;
+            }));
+        }
+
+        return options;
+    }
+
     readonly property var desktopDirectionOptions: [
         {
             value: "vertical",
@@ -1120,7 +1153,11 @@ PanelWindow {
                                 Layout.preferredWidth: Style.space(200)
                                 Layout.alignment: Qt.AlignVCenter
                                 value: desktopRow.modelData.corner
-                                options: root.desktopCornerOptions
+                                options: {
+                                    const horizontal = root.hostWidget ? root.hostWidget.desktopDirection === "horizontal" : false;
+
+                                    return root.desktopCornerOptionsFor(horizontal, desktopRow.modelData.corner);
+                                }
                                 foreground: Commons.Color.popups.text
                                 background: Commons.Color.popups.background
                                 fontFamily: Style.font.family

@@ -82,6 +82,8 @@ PanelWindow {
     // A row is even when every bubble of this stack uses its tallest height.
     readonly property int sharedHeight: root.bubbleHeight
     readonly property bool centered: root.corner.indexOf("center") >= 0
+    // A middle stack is centred vertically, on the left or right edge.
+    readonly property bool middle: root.corner.indexOf("middle") >= 0
     readonly property var cellWidths: {
         if (root.horizontal) {
             return root.bubbleWidths.map(function (width) {
@@ -122,8 +124,10 @@ PanelWindow {
         const height = screen ? screen.height : (ipc ? ipc.height : 0);
         const top = Number(root.reserved[1] || 0);
         const bottom = Number(root.reserved[3] || 0);
+        // A middle stack ignores the margin, so it keeps that space.
+        const margins = root.middle ? 0 : 2 * root.inset;
 
-        return Math.max(120, Number(height) - top - bottom - 2 * root.inset);
+        return Math.max(120, Number(height) - top - bottom - margins);
     }
     // A stack that fits keeps its size; a taller or wider one is scaled down
     // as one block, independently of the other stacks.
@@ -286,16 +290,18 @@ PanelWindow {
     mask: Region {}
 
     anchors {
-        top: root.corner.indexOf("top") === 0
-        bottom: root.corner.indexOf("bottom") === 0
+        top: root.middle || root.corner.indexOf("top") === 0
+        bottom: !root.middle && root.corner.indexOf("bottom") === 0
         left: root.centered || root.corner.indexOf("left") >= 0
         right: !root.centered && root.corner.indexOf("right") >= 0
     }
 
     // qmllint disable unresolved-type unqualified
     margins {
-        top: root.corner.indexOf("top") === 0 ? root.inset + (root.reserved[1] || 0) : 0
-        bottom: root.corner.indexOf("bottom") === 0 ? root.inset + (root.reserved[3] || 0) : 0
+        // A middle stack is laid out from the top edge with the available
+        // height centred by hand; the bottom margin stays zero.
+        top: root.middle ? Math.round((root.reserved[1] || 0) + (Number(root.screen ? root.screen.height : 0) - (root.reserved[1] || 0) - (root.reserved[3] || 0) - root.implicitHeight) / 2) : (root.corner.indexOf("top") === 0 ? root.inset + (root.reserved[1] || 0) : 0)
+        bottom: root.middle ? 0 : (root.corner.indexOf("bottom") === 0 ? root.inset + (root.reserved[3] || 0) : 0)
         // A centre corner is laid out from the left edge with the available
         // width centred by hand; the right margin stays zero.
         left: root.centered ? Math.round((root.reserved[0] || 0) + (Number(root.screen ? root.screen.width : 0) - (root.reserved[0] || 0) - (root.reserved[2] || 0) - root.implicitWidth) / 2) : (root.corner.indexOf("left") >= 0 ? root.inset + (root.reserved[0] || 0) : 0)
@@ -349,7 +355,7 @@ PanelWindow {
         y: root.corner.indexOf("bottom") === 0 ? root.height - root.localHeight : 0
         spacing: root.gap
         scale: root.localScale
-        transformOrigin: root.corner === "top-left" ? Item.TopLeft : root.corner === "top-center" ? Item.Top : root.corner === "top-right" ? Item.TopRight : root.corner === "bottom-left" ? Item.BottomLeft : root.corner === "bottom-center" ? Item.Bottom : Item.BottomRight
+        transformOrigin: root.corner === "top-left" ? Item.TopLeft : root.corner === "top-center" ? Item.Top : root.corner === "top-right" ? Item.TopRight : root.corner === "middle-left" ? Item.Left : root.corner === "middle-right" ? Item.Right : root.corner === "bottom-left" ? Item.BottomLeft : root.corner === "bottom-center" ? Item.Bottom : Item.BottomRight
 
         Repeater {
             model: root.modules
