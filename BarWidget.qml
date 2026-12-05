@@ -103,11 +103,18 @@ BarWidget {
         const corners = ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
         const order = root.desktopOrder || [];
         const widgets = root.desktopWidgets || ({});
+        // Read the map here, not only inside the filter callback: the binding
+        // must depend on it to drop a widget when its source is unchecked.
+        const collected = root.dataModules;
         const stacks = [];
 
         for (let i = 0; i < corners.length; i++) {
             const corner = corners[i];
             const modules = (root.desktopModules || []).filter(function (module) {
+                if (collected[module] === false) {
+                    return false;
+                }
+
                 const entry = widgets[module] || ({});
                 const configured = String(entry.corner || "top-right");
 
@@ -605,9 +612,10 @@ BarWidget {
         }
 
         const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules;
         const segments = [];
 
-        if (showUptime) {
+        if (showUptime && collected["uptime"] !== false) {
             const uptimeText = Yassm.Format.formatUptime(metrics.uptimeSeconds);
 
             segments.push({
@@ -620,31 +628,31 @@ BarWidget {
             });
         }
 
-        if (showCpu) {
+        if (showCpu && collected["cpu"] !== false) {
             segments.push(makeSegment("cpu", iconCpu, Math.round(metrics.cpuPercent), "%", "percent"));
         }
 
-        if (showLoad) {
+        if (showLoad && collected["load"] !== false) {
             segments.push(makeSegment("load", loadIcon(metrics.loadPercent), Math.round(metrics.loadPercent), "%", "load"));
         }
 
-        if (showGpu) {
+        if (showGpu && collected["gpu"] !== false) {
             segments.push(makeSegment("gpu", iconGpu, Yassm.SystemMetrics.gpu === null ? null : Math.round(Yassm.SystemMetrics.gpu), "%", "percent"));
         }
 
-        if (showMemory) {
+        if (showMemory && collected["memory"] !== false) {
             segments.push(makeSegment("memory", iconMemory, Math.round(metrics.memoryPercent), "%", "percent"));
         }
 
-        if (showSwap && metrics.hasSwap) {
+        if (showSwap && collected["swap"] !== false && metrics.hasSwap) {
             segments.push(makeSegment("swap", iconSwap, Math.round(metrics.swapPercent), "%", "percent"));
         }
 
-        if (showDisk) {
+        if (showDisk && collected["disk"] !== false) {
             segments.push(makeSegment("disk", iconDisk, Math.round(metrics.diskPercent), "%", "disk"));
         }
 
-        if (showNet) {
+        if (showNet && collected["net"] !== false) {
             if (metrics.hasNetwork) {
                 const down = metrics.networkRxKib;
                 const up = metrics.networkTxKib;
@@ -680,13 +688,13 @@ BarWidget {
             }
         }
 
-        if (showBattery && metrics.hasBattery) {
+        if (showBattery && collected["battery"] !== false && metrics.hasBattery) {
             segments.push(makeSegment("battery", root.batteryIcon(metrics.batteryPercent, metrics.batteryStatus, metrics.batteryPlugged), Math.round(metrics.batteryPercent), "%", "battery"));
         }
 
         // A missing required tool is a real alert: surface it even when the
         // Alerts module is switched off.
-        if ((showAlerts && metrics.hasAlerts) || metrics.missingRequiredDeps.length > 0) {
+        if ((showAlerts && collected["alerts"] !== false && metrics.hasAlerts) || metrics.missingRequiredDeps.length > 0) {
             segments.push({
                 key: "alerts",
                 icon: iconAlert,
@@ -697,7 +705,7 @@ BarWidget {
             });
         }
 
-        if (showTemp) {
+        if (showTemp && collected["temp"] !== false) {
             segments.push(makeSegment("temp", iconTemp, metrics.hasTemperature ? Math.round(metrics.temperatureC) : null, "°C", "temp"));
         }
 

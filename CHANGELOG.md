@@ -29,9 +29,11 @@ the current HEAD; pick a tag to stay on a version.
   directly under their surface group.
 - **Data chooses what, each display chooses how.** Data is a three-column
   checklist of the sources to sample; checking one starts its sampler whether
-  or not a widget consumes it. Bar widgets and desktop widgets each list only
-  their real consumers, with their own drag order, cross to remove and + to
-  add, independent from the other surface.
+  or not a widget consumes it, and unchecking one hides its bar segment and
+  desktop widget until it is checked again, keeping their order and corner.
+  Bar widgets and desktop widgets each list only their real consumers, with
+  their own drag order, cross to remove and + to add, independent from the
+  other surface.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart.

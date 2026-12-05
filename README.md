@@ -264,11 +264,13 @@ Right-click the widget. The panel has four groups, one open at a time, each
 with collapsible sub-sections where useful:
 
 - **Data**: check the sources to sample, in three columns; checking one
-  turns its sampling on, whether or not a widget consumes it. Then extended
-  data for the bar tooltips and for the desktop widgets; one Graphs / Scale
-  pair per surface; plus **Sensors** (one toggle per detected temperature
-  sensor and fan, a master **Hide all / Show all**, and a pencil to rename a
-  sensor) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
+  turns its sampling on, whether or not a widget consumes it. Unchecking one
+  hides its bar segment and desktop widget until it is checked again, while
+  keeping their order and corner. Then extended data for the bar tooltips and
+  for the desktop widgets; one Graphs / Scale pair per surface; plus
+  **Sensors** (one toggle per detected temperature sensor and fan, a master
+  **Hide all / Show all**, and a pencil to rename a sensor) and **Intervals**
+  (fast sampling 1–5 s, slow sampling 5–30 s);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
   + to add; then boxes, widget background, border width, corner radius,
   colors, spacing and icon gap, and the **Clicks** and **Thresholds**

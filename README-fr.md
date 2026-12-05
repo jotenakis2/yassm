@@ -280,7 +280,9 @@ chacun avec ses sous-sections repliables quand c'est utile :
 
 - **Données** : cocher les sources à échantillonner, sur trois colonnes ;
   cocher une source lance son échantillonnage, qu'un widget la consomme ou
-  non. Puis les données étendues des infobulles de barre et des widgets de
+  non. La décocher masque son segment de barre et son widget de bureau
+  jusqu'à ce qu'elle soit recochée, en conservant leur ordre et leur coin.
+  Puis les données étendues des infobulles de barre et des widgets de
   bureau ; une paire Graphiques / Échelle par surface ; plus **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour

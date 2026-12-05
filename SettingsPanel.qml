@@ -558,13 +558,14 @@ PanelWindow {
 
     readonly property var desktopWidgetRows: {
         const widgets = root.desktopWidgetsSettings;
+        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
         const rows = [];
 
         for (let i = 0; i < root.desktopOrderedModules.length; i++) {
             const entry = root.desktopOrderedModules[i];
             const key = root.orderKey(entry.key);
 
-            if (widgets[key]) {
+            if (widgets[key] && root.hostWidget && collected[key] !== false) {
                 rows.push({
                     module: key,
                     label: entry.label,
@@ -579,6 +580,7 @@ PanelWindow {
 
     readonly property var desktopAddOptions: {
         const widgets = root.desktopWidgetsSettings;
+        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
         const options = [
             {
                 value: "",
@@ -590,7 +592,7 @@ PanelWindow {
             const entry = root.desktopOrderedModules[i];
             const key = root.orderKey(entry.key);
 
-            if (!widgets[key]) {
+            if (!widgets[key] && root.hostWidget && collected[key] !== false) {
                 options.push({
                     value: key,
                     label: entry.label
@@ -647,13 +649,14 @@ PanelWindow {
     // The bar shows a chosen subset, on the same model as the desktop: drag to
     // order, cross to remove, + to add.
     readonly property var barWidgetRows: {
+        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
         const rows = [];
 
         for (let i = 0; i < root.orderedModules.length; i++) {
             const entry = root.orderedModules[i];
             const key = root.orderKey(entry.key);
 
-            if (root.hostWidget && root.hostWidget.setting(entry.key, entry.defaultValue !== false)) {
+            if (root.hostWidget && collected[key] !== false && root.hostWidget.setting(entry.key, entry.defaultValue !== false)) {
                 rows.push({
                     module: key,
                     label: entry.label,
@@ -666,6 +669,7 @@ PanelWindow {
     }
 
     readonly property var barAddOptions: {
+        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
         const options = [
             {
                 value: "",
@@ -677,7 +681,7 @@ PanelWindow {
             const entry = root.orderedModules[i];
             const key = root.orderKey(entry.key);
 
-            if (!(root.hostWidget && root.hostWidget.setting(entry.key, entry.defaultValue !== false))) {
+            if (root.hostWidget && collected[key] !== false && !root.hostWidget.setting(entry.key, entry.defaultValue !== false)) {
                 options.push({
                     value: key,
                     label: entry.label
