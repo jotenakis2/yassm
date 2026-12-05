@@ -3389,6 +3389,15 @@ BarWidget {
         if (root.bar && typeof root.bar.releasePopout === "function") {
             root.bar.releasePopout(root);
         }
+
+        // Drop the panel so the next open reads the current file. A plugin
+        // edit reloads the bar widget, but an already loaded panel would keep
+        // the code it was built from; unloading it costs one lazy load.
+        Qt.callLater(function () {
+            if (settingsLoader.item === panel && !panel.visible) {
+                settingsLoader.active = false;
+            }
+        });
     }
 
     function closeForPopoutSwitch() {
