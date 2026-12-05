@@ -208,13 +208,20 @@ PanelWindow {
     }
 
     // Section disclosure state, kept for the session only.
-    // Accordion: a single section is expanded at a time (empty = all folded).
-    property string openSection: "modules"
+    // Accordion: a single top-level section is expanded at a time (empty =
+    // all folded). A submenu is expanded inside its section.
+    property string openSection: "data"
+    property string openSubsection: ""
 
     function toggleSection(name) {
         root.openSection = root.openSection === name ? "" : name;
+        root.openSubsection = "";
+    }
 
-        if (root.openSection === "clicks") {
+    function toggleSubsection(name) {
+        root.openSubsection = root.openSubsection === name ? "" : name;
+
+        if (root.openSubsection === "clicks") {
             root.loadClickApps();
         }
     }
@@ -881,7 +888,6 @@ PanelWindow {
                         text: root.depsTooltip()
                     }
                 }
-
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(2)
@@ -893,7 +899,7 @@ PanelWindow {
 
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "modules" ? 0xF0140 : 0xF0142)
+                        text: String.fromCodePoint(root.openSection === "data" ? 0xF0140 : 0xF0142)
                         color: modulesChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
@@ -906,7 +912,7 @@ PanelWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
 
-                            onClicked: root.toggleSection("modules")
+                            onClicked: root.toggleSection("data")
                         }
                     }
 
@@ -929,12 +935,11 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
-
                 ColumnLayout {
                     id: moduleList
 
                     Layout.fillWidth: true
-                    visible: root.openSection === "modules"
+                    visible: root.openSection === "data"
                     spacing: Style.space(2)
 
                     Repeater {
@@ -1065,25 +1070,21 @@ PanelWindow {
                         }
                     }
                 }
-
                 Label {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(4)
-                    visible: root.moduleHint !== "" && root.openSection === "modules"
+                    visible: root.moduleHint !== "" && root.openSection === "data"
                     text: root.moduleHint
                     color: Commons.Color.accent
                     font.family: Style.font.family
                     font.pixelSize: Style.font.body
                     wrapMode: Text.WordWrap
                 }
-
-                // The two extended-data choices belong with the modules they
-                // apply to: one for the bar tooltip, one for the desktop.
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: root.toggleRowHeight
                     spacing: Style.space(6)
-                    visible: root.openSection === "modules"
+                    visible: root.openSection === "data"
 
                     // Spacer matching the drag handle of the module rows.
                     Item {
@@ -1106,12 +1107,11 @@ PanelWindow {
                         }
                     }
                 }
-
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: root.toggleRowHeight
                     spacing: Style.space(6)
-                    visible: root.openSection === "modules"
+                    visible: root.openSection === "data"
 
                     Item {
                         Layout.preferredWidth: Style.space(18)
@@ -1133,581 +1133,11 @@ PanelWindow {
                         }
                     }
                 }
-
-                // Desktop widgets: their own section, one stack per corner.
-                // Add a module here; it appears in the stack of the corner
-                // chosen on its row.
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(12)
-                    Layout.preferredHeight: 1
-                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(10)
-                    Layout.bottomMargin: Style.space(2)
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: desktopChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "desktop" ? 0xF0140 : 0xF0142)
-                        color: desktopChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: desktopChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSection("desktop")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.desktop")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-
-                        HoverHandler {
-                            id: desktopHeaderHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopHeaderHover.hovered
-                            text: Yassm.I18n.t("settings.desktop_tip")
-                        }
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
-                    visible: root.hostWidget !== null && root.openSection === "desktop"
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_screen")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.setting("desktopScreen", "") : ""
-                            options: root.desktopScreenOptions
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.setting("desktopScreen", "")) {
-                                    root.hostWidget.updateSetting("desktopScreen", value);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_direction")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopDirection : "vertical"
-                            options: root.desktopDirectionOptions
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopDirection) {
-                                    root.hostWidget.updateSetting("desktopDirection", value);
-                                }
-                            }
-                        }
-                    }
-
-                    Repeater {
-                        model: root.desktopWidgetRows
-
-                        RowLayout {
-                            id: desktopRow
-
-                            required property var modelData
-
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Style.space(32)
-                            spacing: Style.space(8)
-
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: String.fromCodePoint(desktopRow.modelData.icon) + "  " + desktopRow.modelData.label
-                                elide: Text.ElideRight
-                                palette.windowText: Commons.Color.popups.text
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
-                            }
-
-                            Dropdown {
-                                Layout.preferredWidth: Style.space(200)
-                                Layout.alignment: Qt.AlignVCenter
-                                value: desktopRow.modelData.corner
-                                options: {
-                                    const horizontal = root.hostWidget ? root.hostWidget.desktopDirection === "horizontal" : false;
-
-                                    return root.desktopCornerOptionsFor(horizontal, desktopRow.modelData.corner);
-                                }
-                                foreground: Commons.Color.popups.text
-                                background: Commons.Color.popups.background
-                                fontFamily: Style.font.family
-
-                                onChanged: function (value) {
-                                    if (value !== desktopRow.modelData.corner) {
-                                        root.setDesktopCorner(desktopRow.modelData.module, value);
-                                    }
-                                }
-                            }
-
-                            Text {
-                                Layout.preferredWidth: Style.space(16)
-                                Layout.alignment: Qt.AlignVCenter
-                                horizontalAlignment: Text.AlignHCenter
-                                text: "✕"
-                                color: removeDesktopArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.4)
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
-
-                                MouseArea {
-                                    id: removeDesktopArea
-
-                                    anchors.fill: parent
-                                    anchors.margins: -Style.space(4)
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-
-                                    onClicked: root.removeDesktopWidget(desktopRow.modelData.module)
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-                        visible: root.desktopAddOptions.length > 1
-
-                        Dropdown {
-                            id: desktopAddDropdown
-
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: ""
-                            options: root.desktopAddOptions
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (value !== "") {
-                                    root.addDesktopWidget(value);
-                                    desktopAddDropdown.value = "";
-                                }
-                            }
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_opacity")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(30)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: Math.round(desktopOpacitySlider.liveValue) + "%"
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: desktopOpacitySlider
-
-                            Layout.preferredWidth: Style.space(160)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 0
-                            maximum: 100
-                            step: 5
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.setting("desktopOpacity", 100) : 100
-
-                            onReleased: function (value) {
-                                if (root.hostWidget && Number.isFinite(Number(value))) {
-                                    root.hostWidget.updateSetting("desktopOpacity", Math.round(value));
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_inset")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(30)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(desktopInsetSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: desktopInsetSlider
-
-                            Layout.preferredWidth: Style.space(160)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 0
-                            maximum: 64
-                            step: 2
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.setting("desktopInset", 16) : 16
-
-                            onReleased: function (value) {
-                                if (root.hostWidget && Number.isFinite(Number(value))) {
-                                    root.hostWidget.updateSetting("desktopInset", Math.round(value));
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_gap")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(30)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(desktopGapSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: desktopGapSlider
-
-                            Layout.preferredWidth: Style.space(160)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 0
-                            maximum: 64
-                            step: 2
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.setting("desktopGap", 8) : 8
-
-                            onReleased: function (value) {
-                                if (root.hostWidget && Number.isFinite(Number(value))) {
-                                    root.hostWidget.updateSetting("desktopGap", Math.round(value));
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.graphs")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopShowGraphs", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: desktopGraphScaleHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopGraphScaleHover.hovered
-                            text: Yassm.I18n.t("settings.graphs_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.graph_scale")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopGraphScale : "absolute"
-                            options: [
-                                {
-                                    value: "absolute",
-                                    label: Yassm.I18n.t("settings.graph_absolute")
-                                },
-                                {
-                                    value: "auto",
-                                    label: Yassm.I18n.t("settings.graph_auto")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopGraphScale) {
-                                    root.hostWidget.updateSetting("desktopGraphScale", value);
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(12)
-                    Layout.preferredHeight: 1
-                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(10)
-                    Layout.bottomMargin: Style.space(2)
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: layoutChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "layout" ? 0xF0140 : 0xF0142)
-                        color: layoutChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: layoutChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSection("layout")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.layout")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.space(4)
-                    visible: root.openSection === "layout"
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        // Spacer matching the drag handle of the module rows, so
-                        // the Layout boxes line up with the module boxes.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.boxes")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("showBoxes", true) : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("showBoxes", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.mask_addresses")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("maskAddresses", true) === true : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("maskAddresses", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        // Spacer matching the drag handle of the module rows, so
-                        // the Layout boxes line up with the module boxes.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.colors")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("showColors", !checked);
-                                }
-                            }
-                        }
-                    }
+                    visible: root.openSection === "data"
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -1722,7 +1152,7 @@ PanelWindow {
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.graphs")
+                            label: Yassm.I18n.t("settings.graphs_bar")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
@@ -1731,33 +1161,6 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("showGraphs", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        // Spacer matching the drag handle of the module rows.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.section_rules")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.sectionRules : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("sectionRules", !checked);
                                 }
                             }
                         }
@@ -1825,7 +1228,29 @@ PanelWindow {
                     }
 
                     RowLayout {
-                        visible: root.hostWidget ? root.hostWidget.sectionRules : true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.graphs_desktop")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopShowGraphs", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
@@ -1841,18 +1266,18 @@ PanelWindow {
                         }
 
                         HoverHandler {
-                            id: sectionRuleHover
+                            id: desktopGraphScaleHover
                         }
 
                         PanelToolTip {
-                            visible: sectionRuleHover.hovered
-                            text: Yassm.I18n.t("settings.section_rules_tip")
+                            visible: desktopGraphScaleHover.hovered
+                            text: Yassm.I18n.t("settings.graphs_desktop_tip")
                         }
 
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.section_rule_style")
+                            text: Yassm.I18n.t("settings.graph_scale")
                             elide: Text.ElideRight
                             palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
@@ -1862,19 +1287,15 @@ PanelWindow {
                         Dropdown {
                             Layout.preferredWidth: Style.space(260)
                             Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.sectionRuleStyle : "solid"
+                            value: root.hostWidget ? root.hostWidget.desktopGraphScale : "absolute"
                             options: [
                                 {
-                                    value: "solid",
-                                    label: Yassm.I18n.t("settings.section_rule_solid")
+                                    value: "absolute",
+                                    label: Yassm.I18n.t("settings.graph_absolute")
                                 },
                                 {
-                                    value: "dashed",
-                                    label: Yassm.I18n.t("settings.section_rule_dashed")
-                                },
-                                {
-                                    value: "dots",
-                                    label: Yassm.I18n.t("settings.section_rule_dots")
+                                    value: "auto",
+                                    label: Yassm.I18n.t("settings.graph_auto")
                                 }
                             ]
                             foreground: Commons.Color.popups.text
@@ -1882,8 +1303,773 @@ PanelWindow {
                             fontFamily: Style.font.family
 
                             onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.sectionRuleStyle) {
-                                    root.hostWidget.updateSetting("sectionRuleStyle", value);
+                                if (root.hostWidget && value !== root.hostWidget.desktopGraphScale) {
+                                    root.hostWidget.updateSetting("desktopGraphScale", value);
+                                }
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.openSection === "data"
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: sensorsChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "sensors" ? 0xF0140 : 0xF0142)
+                        color: sensorsChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: sensorsChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("sensors")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.sensors")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+
+                        HoverHandler {
+                            id: sensorsHeaderHover
+                        }
+
+                        PanelToolTip {
+                            visible: sensorsHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.sensors_tip")
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: root.openSection === "data" && root.openSubsection === "sensors"
+                    spacing: Style.space(2)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        // Spacer matching the drag handle of the module rows, so
+                        // the sensor toggles line up with the other sections.
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            // Master toggle: "Hide all" while everything is
+                            // shown, "Show all" as soon as one row is hidden.
+                            label: root.hiddenDetectedCount === 0 ? Yassm.I18n.t("settings.sensors_hide_all") : Yassm.I18n.t("settings.sensors_all")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hiddenDetectedCount === 0
+
+                            onClicked: root.setAllSensorsVisible(!checked)
+                        }
+                    }
+
+                    Repeater {
+                        model: root.detectedSensors
+
+                        ColumnLayout {
+                            id: sensorRow
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            spacing: Style.space(2)
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: root.toggleRowHeight
+                                spacing: Style.space(6)
+
+                                Item {
+                                    Layout.preferredWidth: Style.space(18)
+                                }
+
+                                Toggle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: root.toggleRowHeight
+                                    label: sensorRow.modelData.label
+                                    fontFamily: Style.font.family
+                                    titleSize: Style.font.body
+                                    foreground: Commons.Color.popups.text
+                                    checked: !root.sensorIsHidden(sensorRow.modelData.key)
+
+                                    onClicked: {
+                                        root.setSensorVisible(sensorRow.modelData.key, !checked);
+                                    }
+                                }
+
+                                // Only a shown sensor can be renamed: a hidden
+                                // row has no tooltip entry to carry the name.
+                                Text {
+                                    id: renameIcon
+
+                                    Layout.preferredWidth: Style.space(16)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    visible: !root.sensorIsHidden(sensorRow.modelData.key)
+                                    text: String.fromCodePoint(0xF03EB)
+                                    color: renameArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+
+                                    MouseArea {
+                                        id: renameArea
+
+                                        anchors.fill: parent
+                                        anchors.margins: -Style.space(4)
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.startSensorRename(sensorRow.modelData.key)
+                                    }
+
+                                    PanelToolTip {
+                                        visible: renameArea.containsMouse
+                                        text: Yassm.I18n.t("settings.sensors_rename")
+                                    }
+                                }
+                            }
+
+                            TextField {
+                                id: sensorNameField
+
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Style.space(24)
+                                Layout.preferredHeight: Style.space(28)
+                                visible: root.renamingSensor === sensorRow.modelData.key
+                                opacity: activeFocus ? 1.0 : 0.45
+                                verticalPadding: Style.space(1)
+                                placeholderText: sensorRow.modelData.defaultLabel
+                                foreground: Commons.Color.popups.text
+                                accent: Commons.Color.accent
+                                font.family: Style.font.family
+
+                                onVisibleChanged: {
+                                    if (!visible) {
+                                        return;
+                                    }
+
+                                    text = root.sensorName(sensorRow.modelData.key, "");
+                                    Qt.callLater(function () {
+                                        sensorNameField.forceActiveFocus();
+                                    });
+                                }
+                                onActiveFocusChanged: root.commandEditing = activeFocus
+                                // Enter and clicking away both commit; Esc
+                                // clears the key first, so editingFinished sees
+                                // no open field and leaves the name alone.
+                                onAccepted: sensorNameField.focus = false
+                                onEditingFinished: {
+                                    if (root.renamingSensor === sensorRow.modelData.key) {
+                                        root.setSensorName(sensorRow.modelData.key, sensorNameField.text);
+                                    }
+                                }
+                                Keys.onEscapePressed: function (event) {
+                                    root.renamingSensor = "";
+                                    sensorNameField.focus = false;
+                                    event.accepted = true;
+                                }
+                            }
+                        }
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(24)
+                        Layout.preferredHeight: root.toggleRowHeight
+                        visible: root.detectedSensors.length === 0
+                        text: Yassm.I18n.t("settings.sensors_none")
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        palette.windowText: Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                        opacity: 0.6
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.openSection === "data"
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: timersChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "timers" ? 0xF0140 : 0xF0142)
+                        color: timersChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: timersChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("timers")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.timers")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.space(4)
+                    visible: root.openSection === "data" && root.openSubsection === "timers"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: refreshHover
+                        }
+
+                        PanelToolTip {
+                            visible: refreshHover.hovered
+                            text: Yassm.I18n.t("settings.refresh_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.refresh")
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(28)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(fastSlider.liveValue)) + " s"
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: fastSlider
+
+                            Layout.preferredWidth: Style.space(160)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 5
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.refreshInterval : 1
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("refreshInterval", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: slowHover
+                        }
+
+                        PanelToolTip {
+                            visible: slowHover.hovered
+                            text: Yassm.I18n.t("settings.slow_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.slow")
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(28)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(slowSlider.liveValue)) + " s"
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: slowSlider
+
+                            Layout.preferredWidth: Style.space(160)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 5
+                            maximum: 30
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.slowInterval : 10
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("slowInterval", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(12)
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(2)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: barChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSection === "bar" ? 0xF0140 : 0xF0142)
+                        color: barChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: barChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("bar")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.bar")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: root.openSection === "bar"
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: clicksChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "clicks" ? 0xF0140 : 0xF0142)
+                        color: clicksChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: clicksChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("clicks")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.clicks")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.space(4)
+                    visible: root.openSection === "bar" && root.openSubsection === "clicks"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        Layout.leftMargin: Style.space(8)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.settings_button")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            HoverHandler {
+                                id: settingsButtonHover
+                            }
+
+                            PanelToolTip {
+                                visible: settingsButtonHover.hovered
+                                text: Yassm.I18n.t("settings.settings_button_tip")
+                            }
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.settingsButton : "right"
+                            options: [
+                                {
+                                    value: "right",
+                                    label: Yassm.I18n.t("click.button_right")
+                                },
+                                {
+                                    value: "left",
+                                    label: Yassm.I18n.t("click.button_left")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.settingsButton) {
+                                    root.hostWidget.updateSetting("settingsButton", value);
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: root.clickModules
+
+                        ColumnLayout {
+                            id: clickRow
+
+                            required property var modelData
+
+                            // Retry counter for the custom command field: the
+                            // dropdown popup keeps the focus for a moment and
+                            // the field only shows once the setting lands.
+                            property int focusAttempts: 0
+
+                            function focusCommand() {
+                                focusAttempts = 0;
+                                focusRetry.restart();
+                            }
+
+                            Timer {
+                                id: focusRetry
+
+                                interval: 120
+                                repeat: true
+
+                                onTriggered: {
+                                    clickRow.focusAttempts += 1;
+
+                                    if (commandField.visible) {
+                                        commandField.forceActiveFocus();
+                                    }
+
+                                    if (commandField.activeFocus || clickRow.focusAttempts >= 12) {
+                                        stop();
+                                    }
+                                }
+                            }
+
+                            Layout.fillWidth: true
+                            spacing: Style.space(2)
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Style.space(32)
+                                Layout.leftMargin: Style.space(8)
+                                spacing: Style.space(8)
+
+                                Text {
+                                    Layout.preferredWidth: Style.space(14)
+                                    text: String.fromCodePoint(clickRow.modelData.icon)
+                                    color: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: clickRow.modelData.label
+                                    elide: Text.ElideRight
+                                    palette.windowText: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+
+                                Dropdown {
+                                    Layout.preferredWidth: Style.space(260)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    value: {
+                                        const target = root.clickTarget(clickRow.modelData.key);
+
+                                        if (target.startsWith("cmd2:")) {
+                                            return "custom_interactive";
+                                        }
+
+                                        return target.startsWith("cmd:") ? "custom" : target;
+                                    }
+                                    options: root.clickOptions
+                                    foreground: Commons.Color.popups.text
+                                    background: Commons.Color.popups.background
+                                    fontFamily: Style.font.family
+
+                                    onChanged: function (value) {
+                                        const key = clickRow.modelData.key;
+                                        const current = root.clickTarget(key);
+
+                                        if (value === "custom" || value === "custom_interactive") {
+                                            const prefix = value === "custom_interactive" ? "cmd2:" : "cmd:";
+                                            const text = current.startsWith("cmd2:") ? current.slice(5) : (current.startsWith("cmd:") ? current.slice(4) : "");
+
+                                            if (!current.startsWith(prefix)) {
+                                                root.setClickTarget(key, prefix + text);
+                                            }
+
+                                            // Try immediately as well: Qt.callLater
+                                            // lands after the popup closes, and the
+                                            // retry loop covers the rest.
+                                            Qt.callLater(function () {
+                                                commandField.forceActiveFocus();
+                                            });
+                                            clickRow.focusCommand();
+                                            return;
+                                        }
+
+                                        if (value !== current) {
+                                            root.setClickTarget(key, value);
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Indented to the dropdown's left edge and kept to
+                            // its width: the command refines the choice above.
+                            // Dimmed until it takes the keyboard.
+                            TextField {
+                                id: commandField
+
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Math.max(0, clickRow.width - Style.space(260))
+                                visible: {
+                                    const target = root.clickTarget(clickRow.modelData.key);
+
+                                    return target.startsWith("cmd:") || target.startsWith("cmd2:");
+                                }
+                                verticalPadding: Style.space(1)
+                                opacity: activeFocus ? 1.0 : 0.45
+                                onActiveFocusChanged: root.commandEditing = activeFocus
+                                // Enter commits and hands the keyboard back: the
+                                // field loses the cursor and dims again.
+                                onAccepted: commandField.focus = false
+                                text: {
+                                    const target = root.clickTarget(clickRow.modelData.key);
+
+                                    if (target.startsWith("cmd2:")) {
+                                        return target.slice(5);
+                                    }
+
+                                    return target.startsWith("cmd:") ? target.slice(4) : "";
+                                }
+                                placeholderText: Yassm.I18n.t("click.custom_placeholder")
+                                foreground: Commons.Color.popups.text
+                                accent: Commons.Color.accent
+                                font.family: Style.font.family
+
+                                onEditingFinished: {
+                                    const key = clickRow.modelData.key;
+                                    const current = root.clickTarget(key);
+                                    const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
+                                    const command = text.trim();
+
+                                    if (command !== "" && command !== current.slice(prefix.length)) {
+                                        root.setClickTarget(key, prefix + command);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(6)
+                    Layout.preferredHeight: root.toggleRowHeight
+                    visible: root.openSection === "bar"
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: barDisplayChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "bar_display" ? 0xF0140 : 0xF0142)
+                        color: barDisplayChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: barDisplayChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("bar_display")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.layout")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "bar" && root.openSubsection === "bar_display"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        // Spacer matching the drag handle of the module rows, so
+                        // the Layout boxes line up with the module boxes.
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.boxes")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("showBoxes", true) : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("showBoxes", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        // Spacer matching the drag handle of the module rows, so
+                        // the Layout boxes line up with the module boxes.
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.colors")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("showColors", !checked);
                                 }
                             }
                         }
@@ -2206,6 +2392,423 @@ PanelWindow {
                         }
                     }
 
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    visible: root.thresholdsVisible && root.openSection === "bar"
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: temperatureChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "thresholds" ? 0xF0140 : 0xF0142)
+                        color: temperatureChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: temperatureChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("thresholds")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.thresholds")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: root.thresholdsVisible && root.openSection === "bar" && root.openSubsection === "thresholds"
+                    spacing: Style.space(6)
+
+                    // Legend: the three colour dots, once, above the fields.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(10)
+                        Layout.rightMargin: Style.space(4)
+                        spacing: Style.space(10)
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        Item {
+                            Layout.preferredWidth: Style.space(72)
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Style.space(6)
+                                height: width
+                                radius: width / 2
+                                color: Yassm.ThemePalette.green
+                            }
+                        }
+
+                        Item {
+                            Layout.preferredWidth: Style.space(72)
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Style.space(6)
+                                height: width
+                                radius: width / 2
+                                color: Yassm.ThemePalette.orange
+                            }
+                        }
+
+                        Item {
+                            Layout.preferredWidth: Style.space(72)
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: Style.space(6)
+                                height: width
+                                radius: width / 2
+                                color: Yassm.ThemePalette.red
+                            }
+                        }
+                    }
+
+                    ThresholdRow {
+                        hostWidget: root.hostWidget
+                        scrollPanel: function (deltaY) {
+                            root.scrollPanel(deltaY);
+                        }
+                        title: Yassm.I18n.t("settings.thresholds_percent")
+                        tooltip: Yassm.I18n.t("settings.thresholds_percent_tip")
+                        prefix: "percent"
+                        defaultGreen: 10
+                        defaultOrange: 33
+                        defaultRed: 66
+                        fromGreen: 0
+                        toGreen: 100
+                        fromOrange: 0
+                        toOrange: 100
+                        fromRed: 0
+                        toRed: 100
+                    }
+
+                    ThresholdRow {
+                        hostWidget: root.hostWidget
+                        scrollPanel: function (deltaY) {
+                            root.scrollPanel(deltaY);
+                        }
+                        title: Yassm.I18n.t("settings.thresholds_disk")
+                        prefix: "disk"
+                        defaultGreen: 20
+                        defaultOrange: 33
+                        defaultRed: 90
+                        fromGreen: 0
+                        toGreen: 100
+                        fromOrange: 0
+                        toOrange: 100
+                        fromRed: 0
+                        toRed: 100
+                    }
+
+                    ThresholdRow {
+                        hostWidget: root.hostWidget
+                        scrollPanel: function (deltaY) {
+                            root.scrollPanel(deltaY);
+                        }
+                        title: Yassm.I18n.t("settings.thresholds_load")
+                        prefix: "load"
+                        defaultGreen: 10
+                        defaultOrange: 50
+                        defaultRed: 90
+                        fromGreen: 0
+                        toGreen: 200
+                        fromOrange: 0
+                        toOrange: 200
+                        fromRed: 0
+                        toRed: 200
+                    }
+
+                    ThresholdRow {
+                        hostWidget: root.hostWidget
+                        scrollPanel: function (deltaY) {
+                            root.scrollPanel(deltaY);
+                        }
+                        title: Yassm.I18n.t("settings.thresholds_network")
+                        prefix: "net"
+                        stepSize: 10
+                        defaultGreen: 10
+                        defaultOrange: 500
+                        defaultRed: 1000
+                        fromGreen: 0
+                        toGreen: 10000
+                        fromOrange: 0
+                        toOrange: 10000
+                        fromRed: 0
+                        toRed: 10000
+                    }
+
+                    ThresholdRow {
+                        hostWidget: root.hostWidget
+                        scrollPanel: function (deltaY) {
+                            root.scrollPanel(deltaY);
+                        }
+                        title: Yassm.I18n.t("settings.thresholds_battery")
+                        tooltip: Yassm.I18n.t("settings.battery_inverted_tip")
+                        prefix: "battery"
+                        inverted: true
+                        defaultGreen: 50
+                        defaultOrange: 20
+                        defaultRed: 10
+                        fromGreen: 0
+                        toGreen: 100
+                        fromOrange: 0
+                        toOrange: 100
+                        fromRed: 0
+                        toRed: 100
+                    }
+
+                    ThresholdRow {
+                        hostWidget: root.hostWidget
+                        scrollPanel: function (deltaY) {
+                            root.scrollPanel(deltaY);
+                        }
+                        title: Yassm.I18n.t("settings.thresholds_temperature")
+                        keyGreen: "tempWarm"
+                        keyOrange: "tempHot"
+                        keyRed: "tempCritical"
+                        propertyGreen: "temperatureWarm"
+                        propertyOrange: "temperatureHot"
+                        propertyRed: "temperatureCritical"
+                        defaultGreen: 40
+                        defaultOrange: 50
+                        defaultRed: 60
+                        fromGreen: 0
+                        toGreen: 120
+                        fromOrange: 0
+                        toOrange: 130
+                        fromRed: 0
+                        toRed: 140
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(12)
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(2)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: tooltipChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSection === "tooltip" ? 0xF0140 : 0xF0142)
+                        color: tooltipChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: tooltipChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("tooltip")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.bar_tooltips")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(6)
+                    Layout.preferredHeight: root.toggleRowHeight
+                    visible: root.openSection === "tooltip"
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: tooltipDisplayChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "tooltip_display" ? 0xF0140 : 0xF0142)
+                        color: tooltipDisplayChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: tooltipDisplayChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("tooltip_display")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.layout")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "tooltip" && root.openSubsection === "tooltip_display"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.mask_addresses")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("maskAddresses", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("maskAddresses", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        // Spacer matching the drag handle of the module rows.
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.section_rules")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.sectionRules : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("sectionRules", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.sectionRules : true
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: sectionRuleHover
+                        }
+
+                        PanelToolTip {
+                            visible: sectionRuleHover.hovered
+                            text: Yassm.I18n.t("settings.section_rules_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.section_rule_style")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.sectionRuleStyle : "solid"
+                            options: [
+                                {
+                                    value: "solid",
+                                    label: Yassm.I18n.t("settings.section_rule_solid")
+                                },
+                                {
+                                    value: "dashed",
+                                    label: Yassm.I18n.t("settings.section_rule_dashed")
+                                },
+                                {
+                                    value: "dots",
+                                    label: Yassm.I18n.t("settings.section_rule_dots")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.sectionRuleStyle) {
+                                    root.hostWidget.updateSetting("sectionRuleStyle", value);
+                                }
+                            }
+                        }
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
@@ -2394,14 +2997,12 @@ PanelWindow {
                         }
                     }
                 }
-
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(12)
                     Layout.preferredHeight: 1
                     color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
                 }
-
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(10)
@@ -2409,39 +3010,39 @@ PanelWindow {
                     spacing: Style.space(4)
 
                     Text {
-                        id: sensorsChevron
+                        id: desktopChevron
 
                         Layout.alignment: Qt.AlignVCenter
                         Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "sensors" ? 0xF0140 : 0xF0142)
-                        color: sensorsChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        text: String.fromCodePoint(root.openSection === "desktop" ? 0xF0140 : 0xF0142)
+                        color: desktopChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
 
                         MouseArea {
-                            id: sensorsChevronArea
+                            id: desktopChevronArea
 
                             anchors.fill: parent
                             anchors.margins: -Style.space(4)
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
 
-                            onClicked: root.toggleSection("sensors")
+                            onClicked: root.toggleSection("desktop")
                         }
                     }
 
                     PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.sensors")
+                        text: Yassm.I18n.t("settings.desktop")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
 
                         HoverHandler {
-                            id: sensorsHeaderHover
+                            id: desktopHeaderHover
                         }
 
                         PanelToolTip {
-                            visible: sensorsHeaderHover.hovered
-                            text: Yassm.I18n.t("settings.sensors_tip")
+                            visible: desktopHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.desktop_tip")
                         }
                     }
 
@@ -2449,19 +3050,356 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
-
                 ColumnLayout {
                     Layout.fillWidth: true
-                    visible: root.openSection === "sensors"
-                    spacing: Style.space(2)
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "desktop"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_screen")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.setting("desktopScreen", "") : ""
+                            options: root.desktopScreenOptions
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.setting("desktopScreen", "")) {
+                                    root.hostWidget.updateSetting("desktopScreen", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_direction")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopDirection : "vertical"
+                            options: root.desktopDirectionOptions
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopDirection) {
+                                    root.hostWidget.updateSetting("desktopDirection", value);
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: root.desktopWidgetRows
+
+                        RowLayout {
+                            id: desktopRow
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Style.space(32)
+                            spacing: Style.space(8)
+
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: String.fromCodePoint(desktopRow.modelData.icon) + "  " + desktopRow.modelData.label
+                                elide: Text.ElideRight
+                                palette.windowText: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+
+                            Dropdown {
+                                Layout.preferredWidth: Style.space(200)
+                                Layout.alignment: Qt.AlignVCenter
+                                value: desktopRow.modelData.corner
+                                options: {
+                                    const horizontal = root.hostWidget ? root.hostWidget.desktopDirection === "horizontal" : false;
+
+                                    return root.desktopCornerOptionsFor(horizontal, desktopRow.modelData.corner);
+                                }
+                                foreground: Commons.Color.popups.text
+                                background: Commons.Color.popups.background
+                                fontFamily: Style.font.family
+
+                                onChanged: function (value) {
+                                    if (value !== desktopRow.modelData.corner) {
+                                        root.setDesktopCorner(desktopRow.modelData.module, value);
+                                    }
+                                }
+                            }
+
+                            Text {
+                                Layout.preferredWidth: Style.space(16)
+                                Layout.alignment: Qt.AlignVCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "✕"
+                                color: removeDesktopArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.4)
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+
+                                MouseArea {
+                                    id: removeDesktopArea
+
+                                    anchors.fill: parent
+                                    anchors.margins: -Style.space(4)
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+
+                                    onClicked: root.removeDesktopWidget(desktopRow.modelData.module)
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+                        visible: root.desktopAddOptions.length > 1
+
+                        Dropdown {
+                            id: desktopAddDropdown
+
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: ""
+                            options: root.desktopAddOptions
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (value !== "") {
+                                    root.addDesktopWidget(value);
+                                    desktopAddDropdown.value = "";
+                                }
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(6)
+                    Layout.preferredHeight: root.toggleRowHeight
+                    visible: root.openSection === "desktop"
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: desktopDisplayChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "desktop_display" ? 0xF0140 : 0xF0142)
+                        color: desktopDisplayChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: desktopDisplayChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("desktop_display")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.layout")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "desktop" && root.openSubsection === "desktop_display"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_opacity")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: Math.round(desktopOpacitySlider.liveValue) + "%"
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopOpacitySlider
+
+                            Layout.preferredWidth: Style.space(160)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 100
+                            step: 5
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.setting("desktopOpacity", 100) : 100
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopOpacity", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_inset")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(desktopInsetSlider.liveValue))
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopInsetSlider
+
+                            Layout.preferredWidth: Style.space(160)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 64
+                            step: 2
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.setting("desktopInset", 16) : 16
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopInset", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_gap")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(desktopGapSlider.liveValue))
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopGapSlider
+
+                            Layout.preferredWidth: Style.space(160)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 64
+                            step: 2
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.setting("desktopGap", 8) : 8
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopGap", Math.round(value));
+                                }
+                            }
+                        }
+                    }
 
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        // Spacer matching the drag handle of the module rows, so
-                        // the sensor toggles line up with the other sections.
                         Item {
                             Layout.preferredWidth: Style.space(18)
                         }
@@ -2469,446 +3407,98 @@ PanelWindow {
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
-                            // Master toggle: "Hide all" while everything is
-                            // shown, "Show all" as soon as one row is hidden.
-                            label: root.hiddenDetectedCount === 0 ? Yassm.I18n.t("settings.sensors_hide_all") : Yassm.I18n.t("settings.sensors_all")
+                            label: Yassm.I18n.t("settings.mask_addresses")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
-                            checked: root.hiddenDetectedCount === 0
+                            checked: root.hostWidget ? root.hostWidget.setting("desktopMaskAddresses", true) === true : true
 
-                            onClicked: root.setAllSensorsVisible(!checked)
-                        }
-                    }
-
-                    Repeater {
-                        model: root.detectedSensors
-
-                        ColumnLayout {
-                            id: sensorRow
-
-                            required property var modelData
-
-                            Layout.fillWidth: true
-                            spacing: Style.space(2)
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: root.toggleRowHeight
-                                spacing: Style.space(6)
-
-                                Item {
-                                    Layout.preferredWidth: Style.space(18)
-                                }
-
-                                Toggle {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: root.toggleRowHeight
-                                    label: sensorRow.modelData.label
-                                    fontFamily: Style.font.family
-                                    titleSize: Style.font.body
-                                    foreground: Commons.Color.popups.text
-                                    checked: !root.sensorIsHidden(sensorRow.modelData.key)
-
-                                    onClicked: {
-                                        root.setSensorVisible(sensorRow.modelData.key, !checked);
-                                    }
-                                }
-
-                                // Only a shown sensor can be renamed: a hidden
-                                // row has no tooltip entry to carry the name.
-                                Text {
-                                    id: renameIcon
-
-                                    Layout.preferredWidth: Style.space(16)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    visible: !root.sensorIsHidden(sensorRow.modelData.key)
-                                    text: String.fromCodePoint(0xF03EB)
-                                    color: renameArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
-
-                                    MouseArea {
-                                        id: renameArea
-
-                                        anchors.fill: parent
-                                        anchors.margins: -Style.space(4)
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.startSensorRename(sensorRow.modelData.key)
-                                    }
-
-                                    PanelToolTip {
-                                        visible: renameArea.containsMouse
-                                        text: Yassm.I18n.t("settings.sensors_rename")
-                                    }
-                                }
-                            }
-
-                            TextField {
-                                id: sensorNameField
-
-                                Layout.fillWidth: true
-                                Layout.leftMargin: Style.space(24)
-                                Layout.preferredHeight: Style.space(28)
-                                visible: root.renamingSensor === sensorRow.modelData.key
-                                opacity: activeFocus ? 1.0 : 0.45
-                                verticalPadding: Style.space(1)
-                                placeholderText: sensorRow.modelData.defaultLabel
-                                foreground: Commons.Color.popups.text
-                                accent: Commons.Color.accent
-                                font.family: Style.font.family
-
-                                onVisibleChanged: {
-                                    if (!visible) {
-                                        return;
-                                    }
-
-                                    text = root.sensorName(sensorRow.modelData.key, "");
-                                    Qt.callLater(function () {
-                                        sensorNameField.forceActiveFocus();
-                                    });
-                                }
-                                onActiveFocusChanged: root.commandEditing = activeFocus
-                                // Enter and clicking away both commit; Esc
-                                // clears the key first, so editingFinished sees
-                                // no open field and leaves the name alone.
-                                onAccepted: sensorNameField.focus = false
-                                onEditingFinished: {
-                                    if (root.renamingSensor === sensorRow.modelData.key) {
-                                        root.setSensorName(sensorRow.modelData.key, sensorNameField.text);
-                                    }
-                                }
-                                Keys.onEscapePressed: function (event) {
-                                    root.renamingSensor = "";
-                                    sensorNameField.focus = false;
-                                    event.accepted = true;
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
                                 }
                             }
                         }
                     }
 
-                    Label {
+                    RowLayout {
                         Layout.fillWidth: true
-                        Layout.leftMargin: Style.space(24)
                         Layout.preferredHeight: root.toggleRowHeight
-                        visible: root.detectedSensors.length === 0
-                        text: Yassm.I18n.t("settings.sensors_none")
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                        palette.windowText: Commons.Color.popups.text
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-                        opacity: 0.6
-                    }
-                }
+                        spacing: Style.space(6)
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(12)
-                    Layout.preferredHeight: 1
-                    visible: root.thresholdsVisible
-                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(10)
-                    Layout.bottomMargin: Style.space(2)
-                    visible: root.thresholdsVisible
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: temperatureChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "thresholds" ? 0xF0140 : 0xF0142)
-                        color: temperatureChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: temperatureChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSection("thresholds")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.thresholds")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: root.thresholdsVisible && root.openSection === "thresholds"
-                    spacing: Style.space(6)
-
-                    // Legend: the three colour dots, once, above the fields.
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(10)
-                        Layout.rightMargin: Style.space(4)
-                        spacing: Style.space(10)
-
+                        // Spacer matching the drag handle of the module rows.
                         Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
                             Layout.fillWidth: true
-                        }
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.section_rules")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopSectionRules : true
 
-                        Item {
-                            Layout.preferredWidth: Style.space(72)
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Style.space(6)
-                                height: width
-                                radius: width / 2
-                                color: Yassm.ThemePalette.green
-                            }
-                        }
-
-                        Item {
-                            Layout.preferredWidth: Style.space(72)
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Style.space(6)
-                                height: width
-                                radius: width / 2
-                                color: Yassm.ThemePalette.orange
-                            }
-                        }
-
-                        Item {
-                            Layout.preferredWidth: Style.space(72)
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Style.space(6)
-                                height: width
-                                radius: width / 2
-                                color: Yassm.ThemePalette.red
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopSectionRules", !checked);
+                                }
                             }
                         }
                     }
-
-                    ThresholdRow {
-                        hostWidget: root.hostWidget
-                        scrollPanel: function (deltaY) {
-                            root.scrollPanel(deltaY);
-                        }
-                        title: Yassm.I18n.t("settings.thresholds_percent")
-                        tooltip: Yassm.I18n.t("settings.thresholds_percent_tip")
-                        prefix: "percent"
-                        defaultGreen: 10
-                        defaultOrange: 33
-                        defaultRed: 66
-                        fromGreen: 0
-                        toGreen: 100
-                        fromOrange: 0
-                        toOrange: 100
-                        fromRed: 0
-                        toRed: 100
-                    }
-
-                    ThresholdRow {
-                        hostWidget: root.hostWidget
-                        scrollPanel: function (deltaY) {
-                            root.scrollPanel(deltaY);
-                        }
-                        title: Yassm.I18n.t("settings.thresholds_disk")
-                        prefix: "disk"
-                        defaultGreen: 20
-                        defaultOrange: 33
-                        defaultRed: 90
-                        fromGreen: 0
-                        toGreen: 100
-                        fromOrange: 0
-                        toOrange: 100
-                        fromRed: 0
-                        toRed: 100
-                    }
-
-                    ThresholdRow {
-                        hostWidget: root.hostWidget
-                        scrollPanel: function (deltaY) {
-                            root.scrollPanel(deltaY);
-                        }
-                        title: Yassm.I18n.t("settings.thresholds_load")
-                        prefix: "load"
-                        defaultGreen: 10
-                        defaultOrange: 50
-                        defaultRed: 90
-                        fromGreen: 0
-                        toGreen: 200
-                        fromOrange: 0
-                        toOrange: 200
-                        fromRed: 0
-                        toRed: 200
-                    }
-
-                    ThresholdRow {
-                        hostWidget: root.hostWidget
-                        scrollPanel: function (deltaY) {
-                            root.scrollPanel(deltaY);
-                        }
-                        title: Yassm.I18n.t("settings.thresholds_network")
-                        prefix: "net"
-                        stepSize: 10
-                        defaultGreen: 10
-                        defaultOrange: 500
-                        defaultRed: 1000
-                        fromGreen: 0
-                        toGreen: 10000
-                        fromOrange: 0
-                        toOrange: 10000
-                        fromRed: 0
-                        toRed: 10000
-                    }
-
-                    ThresholdRow {
-                        hostWidget: root.hostWidget
-                        scrollPanel: function (deltaY) {
-                            root.scrollPanel(deltaY);
-                        }
-                        title: Yassm.I18n.t("settings.thresholds_battery")
-                        tooltip: Yassm.I18n.t("settings.battery_inverted_tip")
-                        prefix: "battery"
-                        inverted: true
-                        defaultGreen: 50
-                        defaultOrange: 20
-                        defaultRed: 10
-                        fromGreen: 0
-                        toGreen: 100
-                        fromOrange: 0
-                        toOrange: 100
-                        fromRed: 0
-                        toRed: 100
-                    }
-
-                    ThresholdRow {
-                        hostWidget: root.hostWidget
-                        scrollPanel: function (deltaY) {
-                            root.scrollPanel(deltaY);
-                        }
-                        title: Yassm.I18n.t("settings.thresholds_temperature")
-                        keyGreen: "tempWarm"
-                        keyOrange: "tempHot"
-                        keyRed: "tempCritical"
-                        propertyGreen: "temperatureWarm"
-                        propertyOrange: "temperatureHot"
-                        propertyRed: "temperatureCritical"
-                        defaultGreen: 40
-                        defaultOrange: 50
-                        defaultRed: 60
-                        fromGreen: 0
-                        toGreen: 120
-                        fromOrange: 0
-                        toOrange: 130
-                        fromRed: 0
-                        toRed: 140
-                    }
-                }
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(12)
-                    Layout.preferredHeight: 1
-                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(10)
-                    Layout.bottomMargin: Style.space(2)
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: clicksChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "clicks" ? 0xF0140 : 0xF0142)
-                        color: clicksChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: clicksChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSection("clicks")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.clicks")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.space(4)
-                    visible: root.openSection === "clicks"
 
                     RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.desktopSectionRules : true
+
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
-                        Layout.leftMargin: Style.space(8)
                         spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopSectionRuleHover
+                        }
+
+                        PanelToolTip {
+                            visible: sectionRuleHover.hovered
+                            text: Yassm.I18n.t("settings.section_rules_tip")
+                        }
 
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.settings_button")
+                            text: Yassm.I18n.t("settings.section_rule_style")
                             elide: Text.ElideRight
                             palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
-
-                            HoverHandler {
-                                id: settingsButtonHover
-                            }
-
-                            PanelToolTip {
-                                visible: settingsButtonHover.hovered
-                                text: Yassm.I18n.t("settings.settings_button_tip")
-                            }
                         }
 
                         Dropdown {
                             Layout.preferredWidth: Style.space(260)
                             Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.settingsButton : "right"
+                            value: root.hostWidget ? root.hostWidget.desktopSectionRuleStyle : "solid"
                             options: [
                                 {
-                                    value: "right",
-                                    label: Yassm.I18n.t("click.button_right")
+                                    value: "solid",
+                                    label: Yassm.I18n.t("settings.section_rule_solid")
                                 },
                                 {
-                                    value: "left",
-                                    label: Yassm.I18n.t("click.button_left")
+                                    value: "dashed",
+                                    label: Yassm.I18n.t("settings.section_rule_dashed")
+                                },
+                                {
+                                    value: "dots",
+                                    label: Yassm.I18n.t("settings.section_rule_dots")
                                 }
                             ]
                             foreground: Commons.Color.popups.text
@@ -2916,341 +3506,8 @@ PanelWindow {
                             fontFamily: Style.font.family
 
                             onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.settingsButton) {
-                                    root.hostWidget.updateSetting("settingsButton", value);
-                                }
-                            }
-                        }
-                    }
-
-                    Repeater {
-                        model: root.clickModules
-
-                        ColumnLayout {
-                            id: clickRow
-
-                            required property var modelData
-
-                            // Retry counter for the custom command field: the
-                            // dropdown popup keeps the focus for a moment and
-                            // the field only shows once the setting lands.
-                            property int focusAttempts: 0
-
-                            function focusCommand() {
-                                focusAttempts = 0;
-                                focusRetry.restart();
-                            }
-
-                            Timer {
-                                id: focusRetry
-
-                                interval: 120
-                                repeat: true
-
-                                onTriggered: {
-                                    clickRow.focusAttempts += 1;
-
-                                    if (commandField.visible) {
-                                        commandField.forceActiveFocus();
-                                    }
-
-                                    if (commandField.activeFocus || clickRow.focusAttempts >= 12) {
-                                        stop();
-                                    }
-                                }
-                            }
-
-                            Layout.fillWidth: true
-                            spacing: Style.space(2)
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: Style.space(32)
-                                Layout.leftMargin: Style.space(8)
-                                spacing: Style.space(8)
-
-                                Text {
-                                    Layout.preferredWidth: Style.space(14)
-                                    text: String.fromCodePoint(clickRow.modelData.icon)
-                                    color: Commons.Color.popups.text
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
-                                }
-
-                                Label {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: clickRow.modelData.label
-                                    elide: Text.ElideRight
-                                    palette.windowText: Commons.Color.popups.text
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
-                                }
-
-                                Dropdown {
-                                    Layout.preferredWidth: Style.space(260)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    value: {
-                                        const target = root.clickTarget(clickRow.modelData.key);
-
-                                        if (target.startsWith("cmd2:")) {
-                                            return "custom_interactive";
-                                        }
-
-                                        return target.startsWith("cmd:") ? "custom" : target;
-                                    }
-                                    options: root.clickOptions
-                                    foreground: Commons.Color.popups.text
-                                    background: Commons.Color.popups.background
-                                    fontFamily: Style.font.family
-
-                                    onChanged: function (value) {
-                                        const key = clickRow.modelData.key;
-                                        const current = root.clickTarget(key);
-
-                                        if (value === "custom" || value === "custom_interactive") {
-                                            const prefix = value === "custom_interactive" ? "cmd2:" : "cmd:";
-                                            const text = current.startsWith("cmd2:") ? current.slice(5) : (current.startsWith("cmd:") ? current.slice(4) : "");
-
-                                            if (!current.startsWith(prefix)) {
-                                                root.setClickTarget(key, prefix + text);
-                                            }
-
-                                            // Try immediately as well: Qt.callLater
-                                            // lands after the popup closes, and the
-                                            // retry loop covers the rest.
-                                            Qt.callLater(function () {
-                                                commandField.forceActiveFocus();
-                                            });
-                                            clickRow.focusCommand();
-                                            return;
-                                        }
-
-                                        if (value !== current) {
-                                            root.setClickTarget(key, value);
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Indented to the dropdown's left edge and kept to
-                            // its width: the command refines the choice above.
-                            // Dimmed until it takes the keyboard.
-                            TextField {
-                                id: commandField
-
-                                Layout.fillWidth: true
-                                Layout.leftMargin: Math.max(0, clickRow.width - Style.space(260))
-                                visible: {
-                                    const target = root.clickTarget(clickRow.modelData.key);
-
-                                    return target.startsWith("cmd:") || target.startsWith("cmd2:");
-                                }
-                                verticalPadding: Style.space(1)
-                                opacity: activeFocus ? 1.0 : 0.45
-                                onActiveFocusChanged: root.commandEditing = activeFocus
-                                // Enter commits and hands the keyboard back: the
-                                // field loses the cursor and dims again.
-                                onAccepted: commandField.focus = false
-                                text: {
-                                    const target = root.clickTarget(clickRow.modelData.key);
-
-                                    if (target.startsWith("cmd2:")) {
-                                        return target.slice(5);
-                                    }
-
-                                    return target.startsWith("cmd:") ? target.slice(4) : "";
-                                }
-                                placeholderText: Yassm.I18n.t("click.custom_placeholder")
-                                foreground: Commons.Color.popups.text
-                                accent: Commons.Color.accent
-                                font.family: Style.font.family
-
-                                onEditingFinished: {
-                                    const key = clickRow.modelData.key;
-                                    const current = root.clickTarget(key);
-                                    const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
-                                    const command = text.trim();
-
-                                    if (command !== "" && command !== current.slice(prefix.length)) {
-                                        root.setClickTarget(key, prefix + command);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(12)
-                    Layout.preferredHeight: 1
-                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(10)
-                    Layout.bottomMargin: Style.space(2)
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: timersChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "timers" ? 0xF0140 : 0xF0142)
-                        color: timersChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: timersChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSection("timers")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.timers")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.space(4)
-                    visible: root.openSection === "timers"
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: refreshHover
-                        }
-
-                        PanelToolTip {
-                            visible: refreshHover.hovered
-                            text: Yassm.I18n.t("settings.refresh_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.refresh")
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(28)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(fastSlider.liveValue)) + " s"
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: fastSlider
-
-                            Layout.preferredWidth: Style.space(160)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 1
-                            maximum: 5
-                            step: 1
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.refreshInterval : 1
-
-                            onReleased: function (value) {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("refreshInterval", Math.round(value));
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: slowHover
-                        }
-
-                        PanelToolTip {
-                            visible: slowHover.hovered
-                            text: Yassm.I18n.t("settings.slow_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.slow")
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(28)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(slowSlider.liveValue)) + " s"
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: slowSlider
-
-                            Layout.preferredWidth: Style.space(160)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 5
-                            maximum: 30
-                            step: 1
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.slowInterval : 10
-
-                            onReleased: function (value) {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("slowInterval", Math.round(value));
+                                if (root.hostWidget && value !== root.hostWidget.desktopSectionRuleStyle) {
+                                    root.hostWidget.updateSetting("desktopSectionRuleStyle", value);
                                 }
                             }
                         }

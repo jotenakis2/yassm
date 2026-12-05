@@ -112,9 +112,13 @@ modules, ajoute les lignes étendues aux piles. Elle est indépendante du
 réglage **Données étendues** de l'infobulle de la barre, juste au-dessus, et
 un changement redimensionne les piles immédiatement, même sous une fenêtre.
 
-**Graphiques** et **Échelle**, dans la section Widgets de bureau, pilotent les
-graphes braille des piles indépendamment de ceux de l'infobulle de la barre
-(section Affichage) : les désactiver retire l'historique des piles seulement.
+**Graphiques** et **Échelle**, dans la section Données, vont par deux paires
+indépendantes : une pour l'infobulle de la barre, une pour les piles. En
+désactiver une ne retire l'historique que de cette surface.
+
+Le sous-menu **Affichage** des widgets de bureau a aussi son propre masquage
+des adresses et ses propres séparateurs de sections, indépendants de ceux de
+l'infobulle de la barre.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
@@ -210,7 +214,8 @@ secondaire. La flèche du titre de section compare la dernière minute à la min
 précédente.
 
 Les graphes peuvent être désactivés, et leur échelle choisie, dans
-**Réglages → Affichage**.
+**Réglages → Données** (une paire pour les infobulles de barre, une pour les
+widgets de bureau).
 
 Les historiques sont conservés dans `~/.local/state/yassm/history.json` :
 un redémarrage du shell ne les vide plus.
@@ -270,29 +275,26 @@ apparaît aussi lorsqu'un **outil requis** manque, même si Alertes est désacti
 
 ## Réglages
 
-Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
-(déplier l'une replie les autres) :
+Clic droit sur le widget. Le panneau a quatre groupes, ouverts un à la fois,
+chacun avec ses sous-sections repliables :
 
-- **Modules** : activer/désactiver, glisser la poignée pour réordonner ;
-- **Affichage** : cadres, fond des modules, bordure, rayon des coins, couleurs,
-  données étendues, graphes des infobulles (activer/désactiver et échelle :
-  absolue 0–100 % ou pic de la fenêtre ; un graphe fait la largeur de son
-  infobulle), espacements, opacité des infobulles,
-  opacité du texte secondaire, séparateurs de sections (actifs ou non,
-  plein/pointillés/points), processus affichés ;
-- **Capteurs** : un interrupteur par capteur de température et par
-  ventilateur détecté, plus un interrupteur maître « Tout masquer / Tout
-  afficher ». Un capteur masqué disparaît de l'infobulle Température ; le
-  graphe continue d'utiliser le plus chaud, son échelle ne bouge donc pas. Le
-  crayon renomme un capteur affiché dans l'infobulle (un nom vide rétablit le
-  libellé du pilote) ;
-- **Seuils** : utilisation, disque, charge, réseau, batterie, température.
-  Masqués tant que **Couleurs** est désactivé ;
-- **Clics** : la cible de chaque module (un préréglage, une application
-  installée — les applications terminal s'ouvrent dans un terminal —, une
-  commande personnalisée qui attend Entrée, une commande interactive, ou
-  rien) ;
-- **Intervalles** : échantillonnage rapide (1–5 s) et lent (5–30 s).
+- **Données** : activer/désactiver, glisser la poignée pour réordonner ; les
+  données étendues des infobulles de barre et des widgets de bureau ; une
+  paire Graphiques / Échelle par surface ; plus **Capteurs** (un interrupteur
+  par capteur de température et par ventilateur détecté, un interrupteur
+  maître « Tout masquer / Tout afficher » et un crayon pour renommer) et
+  **Intervalles** (échantillonnage rapide 1–5 s, lent 5–30 s) ;
+- **Widget de barre** : **Clics** (la cible de chaque module), **Affichage**
+  (cadres, fond des modules, bordure, rayon des coins, couleurs, espacements,
+  entre l'icône et la valeur) et **Seuils** (utilisation, disque, charge,
+  réseau, batterie, température ; masqués tant que **Couleurs** est
+  désactivé) ;
+- **Info-bulles de barre** : **Affichage** : masquer les adresses, séparateurs
+  de sections (actifs ou non, plein/pointillés/points), opacité des
+  infobulles, opacité du texte secondaire, processus affichés ;
+- **Widgets de bureau** : écran, empilement, les modules et leurs coins, et un
+  sous-menu **Affichage** (opacité, marge, espacement, masquage des adresses,
+  séparateurs de sections et style).
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 

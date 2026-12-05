@@ -15,11 +15,16 @@ the current HEAD; pick a tag to stay on a version.
   is scaled down as one block when it does not fit, independently of the
   others. The stacks show the tooltip content without the process tables, and
   the modules keep sampling even when they are hidden from the bar.
-- **Extended data and graphs are per-surface choices.** A Desktop widgets
-  toggle controls the extended rows of the desktop stacks, and Graphs/Scale
-  control their braille histories, independently from the bar tooltip's own
-  settings. A change rebuilds the content at once, even while a window covers
-  the stack, so the surfaces resize with it.
+- **Extended data and graphs are per-surface choices.** Both extended-data
+  toggles and both Graphs/Scale pairs live in Data, one of each for the bar
+  tooltips and the desktop stacks. Address masks and section separators are
+  independent between the two surfaces too. A change rebuilds the desktop
+  content at once, even while a window covers the stack, so the surfaces
+  resize with it.
+- **Settings are grouped by surface.** Data (modules, extended data, graphs,
+  sensors, intervals), Bar widget (clicks, display, thresholds), Bar tooltips
+  (display) and Desktop widgets (placement and display), each with collapsible
+  sub-sections.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart.

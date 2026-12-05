@@ -109,9 +109,12 @@ adds the extended rows to the stacks. It is independent from the bar
 tooltip's **Extended data** setting just above it, and changing it resizes
 the stacks immediately, even while a window covers them.
 
-**Graphs** and **Scale** in the Desktop widgets section control the stacks'
-braille histories independently from the bar tooltip's graphs in Layout:
-turning them off removes the history from the stacks only.
+**Graphs** and **Scale** in the Data section come in two independent pairs,
+one for the bar tooltip and one for the stacks: turning one off removes that
+surface's history only.
+
+The desktop **Display** sub-section also has its own address mask and section
+separators, so what the stacks show can differ from the bar tooltip.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
@@ -200,7 +203,8 @@ from `-5m` to `0m`, dimmed like the secondary text. The histories are stored in
 `~/.local/state/yassm/history.json`, so restarting the shell does not empty
 them. The arrow in the graph title compares the last minute with the minute before.
 The graphs can be switched off, and their scale chosen, in
-**Settings → Layout**.
+**Settings → Data** (one pair for the bar tooltips, one for the desktop
+widgets).
 
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
@@ -256,26 +260,24 @@ is disabled.
 
 ## Settings
 
-Right-click the widget. The panel has five sections, one open at a time
-(expanding one folds the others):
+Right-click the widget. The panel has four groups, one open at a time, each
+with collapsible sub-sections:
 
-- **Modules**: toggle a module, drag the handle to reorder;
-- **Layout**: boxes, module background, border width, corner radius, colors,
-  extended data, tooltip graphs (on or off, and their scale: absolute 0–100 %
-  or the peak of the window; a graph is as wide as its tooltip), spacing,
-  tooltip opacity, secondary text
-  opacity, section separators (on or off, solid/dashed/dots), processes shown;
-- **Sensors**: one toggle per detected temperature sensor and fan, plus a
-  master **Hide all / Show all** toggle. A hidden sensor leaves the Temperature
-  tooltip; the graph keeps using the hottest sensor, so its scale does not
-  shift. The pencil renames a displayed sensor in the tooltip (an empty name
-  restores the driver label);
-- **Thresholds**: usage, disk, load, network, battery, temperature. Hidden
-  while **Colors** is off;
-- **Clicks**: the target of each module (a preset, an installed app — terminal
-  apps open in a terminal —, a custom command that waits for Enter, an
-  interactive command, or nothing);
-- **Timers**: fast sampling (1–5 s) and slow sampling (5–30 s).
+- **Data**: toggle a module and drag the handle to reorder; extended data for
+  the bar tooltips and for the desktop widgets; one Graphs / Scale pair per
+  surface; plus **Sensors** (one toggle per detected temperature sensor and
+  fan, a master **Hide all / Show all**, and a pencil to rename a sensor) and
+  **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
+- **Bar widget**: **Clicks** (the target of each module), **Display** (boxes,
+  module background, border width, corner radius, colors, spacing, icon gap)
+  and **Thresholds** (usage, disk, load, network, battery, temperature;
+  hidden while **Colors** is off);
+- **Bar tooltips**: **Display**: mask addresses, section separators (on or
+  off, solid/dashed/dots), tooltip opacity, secondary text opacity, processes
+  shown;
+- **Desktop widgets**: screen, stacking, the modules and their corners, and a
+  **Display** sub-section (opacity, margin, spacing, address mask, section
+  separators and style).
 
 Preferences are stored in `~/.config/omarchy/shell.json`.
 

@@ -235,15 +235,23 @@ BarWidget {
     // Extended data for the desktop widgets, independent from the bar popup.
     // The content model and the extra samplers read this, not `showExtended`.
     readonly property bool desktopExtended: root.setting("desktopExtended", true) === true
+    // The stacks have their own privacy mask and section rules: what is on
+    // the wallpaper need not match what the bar tooltip shows.
+    readonly property bool desktopMaskAddresses: root.setting("desktopMaskAddresses", true) === true
+    readonly property bool desktopSectionRules: root.setting("desktopSectionRules", true) === true
+    readonly property string desktopSectionRuleStyle: ["solid", "dashed", "dots"].indexOf(String(root.setting("desktopSectionRuleStyle", "solid"))) >= 0 ? String(root.setting("desktopSectionRuleStyle", "solid")) : "solid"
     // Graphs are a per-surface choice too: the stacks can show them, and use
     // their own scale, without touching the bar tooltip.
     readonly property bool desktopShowGraphs: root.setting("desktopShowGraphs", true) === true
     readonly property string desktopGraphScale: root.setting("desktopGraphScale", "absolute") === "auto" ? "auto" : "absolute"
 
-    // Same context, with the desktop's own extended-data, graph and scale
-    // choices.
+    // Same context, with the desktop's own extended-data, privacy, section and
+    // graph choices.
     readonly property var desktopTooltipContext: Object.assign({}, root.tooltipContext, {
         showExtended: root.desktopExtended,
+        maskAddresses: root.desktopMaskAddresses,
+        sectionRules: root.desktopSectionRules,
+        sectionRuleStyle: root.desktopSectionRuleStyle,
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale
     })
