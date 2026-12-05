@@ -102,6 +102,32 @@ Singleton {
     property var diskIoPrevious: null
     property real diskIoPreviousTime: 0
 
+    // GPU: one sampler for the shell. The module and the desktop widget add
+    // themselves as users, and the detection is lazy.
+    property var gpuUsers: []
+    property var gpuMemoryUsers: []
+    readonly property bool gpuEnabled: gpuUsers.length > 0
+    readonly property bool gpuMemoryEnabled: gpuMemoryUsers.length > 0
+    property string gpuKind: "none"
+    property string gpuPath: ""
+    property string gpuCommand: ""
+    // Asahi and some DRM drivers expose their memory breakdown in sysfs.
+    property string gpuMemoryPath: ""
+    property real gpuMemUserKb: 0
+    property real gpuMemKernelKb: 0
+    property var gpu: null
+    property var gpuHistory: []
+    // agx_stats: cumulative busy counter, power draw, and the last sample.
+    property real gpuBusyNs: -1
+    property real gpuBusyAt: 0
+    property real gpuPowerMw: 0
+    // agx_stats publishes about once a second and costs 0.01 ms to read, so it
+    // follows the Fast cadence. The DRM counter and nvidia-smi stay on Slow:
+    // one is a wake-up cost, the other spawns a process.
+    readonly property int gpuSampleInterval: metrics.gpuKind === "agx" ? fastIntervalMs : slowIntervalMs
+    readonly property int gpuHistoryLength: Math.max(2, Math.round(historySeconds * 1000 / Math.max(250, gpuSampleInterval)))
+    readonly property string gpuDetectScriptPath: decodeURIComponent(Qt.resolvedUrl("../detect-gpu.sh").toString().replace("file://", ""))
+
     property real memoryPressure10: 0
     property real memoryPressure60: 0
     property real memoryPressure300: 0
@@ -256,6 +282,22 @@ Singleton {
         if (enabled && !wasEnabled) {
             procUptime.reload();
         }
+    }
+
+    function setGpuUser(widget, enabled) {
+        const wasEnabled = metrics.gpuEnabled;
+
+        metrics.gpuUsers = withUser(metrics.gpuUsers, widget, enabled);
+
+        if (enabled && !wasEnabled) {
+            metrics.detectGpuIfNeeded();
+        }
+    }
+
+    // The memory breakdown is only read while a GPU tooltip (or the desktop
+    // widget) asks for it, not merely because the GPU module is visible.
+    function setGpuMemoryUser(widget, enabled) {
+        metrics.gpuMemoryUsers = withUser(metrics.gpuMemoryUsers, widget, enabled);
     }
 
     function setPressureUser(widget, enabled) {
@@ -754,12 +796,138 @@ Singleton {
         metrics[name] = history;
     }
 
+    function noteGpuSample(value) {
+        const entry = Number(value);
+
+        if (!Number.isFinite(entry)) {
+            return;
+        }
+
+        const history = metrics.gpuHistory.slice();
+
+        history.push(Math.max(0, Math.min(100, entry)));
+
+        // Five minutes at the GPU sampling rate, like the other graphs.
+        while (history.length > metrics.gpuHistoryLength) {
+            history.shift();
+        }
+
+        metrics.gpuHistory = history;
+    }
+
+    // gpu_memory is "key value" lines in bytes:
+    // user_committed, user_resident, kernel_resident, limit, client_limit.
+    function applyGpuMemory(content) {
+        const lines = String(content || "").split("\n");
+        let user = 0;
+        let kernel = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].trim().split(/\s+/);
+
+            if (fields.length < 2) {
+                continue;
+            }
+
+            if (fields[0] === "user_resident") {
+                user = Number(fields[1]) || 0;
+            } else if (fields[0] === "kernel_resident") {
+                kernel = Number(fields[1]) || 0;
+            }
+        }
+
+        metrics.gpuMemUserKb = user / 1024;
+        metrics.gpuMemKernelKb = kernel / 1024;
+    }
+
+    function updateGpuFromSysfs() {
+        gpuBusyFile.path = metrics.gpuPath;
+        gpuBusyFile.reload();
+    }
+
+    // agx_stats publishes a cumulative busy counter roughly once per second,
+    // so a raw delta alternates between zero and a spike. A time-based EMA
+    // (tau = 2 s) smooths that whatever the Fast interval is.
+    function applyAgxStats(content) {
+        const lines = String(content || "").split("\n");
+        let busy = -1;
+        let power = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].trim().split(/\s+/);
+
+            if (fields.length < 2) {
+                continue;
+            }
+
+            if (fields[0] === "busy_ns") {
+                busy = Number(fields[1]);
+            } else if (fields[0] === "power_mw") {
+                power = Number(fields[1]) || 0;
+            }
+        }
+
+        if (!Number.isFinite(busy) || busy < 0) {
+            return;
+        }
+
+        const now = Date.now();
+
+        metrics.gpuPowerMw = power;
+
+        if (metrics.gpuBusyNs < 0 || busy < metrics.gpuBusyNs) {
+            metrics.gpuBusyNs = busy;
+            metrics.gpuBusyAt = now;
+            return;
+        }
+
+        // The counter is published about once per second. Require a full
+        // window so two reloads a few milliseconds apart cannot divide by a
+        // window of nearly zero and pin the reading at 100 %.
+        const elapsed = now - metrics.gpuBusyAt;
+
+        if (elapsed < 900) {
+            return;
+        }
+
+        const instant = Math.max(0, Math.min(100, 100 * (busy - metrics.gpuBusyNs) / (elapsed * 1e6)));
+        const alpha = 1 - Math.exp(-elapsed / 2000);
+
+        metrics.gpu = metrics.gpu === null ? instant : metrics.gpu + alpha * (instant - metrics.gpu);
+        metrics.noteGpuSample(metrics.gpu);
+        metrics.gpuBusyNs = busy;
+        metrics.gpuBusyAt = now;
+    }
+
+    function updateGpuFromAgx() {
+        gpuAgxFile.path = metrics.gpuPath;
+        gpuAgxFile.reload();
+    }
+
+    function updateGpuFromCommand() {
+        gpuProcess.command = ["timeout", "5", "bash", "-c", metrics.gpuCommand];
+        gpuProcess.running = true;
+    }
+
+    function detectGpuIfNeeded() {
+        if (metrics.gpuEnabled && metrics.gpuKind === "none" && !gpuDetector.running) {
+            gpuDetector.running = true;
+        }
+    }
+
+    function refreshGpuMemory() {
+        if (metrics.gpuMemoryEnabled && metrics.gpuMemoryPath !== "") {
+            gpuMemoryFile.reload();
+        }
+    }
+
     // The graph histories, for the file BarWidget writes: a shell restart
     // should not empty the five-minute window. Samples are shifted by the time
     // the shell was down, so the axis stays honest.
     function historySnapshot() {
         return {
             savedAt: Date.now(),
+            gpu: gpuHistory,
             series: {
                 cpu: cpuHistory,
                 memory: memoryHistory,
@@ -777,6 +945,12 @@ Singleton {
     }
 
     function restoreHistories(data) {
+        // The GPU history keeps its own cadence, so it is restored as-is
+        // rather than shifted by the fast-tick gap.
+        if (data && Array.isArray(data.gpu)) {
+            metrics.gpuHistory = data.gpu.map(Number).filter(Number.isFinite);
+        }
+
         const savedAt = Number(data && data.savedAt);
 
         if (!data || !data.series || !Number.isFinite(savedAt)) {
@@ -2458,6 +2632,119 @@ Singleton {
         metrics.wanCountry = "";
         metrics.wanIpUpdatedAt = 0;
         metrics.networkDetailsInvalidated();
+    }
+
+    Process {
+        id: gpuDetector
+
+        command: ["bash", metrics.gpuDetectScriptPath]
+
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    const detected = JSON.parse(data);
+
+                    metrics.gpuKind = detected.kind;
+                    metrics.gpuPath = detected.path;
+                    metrics.gpu = null;
+                    metrics.gpuBusyNs = -1;
+                    metrics.gpuBusyAt = 0;
+                    metrics.gpuCommand = detected.command;
+                    metrics.gpuMemoryPath = detected.memory || "";
+
+                    if (metrics.gpuMemoryPath !== "") {
+                        gpuMemoryFile.reload();
+                    }
+                } catch (error) {
+                    console.warn("yassm: GPU detection failed:", data, error);
+                }
+            }
+        }
+    }
+
+    FileView {
+        id: gpuBusyFile
+
+        printErrors: false
+        onLoaded: {
+            const raw = text().trim();
+            const value = raw === "" ? NaN : Number(raw);
+
+            metrics.gpu = Number.isFinite(value) ? value : null;
+            metrics.noteGpuSample(metrics.gpu);
+        }
+        onLoadFailed: metrics.gpu = null
+    }
+
+    FileView {
+        id: gpuAgxFile
+
+        path: metrics.gpuKind === "agx" ? metrics.gpuPath : ""
+        printErrors: false
+        onLoaded: metrics.applyAgxStats(text())
+    }
+
+    FileView {
+        id: gpuMemoryFile
+
+        path: metrics.gpuMemoryPath
+        printErrors: false
+        onLoaded: metrics.applyGpuMemory(text())
+        // Drop the readings rather than showing the previous values as if
+        // they were current when the file goes away.
+        onLoadFailed: {
+            metrics.gpuMemUserKb = 0;
+            metrics.gpuMemKernelKb = 0;
+        }
+    }
+
+    Process {
+        id: gpuProcess
+
+        stdout: StdioCollector {
+            id: gpuOutput
+            waitForEnd: true
+
+            onStreamFinished: {
+                // nvidia-smi prints one line per GPU; use the first one.
+                const first = gpuOutput.text.trim().split("\n")[0];
+                const value = first === "" ? NaN : Number(first);
+
+                metrics.gpu = Number.isFinite(value) ? value : null;
+                metrics.noteGpuSample(metrics.gpu);
+            }
+        }
+
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode !== 0) {
+                metrics.gpu = null;
+            }
+        }
+    }
+
+    Timer {
+        interval: metrics.gpuSampleInterval
+        running: metrics.gpuEnabled && metrics.gpuKind !== "none"
+        repeat: true
+        triggeredOnStart: true
+
+        onTriggered: {
+            if (metrics.gpuKind === "sysfs") {
+                metrics.updateGpuFromSysfs();
+            } else if (metrics.gpuKind === "agx") {
+                metrics.updateGpuFromAgx();
+            } else if (metrics.gpuKind === "nvidia") {
+                metrics.updateGpuFromCommand();
+            }
+        }
+    }
+
+    Timer {
+        interval: metrics.slowIntervalMs
+        running: metrics.gpuMemoryEnabled && metrics.gpuMemoryPath !== ""
+        repeat: true
+
+        onTriggered: gpuMemoryFile.reload()
     }
 
     Component.onCompleted: {

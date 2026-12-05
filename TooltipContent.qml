@@ -1070,15 +1070,15 @@ QtObject {
             const headRows = [
                 {
                     label: Yassm.I18n.t("gpu.usage"),
-                    value: ctx.gpu === null ? Yassm.I18n.t("common.unavailable") : Math.round(ctx.gpu) + "%",
-                    dim: ctx.gpu === null
+                    value: Yassm.SystemMetrics.gpu === null ? Yassm.I18n.t("common.unavailable") : Math.round(Yassm.SystemMetrics.gpu) + "%",
+                    dim: Yassm.SystemMetrics.gpu === null
                 }
             ];
 
-            if (ctx.gpuKind === "agx") {
+            if (Yassm.SystemMetrics.gpuKind === "agx") {
                 headRows.push({
                     label: Yassm.I18n.t("gpu.power"),
-                    value: ctx.gpuPowerMw > 0 ? (ctx.gpuPowerMw / 1000).toFixed(1) + " W" : "--",
+                    value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--",
                     dim: true
                 });
             }
@@ -1087,15 +1087,15 @@ QtObject {
             // the applications asked for ("objects").
             const memoryRows = [];
 
-            if (ctx.gpuMemoryPath !== "") {
+            if (Yassm.SystemMetrics.gpuMemoryPath !== "") {
                 memoryRows.push({
                     label: Yassm.I18n.t("gpu.objects"),
-                    value: ctx.gpuMemUserKb > 0 ? Yassm.Format.formatKib(ctx.gpuMemUserKb) : "--",
-                    dim: !(ctx.gpuMemUserKb > 0)
+                    value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--",
+                    dim: !(Yassm.SystemMetrics.gpuMemUserKb > 0)
                 });
                 memoryRows.push({
                     label: Yassm.I18n.t("gpu.driver"),
-                    value: ctx.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(ctx.gpuMemKernelKb) : "--",
+                    value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--",
                     dim: true
                 });
             }
@@ -1129,7 +1129,7 @@ QtObject {
                 }
             }
 
-            insertGraph(lines, gpuGraphAt, ctx.gpu === null ? [] : ctx.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, ctx.gpuHistoryLength, "%");
+            insertGraph(lines, gpuGraphAt, Yassm.SystemMetrics.gpu === null ? [] : Yassm.SystemMetrics.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, Yassm.SystemMetrics.gpuHistoryLength, "%");
 
             return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
         }

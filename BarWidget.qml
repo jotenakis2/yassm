@@ -13,7 +13,6 @@ BarWidget {
 
     moduleName: "io.github.jotenakis2.yassm"
 
-    readonly property string detectScriptPath: decodeURIComponent(Qt.resolvedUrl("detect-gpu.sh").toString().replace("file://", ""))
     readonly property string procSnapshotPath: decodeURIComponent(Qt.resolvedUrl("proc-snapshot.sh").toString().replace("file://", ""))
     readonly property string diskIoScriptPath: decodeURIComponent(Qt.resolvedUrl("disk-io.sh").toString().replace("file://", ""))
     readonly property string alertsViewScriptPath: decodeURIComponent(Qt.resolvedUrl("alerts-view.sh").toString().replace("file://", ""))
@@ -35,28 +34,6 @@ BarWidget {
 
     // Linux USER_HZ is 100 on the supported architectures.
     readonly property int clkTck: 100
-
-    property var gpu: null
-    property var gpuHistory: []
-
-    function noteGpuSample(value) {
-        const entry = Number(value);
-
-        if (!Number.isFinite(entry)) {
-            return;
-        }
-
-        const history = root.gpuHistory.slice();
-
-        history.push(Math.max(0, Math.min(100, entry)));
-
-        // Five minutes at the GPU sampling rate, like the other graphs.
-        while (history.length > root.gpuHistoryLength) {
-            history.shift();
-        }
-
-        root.gpuHistory = history;
-    }
 
     property var cpuSnapshot: null
     property real cpuSnapshotTime: 0
@@ -93,6 +70,10 @@ BarWidget {
             Yassm.SystemMetrics.reloadNetworkRoute();
             Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
         }
+
+        if (root.desktopActive && root.desktopModule === "gpu") {
+            Yassm.SystemMetrics.refreshGpuMemory();
+        }
     }
 
     onDesktopActiveChanged: {
@@ -101,6 +82,10 @@ BarWidget {
         if (root.desktopActive && root.desktopModule.indexOf("net") === 0) {
             Yassm.SystemMetrics.reloadNetworkRoute();
             Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
+        }
+
+        if (root.desktopActive && root.desktopModule === "gpu") {
+            Yassm.SystemMetrics.refreshGpuMemory();
         }
     }
 
@@ -162,14 +147,6 @@ BarWidget {
         temperatureWarm: root.temperatureWarm,
         temperatureCritical: root.temperatureCritical,
         hasPing: root.hasPing,
-        gpu: root.gpu,
-        gpuKind: root.gpuKind,
-        gpuMemoryPath: root.gpuMemoryPath,
-        gpuHistoryLength: root.gpuHistoryLength,
-        gpuHistory: root.gpuHistory,
-        gpuMemUserKb: root.gpuMemUserKb,
-        gpuMemKernelKb: root.gpuMemKernelKb,
-        gpuPowerMw: root.gpuPowerMw,
         processCpu: root.processCpu,
         processCpuSelf: root.processCpuSelf,
         processCpuRoot: root.processCpuRoot,
@@ -237,23 +214,6 @@ BarWidget {
     property bool hasBtop: false
     property bool hasHtop: false
     property bool hasPing: false
-
-    property string gpuKind: "none"
-    property string gpuPath: ""
-    property string gpuCommand: ""
-    // Asahi and some DRM drivers expose their memory breakdown in sysfs.
-    property string gpuMemoryPath: ""
-    property real gpuMemUserKb: 0
-    property real gpuMemKernelKb: 0
-    // agx_stats publishes about once a second and costs 0.01 ms to read, so it
-    // follows the Fast cadence. The DRM counter and nvidia-smi stay on Slow:
-    // one is a wake-up cost, the other spawns a process.
-    readonly property int gpuSampleInterval: root.gpuKind === "agx" ? root.refreshInterval * 1000 : root.slowInterval * 1000
-    readonly property int gpuHistoryLength: Math.max(2, Math.round(Yassm.SystemMetrics.historySeconds * 1000 / Math.max(250, root.gpuSampleInterval)))
-    // agx_stats: cumulative busy counter, power draw, and the last sample.
-    property real gpuBusyNs: -1
-    property real gpuBusyAt: 0
-    property real gpuPowerMw: 0
 
     property bool showCpu: setting("showCpu", true)
     property bool showMemory: setting("showMemory", true)
@@ -547,7 +507,7 @@ BarWidget {
         }
 
         if (showGpu) {
-            segments.push(makeSegment("gpu", iconGpu, gpu === null ? null : Math.round(gpu), "%", "percent"));
+            segments.push(makeSegment("gpu", iconGpu, Yassm.SystemMetrics.gpu === null ? null : Math.round(Yassm.SystemMetrics.gpu), "%", "percent"));
         }
 
         if (showMemory) {
@@ -1426,8 +1386,8 @@ BarWidget {
             Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
         }
 
-        if (hit.key === "gpu" && root.gpuMemoryPath !== "") {
-            gpuMemoryFile.reload();
+        if (hit.key === "gpu") {
+            Yassm.SystemMetrics.refreshGpuMemory();
         }
 
         // The anchor sits at the module's centre along the bar's axis.
@@ -1565,106 +1525,6 @@ BarWidget {
         }
     }
 
-    // gpu_memory is "key value" lines in bytes:
-    // user_committed, user_resident, kernel_resident, limit, client_limit.
-    function applyGpuMemory(content) {
-        const lines = String(content || "").split("\n");
-        let user = 0;
-        let kernel = 0;
-
-        for (let i = 0; i < lines.length; i++) {
-            const fields = lines[i].trim().split(/\s+/);
-
-            if (fields.length < 2) {
-                continue;
-            }
-
-            if (fields[0] === "user_resident") {
-                user = Number(fields[1]) || 0;
-            } else if (fields[0] === "kernel_resident") {
-                kernel = Number(fields[1]) || 0;
-            }
-        }
-
-        root.gpuMemUserKb = user / 1024;
-        root.gpuMemKernelKb = kernel / 1024;
-    }
-
-    function updateGpuFromSysfs() {
-        gpuBusyFile.path = root.gpuPath;
-        gpuBusyFile.reload();
-    }
-
-    // agx_stats publishes a cumulative busy counter roughly once per second,
-    // so a raw delta alternates between zero and a spike. A time-based EMA
-    // (tau = 2 s) smooths that whatever the Fast interval is.
-    function applyAgxStats(content) {
-        const lines = String(content || "").split("\n");
-        let busy = -1;
-        let power = 0;
-
-        for (let i = 0; i < lines.length; i++) {
-            const fields = lines[i].trim().split(/\s+/);
-
-            if (fields.length < 2) {
-                continue;
-            }
-
-            if (fields[0] === "busy_ns") {
-                busy = Number(fields[1]);
-            } else if (fields[0] === "power_mw") {
-                power = Number(fields[1]) || 0;
-            }
-        }
-
-        if (!Number.isFinite(busy) || busy < 0) {
-            return;
-        }
-
-        const now = Date.now();
-
-        root.gpuPowerMw = power;
-
-        if (root.gpuBusyNs < 0 || busy < root.gpuBusyNs) {
-            root.gpuBusyNs = busy;
-            root.gpuBusyAt = now;
-            return;
-        }
-
-        // The counter is published about once per second. Require a full
-        // window so two reloads a few milliseconds apart cannot divide by a
-        // window of nearly zero and pin the reading at 100 %.
-        const elapsed = now - root.gpuBusyAt;
-
-        if (elapsed < 900) {
-            return;
-        }
-
-        const instant = Math.max(0, Math.min(100, 100 * (busy - root.gpuBusyNs) / (elapsed * 1e6)));
-        const alpha = 1 - Math.exp(-elapsed / 2000);
-
-        root.gpu = root.gpu === null ? instant : root.gpu + alpha * (instant - root.gpu);
-        root.noteGpuSample(root.gpu);
-        root.gpuBusyNs = busy;
-        root.gpuBusyAt = now;
-    }
-
-    function updateGpuFromAgx() {
-        gpuAgxFile.path = root.gpuPath;
-        gpuAgxFile.reload();
-    }
-
-    function updateGpuFromCommand() {
-        gpuProcess.command = ["timeout", "5", "bash", "-c", root.gpuCommand];
-        gpuProcess.running = true;
-    }
-
-    function detectGpuIfNeeded() {
-        if (root.showGpu && root.gpuKind === "none" && !gpuDetector.running) {
-            gpuDetector.running = true;
-        }
-    }
-
     function launchMonitor() {
         if (root.hasBtop) {
             Quickshell.execDetached(["omarchy-launch-or-focus-tui", "btop"]);
@@ -1782,6 +1642,8 @@ BarWidget {
         metrics.setLoadUser(root, root.showLoad || desktop("load"));
         metrics.setNetworkUser(root, root.showNet || desktop("net"));
         metrics.setUptimeUser(root, root.showUptime || desktop("uptime"));
+        metrics.setGpuUser(root, root.showGpu || desktop("gpu"));
+        metrics.setGpuMemoryUser(root, root.hoveredSegment === "gpu" || desktop("gpu"));
         metrics.setPressureUser(root, extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "memory" || root.hoveredSegment === "disk" || desktop("cpu") || desktop("memory") || desktop("disk")));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
@@ -1807,6 +1669,8 @@ BarWidget {
         metrics.setLoadUser(root, false);
         metrics.setNetworkUser(root, false);
         metrics.setUptimeUser(root, false);
+        metrics.setGpuUser(root, false);
+        metrics.setGpuMemoryUser(root, false);
         metrics.setPressureUser(root, false);
         metrics.setCpuFreqUser(root, false);
         metrics.setDiskIoUser(root, false);
@@ -1903,20 +1767,6 @@ BarWidget {
     implicitWidth: root.barVertical ? Math.ceil(labelRow.width) : (emptyLabel.visible ? Math.ceil(emptyLabel.implicitWidth) : Math.ceil(labelRow.width))
     implicitHeight: root.barVertical ? Math.ceil(labelRow.height) : button.implicitHeight
 
-    FileView {
-        id: gpuBusyFile
-
-        printErrors: false
-        onLoaded: {
-            const raw = text().trim();
-            const value = raw === "" ? NaN : Number(raw);
-
-            root.gpu = Number.isFinite(value) ? value : null;
-            root.noteGpuSample(root.gpu);
-        }
-        onLoadFailed: root.gpu = null
-    }
-
     Process {
         id: btopCheck
 
@@ -1948,56 +1798,6 @@ BarWidget {
     }
 
     Process {
-        id: gpuDetector
-
-        command: ["bash", root.detectScriptPath]
-
-        stdout: SplitParser {
-            onRead: data => {
-                try {
-                    const detected = JSON.parse(data);
-
-                    root.gpuKind = detected.kind;
-                    root.gpuPath = detected.path;
-                    root.gpu = null;
-                    root.gpuBusyNs = -1;
-                    root.gpuBusyAt = 0;
-                    root.gpuCommand = detected.command;
-                    root.gpuMemoryPath = detected.memory || "";
-
-                    if (root.gpuMemoryPath !== "") {
-                        gpuMemoryFile.reload();
-                    }
-                } catch (error) {
-                    console.warn("yassm: GPU detection failed:", data, error);
-                }
-            }
-        }
-    }
-
-    FileView {
-        id: gpuAgxFile
-
-        path: root.gpuKind === "agx" ? root.gpuPath : ""
-        printErrors: false
-        onLoaded: root.applyAgxStats(text())
-    }
-
-    FileView {
-        id: gpuMemoryFile
-
-        path: root.gpuMemoryPath
-        printErrors: false
-        onLoaded: root.applyGpuMemory(text())
-        // Drop the readings rather than showing the previous values as if
-        // they were current when the file goes away.
-        onLoadFailed: {
-            root.gpuMemUserKb = 0;
-            root.gpuMemKernelKb = 0;
-        }
-    }
-
-    Process {
         id: appsListProcess
 
         command: ["timeout", "5", "bash", root.appListScriptPath]
@@ -2024,30 +1824,6 @@ BarWidget {
                 }
 
                 root.clickAppChoices = out;
-            }
-        }
-    }
-
-    Process {
-        id: gpuProcess
-
-        stdout: StdioCollector {
-            id: gpuOutput
-            waitForEnd: true
-
-            onStreamFinished: {
-                // nvidia-smi prints one line per GPU; use the first one.
-                const first = gpuOutput.text.trim().split("\n")[0];
-                const value = first === "" ? NaN : Number(first);
-
-                root.gpu = Number.isFinite(value) ? value : null;
-                root.noteGpuSample(root.gpu);
-            }
-        }
-
-        onExited: function (exitCode, exitStatus) {
-            if (exitCode !== 0) {
-                root.gpu = null;
             }
         }
     }
@@ -2159,33 +1935,6 @@ BarWidget {
         property: "slowIntervalMs"
         value: root.slowInterval * 1000
         restoreMode: Binding.RestoreNone
-    }
-
-    Timer {
-        // The GPU memory breakdown is only read while its tooltip is open, or
-        // while the GPU module is the desktop widget.
-        interval: root.slowInterval * 1000
-        running: (root.hoveredSegment === "gpu" || (root.desktopActive && root.desktopModule === "gpu")) && root.gpuMemoryPath !== ""
-        repeat: true
-
-        onTriggered: gpuMemoryFile.reload()
-    }
-
-    Timer {
-        interval: root.gpuSampleInterval
-        running: (root.showGpu || (root.desktopActive && root.desktopModule === "gpu")) && root.gpuKind !== "none"
-        repeat: true
-        triggeredOnStart: true
-
-        onTriggered: {
-            if (root.gpuKind === "sysfs") {
-                root.updateGpuFromSysfs();
-            } else if (root.gpuKind === "agx") {
-                root.updateGpuFromAgx();
-            } else if (root.gpuKind === "nvidia") {
-                root.updateGpuFromCommand();
-            }
-        }
     }
 
     WidgetButton {
@@ -2308,7 +2057,7 @@ BarWidget {
                             color: root.segmentColor(segmentBox.metricKey)
                             // No usable GPU source: keep the "--%" readable
                             // but dimmed so it reads as unavailable.
-                            opacity: segmentBox.metricKey === "gpu" && root.gpu === null ? Yassm.ThemePalette.dimOpacity : 1.0
+                            opacity: segmentBox.metricKey === "gpu" && Yassm.SystemMetrics.gpu === null ? Yassm.ThemePalette.dimOpacity : 1.0
                             font.family: button.fontFamily
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
@@ -2510,10 +2259,6 @@ BarWidget {
                 const data = JSON.parse(text());
 
                 Yassm.SystemMetrics.restoreHistories(data);
-
-                if (Array.isArray(data.gpu)) {
-                    root.gpuHistory = data.gpu.map(Number).filter(Number.isFinite);
-                }
             } catch (error) {
                 // A truncated or outdated file is simply ignored.
             }
@@ -2528,7 +2273,6 @@ BarWidget {
         onTriggered: {
             const snapshot = Yassm.SystemMetrics.historySnapshot();
 
-            snapshot.gpu = root.gpuHistory;
             Quickshell.execDetached(["timeout", "5", "bash", root.historyScriptPath, JSON.stringify(snapshot)]);
         }
     }
@@ -2638,14 +2382,13 @@ BarWidget {
     }
 
     Component.onCompleted: {
-        root.detectGpuIfNeeded();
         root.syncMetricsSubscriptions();
         btopCheck.running = true;
         htopCheck.running = true;
         pingCheck.running = true;
     }
     Component.onDestruction: root.releaseMetricsSubscriptions()
-    onShowGpuChanged: root.detectGpuIfNeeded()
+    onShowGpuChanged: root.syncMetricsSubscriptions()
     onShowCpuChanged: root.syncMetricsSubscriptions()
     onShowMemoryChanged: root.syncMetricsSubscriptions()
     onShowSwapChanged: root.syncMetricsSubscriptions()
