@@ -672,23 +672,37 @@ PanelWindow {
         }
     ]
 
-    // A row can sit at mid-height on either edge: offer the middle corners in
-    // horizontal mode. A column keeps them too if they were already chosen,
-    // so switching direction never leaves a module without a corner.
-    function desktopCornerOptionsFor(horizontal, current) {
-        const value = String(current || "");
-        const options = root.desktopCornerOptions.slice();
+    function desktopCornerOption(value) {
+        const all = root.desktopCornerOptions.concat(root.desktopMiddleCornerOptions);
 
-        if (horizontal) {
-            options.splice(3, 0, root.desktopMiddleCornerOptions[0], root.desktopMiddleCornerOptions[1]);
-
-            return options;
+        for (let i = 0; i < all.length; i++) {
+            if (all[i].value === value) {
+                return all[i];
+            }
         }
 
-        if (value === "middle-left" || value === "middle-right") {
-            return options.concat(root.desktopMiddleCornerOptions.filter(function (option) {
-                return option.value === value;
-            }));
+        return null;
+    }
+
+    // A row is offered the left, the right and the two mid-height corners; a
+    // column keeps the top, centre and bottom corners. A module already
+    // placed on a corner the other mode does not offer keeps its label, so
+    // switching direction never empties the dropdown or loses the placement.
+    function desktopCornerOptionsFor(horizontal, current) {
+        const value = String(current || "");
+        const order = horizontal
+            ? ["top-left", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-right"]
+            : ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
+        const options = order.map(function (corner) {
+            return root.desktopCornerOption(corner);
+        });
+
+        if (value !== "" && order.indexOf(value) < 0) {
+            const kept = root.desktopCornerOption(value);
+
+            if (kept) {
+                options.push(kept);
+            }
         }
 
         return options;

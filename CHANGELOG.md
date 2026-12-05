@@ -6,8 +6,8 @@ the current HEAD; pick a tag to stay on a version.
 ## 2.0.0
 
 - **Modules can stay on the desktop.** Settings gains a Desktop widgets
-  section: add modules and give each a corner (top or bottom, left, centre or
-  right, plus mid-height left or right in horizontal mode), and the modules of
+  section: add modules and give each a corner (top, centre or bottom in a
+  column; left, right or mid-height left/right in a row), and the modules of
   a corner share one click-through surface below the windows (up to eight
   stacks per screen). **Stack direction**
   lays them out in a column or a row. Screen, opacity, margin and spacing are
