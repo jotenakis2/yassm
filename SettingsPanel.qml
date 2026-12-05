@@ -2901,7 +2901,7 @@ PanelWindow {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.topMargin: Style.space(10)
+                    Layout.topMargin: Style.space(2)
                     Layout.bottomMargin: Style.space(2)
                     spacing: Style.space(4)
 
