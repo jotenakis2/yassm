@@ -64,9 +64,13 @@ normalize_raw() {
 }
 
 # hwmon devices and thermal zones frequently expose the same physical sensor
-# (for example macsmc-battery). Collect the hwmon device names first, then skip
-# thermal zones that carry the same label.
+# (for example macsmc-battery). Collect the hwmon device names and readings
+# first, then skip a thermal zone that carries the same label or that reads the
+# same temperature: on Apple Silicon the thermal framework mirrors the macsmc
+# die sensors (cpu-pXX-thermal vs P0-cluster TpXX), which `sensors` — an hwmon
+# tool — already lists under their own names.
 declare -A hwmon_keys=()
+declare -a hwmon_raws=()
 declare -A seen_links=()
 device_links=()
 
@@ -83,6 +87,7 @@ for path in /sys/class/hwmon/hwmon*/temp*_input; do
 		# settings key is that path plus the label, so two devices that share
 		# a label (and would otherwise collide) stay distinct.
 		printf '%d\t%s\t%s\n' "${raw}" "${label}" "${path#/sys/class/}"
+		hwmon_raws+=("${raw}")
 
 		dir=${path%/*}
 		if [[ -r ${dir}/name ]]; then
@@ -121,6 +126,22 @@ for path in /sys/class/thermal/thermal_zone*/temp; do
 		if [[ -n ${hwmon_keys[${label}]:-} ]]; then
 			continue
 		fi
+
+		# A zone that tracks an hwmon reading is that same sensor under a
+		# second name. The two interfaces are read milliseconds apart, so
+		# allow one update step (0.2 °C) rather than requiring equality.
+		duplicate=false
+		for known in "${hwmon_raws[@]}"; do
+			delta=$(( raw > known ? raw - known : known - raw ))
+			if (( delta <= 200 )); then
+				duplicate=true
+				break
+			fi
+		done
+		if [[ ${duplicate} == true ]]; then
+			continue
+		fi
+
 		printf '%d\t%s\t%s\n' "${raw}" "${label}" "${path#/sys/class/}"
 	fi
 done

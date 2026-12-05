@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.14
+Version 1.8.15
 
 [English](README.md) | **Français**
 
@@ -144,7 +144,8 @@ marquées ci-dessous.
   cinq dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
-  froid ;
+  froid ; une zone thermique qui recopie une lecture hwmon est le même capteur
+  physique et n'apparaît qu'une fois, sous le nom hwmon que `sensors` affiche ;
 - **Batterie** : un graphe braille du flux en watts — normal en décharge,
   atténué en charge, consommation de la machine sur secteur — état, temps
   restant, débit lissé sur 15 minutes et l'autonomie qu'il implique ;

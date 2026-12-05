@@ -3,6 +3,15 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.15
+
+- Thermal zones that mirror an hwmon reading are no longer listed: on Apple
+  Silicon `cpu-pXX-thermal` repeats the `macsmc` die sensors (`P0-cluster
+  TpXX`) that `sensors` already shows. A zone is skipped when its label belongs
+  to an hwmon device or its value is within 0.2 °C of an hwmon reading.
+- The Sensors master toggle only counts sensors that still exist, so a stale
+  `hiddenSensors` key cannot make it read "Show all" forever.
+
 ## 1.8.14
 
 - The zombie alert line is grammatical and names the process: `1 zombie:
