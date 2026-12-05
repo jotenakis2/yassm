@@ -3,6 +3,12 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.14
+
+- The zombie alert line is grammatical and names the process: `1 zombie:
+  Brave` instead of `1 zombies`. Up to three of the oldest names are listed,
+  then `+N`; the tooltip still carries pid, age and parent.
+
 ## 1.8.13
 
 - Clicking a bar module while the settings panel is open runs the module's

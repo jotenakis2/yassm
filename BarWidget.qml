@@ -4162,6 +4162,36 @@ BarWidget {
     // word over and over.
     property var alertLoggedAt: ({})
 
+    // The log line has to stay readable: the count is singular when there is
+    // one, and the oldest zombies are named (the list is already sorted by
+    // age), capped at three so one leak cannot fill the line.
+    function zombieMessage(zombies) {
+        const count = zombies.length;
+
+        if (count === 0) {
+            return "";
+        }
+
+        const label = count === 1 ? "1 zombie" : String(count) + " zombies";
+        const names = [];
+
+        for (let i = 0; i < zombies.length && names.length < 3; i++) {
+            const name = String(zombies[i].name || "").trim();
+
+            if (name !== "") {
+                names.push(name);
+            }
+        }
+
+        if (names.length === 0) {
+            return label;
+        }
+
+        const extra = count - names.length;
+
+        return label + ": " + names.join(", ") + (extra > 0 ? " +" + String(extra) : "");
+    }
+
     function alertMessage(metrics) {
         const units = metrics.failedSystemUnits.length + metrics.failedUserUnits.length;
         const first = (metrics.failedSystemUnits[0] || metrics.failedUserUnits[0] || "").toString();
@@ -4169,7 +4199,7 @@ BarWidget {
 
         return {
             service: first !== "" ? first + others : String(units) + " failed",
-            zombie: String(metrics.zombieAlerts.length) + " zombies",
+            zombie: root.zombieMessage(metrics.zombieAlerts || []),
             disk: "disk " + String(Math.round(metrics.diskPercent)) + "%",
             memory: "memory " + String(Math.round(metrics.memoryPercent)) + "%",
             battery: "battery health " + String(Math.round(metrics.batteryHealth)) + "%"
