@@ -325,6 +325,7 @@ PanelWindow {
                 }
 
                 width: root.sharedWidth
+                height: implicitHeight
                 implicitWidth: Math.ceil(view.implicitWidth + Style.space(20)) + 2
                 implicitHeight: Math.ceil(view.implicitHeight + Style.space(14)) + 2
                 opacity: root.contentOpacity / 100
