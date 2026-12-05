@@ -69,13 +69,15 @@ if command -v jq >/dev/null 2>&1; then
 	' >/dev/null || fail "detect-gpu.sh did not return the expected JSON object"
 fi
 
+# value<TAB>label<TAB>path and fan<TAB>rpm<TAB>label<TAB>path: the panel keys
+# its per-sensor toggles on the path plus the label.
 ./temperature.sh | awk -F'\t' '
 	$1 == "fan" {
-		if (NF != 3 || $2 !~ /^[0-9]+$/) exit 1
+		if (NF != 4 || $2 !~ /^[0-9]+$/ || $3 == "" || $4 == "") exit 1
 		next
 	}
-	NF != 2 { exit 1 }
-' || fail "temperature.sh must print value/label pairs or fan<TAB>rpm<TAB>label"
+	NF != 3 || $2 == "" || $3 == "" { exit 1 }
+' || fail "temperature.sh must print value<TAB>label<TAB>path or fan<TAB>rpm<TAB>label<TAB>path"
 
 # ---------------------------------------------------------------- qmllint
 QML_LINT=/usr/lib/qt6/bin/qmllint
