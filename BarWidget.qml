@@ -3815,7 +3815,17 @@ BarWidget {
             if (isRight === (root.settingsButton === "right")) {
                 root.togglePanel();
             } else {
-                root.activateSegment(root.hoveredSegment);
+                // The hovered segment is cleared while the settings panel is
+                // open (hovering the bar must not reopen a tooltip), so resolve
+                // the module under the pointer from the click position. With no
+                // module there, do nothing: an empty key used to fall back to
+                // the monitor preset.
+                const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+                const key = hit ? hit.key : root.hoveredSegment;
+
+                if (key !== "") {
+                    root.activateSegment(key);
+                }
             }
         }
 

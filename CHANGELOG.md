@@ -3,6 +3,14 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.13
+
+- Clicking a bar module while the settings panel is open runs the module's
+  configured target again. The panel clears the hovered module on purpose (no
+  tooltip reopens behind it), so the click resolves the module under the
+  pointer instead of falling back to the monitor preset (btop/htop).
+- A click between modules does nothing instead of opening that fallback.
+
 ## 1.8.12
 
 - **Rename a sensor in the Temperature tooltip.** Each shown sensor and fan has
