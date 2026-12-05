@@ -563,7 +563,7 @@ QtObject {
                 // plot, not a title.
                 const plotted = body.startsWith(dimMark) || /^[\u2800-\u28FF]/.test(body);
 
-                if (ctx.sectionRules && !plotted && width - visible >= 4) {
+                if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();
                     const rule = width - visible - 2;
                     const left = Math.floor(rule / 2);

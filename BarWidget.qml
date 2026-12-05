@@ -188,7 +188,6 @@ BarWidget {
         showExtended: root.showExtended,
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
-        sectionRules: root.sectionRules,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         maskAddresses: root.maskAddresses,
@@ -238,8 +237,16 @@ BarWidget {
     // The stacks have their own privacy mask and section rules: what is on
     // the wallpaper need not match what the bar tooltip shows.
     readonly property bool desktopMaskAddresses: root.setting("desktopMaskAddresses", true) === true
-    readonly property bool desktopSectionRules: root.setting("desktopSectionRules", true) === true
-    readonly property string desktopSectionRuleStyle: ["solid", "dashed", "dots"].indexOf(String(root.setting("desktopSectionRuleStyle", "solid"))) >= 0 ? String(root.setting("desktopSectionRuleStyle", "solid")) : "solid"
+    readonly property string desktopSectionRuleStyle: {
+        const value = String(root.setting("desktopSectionRuleStyle", "solid"));
+        const valid = value === "none" || value === "dashed" || value === "dots" || value === "solid";
+
+        if (root.setting("desktopSectionRules", true) === false) {
+            return "none";
+        }
+
+        return valid ? value : "solid";
+    }
     // Graphs are a per-surface choice too: the stacks can show them, and use
     // their own scale, without touching the bar tooltip.
     readonly property bool desktopShowGraphs: root.setting("desktopShowGraphs", true) === true
@@ -250,7 +257,6 @@ BarWidget {
     readonly property var desktopTooltipContext: Object.assign({}, root.tooltipContext, {
         showExtended: root.desktopExtended,
         maskAddresses: root.desktopMaskAddresses,
-        sectionRules: root.desktopSectionRules,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale
@@ -308,13 +314,17 @@ BarWidget {
     property bool showGraphs: setting("showGraphs", true)
     readonly property string graphScale: setting("graphScale", "absolute") === "auto" ? "auto" : "absolute"
 
-    // Tooltip section separators. Off restores the plain centred titles;
-    // on draws a dim rule on both sides, in the chosen stroke.
-    readonly property bool sectionRules: setting("sectionRules", true) !== false
+    // Tooltip section separators: one choice, including "none" for the plain
+    // centred titles. A legacy sectionRules=false still wins on read.
     readonly property string sectionRuleStyle: {
         const value = String(setting("sectionRuleStyle", "solid"));
+        const valid = value === "none" || value === "dashed" || value === "dots" || value === "solid";
 
-        return value === "dashed" || value === "dots" ? value : "solid";
+        if (setting("sectionRules", true) === false) {
+            return "none";
+        }
+
+        return valid ? value : "solid";
     }
 
     // Module frame style. An absent boxBorder means "use the theme's border
@@ -1579,8 +1589,6 @@ BarWidget {
         entry.batteryRed = root.batteryRed;
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
-        entry.sectionRules = root.sectionRules;
-        entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.hiddenSensors = root.hiddenSensors.slice();
         entry.sensorNames = Object.assign({}, root.sensorNames);
 
@@ -1592,6 +1600,22 @@ BarWidget {
 
         entry[name] = value;
 
+        root.settings = entry;
+
+        if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
+            root.bar.shell.updateEntryInline(root.moduleName, entry);
+        }
+    }
+
+    // Section separators are one choice: keep the legacy boolean in sync so an
+    // old sectionRules=false cannot override a newly chosen style.
+    function setSectionRuleStyle(desktop, value) {
+        const entry = root.settingsEntry();
+        const styleKey = desktop === true ? "desktopSectionRuleStyle" : "sectionRuleStyle";
+        const flagKey = desktop === true ? "desktopSectionRules" : "sectionRules";
+
+        entry[styleKey] = value;
+        entry[flagKey] = value !== "none";
         root.settings = entry;
 
         if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {

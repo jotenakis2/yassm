@@ -2660,35 +2660,6 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        // Spacer matching the drag handle of the module rows.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.section_rules")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.sectionRules : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("sectionRules", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        visible: root.hostWidget ? root.hostWidget.sectionRules : true
-
-                        Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
 
@@ -2713,7 +2684,7 @@ PanelWindow {
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.section_rule_style")
+                            text: Yassm.I18n.t("settings.section_rules")
                             elide: Text.ElideRight
                             palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
@@ -2721,10 +2692,14 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(190)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.sectionRuleStyle : "solid"
                             options: [
+                                {
+                                    value: "none",
+                                    label: Yassm.I18n.t("settings.section_rule_none")
+                                },
                                 {
                                     value: "solid",
                                     label: Yassm.I18n.t("settings.section_rule_solid")
@@ -2744,7 +2719,7 @@ PanelWindow {
 
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.sectionRuleStyle) {
-                                    root.hostWidget.updateSetting("sectionRuleStyle", value);
+                                    root.hostWidget.setSectionRuleStyle(false, value);
                                 }
                             }
                         }
@@ -3325,35 +3300,6 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        // Spacer matching the drag handle of the module rows.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.section_rules")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopSectionRules : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopSectionRules", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        visible: root.hostWidget ? root.hostWidget.desktopSectionRules : true
-
-                        Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
 
@@ -3371,14 +3317,14 @@ PanelWindow {
                         }
 
                         PanelToolTip {
-                            visible: sectionRuleHover.hovered
+                            visible: desktopSectionRuleHover.hovered
                             text: Yassm.I18n.t("settings.section_rules_tip")
                         }
 
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.section_rule_style")
+                            text: Yassm.I18n.t("settings.section_rules")
                             elide: Text.ElideRight
                             palette.windowText: Commons.Color.popups.text
                             font.family: Style.font.family
@@ -3386,10 +3332,14 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(190)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.desktopSectionRuleStyle : "solid"
                             options: [
+                                {
+                                    value: "none",
+                                    label: Yassm.I18n.t("settings.section_rule_none")
+                                },
                                 {
                                     value: "solid",
                                     label: Yassm.I18n.t("settings.section_rule_solid")
@@ -3409,7 +3359,7 @@ PanelWindow {
 
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.desktopSectionRuleStyle) {
-                                    root.hostWidget.updateSetting("desktopSectionRuleStyle", value);
+                                    root.hostWidget.setSectionRuleStyle(true, value);
                                 }
                             }
                         }

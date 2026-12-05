@@ -290,11 +290,11 @@ chacun avec ses sous-sections repliables quand c'est utile :
   réseau, batterie, température ; masqués tant que **Couleurs** est
   désactivé) ;
 - **Infobulles de barre** : masquer les adresses, séparateurs de sections
-  (actifs ou non, plein/pointillés/points), opacité, opacité du texte
-  secondaire et processus affichés ;
+  (aucun, plein, pointillés ou points), opacité, opacité du texte secondaire
+  et processus affichés ;
 - **Widgets de bureau** : écran, empilement, les modules et leurs coins, puis
-  opacité, marge, espacement, masquage des adresses, séparateurs de sections
-  et style.
+  opacité, marge, espacement, masquage des adresses et séparateurs de
+  sections.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 
