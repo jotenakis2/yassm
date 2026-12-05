@@ -530,6 +530,29 @@ PanelWindow {
         return modules;
     }
 
+    // The desktop widgets follow their own order.
+    readonly property var desktopOrderedModules: {
+        const meta = {};
+
+        for (let i = 0; i < root.moduleSettings.length; i++) {
+            const entry = root.moduleSettings[i];
+            meta[root.orderKey(entry.key)] = entry;
+        }
+
+        const order = root.hostWidget ? root.hostWidget.desktopOrder : [];
+        const modules = [];
+
+        for (let i = 0; i < order.length; i++) {
+            const entry = meta[order[i]];
+
+            if (entry) {
+                modules.push(entry);
+            }
+        }
+
+        return modules;
+    }
+
     readonly property var desktopWidgetsSettings: root.hostWidget ? (root.hostWidget.desktopWidgets || ({})) : ({})
 
 
@@ -537,8 +560,8 @@ PanelWindow {
         const widgets = root.desktopWidgetsSettings;
         const rows = [];
 
-        for (let i = 0; i < root.orderedModules.length; i++) {
-            const entry = root.orderedModules[i];
+        for (let i = 0; i < root.desktopOrderedModules.length; i++) {
+            const entry = root.desktopOrderedModules[i];
             const key = root.orderKey(entry.key);
 
             if (widgets[key]) {
@@ -563,8 +586,8 @@ PanelWindow {
             }
         ];
 
-        for (let i = 0; i < root.orderedModules.length; i++) {
-            const entry = root.orderedModules[i];
+        for (let i = 0; i < root.desktopOrderedModules.length; i++) {
+            const entry = root.desktopOrderedModules[i];
             const key = root.orderKey(entry.key);
 
             if (!widgets[key]) {
@@ -737,9 +760,51 @@ PanelWindow {
             return;
         }
 
+        // Freeze the desktop order before the bar order changes, so the two
+        // lists stay independent even for a config that never reordered the
+        // desktop widgets.
+        root.hostWidget.updateSetting("desktopOrder", root.hostWidget.desktopOrder.slice());
+
         const moved = order.splice(from, 1)[0];
         order.splice(to, 0, moved);
         root.hostWidget.updateSetting("moduleOrder", order);
+    }
+
+    function moveDesktopModule(from, to) {
+        if (!root.hostWidget || from === to) {
+            return;
+        }
+
+        const widgets = root.desktopWidgetsSettings;
+        const shown = root.desktopWidgetRows.map(function (row) {
+            return row.module;
+        });
+
+        if (from < 0 || from >= shown.length || to < 0 || to >= shown.length) {
+            return;
+        }
+
+        const moved = shown.splice(from, 1)[0];
+
+        shown.splice(to, 0, moved);
+
+        // Keep the modules that are not on the desktop where they are, and
+        // place the shown ones in their new order.
+        const order = root.hostWidget.desktopOrder.slice();
+        let next = 0;
+
+        for (let i = 0; i < order.length; i++) {
+            if (widgets[order[i]]) {
+                order[i] = shown[next];
+                next += 1;
+            }
+        }
+
+        for (let i = next; i < shown.length; i++) {
+            order.push(shown[i]);
+        }
+
+        root.hostWidget.updateSetting("desktopOrder", order);
     }
 
     visible: false
@@ -935,136 +1000,88 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
-                ColumnLayout {
-                    id: moduleList
-
+                GridLayout {
                     Layout.fillWidth: true
-                    visible: root.openSection === "data"
-                    spacing: Style.space(2)
+                    Layout.leftMargin: Style.space(18)
+                    columns: 3
+                    columnSpacing: Style.space(6)
+                    rowSpacing: Style.space(4)
+                    visible: root.openSection === "data" && root.hostWidget !== null
 
                     Repeater {
-                        model: root.orderedModules
+                        model: root.moduleSettings
 
-                        Rectangle {
-                            id: moduleRow
+                        BorderSurface {
+                            id: dataCell
 
                             required property var modelData
-                            required property int index
+
+                            readonly property string key: root.orderKey(dataCell.modelData.key)
+                            readonly property bool isOn: root.hostWidget ? root.hostWidget.setting(dataCell.modelData.key, dataCell.modelData.defaultValue !== false) : false
 
                             Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            radius: Style.space(4)
-                            color: root.dragFrom >= 0 && root.dragTo === moduleRow.index ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.12) : "transparent"
+                            Layout.preferredHeight: Style.space(30)
+                            radius: Style.cornerRadius
+                            color: dataHover.hovered ? Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.06) : "transparent"
 
                             RowLayout {
                                 anchors.fill: parent
+                                anchors.leftMargin: Style.space(6)
+                                anchors.rightMargin: Style.space(6)
                                 spacing: Style.space(6)
 
                                 Rectangle {
-                                    id: dragHandle
-
-                                    Layout.preferredWidth: Style.space(18)
-                                    Layout.fillHeight: true
-                                    radius: Style.space(4)
-                                    color: dragArea.containsMouse ? Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08) : "transparent"
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Layout.preferredWidth: Style.space(13)
+                                    Layout.preferredHeight: Style.space(13)
+                                    radius: Style.space(3)
+                                    color: dataCell.isOn ? Commons.Color.accent : "transparent"
+                                    border.width: 1
+                                    border.color: dataCell.isOn ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.6)
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: "⠿"
-                                        color: Commons.Color.popups.text
-                                        opacity: 0.7
+                                        visible: dataCell.isOn
+                                        text: "✓"
+                                        color: Commons.Color.popups.background
                                         font.family: Style.font.family
-                                        font.pixelSize: Style.font.body
-                                    }
-
-                                    MouseArea {
-                                        id: dragArea
-
-                                        anchors.fill: parent
-                                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                        preventStealing: true
-
-                                        property real pressY: 0
-                                        property bool moved: false
-
-                                        onPressed: function (mouse) {
-                                            root.dragFrom = moduleRow.index;
-                                            root.dragTo = moduleRow.index;
-                                            pressY = mouse.y;
-                                            moved = false;
-                                        }
-
-                                        onPositionChanged: function (mouse) {
-                                            if (!pressed) {
-                                                return;
-                                            }
-
-                                            if (Math.abs(mouse.y - pressY) > 3) {
-                                                moved = true;
-                                            }
-
-                                            if (!moved) {
-                                                return;
-                                            }
-
-                                            const point = mapToItem(moduleList, mouse.x, mouse.y);
-                                            const pitch = root.toggleRowHeight + moduleList.spacing;
-                                            const target = Math.floor((point.y + moduleList.spacing / 2) / pitch);
-
-                                            root.dragTo = Math.max(0, Math.min(root.orderedModules.length - 1, target));
-                                        }
-
-                                        onReleased: {
-                                            if (moved && root.dragFrom >= 0 && root.dragTo !== root.dragFrom) {
-                                                root.moveModule(root.dragFrom, root.dragTo);
-                                            }
-
-                                            root.dragFrom = -1;
-                                            root.dragTo = -1;
-                                        }
-
-                                        onCanceled: {
-                                            root.dragFrom = -1;
-                                            root.dragTo = -1;
-                                        }
+                                        font.pixelSize: Style.font.bodySmall
                                     }
                                 }
 
-                                Toggle {
-                                    id: control
-
+                                Label {
                                     Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    label: String.fromCodePoint(moduleRow.modelData.icon) + "  " + moduleRow.modelData.label
-                                    fontFamily: Style.font.family
-                                    titleSize: Style.font.body
-                                    foreground: Commons.Color.popups.text
-                                    checked: root.hostWidget ? root.hostWidget.setting(moduleRow.modelData.key, moduleRow.modelData.defaultValue !== false) : false
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: dataCell.modelData.label
+                                    elide: Text.ElideRight
+                                    palette.windowText: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.bodySmall
+                                }
+                            }
 
-                                    onClicked: {
-                                        if (!root.hostWidget) {
-                                            return;
-                                        }
+                            HoverHandler {
+                                id: dataHover
+                            }
 
-                                        const next = !control.checked;
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
 
-                                        if (!next && root.enabledModuleCount <= 1) {
-                                            root.moduleHint = Yassm.I18n.t("settings.keep_one_module");
-                                            moduleHintTimer.restart();
-                                            return;
-                                        }
-
-                                        root.hostWidget.updateSetting(moduleRow.modelData.key, next);
+                                onClicked: {
+                                    if (!root.hostWidget) {
+                                        return;
                                     }
 
-                                    HoverHandler {
-                                        id: moduleHover
+                                    const next = !dataCell.isOn;
+
+                                    if (!next && root.enabledModuleCount <= 1) {
+                                        root.moduleHint = Yassm.I18n.t("settings.keep_one_module");
+                                        moduleHintTimer.restart();
+                                        return;
                                     }
 
-                                    PanelToolTip {
-                                        visible: moduleHover.hovered && moduleRow.modelData.tooltip !== undefined
-                                        text: moduleRow.modelData.tooltip || ""
-                                    }
+                                    root.hostWidget.updateSetting(dataCell.modelData.key, next);
                                 }
                             }
                         }
@@ -1726,6 +1743,116 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
+                ColumnLayout {
+                    id: barOrderList
+
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(2)
+                    visible: root.openSection === "bar"
+
+                    Repeater {
+                        model: root.orderedModules
+
+                        Rectangle {
+                            id: barOrderRow
+
+                            required property var modelData
+                            required property int index
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            radius: Style.space(4)
+                            color: root.dragFrom >= 0 && root.dragTo === barOrderRow.index ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.12) : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                spacing: Style.space(6)
+
+                                Rectangle {
+                                    id: barDragHandle
+
+                                    Layout.preferredWidth: Style.space(18)
+                                    Layout.fillHeight: true
+                                    radius: Style.space(4)
+                                    color: barDragArea.containsMouse ? Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08) : "transparent"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "⠿"
+                                        color: Commons.Color.popups.text
+                                        opacity: 0.7
+                                        font.family: Style.font.family
+                                        font.pixelSize: Style.font.body
+                                    }
+
+                                    MouseArea {
+                                        id: barDragArea
+
+                                        anchors.fill: parent
+                                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                        preventStealing: true
+
+                                        property real pressY: 0
+                                        property bool moved: false
+
+                                        onPressed: function (mouse) {
+                                            root.dragFrom = barOrderRow.index;
+                                            root.dragTo = barOrderRow.index;
+                                            pressY = mouse.y;
+                                            moved = false;
+                                        }
+
+                                        onPositionChanged: function (mouse) {
+                                            if (!pressed) {
+                                                return;
+                                            }
+
+                                            if (Math.abs(mouse.y - pressY) > 3) {
+                                                moved = true;
+                                            }
+
+                                            if (!moved) {
+                                                return;
+                                            }
+
+                                            const point = mapToItem(barOrderList, mouse.x, mouse.y);
+                                            const pitch = root.toggleRowHeight + barOrderList.spacing;
+                                            const target = Math.floor((point.y + barOrderList.spacing / 2) / pitch);
+
+                                            root.dragTo = Math.max(0, Math.min(root.orderedModules.length - 1, target));
+                                        }
+
+                                        onReleased: {
+                                            if (moved && root.dragFrom >= 0 && root.dragTo !== root.dragFrom) {
+                                                root.moveModule(root.dragFrom, root.dragTo);
+                                            }
+
+                                            root.dragFrom = -1;
+                                            root.dragTo = -1;
+                                        }
+
+                                        onCanceled: {
+                                            root.dragFrom = -1;
+                                            root.dragTo = -1;
+                                        }
+                                    }
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: String.fromCodePoint(barOrderRow.modelData.icon) + "  " + barOrderRow.modelData.label
+                                    elide: Text.ElideRight
+                                    palette.windowText: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+                            }
+                        }
+                    }
+                }
+
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
@@ -2952,7 +3079,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         Item {
-                            Layout.preferredWidth: Style.space(16)
+                            Layout.preferredWidth: Style.space(42)
                         }
 
                         Label {
@@ -2988,7 +3115,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         Item {
-                            Layout.preferredWidth: Style.space(16)
+                            Layout.preferredWidth: Style.space(42)
                         }
 
                         Label {
@@ -3018,69 +3145,147 @@ PanelWindow {
                         }
                     }
 
-                    Repeater {
-                        model: root.desktopWidgetRows
+                    ColumnLayout {
+                        id: desktopModuleList
 
-                        RowLayout {
-                            id: desktopRow
+                        Layout.fillWidth: true
+                        spacing: Style.space(2)
 
-                            required property var modelData
+                        Repeater {
+                            model: root.desktopWidgetRows
 
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: Style.space(32)
-                            spacing: Style.space(8)
+                            RowLayout {
+                                id: desktopRow
 
-                            Text {
-                                Layout.preferredWidth: Style.space(16)
-                                Layout.alignment: Qt.AlignVCenter
-                                horizontalAlignment: Text.AlignHCenter
-                                text: "✕"
-                                color: removeDesktopArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.4)
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
+                                required property var modelData
+                                required property int index
 
-                                MouseArea {
-                                    id: removeDesktopArea
-
-                                    anchors.fill: parent
-                                    anchors.margins: -Style.space(4)
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-
-                                    onClicked: root.removeDesktopWidget(desktopRow.modelData.module)
-                                }
-                            }
-
-                            Label {
                                 Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: String.fromCodePoint(desktopRow.modelData.icon) + "  " + desktopRow.modelData.label
-                                elide: Text.ElideRight
-                                palette.windowText: Commons.Color.popups.text
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
-                            }
+                                Layout.preferredHeight: Style.space(32)
+                                spacing: Style.space(8)
 
-                            Dropdown {
-                                Layout.preferredWidth: Style.space(200)
-                                Layout.alignment: Qt.AlignVCenter
-                                value: desktopRow.modelData.corner
-                                options: {
-                                    const horizontal = root.hostWidget ? root.hostWidget.desktopDirection === "horizontal" : false;
+                                Text {
+                                    Layout.preferredWidth: Style.space(16)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: "✕"
+                                    color: removeDesktopArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.4)
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
 
-                                    return root.desktopCornerOptionsFor(horizontal, desktopRow.modelData.corner);
-                                }
-                                foreground: Commons.Color.popups.text
-                                background: Commons.Color.popups.background
-                                fontFamily: Style.font.family
+                                    MouseArea {
+                                        id: removeDesktopArea
 
-                                onChanged: function (value) {
-                                    if (value !== desktopRow.modelData.corner) {
-                                        root.setDesktopCorner(desktopRow.modelData.module, value);
+                                        anchors.fill: parent
+                                        anchors.margins: -Style.space(4)
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+
+                                        onClicked: root.removeDesktopWidget(desktopRow.modelData.module)
                                     }
                                 }
-                            }
 
+                                Rectangle {
+                                    id: desktopDragHandle
+
+                                    Layout.preferredWidth: Style.space(18)
+                                    Layout.fillHeight: true
+                                    radius: Style.space(4)
+                                    color: desktopDragArea.containsMouse ? Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08) : "transparent"
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "⠿"
+                                        color: Commons.Color.popups.text
+                                        opacity: 0.7
+                                        font.family: Style.font.family
+                                        font.pixelSize: Style.font.body
+                                    }
+
+                                    MouseArea {
+                                        id: desktopDragArea
+
+                                        anchors.fill: parent
+                                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                        preventStealing: true
+
+                                        property real pressY: 0
+                                        property bool moved: false
+
+                                        onPressed: function (mouse) {
+                                            root.dragFrom = desktopRow.index;
+                                            root.dragTo = desktopRow.index;
+                                            pressY = mouse.y;
+                                            moved = false;
+                                        }
+
+                                        onPositionChanged: function (mouse) {
+                                            if (!pressed) {
+                                                return;
+                                            }
+
+                                            if (Math.abs(mouse.y - pressY) > 3) {
+                                                moved = true;
+                                            }
+
+                                            if (!moved) {
+                                                return;
+                                            }
+
+                                            const point = mapToItem(desktopModuleList, mouse.x, mouse.y);
+                                            const pitch = root.toggleRowHeight + desktopModuleList.spacing;
+                                            const target = Math.floor((point.y + desktopModuleList.spacing / 2) / pitch);
+
+                                            root.dragTo = Math.max(0, Math.min(root.desktopWidgetRows.length - 1, target));
+                                        }
+
+                                        onReleased: {
+                                            if (moved && root.dragFrom >= 0 && root.dragTo !== root.dragFrom) {
+                                                root.moveDesktopModule(root.dragFrom, root.dragTo);
+                                            }
+
+                                            root.dragFrom = -1;
+                                            root.dragTo = -1;
+                                        }
+
+                                        onCanceled: {
+                                            root.dragFrom = -1;
+                                            root.dragTo = -1;
+                                        }
+                                    }
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: String.fromCodePoint(desktopRow.modelData.icon) + "  " + desktopRow.modelData.label
+                                    elide: Text.ElideRight
+                                    palette.windowText: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
+
+                                Dropdown {
+                                    Layout.preferredWidth: Style.space(200)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    value: desktopRow.modelData.corner
+                                    options: {
+                                        const horizontal = root.hostWidget ? root.hostWidget.desktopDirection === "horizontal" : false;
+
+                                        return root.desktopCornerOptionsFor(horizontal, desktopRow.modelData.corner);
+                                    }
+                                    foreground: Commons.Color.popups.text
+                                    background: Commons.Color.popups.background
+                                    fontFamily: Style.font.family
+
+                                    onChanged: function (value) {
+                                        if (value !== desktopRow.modelData.corner) {
+                                            root.setDesktopCorner(desktopRow.modelData.module, value);
+                                        }
+                                    }
+                                }
+
+                            }
                         }
                     }
 

@@ -101,7 +101,7 @@ BarWidget {
         }
 
         const corners = ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
-        const order = root.moduleOrder || [];
+        const order = root.desktopOrder || [];
         const widgets = root.desktopWidgets || ({});
         const stacks = [];
 
@@ -685,6 +685,32 @@ BarWidget {
         const raw = setting("moduleOrder", []);
         const saved = raw && typeof raw.length === "number" ? Array.prototype.slice.call(raw) : [];
         const defaults = root.defaultModuleOrder;
+        const order = [];
+        const seen = Object.create(null);
+
+        for (let i = 0; i < saved.length; i++) {
+            const key = saved[i];
+
+            if (typeof key === "string" && defaults.indexOf(key) >= 0 && !seen[key]) {
+                seen[key] = true;
+                order.push(key);
+            }
+        }
+
+        for (let i = 0; i < defaults.length; i++) {
+            if (!seen[defaults[i]]) {
+                order.push(defaults[i]);
+            }
+        }
+
+        return order;
+    }
+    // Desktop widgets keep their own order. Until it is set, it follows the bar
+    // order so an upgrade keeps the current placement.
+    readonly property var desktopOrder: {
+        const raw = setting("desktopOrder", []);
+        const saved = raw && typeof raw.length === "number" ? Array.prototype.slice.call(raw) : [];
+        const defaults = root.moduleOrder;
         const order = [];
         const seen = Object.create(null);
 
