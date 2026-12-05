@@ -107,6 +107,11 @@ d'une pile prend sa largeur la plus large, plafonnée à 450 px ; en ligne,
 chaque bulle d'une pile prend sa hauteur la plus haute. Chaque pile est
 réduite d'un bloc quand elle ne tient pas, indépendamment des autres.
 
+**Données étendues sur le bureau**, dans la section Données sous la liste des
+modules, ajoute les lignes étendues aux piles. Elle est indépendante du
+réglage **Données étendues** de l'infobulle de la barre, juste au-dessus, et
+un changement redimensionne les piles immédiatement, même sous une fenêtre.
+
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
 Elles affichent le contenu de l'infobulle du module, sans les tables de
@@ -118,7 +123,7 @@ recouvrement partiel les laisse à l'intervalle rapide.
 
 Les modules peuvent rester masqués sur la barre : les widgets de bureau
 maintiennent leur échantillonnage. YASSM reste dans la barre, en revanche : la
-liste des Modules garde au moins un module activé, donc le widget de barre
+liste Données garde au moins un module activé, donc le widget de barre
 existe toujours et les piles ont une instance d'où tirer leur contenu. Les
 piles ne prennent aucun clic ; on retire un module ou tous au même endroit.
 

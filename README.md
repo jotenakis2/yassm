@@ -104,10 +104,10 @@ in a row every bubble of a stack uses its tallest height. Each stack is
 scaled down as one block when it does not fit, independently of the other
 stacks.
 
-**Extended data on the desktop**, in the same section, adds the extended rows
-to the stacks. It is independent from the bar tooltip's **Extended data**
-setting in Layout, and changing it resizes the stacks immediately, even while
-a window covers them.
+**Extended data on the desktop**, in the Data section under the module list,
+adds the extended rows to the stacks. It is independent from the bar
+tooltip's **Extended data** setting just above it, and changing it resizes
+the stacks immediately, even while a window covers them.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
@@ -118,7 +118,7 @@ complete and the stacks are current as soon as they are revealed. A partial
 overlap leaves them at the fast interval.
 
 The modules may stay hidden from the bar: the desktop widgets keep their
-samplers registered. YASSM stays in the bar, though: the Modules list keeps at
+samplers registered. YASSM stays in the bar, though: the Data list keeps at
 least one module enabled, so the bar widget always exists and the stacks have
 an instance to draw their content from. The stacks take no clicks; remove a
 module or all of them in the same place.
