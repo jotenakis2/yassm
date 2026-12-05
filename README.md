@@ -89,25 +89,28 @@ in the same floating terminal but closes with the program — `syswatch`, `htop`
 — or *Nothing* to make the click inert). A click outside the modules keeps the
 generic target: `btop`, then `htop`; Settings when neither is installed.
 
-## Desktop widget
+## Desktop widgets
 
-Settings → Modules can keep a module's content on the desktop as a permanent,
-click-through surface: on the wallpaper, below every window, on the screen and
-in the corner you choose. Pick the module, screen, corner, margin and opacity
-there. The layout leaves the space the bar reserves, so a top-right widget
-starts under a top bar, and a vertical bar pushes it sideways.
+Settings → Modules can keep module tooltips on the desktop as permanent,
+click-through surfaces: on the wallpaper, below every window, on the screen
+chosen there. Add a module with **Add a module**; each one is placed in the
+corner picked on its row, and the modules of a corner stack vertically in one
+surface (up to four stacks per screen). Screen, opacity, margin and spacing
+are shared by the stacks.
 
-The widget shows the module's tooltip content without the process tables. It
-follows the fast interval while it is visible; once a mapped window covers it
-entirely, it pulls its content once a minute. The sampler keeps running, so the
-five-minute graphs stay complete and the window is current as soon as it is
-revealed. A partial overlap leaves it at the fast interval.
+The stacks leave the space the bar reserves, so a top-right stack starts under
+a top bar, and a vertical bar pushes it sideways. They show the module tooltip
+content without the process tables. Each stack follows the fast interval while
+it is visible; once a mapped window covers it entirely, it pulls its content
+once a minute. The sampler keeps running, so the five-minute graphs stay
+complete and the stacks are current as soon as they are revealed. A partial
+overlap leaves them at the fast interval.
 
-The module may stay hidden from the bar: the desktop widget keeps its sampler
-registered. YASSM stays in the bar, though: the Modules list keeps at least one
-module enabled, so the bar widget always exists and the desktop window has an
-instance to draw its content from. The window takes no clicks; disable it in
-the same place.
+The modules may stay hidden from the bar: the desktop widgets keep their
+samplers registered. YASSM stays in the bar, though: the Modules list keeps at
+least one module enabled, so the bar widget always exists and the stacks have
+an instance to draw their content from. The stacks take no clicks; remove a
+module or all of them in the same place.
 
 ## Tooltips
 

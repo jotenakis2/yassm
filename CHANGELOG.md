@@ -5,17 +5,18 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.0.0
 
-- **A module can stay on the desktop.** Settings → Modules gains a Desktop
-  widget block: pick a module, a screen, a corner, a margin and an opacity,
-  and that module's tooltip stays on the wallpaper as a click-through surface
-  below the windows. It shows the tooltip content without the process tables,
-  and the module keeps sampling even when it is hidden from the bar.
+- **Modules can stay on the desktop.** Settings → Modules gains a Desktop
+  widgets block: add modules and give each a corner; the modules of a corner
+  stack vertically in one click-through surface below the windows (up to four
+  stacks per screen). Screen, opacity, margin and spacing are shared. The
+  stacks show the tooltip content without the process tables, and the modules
+  keep sampling even when they are hidden from the bar.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart.
-- The desktop window pulls its content at the bar's fast interval while it is
+- Each desktop stack pulls its content at the bar's fast interval while it is
   visible, and once a minute when a window covers it. The sampler keeps
-  running, so the graphs stay full, and the window refreshes as soon as it is
+  running, so the graphs stay full, and the stack refreshes as soon as it is
   revealed.
 - The Modules list keeps at least one module enabled: the bar widget never
   becomes an empty chip, and the desktop window always has a bar instance to

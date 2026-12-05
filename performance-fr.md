@@ -163,11 +163,12 @@ la machine).
   et batterie ont besoin d'une minute pleine : `/proc/diskstats` est donc relu
   au tick rapide tant que le module DISQUE est visible (< 1 ms) et le flux
   batterie vient de propriétés UPower déjà en mémoire.
-- **Le widget de bureau n'ajoute aucun échantillonneur.** Il réutilise les
-  données du module de la barre : une reconstruction du contenu par tick rapide
-  quand il est visible (≈0,05 ms, sans processus) et une par minute quand une
-  fenêtre le couvre. L'occlusion se calcule à partir de la géométrie des
-  clients Hyprland, sans processus de polling.
+- **Les piles de bureau n'ajoutent aucun échantillonneur.** Elles réutilisent
+  les données des modules de la barre : une reconstruction du contenu par tick
+  rapide pour chaque pile visible, sur tous ses modules (≈0,05 ms chacun, sans
+  processus), et une par minute quand une fenêtre la couvre. L'occlusion se
+  calcule à partir de la géométrie des clients Hyprland, sans processus de
+  polling.
 - **Routes relues au changement, pas chaque seconde.** `/proc/net/route` et
   `/proc/net/ipv6_route` ne sont relus que lorsque NetworkManager signale un
   lien qui apparaît, disparaît ou change d'état, à l'ouverture du tooltip NET,

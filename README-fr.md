@@ -92,27 +92,30 @@ interactive lancée dans le même terminal mais qui se ferme avec le programme �
 hors des modules garde la cible générique : `btop`, puis `htop` ; les Réglages
 si aucun des deux n'est installé.
 
-## Widget de bureau
+## Widgets de bureau
 
-**Réglages → Modules** peut garder le contenu d'un module sur le bureau, comme
-une surface permanente et transparente aux clics : sur le papier peint, sous
-toutes les fenêtres, sur l'écran et dans le coin choisis. On y règle le module,
-l'écran, le coin, la marge et l'opacité. La mise en place laisse la place
-réservée par la barre : un widget en haut à droite commence sous une barre
-haute, et une barre verticale le décale sur le côté.
+**Réglages → Modules** peut garder les infobulles des modules sur le bureau,
+comme des surfaces permanentes et transparentes aux clics : sur le papier
+peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un module avec
+**Ajouter un module** ; il est placé dans le coin choisi sur sa ligne, et les
+modules d'un même coin s'empilent verticalement dans une seule surface (quatre
+piles maximum par écran). L'écran, l'opacité, la marge et l'espacement sont
+partagés par les piles.
 
-Le widget affiche le contenu de l'infobulle du module, sans les tables de
-processus. Il suit l'intervalle rapide tant qu'il est visible ; dès qu'une
-fenêtre le recouvre entièrement, il ne tire son contenu qu'une fois par minute.
-L'échantillonneur continue, donc les graphes de cinq minutes restent complets
-et la fenêtre est à jour dès qu'elle est révélée. Un recouvrement partiel le
-laisse à l'intervalle rapide.
+Les piles laissent la place réservée par la barre : une pile en haut à droite
+commence sous une barre haute, et une barre verticale la décale sur le côté.
+Elles affichent le contenu de l'infobulle du module, sans les tables de
+processus. Chaque pile suit l'intervalle rapide tant qu'elle est visible ; dès
+qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
+par minute. L'échantillonneur continue, donc les graphes de cinq minutes
+restent complets et les piles sont à jour dès qu'elles sont révélées. Un
+recouvrement partiel les laisse à l'intervalle rapide.
 
-Le module peut rester masqué sur la barre : le widget de bureau maintient son
-échantillonnage. YASSM reste dans la barre, en revanche : la liste des Modules
-garde au moins un module activé, donc le widget de barre existe toujours et la
-fenêtre de bureau a une instance d'où tirer son contenu. La fenêtre ne prend
-aucun clic ; elle se désactive au même endroit.
+Les modules peuvent rester masqués sur la barre : les widgets de bureau
+maintiennent leur échantillonnage. YASSM reste dans la barre, en revanche : la
+liste des Modules garde au moins un module activé, donc le widget de barre
+existe toujours et les piles ont une instance d'où tirer leur contenu. Les
+piles ne prennent aucun clic ; on retire un module ou tous au même endroit.
 
 ## Infobulles
 

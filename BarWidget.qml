@@ -42,12 +42,34 @@ BarWidget {
 
     // Desktop widget: a module's tooltip kept on the wallpaper, below the
     // windows. Off by default, chosen in Settings → Modules.
-    readonly property bool desktopActive: root.setting("desktopWidget", false) === true
-    readonly property string desktopModule: String(root.setting("desktopModule", "cpu") || "cpu")
-    readonly property string desktopCorner: String(root.setting("desktopCorner", "top-right") || "top-right")
+    // Desktop widgets: one stack per corner, each stack a list of modules.
+    // A module is enabled by its presence in `desktopWidgets`; the old
+    // single-widget keys are migrated on read.
+    readonly property var desktopWidgets: {
+        const stored = root.setting("desktopWidgets", null);
+
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+            return stored;
+        }
+
+        if (root.setting("desktopWidget", false) === true) {
+            const module = String(root.setting("desktopModule", "cpu") || "cpu");
+            const corner = String(root.setting("desktopCorner", "top-right") || "top-right");
+            const migrated = {};
+
+            migrated[module] = { corner: corner };
+
+            return migrated;
+        }
+
+        return {};
+    }
+    readonly property var desktopModules: Object.keys(root.desktopWidgets || ({}))
+    readonly property bool desktopActive: root.desktopModules.length > 0
     readonly property string desktopScreenSetting: String(root.setting("desktopScreen", "") || "")
     readonly property int desktopOpacity: Math.max(0, Math.min(100, Math.round(Number(root.setting("desktopOpacity", 100)))))
     readonly property int desktopInset: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopInset", 16)))))
+    readonly property int desktopGap: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopGap", 8)))))
     readonly property string desktopScreenTarget: {
         if (root.desktopScreenSetting !== "") {
             return root.desktopScreenSetting;
@@ -55,36 +77,57 @@ BarWidget {
 
         return Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name) : "";
     }
-    // One bar instance per monitor: only the instance on the target screen
-    // owns the window, so a multi-monitor bar does not open one per screen.
-    readonly property bool desktopOwner: {
-        const target = root.desktopScreenTarget;
+    // One bar instance per monitor: each hosts the stacks that belong to its
+    // own screen, so a multi-monitor setup does not duplicate them.
+    readonly property string barScreenName: {
         const win = root.QsWindow.window;
 
-        return target !== "" && win !== null && win.screen !== null && String(win.screen.name) === target;
+        return win !== null && win.screen !== null ? String(win.screen.name) : "";
     }
-    onDesktopModuleChanged: {
+    // The stacks for this screen, in corner order; modules inside a stack
+    // follow the bar's module order.
+    readonly property var desktopStacksHere: {
+        const target = root.desktopScreenTarget;
+
+        if (!root.desktopActive || target === "" || root.barScreenName !== target) {
+            return [];
+        }
+
+        const corners = ["top-left", "top-right", "bottom-left", "bottom-right"];
+        const order = root.moduleOrder || [];
+        const widgets = root.desktopWidgets || ({});
+        const stacks = [];
+
+        for (let i = 0; i < corners.length; i++) {
+            const corner = corners[i];
+            const modules = (root.desktopModules || []).filter(function (module) {
+                const entry = widgets[module] || ({});
+                const configured = String(entry.corner || "top-right");
+
+                return configured === corner;
+            }).sort(function (left, right) {
+                return order.indexOf(left) - order.indexOf(right);
+            });
+
+            if (modules.length > 0) {
+                stacks.push({
+                    corner: corner,
+                    modules: modules
+                });
+            }
+        }
+
+        return stacks;
+    }
+    onDesktopWidgetsChanged: {
         root.syncMetricsSubscriptions();
 
-        if (root.desktopActive && root.desktopModule.indexOf("net") === 0) {
+        if ((root.desktopModules || []).indexOf("net") >= 0) {
             Yassm.SystemMetrics.reloadNetworkRoute();
             Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
         }
 
-        if (root.desktopActive && root.desktopModule === "gpu") {
-            Yassm.SystemMetrics.refreshGpuMemory();
-        }
-    }
-
-    onDesktopActiveChanged: {
-        root.syncMetricsSubscriptions();
-
-        if (root.desktopActive && root.desktopModule.indexOf("net") === 0) {
-            Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
-        }
-
-        if (root.desktopActive && root.desktopModule === "gpu") {
+        if ((root.desktopModules || []).indexOf("gpu") >= 0) {
             Yassm.SystemMetrics.refreshGpuMemory();
         }
     }
@@ -1626,10 +1669,11 @@ BarWidget {
         // The desktop widget is a second consumer of the pinned module: it
         // must keep that module's sampler alive even when the module is
         // hidden from the bar.
+        const desktopModules = root.desktopModules || [];
         const desktop = function (key) {
-            return root.desktopActive && root.desktopModule === key;
+            return desktopModules.indexOf(key) >= 0;
         };
-        const desktopNet = root.desktopActive && root.desktopModule.indexOf("net") === 0;
+        const desktopNet = desktopModules.indexOf("net") >= 0;
 
         // Battery temperature comes from the same sampler as the Temperature
         // module; keep it running when only Battery (extended) is shown.
@@ -2223,19 +2267,22 @@ BarWidget {
 
     // The desktop widget only exists while it is enabled and on the screen
     // chosen in Settings; a disabled plugin keeps no extra surface.
-    LazyLoader {
-        id: desktopLoader
+    // One surface per non-empty corner on this bar's screen. Each surface
+    // stacks its modules vertically, so several widgets share a corner
+    // without overlapping.
+    Variants {
+        model: root.desktopStacksHere
 
-        active: root.desktopActive && root.desktopOwner
+        DesktopWindow {
+            required property var modelData
 
-        Component {
-            DesktopWindow {
-                host: root
-                corner: root.desktopCorner
-                screenName: root.desktopScreenTarget
-                inset: root.desktopInset
-                contentOpacity: root.desktopOpacity
-            }
+            host: root
+            modules: modelData.modules
+            corner: modelData.corner
+            screenName: root.desktopScreenTarget
+            inset: root.desktopInset
+            contentOpacity: root.desktopOpacity
+            gap: root.desktopGap
         }
     }
 
@@ -2405,13 +2452,13 @@ BarWidget {
         function onNetworkInterfaceChanged() {
             // A tooltip left open across a link change must fetch the new
             // LAN/WAN addresses instead of keeping the previous link's.
-            if (root.hoveredSegment.indexOf("net") === 0 || (root.desktopActive && root.desktopModule.indexOf("net") === 0)) {
+            if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
                 Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
             }
         }
 
         function onNetworkDetailsInvalidated() {
-            if (root.hoveredSegment.indexOf("net") === 0 || (root.desktopActive && root.desktopModule.indexOf("net") === 0)) {
+            if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
                 Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
             }
         }

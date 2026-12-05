@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -7,28 +9,25 @@ import qs.Commons as Commons
 import qs.Ui
 import "lib/DesktopGeometry.js" as DesktopGeometry
 
-// A module's tooltip, kept on the desktop as a permanent surface: below the
-// windows (Bottom layer), above the wallpaper, and click-through.
+// A stack of module tooltips, kept on the desktop as a permanent surface:
+// below the windows (Bottom layer), above the wallpaper, and click-through.
+// One window per corner; the modules of that corner are stacked vertically.
 PanelWindow {
     id: root
 
-    // The bar widget whose content model this window shows.
+    // The bar widget whose content model each bubble uses.
     required property var host
+    // Module keys, in display order, for this stack.
+    property var modules: []
     property string corner: "top-right"
     property string screenName: ""
     property int inset: Style.space(16)
     property int contentOpacity: 100
+    property int gap: 8
 
-    // Content is pulled from the model instead of bound to it: the window
-    // decides how often it rebuilds, fast while visible and once a minute
-    // while a window covers it.
-    property var content: ({ title: "", lines: [] })
-
-    TooltipContent {
-        id: model
-
-        ctx: root.host ? root.host.tooltipContext : ({})
-    }
+    // Each bubble pulls its content on this tick: fast while visible, once a
+    // minute while a window covers the stack.
+    property int revision: 0
 
     readonly property var monitor: root.screen ? Hyprland.monitorFor(root.screen) : null
     // The bar (and any other surface reserving an edge) is not part of the
@@ -124,7 +123,7 @@ PanelWindow {
     }
 
     function refresh() {
-        root.content = root.host ? model.content(root.host.desktopModule, false) : ({ title: "", lines: [] });
+        root.revision += 1;
     }
 
     function screenForName(name) {
@@ -168,11 +167,12 @@ PanelWindow {
     }
     // qmllint enable unresolved-type unqualified
 
-    implicitWidth: Math.ceil(bubble.implicitWidth)
-    implicitHeight: Math.ceil(bubble.implicitHeight)
+    implicitWidth: Math.ceil(stack.implicitWidth)
+    implicitHeight: Math.ceil(stack.implicitHeight)
 
     Component.onCompleted: root.refresh()
     onExposedChanged: root.refresh()
+    onModulesChanged: root.refresh()
 
     // Covered: one pull a minute, so a frozen surface costs almost nothing.
     // Visible: follow the bar's fast interval.
@@ -187,32 +187,60 @@ PanelWindow {
         onTriggered: root.refresh()
     }
 
-    Connections {
-        target: root.host
+    Column {
+        id: stack
 
-        function onDesktopModuleChanged() {
-            root.refresh();
-        }
-    }
+        spacing: root.gap
 
-    BorderSurface {
-        id: bubble
+        Repeater {
+            model: root.modules
 
-        anchors.centerIn: parent
-        implicitWidth: Math.ceil(view.implicitWidth + Style.space(20)) + 2
-        implicitHeight: Math.ceil(view.implicitHeight + Style.space(14)) + 2
-        opacity: root.contentOpacity / 100
-        color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a)
-        borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
-        radius: Style.cornerRadius
+            BorderSurface {
+                id: bubble
 
-        TooltipView {
-            id: view
+                required property var modelData
 
-            anchors.centerIn: parent
-            title: root.content.title
-            lines: root.content.lines
-            fontFamily: Style.font.family
+                property var content: ({ title: "", lines: [] })
+
+                TooltipContent {
+                    id: itemModel
+
+                    ctx: root.host ? root.host.tooltipContext : ({})
+                }
+
+                function refresh() {
+                    bubble.content = itemModel.content(String(bubble.modelData), false);
+                }
+
+                Component.onCompleted: bubble.refresh()
+
+                Connections {
+                    target: root
+
+                    function onRevisionChanged() {
+                        bubble.refresh();
+                    }
+                }
+
+                implicitWidth: Math.ceil(view.implicitWidth + Style.space(20)) + 2
+                implicitHeight: Math.ceil(view.implicitHeight + Style.space(14)) + 2
+                // Right-corner stacks keep their bubbles flush to the edge;
+                // the widest one sets the surface width.
+                x: root.corner.indexOf("right") >= 0 ? stack.width - width : 0
+                opacity: root.contentOpacity / 100
+                color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a)
+                borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
+                radius: Style.cornerRadius
+
+                TooltipView {
+                    id: view
+
+                    anchors.centerIn: parent
+                    title: bubble.content.title
+                    lines: bubble.content.lines
+                    fontFamily: Style.font.family
+                }
+            }
         }
     }
 }
