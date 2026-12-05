@@ -71,7 +71,9 @@ BarWidget {
     readonly property int desktopInset: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopInset", 16)))))
     readonly property int desktopGap: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopGap", 8)))))
     // Every stack reports its widest bubble; all stacks on the screen then use
-    // the same width, so a row of widgets never looks ragged.
+    // the same width, so a row of widgets never looks ragged. The cap keeps a
+    // very long mount path from pushing the columns off the screen.
+    readonly property int desktopMaxWidth: 450
     property var desktopWidths: ({})
     readonly property int desktopWidth: {
         let max = 0;
@@ -80,7 +82,7 @@ BarWidget {
             max = Math.max(max, Number(root.desktopWidths[corner]) || 0);
         }
 
-        return max;
+        return Math.min(root.desktopMaxWidth, max);
     }
 
     function noteDesktopWidth(corner, width) {

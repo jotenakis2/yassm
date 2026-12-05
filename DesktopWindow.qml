@@ -56,7 +56,8 @@ PanelWindow {
 
         return total;
     }
-    readonly property int sharedWidth: Math.max(root.localWidth, root.host ? Number(root.host.desktopWidth) || 0 : 0)
+    readonly property int maxWidth: root.host ? Number(root.host.desktopMaxWidth) || 450 : 450
+    readonly property int sharedWidth: Math.min(root.maxWidth, Math.max(root.localWidth, root.host ? Number(root.host.desktopWidth) || 0 : 0))
     readonly property int availableHeight: {
         const screen = root.screen;
         const ipc = root.monitor ? root.monitor.lastIpcObject : null;
