@@ -15,6 +15,9 @@ Item {
     // [{ text, heading, bold }], as produced by BarWidget.parseContent().
     property var lines: []
     property string fontFamily: Style.font.family
+    // The desktop stacks have a common bubble width; centring the title over
+    // the content keeps it from looking stuck to the left edge.
+    property bool centerTitle: false
 
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
@@ -139,6 +142,8 @@ Item {
             font.weight: Font.Bold
             renderType: Text.NativeRendering
             bottomPadding: Style.space(2)
+            width: root.centerTitle ? column.implicitWidth : implicitWidth
+            horizontalAlignment: root.centerTitle ? Text.AlignHCenter : Text.AlignLeft
         }
 
         Repeater {

@@ -340,6 +340,7 @@ PanelWindow {
                     title: bubble.content.title
                     lines: bubble.content.lines
                     fontFamily: Style.font.family
+                    centerTitle: true
                 }
             }
         }
