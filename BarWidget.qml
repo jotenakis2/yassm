@@ -393,6 +393,11 @@ BarWidget {
     readonly property int batteryOrange: thresholdValue("batteryOrange", 20, 1, batteryGreen - 1)
     readonly property int batteryRed: thresholdValue("batteryRed", 10, 0, batteryOrange - 1)
 
+    // A pinned tooltip stays open when the pointer leaves, until the pin is
+    // clicked again.
+    property bool tooltipPinned: false
+    readonly property bool barHovered: root.tooltipTracker ? root.tooltipTracker.containsMouse : false
+
     readonly property int maxProcesses: {
         const value = Math.round(Number(setting("maxProcesses", 10)));
         return Number.isFinite(value) ? Math.max(1, Math.min(20, value)) : 10;
