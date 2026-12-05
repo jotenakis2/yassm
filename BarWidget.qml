@@ -70,81 +70,13 @@ BarWidget {
     readonly property int desktopOpacity: Math.max(0, Math.min(100, Math.round(Number(root.setting("desktopOpacity", 100)))))
     readonly property int desktopInset: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopInset", 16)))))
     readonly property int desktopGap: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopGap", 8)))))
-    // Every stack reports its widest bubble; all stacks on the screen then use
-    // the same width, so a row of widgets never looks ragged. The cap keeps a
-    // very long mount path from pushing the columns off the screen.
+    // "vertical" stacks the modules in a column; "horizontal" lines them up
+    // in a row. A column shares one width, a row one height.
+    readonly property string desktopDirection: String(root.setting("desktopDirection", "vertical")) === "horizontal" ? "horizontal" : "vertical"
+    // Cap for a bubble's width; a very long mount path must not push a
+    // column off the screen. The stacks coordinate the actual shared values
+    // through the DesktopLayout singleton, per screen.
     readonly property int desktopMaxWidth: 450
-    property var desktopWidths: ({})
-    readonly property int desktopWidth: {
-        let max = 0;
-
-        for (const corner in root.desktopWidths) {
-            max = Math.max(max, Number(root.desktopWidths[corner]) || 0);
-        }
-
-        return Math.min(root.desktopMaxWidth, max);
-    }
-
-    function noteDesktopWidth(corner, width) {
-        const value = Math.round(Number(width) || 0);
-
-        if (!(value > 0) || root.desktopWidths[corner] === value) {
-            return;
-        }
-
-        const next = Object.assign({}, root.desktopWidths);
-
-        next[corner] = value;
-        root.desktopWidths = next;
-    }
-
-    function forgetDesktopWidth(corner) {
-        if (!(corner in root.desktopWidths)) {
-            return;
-        }
-
-        const next = Object.assign({}, root.desktopWidths);
-
-        delete next[corner];
-        root.desktopWidths = next;
-    }
-
-    // All stacks share the smallest scale, so a tall stack does not make the
-    // others wider or narrower than it.
-    property var desktopScales: ({})
-    readonly property real desktopScale: {
-        let min = 1;
-
-        for (const corner in root.desktopScales) {
-            min = Math.min(min, Number(root.desktopScales[corner]) || 1);
-        }
-
-        return min;
-    }
-
-    function noteDesktopScale(corner, scale) {
-        const value = Math.max(0.1, Math.min(1, Number(scale) || 1));
-
-        if (Math.abs((Number(root.desktopScales[corner]) || 0) - value) < 0.001) {
-            return;
-        }
-
-        const next = Object.assign({}, root.desktopScales);
-
-        next[corner] = value;
-        root.desktopScales = next;
-    }
-
-    function forgetDesktopScale(corner) {
-        if (!(corner in root.desktopScales)) {
-            return;
-        }
-
-        const next = Object.assign({}, root.desktopScales);
-
-        delete next[corner];
-        root.desktopScales = next;
-    }
     readonly property string desktopScreenTarget: {
         if (root.desktopScreenSetting !== "") {
             return root.desktopScreenSetting;
@@ -168,7 +100,7 @@ BarWidget {
             return [];
         }
 
-        const corners = ["top-left", "top-right", "bottom-left", "bottom-right"];
+        const corners = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
         const order = root.moduleOrder || [];
         const widgets = root.desktopWidgets || ({});
         const stacks = [];
@@ -2343,8 +2275,8 @@ BarWidget {
     // The desktop widget only exists while it is enabled and on the screen
     // chosen in Settings; a disabled plugin keeps no extra surface.
     // One surface per non-empty corner on this bar's screen. Each surface
-    // stacks its modules vertically, so several widgets share a corner
-    // without overlapping.
+    // stacks its modules in the chosen direction, so several widgets share a
+    // corner without overlapping.
     Variants {
         model: root.desktopStacksHere
 
@@ -2358,6 +2290,7 @@ BarWidget {
             inset: root.desktopInset
             contentOpacity: root.desktopOpacity
             gap: root.desktopGap
+            direction: root.desktopDirection
         }
     }
 

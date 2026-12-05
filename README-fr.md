@@ -97,13 +97,16 @@ si aucun des deux n'est installé.
 **Réglages → Modules** peut garder les infobulles des modules sur le bureau,
 comme des surfaces permanentes et transparentes aux clics : sur le papier
 peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un module avec
-**Ajouter un module** ; il est placé dans le coin choisi sur sa ligne, et les
-modules d'un même coin s'empilent verticalement dans une seule surface (quatre
-piles maximum par écran). L'écran, l'opacité, la marge et l'espacement sont
-partagés par les piles. Elles prennent toutes la largeur de la bulle la plus
-large de l'écran, plafonnée à 450 px, et partagent la même échelle : une pile
-plus haute que l'écran est réduite d'un bloc, donc aucun widget n'est poussé
-hors de l'écran.
+**Ajouter un module** ; il est placé dans le coin choisi sur sa ligne (en haut
+à gauche, au milieu ou à droite, en bas à gauche, au milieu ou à droite), et
+les modules d'un même coin partagent une seule surface (six piles maximum par
+écran). **Sens de l'empilement** les dispose en colonne (vertical) ou en ligne
+(horizontal). L'écran, l'opacité, la marge et l'espacement sont partagés par
+les piles. En colonne, chaque bulle prend la largeur de la bulle la plus large
+de l'écran, plafonnée à 450 px ; en ligne, elles prennent toutes la hauteur de
+la plus haute. Toutes les piles partagent la même échelle : une pile trop
+haute ou trop large est réduite d'un bloc, donc aucun widget n'est poussé hors
+de l'écran.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.

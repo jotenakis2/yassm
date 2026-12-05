@@ -6,13 +6,16 @@ the current HEAD; pick a tag to stay on a version.
 ## 2.0.0
 
 - **Modules can stay on the desktop.** Settings → Modules gains a Desktop
-  widgets block: add modules and give each a corner; the modules of a corner
-  stack vertically in one click-through surface below the windows (up to four
-  stacks per screen). Screen, opacity, margin and spacing are shared. All
-  bubbles use the width of the widest one on the screen, capped at 450 px, and
-  share the same scale: a stack taller than the screen is scaled down as one
-  block instead of leaving widgets off-screen. The stacks show the tooltip content without the process tables,
-  and the modules keep sampling even when they are hidden from the bar.
+  widgets block: add modules and give each a corner (top or bottom, left,
+  centre or right), and the modules of a corner share one click-through
+  surface below the windows (up to six stacks per screen). **Stack direction**
+  lays them out in a column or a row. Screen, opacity, margin and spacing are
+  shared. In a column every bubble uses the width of the widest one on the
+  screen, capped at 450 px; in a row every bubble uses the tallest height. All
+  stacks share the same scale, so a stack too tall or too wide is scaled down
+  as one block instead of leaving widgets off-screen. The stacks show the
+  tooltip content without the process tables, and the modules keep sampling
+  even when they are hidden from the bar.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart.

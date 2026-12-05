@@ -640,6 +640,10 @@ PanelWindow {
             label: Yassm.I18n.t("settings.desktop_top_left")
         },
         {
+            value: "top-center",
+            label: Yassm.I18n.t("settings.desktop_top_center")
+        },
+        {
             value: "top-right",
             label: Yassm.I18n.t("settings.desktop_top_right")
         },
@@ -648,8 +652,23 @@ PanelWindow {
             label: Yassm.I18n.t("settings.desktop_bottom_left")
         },
         {
+            value: "bottom-center",
+            label: Yassm.I18n.t("settings.desktop_bottom_center")
+        },
+        {
             value: "bottom-right",
             label: Yassm.I18n.t("settings.desktop_bottom_right")
+        }
+    ]
+
+    readonly property var desktopDirectionOptions: [
+        {
+            value: "vertical",
+            label: Yassm.I18n.t("settings.desktop_vertical")
+        },
+        {
+            value: "horizontal",
+            label: Yassm.I18n.t("settings.desktop_horizontal")
         }
     ]
 
@@ -1168,6 +1187,38 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.setting("desktopScreen", "")) {
                                     root.hostWidget.updateSetting("desktopScreen", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_direction")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopDirection : "vertical"
+                            options: root.desktopDirectionOptions
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopDirection) {
+                                    root.hostWidget.updateSetting("desktopDirection", value);
                                 }
                             }
                         }

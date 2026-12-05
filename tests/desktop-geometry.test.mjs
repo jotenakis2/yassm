@@ -12,9 +12,9 @@ const source = readFileSync(new URL("../lib/DesktopGeometry.js", import.meta.url
 
 const context = vm.createContext({});
 
-vm.runInContext(`${source}\nthis.api = { rect, covers };`, context);
+vm.runInContext(`${source}\nthis.api = { rect, covers, stackExtent, fitScale };`, context);
 
-const { rect, covers } = context.api;
+const { rect, covers, stackExtent, fitScale } = context.api;
 
 let failures = 0;
 
@@ -50,6 +50,16 @@ checkRect(
     { x: 15, y: 25, width: 20, height: 10 },
 );
 checkRect(
+    "top-center is centred in the available width",
+    [screen, [0, 32, 0, 0], "top-center", 16, 100, 50],
+    { x: 814, y: 48, width: 100, height: 50 },
+);
+checkRect(
+    "bottom-center clears right and left edges",
+    [screen, [12, 0, 20, 24], "bottom-center", 8, 100, 50],
+    { x: 810, y: 1035, width: 100, height: 50 },
+);
+checkRect(
     "bottom-right clears right and bottom edges",
     [screen, [0, 0, 10, 20], "bottom-right", 5, 100, 50],
     { x: 1613, y: 1042, width: 100, height: 50 },
@@ -76,6 +86,41 @@ check("window inside the widget", covers(widget, 110, 110, 10, 10), false);
 check("window to the side", covers(widget, 0, 0, 100, 600), false);
 check("window below", covers(widget, 0, 150, 800, 600), false);
 check("all-covering window", covers(widget, 0, 0, 1728, 1117), true);
+
+console.log("stackExtent");
+check(
+    "a column sums heights and keeps one width",
+    stackExtent("vertical", [100, 100], [50, 30], 8),
+    { width: 100, height: 88 },
+);
+check(
+    "a column with one bubble has no gap",
+    stackExtent("vertical", [100], [50], 8),
+    { width: 100, height: 50 },
+);
+check(
+    "a row sums widths and keeps one height",
+    stackExtent("horizontal", [100, 80, 60], [50, 50, 50], 4),
+    { width: 248, height: 50 },
+);
+check(
+    "a row with one bubble has no gap",
+    stackExtent("horizontal", [100], [50], 8),
+    { width: 100, height: 50 },
+);
+check("an empty stack has no size", stackExtent("vertical", [], [], 8), { width: 0, height: 0 });
+check(
+    "a missing size is zero, not NaN",
+    stackExtent("horizontal", [null, 40], [undefined, 10], 2),
+    { width: 42, height: 10 },
+);
+
+console.log("fitScale");
+check("a stack that fits keeps its size", fitScale(800, 600, 400, 300), 1);
+check("a tall stack shrinks", fitScale(800, 600, 400, 1200), 0.5);
+check("a wide stack shrinks", fitScale(800, 600, 1600, 300), 0.5);
+check("both limits use the smallest", fitScale(800, 600, 1600, 1200), 0.5);
+check("zero sizes do not divide by zero", fitScale(800, 600, 0, 0), 1);
 
 if (failures > 0) {
     console.error(`\n${failures} failure(s)`);

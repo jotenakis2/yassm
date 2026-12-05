@@ -94,11 +94,14 @@ generic target: `btop`, then `htop`; Settings when neither is installed.
 Settings → Modules can keep module tooltips on the desktop as permanent,
 click-through surfaces: on the wallpaper, below every window, on the screen
 chosen there. Add a module with **Add a module**; each one is placed in the
-corner picked on its row, and the modules of a corner stack vertically in one
-surface (up to four stacks per screen). Screen, opacity, margin and spacing
-are shared by the stacks. They all use the width of the widest bubble on the
-screen, capped at 450 px, and share the same scale: a stack taller than the
-screen is scaled down as one block, so no widget is pushed off-screen.
+top-left, top-centre, top-right, bottom-left, bottom-centre or bottom-right
+corner picked on its row, and the modules of a corner share one surface (up to
+six stacks per screen). **Stack direction** lays them out in a column
+(vertical) or a row (horizontal). Screen, opacity, margin and spacing are
+shared by the stacks. In a column every bubble uses the width of the widest
+bubble on the screen, capped at 450 px; in a row every bubble uses the tallest
+height. All stacks share the same scale, so a stack too tall or too wide is
+scaled down as one block and no widget is pushed off-screen.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
