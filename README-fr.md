@@ -100,7 +100,9 @@ peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un module avec
 **Ajouter un module** ; il est placé dans le coin choisi sur sa ligne, et les
 modules d'un même coin s'empilent verticalement dans une seule surface (quatre
 piles maximum par écran). L'écran, l'opacité, la marge et l'espacement sont
-partagés par les piles.
+partagés par les piles. Elles prennent toutes la largeur de la bulle la plus
+large de l'écran, et une pile plus haute que l'écran se replie en colonnes
+supplémentaires : aucun widget n'est poussé hors de l'écran.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.

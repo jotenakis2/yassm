@@ -96,7 +96,9 @@ click-through surfaces: on the wallpaper, below every window, on the screen
 chosen there. Add a module with **Add a module**; each one is placed in the
 corner picked on its row, and the modules of a corner stack vertically in one
 surface (up to four stacks per screen). Screen, opacity, margin and spacing
-are shared by the stacks.
+are shared by the stacks. They all use the width of the widest bubble on the
+screen, and a stack taller than the screen wraps into extra columns, so no
+widget is pushed off-screen.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip

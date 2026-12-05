@@ -70,6 +70,42 @@ BarWidget {
     readonly property int desktopOpacity: Math.max(0, Math.min(100, Math.round(Number(root.setting("desktopOpacity", 100)))))
     readonly property int desktopInset: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopInset", 16)))))
     readonly property int desktopGap: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopGap", 8)))))
+    // Every stack reports its widest bubble; all stacks on the screen then use
+    // the same width, so a row of widgets never looks ragged.
+    property var desktopWidths: ({})
+    readonly property int desktopWidth: {
+        let max = 0;
+
+        for (const corner in root.desktopWidths) {
+            max = Math.max(max, Number(root.desktopWidths[corner]) || 0);
+        }
+
+        return max;
+    }
+
+    function noteDesktopWidth(corner, width) {
+        const value = Math.round(Number(width) || 0);
+
+        if (!(value > 0) || root.desktopWidths[corner] === value) {
+            return;
+        }
+
+        const next = Object.assign({}, root.desktopWidths);
+
+        next[corner] = value;
+        root.desktopWidths = next;
+    }
+
+    function forgetDesktopWidth(corner) {
+        if (!(corner in root.desktopWidths)) {
+            return;
+        }
+
+        const next = Object.assign({}, root.desktopWidths);
+
+        delete next[corner];
+        root.desktopWidths = next;
+    }
     readonly property string desktopScreenTarget: {
         if (root.desktopScreenSetting !== "") {
             return root.desktopScreenSetting;

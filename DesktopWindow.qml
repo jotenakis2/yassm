@@ -29,6 +29,81 @@ PanelWindow {
     // minute while a window covers the stack.
     property int revision: 0
 
+    // Bubble sizes drive two layout rules: every bubble uses the widest
+    // bubble of the screen, and a stack taller than the screen is scaled down
+    // as one block so no widget is pushed out of view.
+    property var bubbleSizes: ({})
+    readonly property int localWidth: {
+        let max = 0;
+
+        for (const module in root.bubbleSizes) {
+            max = Math.max(max, Number(root.bubbleSizes[module].w) || 0);
+        }
+
+        return max;
+    }
+    readonly property int localHeight: {
+        const modules = Object.keys(root.bubbleSizes);
+        let total = 0;
+
+        for (let i = 0; i < modules.length; i++) {
+            total += Number(root.bubbleSizes[modules[i]].h) || 0;
+        }
+
+        if (modules.length > 1) {
+            total += root.gap * (modules.length - 1);
+        }
+
+        return total;
+    }
+    readonly property int sharedWidth: Math.max(root.localWidth, root.host ? Number(root.host.desktopWidth) || 0 : 0)
+    readonly property int availableHeight: {
+        const screen = root.screen;
+        const ipc = root.monitor ? root.monitor.lastIpcObject : null;
+        const height = screen ? screen.height : (ipc ? ipc.height : 0);
+        const top = Number(root.reserved[1] || 0);
+        const bottom = Number(root.reserved[3] || 0);
+
+        return Math.max(120, Number(height) - top - bottom - 2 * root.inset);
+    }
+    // A stack that fits uses its content height; a taller one caps at the
+    // available height and the Flow wraps the extra widgets into new columns.
+    readonly property int flowHeight: Math.min(root.availableHeight, Math.max(1, root.localHeight))
+
+    function noteBubbleSize(module, width, height) {
+        const w = Math.round(Number(width) || 0);
+        const h = Math.round(Number(height) || 0);
+
+        if (!(w > 0) || !(h > 0)) {
+            return;
+        }
+
+        const current = root.bubbleSizes[module];
+
+        if (current && current.w === w && current.h === h) {
+            return;
+        }
+
+        const next = Object.assign({}, root.bubbleSizes);
+
+        next[module] = {
+            w: w,
+            h: h
+        };
+        root.bubbleSizes = next;
+    }
+
+    function forgetBubbleSize(module) {
+        if (!(module in root.bubbleSizes)) {
+            return;
+        }
+
+        const next = Object.assign({}, root.bubbleSizes);
+
+        delete next[module];
+        root.bubbleSizes = next;
+    }
+
     readonly property var monitor: root.screen ? Hyprland.monitorFor(root.screen) : null
     // The bar (and any other surface reserving an edge) is not part of the
     // usable area: Hyprland lists that space as left, top, right, bottom.
@@ -168,11 +243,21 @@ PanelWindow {
     // qmllint enable unresolved-type unqualified
 
     implicitWidth: Math.ceil(stack.implicitWidth)
-    implicitHeight: Math.ceil(stack.implicitHeight)
+    implicitHeight: Math.ceil(root.flowHeight)
 
     Component.onCompleted: root.refresh()
     onExposedChanged: root.refresh()
     onModulesChanged: root.refresh()
+    onLocalWidthChanged: {
+        if (root.host) {
+            root.host.noteDesktopWidth(root.corner, root.localWidth);
+        }
+    }
+    Component.onDestruction: {
+        if (root.host) {
+            root.host.forgetDesktopWidth(root.corner);
+        }
+    }
 
     // Covered: one pull a minute, so a frozen surface costs almost nothing.
     // Visible: follow the bar's fast interval.
@@ -187,10 +272,12 @@ PanelWindow {
         onTriggered: root.refresh()
     }
 
-    Column {
+    Flow {
         id: stack
 
+        flow: Flow.TopToBottom
         spacing: root.gap
+        height: root.flowHeight
 
         Repeater {
             model: root.modules
@@ -212,7 +299,13 @@ PanelWindow {
                     bubble.content = itemModel.content(String(bubble.modelData), false);
                 }
 
-                Component.onCompleted: bubble.refresh()
+                Component.onCompleted: {
+                    bubble.refresh();
+                    root.noteBubbleSize(bubble.modelData, bubble.implicitWidth, bubble.implicitHeight);
+                }
+                Component.onDestruction: root.forgetBubbleSize(bubble.modelData)
+                onImplicitWidthChanged: root.noteBubbleSize(bubble.modelData, bubble.implicitWidth, bubble.implicitHeight)
+                onImplicitHeightChanged: root.noteBubbleSize(bubble.modelData, bubble.implicitWidth, bubble.implicitHeight)
 
                 Connections {
                     target: root
@@ -222,11 +315,9 @@ PanelWindow {
                     }
                 }
 
+                width: root.sharedWidth
                 implicitWidth: Math.ceil(view.implicitWidth + Style.space(20)) + 2
                 implicitHeight: Math.ceil(view.implicitHeight + Style.space(14)) + 2
-                // Right-corner stacks keep their bubbles flush to the edge;
-                // the widest one sets the surface width.
-                x: root.corner.indexOf("right") >= 0 ? stack.width - width : 0
                 opacity: root.contentOpacity / 100
                 color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a)
                 borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
