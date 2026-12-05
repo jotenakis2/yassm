@@ -261,23 +261,22 @@ is disabled.
 ## Settings
 
 Right-click the widget. The panel has four groups, one open at a time, each
-with collapsible sub-sections:
+with collapsible sub-sections where useful:
 
 - **Data**: toggle a module and drag the handle to reorder; extended data for
   the bar tooltips and for the desktop widgets; one Graphs / Scale pair per
   surface; plus **Sensors** (one toggle per detected temperature sensor and
   fan, a master **Hide all / Show all**, and a pencil to rename a sensor) and
   **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
-- **Bar widget**: **Clicks** (the target of each module), **Display** (boxes,
-  module background, border width, corner radius, colors, spacing, icon gap)
-  and **Thresholds** (usage, disk, load, network, battery, temperature;
-  hidden while **Colors** is off);
-- **Bar tooltips**: **Display**: mask addresses, section separators (on or
-  off, solid/dashed/dots), tooltip opacity, secondary text opacity, processes
+- **Bar widgets**: **Clicks** (the target of each module), then boxes, module
+  background, border width, corner radius, colors, spacing and icon gap, and
+  the **Thresholds** sub-section (usage, disk, load, network, battery,
+  temperature; hidden while **Colors** is off);
+- **Bar tooltips**: mask addresses, section separators (on or off,
+  solid/dashed/dots), tooltip opacity, secondary text opacity and processes
   shown;
-- **Desktop widgets**: screen, stacking, the modules and their corners, and a
-  **Display** sub-section (opacity, margin, spacing, address mask, section
-  separators and style).
+- **Desktop widgets**: screen, stacking, the modules and their corners, then
+  opacity, margin, spacing, address mask, section separators and style.
 
 Preferences are stored in `~/.config/omarchy/shell.json`.
 

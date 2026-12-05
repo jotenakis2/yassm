@@ -22,9 +22,10 @@ the current HEAD; pick a tag to stay on a version.
   content at once, even while a window covers the stack, so the surfaces
   resize with it.
 - **Settings are grouped by surface.** Data (modules, extended data, graphs,
-  sensors, intervals), Bar widget (clicks, display, thresholds), Bar tooltips
-  (display) and Desktop widgets (placement and display), each with collapsible
-  sub-sections.
+  sensors, intervals), Bar widgets (clicks, display, thresholds), Bar tooltips
+  (display) and Desktop widgets (placement and display). Sensors, intervals,
+  clicks and thresholds are collapsible sub-sections; the display rows sit
+  directly under their surface group.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart.

@@ -276,7 +276,7 @@ apparaît aussi lorsqu'un **outil requis** manque, même si Alertes est désacti
 ## Réglages
 
 Clic droit sur le widget. Le panneau a quatre groupes, ouverts un à la fois,
-chacun avec ses sous-sections repliables :
+chacun avec ses sous-sections repliables quand c'est utile :
 
 - **Données** : activer/désactiver, glisser la poignée pour réordonner ; les
   données étendues des infobulles de barre et des widgets de bureau ; une
@@ -284,17 +284,17 @@ chacun avec ses sous-sections repliables :
   par capteur de température et par ventilateur détecté, un interrupteur
   maître « Tout masquer / Tout afficher » et un crayon pour renommer) et
   **Intervalles** (échantillonnage rapide 1–5 s, lent 5–30 s) ;
-- **Widget de barre** : **Clics** (la cible de chaque module), **Affichage**
-  (cadres, fond des modules, bordure, rayon des coins, couleurs, espacements,
-  entre l'icône et la valeur) et **Seuils** (utilisation, disque, charge,
+- **Widgets de barre** : **Clics** (la cible de chaque module), puis cadres,
+  fond des modules, bordure, rayon des coins, couleurs, espacements et écart
+  icône/valeur, et la sous-section **Seuils** (utilisation, disque, charge,
   réseau, batterie, température ; masqués tant que **Couleurs** est
   désactivé) ;
-- **Info-bulles de barre** : **Affichage** : masquer les adresses, séparateurs
-  de sections (actifs ou non, plein/pointillés/points), opacité des
-  infobulles, opacité du texte secondaire, processus affichés ;
-- **Widgets de bureau** : écran, empilement, les modules et leurs coins, et un
-  sous-menu **Affichage** (opacité, marge, espacement, masquage des adresses,
-  séparateurs de sections et style).
+- **Infobulles de barre** : masquer les adresses, séparateurs de sections
+  (actifs ou non, plein/pointillés/points), opacité des infobulles, opacité du
+  texte secondaire et processus affichés ;
+- **Widgets de bureau** : écran, empilement, les modules et leurs coins, puis
+  opacité, marge, espacement, masquage des adresses, séparateurs de sections
+  et style.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 

@@ -1144,11 +1144,6 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        // Spacer matching the drag handle of the module rows.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -1189,6 +1184,10 @@ PanelWindow {
                         PanelToolTip {
                             visible: graphScaleHover.hovered
                             text: Yassm.I18n.t("settings.graphs_tip")
+                        }
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
                         }
 
                         Label {
@@ -1274,6 +1273,10 @@ PanelWindow {
                             text: Yassm.I18n.t("settings.graphs_desktop_tip")
                         }
 
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
@@ -1311,6 +1314,7 @@ PanelWindow {
                     }
                 }
                 RowLayout {
+                    Layout.leftMargin: Style.space(18)
                     Layout.fillWidth: true
                     visible: root.openSection === "data"
                     Layout.topMargin: Style.space(10)
@@ -1360,6 +1364,7 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
                     visible: root.openSection === "data" && root.openSubsection === "sensors"
                     spacing: Style.space(2)
 
@@ -1511,6 +1516,7 @@ PanelWindow {
                     }
                 }
                 RowLayout {
+                    Layout.leftMargin: Style.space(18)
                     Layout.fillWidth: true
                     visible: root.openSection === "data"
                     Layout.topMargin: Style.space(10)
@@ -1551,6 +1557,7 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
                     visible: root.openSection === "data" && root.openSubsection === "timers"
 
@@ -1723,6 +1730,7 @@ PanelWindow {
                     }
                 }
                 RowLayout {
+                    Layout.leftMargin: Style.space(18)
                     Layout.fillWidth: true
                     visible: root.openSection === "bar"
                     Layout.topMargin: Style.space(10)
@@ -1763,6 +1771,7 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
                     visible: root.openSection === "bar" && root.openSubsection === "clicks"
 
@@ -1974,50 +1983,11 @@ PanelWindow {
                         }
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(6)
-                    Layout.preferredHeight: root.toggleRowHeight
-                    visible: root.openSection === "bar"
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: barDisplayChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSubsection === "bar_display" ? 0xF0140 : 0xF0142)
-                        color: barDisplayChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: barDisplayChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSubsection("bar_display")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.layout")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
-                    visible: root.openSection === "bar" && root.openSubsection === "bar_display"
+                    visible: root.openSection === "bar"
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -2394,6 +2364,7 @@ PanelWindow {
 
                 }
                 RowLayout {
+                    Layout.leftMargin: Style.space(18)
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(10)
                     Layout.bottomMargin: Style.space(2)
@@ -2434,6 +2405,7 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
                     visible: root.thresholdsVisible && root.openSection === "bar" && root.openSubsection === "thresholds"
                     spacing: Style.space(6)
 
@@ -2646,50 +2618,11 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(6)
-                    Layout.preferredHeight: root.toggleRowHeight
-                    visible: root.openSection === "tooltip"
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: tooltipDisplayChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSubsection === "tooltip_display" ? 0xF0140 : 0xF0142)
-                        color: tooltipDisplayChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: tooltipDisplayChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSubsection("tooltip_display")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.layout")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
-                    visible: root.openSection === "tooltip" && root.openSubsection === "tooltip_display"
+                    visible: root.openSection === "tooltip"
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -3215,50 +3148,11 @@ PanelWindow {
                         }
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(6)
-                    Layout.preferredHeight: root.toggleRowHeight
-                    visible: root.openSection === "desktop"
-                    spacing: Style.space(4)
-
-                    Text {
-                        id: desktopDisplayChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSubsection === "desktop_display" ? 0xF0140 : 0xF0142)
-                        color: desktopDisplayChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: desktopDisplayChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSubsection("desktop_display")
-                        }
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.layout")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
-                    visible: root.openSection === "desktop" && root.openSubsection === "desktop_display"
+                    visible: root.openSection === "desktop"
 
                     RowLayout {
                         Layout.fillWidth: true
