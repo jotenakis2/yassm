@@ -928,6 +928,7 @@ Singleton {
         return {
             savedAt: Date.now(),
             gpu: gpuHistory,
+            gpuIntervalMs: gpuSampleInterval,
             series: {
                 cpu: cpuHistory,
                 memory: memoryHistory,
@@ -945,21 +946,37 @@ Singleton {
     }
 
     function restoreHistories(data) {
-        // The GPU history keeps its own cadence, so it is restored as-is
-        // rather than shifted by the fast-tick gap.
-        if (data && Array.isArray(data.gpu)) {
-            metrics.gpuHistory = data.gpu.map(Number).filter(Number.isFinite);
-        }
-
         const savedAt = Number(data && data.savedAt);
 
-        if (!data || !data.series || !Number.isFinite(savedAt)) {
+        if (!data || !Number.isFinite(savedAt)) {
             return;
         }
 
         const age = Date.now() - savedAt;
 
+        // A file older than the graph window is stale: every series starts
+        // empty, GPU included. The GPU keeps its own cadence, so its outage
+        // gap is measured with the interval saved beside it.
         if (age < 0 || age > historySeconds * 1000) {
+            return;
+        }
+
+        if (Array.isArray(data.gpu)) {
+            const gpuValues = data.gpu.map(Number).filter(Number.isFinite);
+            const gpuGap = Math.round(age / Math.max(250, Number(data.gpuIntervalMs) || fastIntervalMs));
+
+            if (gpuGap > 0) {
+                gpuValues.splice(0, Math.min(gpuGap, gpuValues.length));
+
+                for (let i = 0; i < gpuGap; i++) {
+                    gpuValues.push(0);
+                }
+            }
+
+            metrics.gpuHistory = gpuValues;
+        }
+
+        if (!data.series) {
             return;
         }
 
