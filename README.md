@@ -273,8 +273,7 @@ with collapsible sub-sections where useful:
   the **Thresholds** sub-section (usage, disk, load, network, battery,
   temperature; hidden while **Colors** is off);
 - **Bar tooltips**: mask addresses, section separators (on or off,
-  solid/dashed/dots), tooltip opacity, secondary text opacity and processes
-  shown;
+  solid/dashed/dots), opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the modules and their corners, then
   opacity, margin, spacing, address mask, section separators and style.
 
