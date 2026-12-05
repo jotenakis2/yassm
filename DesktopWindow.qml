@@ -345,7 +345,7 @@ PanelWindow {
                     title: bubble.content.title
                     lines: bubble.content.lines
                     fontFamily: Style.font.family
-                    alignLeft: true
+                    alignTitleLeft: true
                 }
             }
         }

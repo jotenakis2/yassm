@@ -15,10 +15,10 @@ Item {
     // [{ text, heading, bold }], as produced by BarWidget.parseContent().
     property var lines: []
     property string fontFamily: Style.font.family
-    // The desktop stacks have a common bubble width: align the whole content
-    // block to the bubble's left edge instead of centring it in the extra
-    // space. The bar tooltips keep their centred block.
-    property bool alignLeft: false
+    // The desktop stacks have a common bubble width: the title stays flush
+    // with the bubble's left edge, while the content block stays centred in
+    // the extra space. The bar tooltips keep their natural width.
+    property bool alignTitleLeft: false
 
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
@@ -28,8 +28,8 @@ Item {
     readonly property string faintMark: "\u0008"
     readonly property string faintEndMark: "\u0009"
 
-    implicitWidth: column.implicitWidth
-    implicitHeight: column.implicitHeight
+    implicitWidth: Math.max(tooltipTitle.implicitWidth, column.implicitWidth)
+    implicitHeight: tooltipTitle.height + column.implicitHeight
 
     // Split a line on the dim/small markers so the tooltip can draw each run
     // side by side without losing the monospace column layout. Markers nest:
@@ -126,25 +126,28 @@ Item {
     onLinesChanged: root.sync()
     Component.onCompleted: root.sync()
 
+    Text {
+        id: tooltipTitle
+
+        anchors.top: parent.top
+        anchors.left: parent.left
+        width: root.alignTitleLeft ? root.width : implicitWidth
+        textFormat: Text.PlainText
+        text: root.title
+        color: Commons.Color.tooltip.text
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        font.weight: Font.Bold
+        renderType: Text.NativeRendering
+        bottomPadding: Style.space(2)
+    }
+
     Column {
         id: column
 
-        x: root.alignLeft ? 0 : Math.round((root.width - width) / 2)
-        y: root.alignLeft ? 0 : Math.round((root.height - height) / 2)
+        x: Math.round((root.width - width) / 2)
+        y: tooltipTitle.height
         spacing: 0
-
-        Text {
-            id: tooltipTitle
-
-            textFormat: Text.PlainText
-            text: root.title
-            color: Commons.Color.tooltip.text
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            font.weight: Font.Bold
-            renderType: Text.NativeRendering
-            bottomPadding: Style.space(2)
-        }
 
         Repeater {
             model: lineModel
