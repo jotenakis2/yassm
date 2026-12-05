@@ -3,7 +3,7 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
-## 2.0.99
+## 2.0.0
 
 - **A module can stay on the desktop.** Settings → Modules gains a Desktop
   widget block: pick a module, a screen, a corner, a margin and an opacity,
