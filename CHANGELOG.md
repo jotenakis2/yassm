@@ -3,6 +3,15 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.12
+
+- **Rename a sensor in the Temperature tooltip.** Each shown sensor and fan has
+  a pencil in the Sensors section; the name typed there replaces the driver
+  label in the tooltip and in the panel. Clearing the field restores the
+  original name.
+- Names are stored in `sensorNames`, keyed like `hiddenSensors`; control
+  characters are stripped and the length is capped at 30 characters.
+
 ## 1.8.11
 
 - The Sensors master toggle alternates: **Hide all** while every sensor is

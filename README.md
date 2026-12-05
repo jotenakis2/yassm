@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.11
+Version 1.8.12
 
 **English** | [Français](README-fr.md)
 
@@ -253,7 +253,8 @@ Right-click the widget. The panel has five sections, one open at a time
 - **Sensors**: one toggle per detected temperature sensor and fan, plus a
   master **Hide all / Show all** toggle. A hidden sensor leaves the Temperature
   tooltip; the graph keeps using the hottest sensor, so its scale does not
-  shift;
+  shift. The pencil renames a displayed sensor in the tooltip (an empty name
+  restores the driver label);
 - **Thresholds**: usage, disk, load, network, battery, temperature. Hidden
   while **Colors** is off;
 - **Clicks**: the target of each module (a preset, an installed app — terminal

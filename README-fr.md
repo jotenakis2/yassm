@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.11
+Version 1.8.12
 
 [English](README.md) | **Français**
 
@@ -269,7 +269,9 @@ Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
 - **Capteurs** : un interrupteur par capteur de température et par
   ventilateur détecté, plus un interrupteur maître « Tout masquer / Tout
   afficher ». Un capteur masqué disparaît de l'infobulle Température ; le
-  graphe continue d'utiliser le plus chaud, son échelle ne bouge donc pas ;
+  graphe continue d'utiliser le plus chaud, son échelle ne bouge donc pas. Le
+  crayon renomme un capteur affiché dans l'infobulle (un nom vide rétablit le
+  libellé du pilote) ;
 - **Seuils** : utilisation, disque, charge, réseau, batterie, température.
   Masqués tant que **Couleurs** est désactivé ;
 - **Clics** : la cible de chaque module (un préréglage, une application
