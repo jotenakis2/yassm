@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
@@ -18,6 +19,10 @@ PanelWindow {
     property int contentOpacity: 100
 
     readonly property var content: root.host ? root.host.desktopContent : ({ title: "", lines: [] })
+    // The bar (and any other surface reserving an edge) is not part of the
+    // usable area: Hyprland lists that space as left, top, right, bottom.
+    readonly property var monitor: root.screen ? Hyprland.monitorFor(root.screen) : null
+    readonly property var reserved: root.monitor && root.monitor.lastIpcObject && root.monitor.lastIpcObject.reserved ? root.monitor.lastIpcObject.reserved : [0, 0, 0, 0]
 
     function screenForName(name) {
         const wanted = String(name || "");
@@ -51,10 +56,10 @@ PanelWindow {
 
     // qmllint disable unresolved-type unqualified
     margins {
-        top: root.corner.indexOf("top") === 0 ? root.inset : 0
-        bottom: root.corner.indexOf("bottom") === 0 ? root.inset : 0
-        left: root.corner.indexOf("left") >= 0 ? root.inset : 0
-        right: root.corner.indexOf("right") >= 0 ? root.inset : 0
+        top: root.corner.indexOf("top") === 0 ? root.inset + (root.reserved[1] || 0) : 0
+        bottom: root.corner.indexOf("bottom") === 0 ? root.inset + (root.reserved[3] || 0) : 0
+        left: root.corner.indexOf("left") >= 0 ? root.inset + (root.reserved[0] || 0) : 0
+        right: root.corner.indexOf("right") >= 0 ? root.inset + (root.reserved[2] || 0) : 0
     }
     // qmllint enable unresolved-type unqualified
 
