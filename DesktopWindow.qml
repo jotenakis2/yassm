@@ -19,10 +19,16 @@ PanelWindow {
     property int inset: Style.space(16)
     property int contentOpacity: 100
 
-    // Content is pulled from the host instead of bound to it: the window
+    // Content is pulled from the model instead of bound to it: the window
     // decides how often it rebuilds, fast while visible and once a minute
     // while a window covers it.
     property var content: ({ title: "", lines: [] })
+
+    TooltipContent {
+        id: model
+
+        ctx: root.host ? root.host.tooltipContext : ({})
+    }
 
     readonly property var monitor: root.screen ? Hyprland.monitorFor(root.screen) : null
     // The bar (and any other surface reserving an edge) is not part of the
@@ -118,7 +124,7 @@ PanelWindow {
     }
 
     function refresh() {
-        root.content = root.host ? root.host.desktopContent() : ({ title: "", lines: [] });
+        root.content = root.host ? model.content(root.host.desktopModule, false) : ({ title: "", lines: [] });
     }
 
     function screenForName(name) {

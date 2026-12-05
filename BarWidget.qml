@@ -7,7 +7,6 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "lib" as Yassm
-import "lib/Graph.js" as Graph
 
 BarWidget {
     id: root
@@ -87,20 +86,6 @@ BarWidget {
 
         return target !== "" && win !== null && win.screen !== null && String(win.screen.name) === target;
     }
-    // The same content builder as the bar tooltip, minus the process tables.
-    // A function, not a property: the desktop window pulls it at its own
-    // cadence, fast while visible and once a minute while covered.
-    function desktopContent() {
-        if (!root.desktopActive) {
-            return {
-                title: "",
-                lines: []
-            };
-        }
-
-        return root.parseContent(root.moduleTooltip(root.desktopModule, false));
-    }
-
     onDesktopModuleChanged: {
         root.syncMetricsSubscriptions();
 
@@ -134,8 +119,6 @@ BarWidget {
         }
     }
 
-    readonly property string sectionMark: "\u0001"
-
     // Addresses and SSIDs are private: digits become dots (letters for the
     // SSID), so the column keeps its shape and the value keeps its secret.
     readonly property bool maskAddresses: root.setting("maskAddresses", true) === true
@@ -155,10 +138,6 @@ BarWidget {
         });
     }
 
-    function sensorIsHidden(key) {
-        return root.hiddenSensors.indexOf(String(key)) >= 0;
-    }
-
     // Names the user gave to sensors, keyed like hiddenSensors. An empty entry
     // means "use the driver label".
     readonly property var sensorNames: {
@@ -167,64 +146,69 @@ BarWidget {
         return stored && typeof stored === "object" ? stored : {};
     }
 
-    function sensorDisplayName(key, fallback) {
-        const stored = root.sensorNames[String(key)];
-        const value = stored === undefined || stored === null ? "" : String(stored).trim();
-
-        // Control characters drive the tooltip formatting: a name must never
-        // smuggle one in, and 30 characters keep the column reasonable.
-        return value === "" ? String(fallback) : value.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30);
-    }
-
-    function masked(text, all) {
-        const value = String(text);
-
-        return root.maskAddresses ? value.replace(all === true ? /./g : /[0-9]/g, "•") : value;
-    }
-    readonly property string centeredMark: "\u0002"
-    readonly property string boldMark: "\u0003"
-    // Runs between these two control characters are drawn dimmer than the
-    // rest of their line: the per-core frequency, for example.
-    readonly property string dimMark: "\u0004"
-    readonly property string dimEndMark: "\u0005"
-    // Fainter than dim: the section rules, which must not compete with the
-    // text around them.
-    readonly property string faintMark: "\u0008"
-    readonly property string faintEndMark: "\u0009"
-    // Runs between these two are drawn in a smaller font: a column caption.
-    readonly property string smallMark: "\u0006"
-    readonly property string smallEndMark: "\u0007"
-
-    // Split the text a module builder returns into a title and the styled
-    // lines the view renders. Shared by the bar tooltip and the desktop
-    // widget, which pass different module keys through the same builder.
-    function parseContent(text) {
-        const source = String(text || "");
-        const index = source.indexOf("\n");
-        const title = (index < 0 ? source : source.slice(0, index)).replace(/\u00A0+$/, "");
-        const body = index < 0 ? "" : source.slice(index + 1);
-        const lines = [];
-
-        if (body !== "") {
-            const raw = body.split("\n");
-
-            for (let i = 0; i < raw.length; i++) {
-                const line = raw[i];
-                const heading = line.startsWith(root.sectionMark) || line.startsWith(root.centeredMark);
-                const bold = !heading && line.startsWith(root.boldMark);
-
-                lines.push({
-                    text: heading || bold ? line.slice(1).replace(/\u00A0+$/, "") : line,
-                    heading: heading,
-                    bold: bold
-                });
-            }
+    // Everything the content model needs beyond the sampler: the settings it
+    // honours, the process tables, the GPU reading and the icons. A binding,
+    // so the model follows the widget's state.
+    readonly property var tooltipContext: ({
+        showExtended: root.showExtended,
+        showGraphs: root.showGraphs,
+        graphScale: root.graphScale,
+        sectionRules: root.sectionRules,
+        sectionRuleStyle: root.sectionRuleStyle,
+        graphWidthChars: root.graphWidthChars,
+        maskAddresses: root.maskAddresses,
+        hiddenSensors: root.hiddenSensors,
+        sensorNames: root.sensorNames,
+        temperatureWarm: root.temperatureWarm,
+        temperatureCritical: root.temperatureCritical,
+        hasPing: root.hasPing,
+        gpu: root.gpu,
+        gpuKind: root.gpuKind,
+        gpuMemoryPath: root.gpuMemoryPath,
+        gpuHistoryLength: root.gpuHistoryLength,
+        gpuHistory: root.gpuHistory,
+        gpuMemUserKb: root.gpuMemUserKb,
+        gpuMemKernelKb: root.gpuMemKernelKb,
+        gpuPowerMw: root.gpuPowerMw,
+        processCpu: root.processCpu,
+        processCpuSelf: root.processCpuSelf,
+        processCpuRoot: root.processCpuRoot,
+        processCpuOther: root.processCpuOther,
+        processMemory: root.processMemory,
+        processMemorySelfKb: root.processMemorySelfKb,
+        processMemoryRootKb: root.processMemoryRootKb,
+        processMemoryOtherKb: root.processMemoryOtherKb,
+        diskProcesses: root.diskProcesses,
+        mountsWidth: root.mountsWidth,
+        iconUser: root.iconUser,
+        iconMemory: root.iconMemory,
+        iconCpu: root.iconCpu,
+        iconLoadHigh: root.iconLoadHigh,
+        iconSwap: root.iconSwap,
+        iconZip: root.iconZip,
+        iconDisk: root.iconDisk,
+        iconProc: root.iconProc,
+        iconGpu: root.iconGpu,
+        iconWifi: root.iconWifi,
+        iconEthernet: root.iconEthernet,
+        iconBatteryFull: root.iconBatteryFull,
+        iconBatteryEmpty: root.iconBatteryEmpty,
+        iconAlert: root.iconAlert,
+        iconTemp: root.iconTemp,
+        iconServer: root.iconServer,
+        iconGhost: root.iconGhost,
+        iconUptime: root.iconUptime,
+        iconFan: root.iconFan,
+        iconGraph: root.iconGraph,
+        setMountsWidth: function (width) {
+            root.mountsWidth = width;
         }
+    })
 
-        return {
-            title: title,
-            lines: lines
-        };
+    TooltipContent {
+        id: tooltipModel
+
+        ctx: root.tooltipContext
     }
 
     readonly property var tooltipContent: {
@@ -235,7 +219,7 @@ BarWidget {
             };
         }
 
-        return root.parseContent(root.moduleTooltip(root.hoveredSegment));
+        return tooltipModel.content(root.hoveredSegment, true);
     }
 
     property var processCpu: []
@@ -297,14 +281,6 @@ BarWidget {
         const value = String(setting("sectionRuleStyle", "solid"));
 
         return value === "dashed" || value === "dots" ? value : "solid";
-    }
-
-    function sectionRuleChar() {
-        if (root.sectionRuleStyle === "dots") {
-            return "·";
-        }
-
-        return root.sectionRuleStyle === "dashed" ? "╌" : "─";
     }
 
     // Module frame style. An absent boxBorder means "use the theme's border
@@ -437,7 +413,7 @@ BarWidget {
     // A pinned tooltip stays open when the pointer leaves, until the pin is
     // clicked again.
     property bool tooltipPinned: false
-    readonly property bool barHovered: root.tooltipTracker ? root.tooltipTracker.containsMouse : false
+    readonly property bool barHovered: tooltipTracker ? tooltipTracker.containsMouse : false
 
     readonly property int maxProcesses: {
         const value = Math.round(Number(setting("maxProcesses", 10)));
@@ -1045,26 +1021,6 @@ BarWidget {
 
     // One dim line above a process table: the same totals split by owner.
     // Fixed widths keep the tooltip from resizing as the values change.
-    function userSummaryLine(selfValue, rootValue, otherValue, memory) {
-        // Both lines read in percent: of the total CPU for the fast sampler,
-        // of the total RAM for the RSS sums.
-        const valueWidth = 6;
-        const labelWidth = 7;
-        const totalRamKb = Number(Yassm.SystemMetrics.memoryTotalKb);
-        const format = function (value) {
-            if (!memory) {
-                return value.toFixed(1) + "%";
-            }
-
-            return (totalRamKb > 0 ? 100 * value / totalRamKb : 0).toFixed(1) + "%";
-        };
-        const column = function (label, value) {
-            return Yassm.I18n.t(label).padEnd(labelWidth) + format(value).padStart(valueWidth);
-        };
-        const parts = [column("group.you", selfValue), column("group.root", rootValue), column("group.others", otherValue)];
-
-        return parts.join("  ");
-    }
 
     function startDiskIo() {
         if (!diskIoProcess.running) {
@@ -1305,18 +1261,6 @@ BarWidget {
     // Dots fill from the bottom: the left column is dots 1,2,3,7 and the right
     // column 4,5,6,8 of the Unicode block.
     // Width a tooltip block will occupy, in visible characters.
-    function tooltipWidth(title, lines) {
-        const visible = function (text) {
-            return String(text).replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
-        };
-        let width = visible(title || "");
-
-        for (let i = 0; i < lines.length; i++) {
-            width = Math.max(width, visible(lines[i]));
-        }
-
-        return width;
-    }
 
     // Every graph is the same width, in pixels of the tooltip font: the
     // content decides the rest, and the graph is centred in it. The character
@@ -1328,236 +1272,14 @@ BarWidget {
     // Direction of the last third of the window against the third before it:
     // 1 rising, -1 falling, 0 steady. Rates are compared relatively, so a
     // quiet disk and a busy one use the same threshold.
-    function historyTrend(history) {
-        return Graph.historyTrend(history, Math.max(2, Math.round(60000 / Math.max(250, Yassm.SystemMetrics.fastIntervalMs))));
-    }
-
-    function graphScaleText(value, unit) {
-        const number = Number(value);
-
-        if (!Number.isFinite(number) || number <= 0) {
-            return "";
-        }
-
-        if (unit === "rate") {
-            return String(Yassm.Format.formatRate(number)).replace(/^\s+/, "") + "iB/s";
-        }
-
-        return String(Math.round(number)).padStart(3, " ") + " " + unit;
-    }
 
     // Splice the braille graph in at `index`. The five-minute window stays the
     // same everywhere, and so does the width, so a minute looks the same in
     // every tooltip.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit) {
-        const width = root.graphWidthChars;
-        const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
-        const graph = root.brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window);
-
-        if (graph.length === 0) {
-            return;
-        }
-
-        // Section title like the other blocks: a glyph, a label and the trend
-        // of the window.
-        const trend = root.historyTrend(history);
-        const arrow = trend > 0 ? "↗" : (trend < 0 ? "↘" : "→");
-
-        lines.splice(index, 0, root.centeredMark + root.iconGraph + " " + Yassm.I18n.t("head.trend") + " " + arrow);
-
-        // The top of the scale, at the left of the plot in its margin, dimmed
-        // like the ruler: the same width as the graph, so nothing moves.
-        const scale = root.graphScaleText(graph.topValue, unit || "");
-        let offset = 1;
-
-        if (scale !== "") {
-            lines.splice(index + offset, 0, root.centeredMark + root.dimMark + scale.padEnd(width) + root.dimEndMark);
-            offset += 1;
-        }
-
-        for (let i = 0; i < graph.length; i++) {
-            lines.splice(index + offset + i, 0, root.centeredMark + graph[i]);
-        }
-
-        // The dim markers are control characters: the ruler takes the visible
-        // width, or it would grow and shift as the second series appears.
-        const visibleWidth = graph[0].replace(/[\u0001-\u0009]/g, "").length;
-
-        lines.splice(index + offset + graph.length, 0, root.centeredMark + root.dimMark + root.graphRuler(visibleWidth) + root.dimEndMark);
-        lines.splice(index + offset + graph.length + 1, 0, "");
-    }
 
     // Time ruler under a graph: one tick per minute across the five-minute
     // window, from -5m to 0m, in both cases. It is exactly as wide as the
     // graph, so it never widens the tooltip.
-    function graphRuler(widthChars) {
-        return Graph.graphRuler(widthChars);
-    }
-
-    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples) {
-        const values0 = history || [];
-        const second0 = secondHistory || [];
-        const split = secondHistory !== undefined;
-        const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
-        const glyphs = Math.max(8, Math.min(120, Math.round(Number(widthChars) || 30)));
-        const columns = glyphs * 2;
-
-        if (!root.showGraphs || values0.length < 2) {
-            return [];
-        }
-
-        const samples = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
-        const levels = rows * 4;
-        const leftDots = [0x01, 0x02, 0x04, 0x40];
-        const rightDots = [0x08, 0x10, 0x20, 0x80];
-        const values = [];
-
-        // Oldest on the left, newest on the right; the first seconds of a
-        // session leave the left of the graph empty.
-        const pad = Math.max(0, samples - values0.length);
-
-        for (let i = 0; i < pad; i++) {
-            values.push(0);
-        }
-
-        for (let i = Math.max(0, values0.length - samples); i < values0.length; i++) {
-            values.push(Number(values0[i]) || 0);
-        }
-
-        // Second series (download vs upload): the column is the sum, the run
-        // colour says which half dominates in that glyph.
-        const other = [];
-
-        for (let i = 0; i < pad; i++) {
-            other.push(0);
-        }
-
-        for (let i = Math.max(0, second0.length - samples); i < second0.length; i++) {
-            other.push(Number(second0[i]) || 0);
-        }
-
-        for (let i = 0; i < values.length; i++) {
-            if (split) {
-                values[i] += other[i];
-            }
-        }
-
-        // Absolute: one dot row is 100 / (rows * 4) percent, so the graph reads
-        // as a level. Auto: the scale follows the peak of the window, rounded
-        // up to the next 10 %, so a quiet machine still shows its variations.
-        let scale = 100;
-        const fixed = Number(forcedScale);
-        const floor = Number(baseline) > 0 ? Number(baseline) : 0;
-        let peak = 0;
-
-        for (let i = 0; i < values.length; i++) {
-            peak = Math.max(peak, values[i]);
-        }
-
-        if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
-            scale = fixed;
-        } else if (logScale !== true && root.graphScale === "auto") {
-            scale = Math.max(10, Math.ceil(peak / 10) * 10);
-        }
-        // Rates use a logarithmic scale: a fixed 64 KiB/s floor and a ceiling
-        // at the next power of two above the peak, so one row is always a
-        // constant factor and the background traffic stays visible under a
-        // burst. Percentages keep the linear scales above.
-        let logFloor = 0;
-        let logSpan = 0;
-
-        if (logScale === true) {
-            logFloor = 64;
-
-            const top = Math.pow(2, Math.ceil(Math.log2(Math.max(peak, logFloor * 2))));
-
-            logSpan = Math.log2(top / logFloor);
-        }
-
-        const levelFor = function (value) {
-            if (logFloor > 0) {
-                if (!(value > 0)) {
-                    return 0;
-                }
-
-                return Math.max(0, Math.min(levels, (Math.log2(Math.max(value, logFloor)) - Math.log2(logFloor)) / logSpan * levels));
-            }
-
-            // A baseline lifts the bottom of the scale: temperatures never
-            // start at 0 °C, so a 20-100 °C window uses the whole height.
-            return (Math.max(0, value - floor)) / Math.max(1, scale - floor) * levels;
-        };
-        // One glyph column covers several samples. Take the peak of the bucket
-        // instead of one sample: at five minutes a column is about four
-        // seconds, and picking a single sample made spikes appear, vanish and
-        // come back as the mapping drifted.
-        const bucketPeak = function (index) {
-            return Graph.bucketPeak(values, other, index, samples, columns, split);
-        };;
-        const out = [];
-
-        for (let row = 0; row < rows; row++) {
-            let text = "";
-            let dimmed = false;
-
-            for (let glyph = 0; glyph < glyphs; glyph++) {
-                let mask = 0;
-                let downDots = 0;
-                let upDots = 0;
-
-                for (let column = 0; column < 2; column++) {
-                    const bucket = bucketPeak(glyph * 2 + column);
-                    const filled = levelFor(bucket.total);
-                    // The first series is the bottom of the stack, the second
-                    // one sits on top of it.
-                    const downLevel = split ? levelFor(bucket.down) : 0;
-                    const dots = column === 0 ? leftDots : rightDots;
-
-                    for (let dot = 0; dot < 4; dot++) {
-                        // Level counted from the bottom of the whole graph;
-                        // dot 0 is the top row of the glyph.
-                        const level = (rows - 1 - row) * 4 + (3 - dot);
-
-                        if (level < filled) {
-                            mask |= dots[dot];
-
-                            if (split) {
-                                if (level < downLevel) {
-                                    downDots++;
-                                } else {
-                                    upDots++;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // A glyph is dimmed when the second series (the top of the
-                // stack) provides most of its dots: the graph reads as two
-                // bars, the bottom one normal and the top one dimmed.
-                const dim = split && upDots > downDots;
-
-                if (dim !== dimmed) {
-                    text += dim ? root.dimMark : root.dimEndMark;
-                    dimmed = dim;
-                }
-
-                text += String.fromCharCode(0x2800 + mask);
-            }
-
-            if (dimmed) {
-                text += root.dimEndMark;
-            }
-
-            out.push(text);
-        }
-
-        // The top of the scale rides on the returned rows: a QML property
-        // written here would be a binding loop inside tooltipContent.
-        out.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
-
-        return out;
-    }
 
     TextMetrics {
         id: tooltipMetrics
@@ -1565,62 +1287,6 @@ BarWidget {
         font.family: Style.font.family
         font.pixelSize: Style.font.body
         text: " "
-    }
-
-    function processTable(entries, memory) {
-        let nameWidth = 0;
-        let valueWidth = 0;
-        const rows = [];
-
-        for (let i = 0; i < entries.length; i++) {
-            const name = entries[i].name;
-            const value = memory ? Yassm.Format.formatKib(entries[i].value) : entries[i].value.toFixed(1) + "%";
-
-            nameWidth = Math.max(nameWidth, name.length);
-            valueWidth = Math.max(valueWidth, value.length);
-            rows.push({
-                name: name,
-                value: value,
-                owner: entries[i].uid === undefined ? "" : Yassm.SystemMetrics.userName(entries[i].uid)
-            });
-        }
-
-        return {
-            rows: rows,
-            nameWidth: nameWidth,
-            valueWidth: valueWidth
-        };
-    }
-
-    function appendTableRows(lines, table, nameWidth, valueWidth) {
-        const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
-        const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
-
-        for (let i = 0; i < table.rows.length; i++) {
-            const row = table.rows[i];
-            // The owner trails the value, dimmed and ragged, so the name and
-            // value columns keep the alignment of the block above.
-            const owner = row.owner ? root.dimMark + "  " + row.owner + root.dimEndMark : "";
-
-            lines.push(row.name.padEnd(nw) + "  " + row.value.padStart(vw) + owner);
-        }
-    }
-
-    function coreEntry(label, value, labelWidth, frequency, frequencyWidth) {
-        const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-        let entry = String(label).padStart(labelWidth || 2, " ") + " " + String(percent).padStart(3, " ") + "%";
-
-        if (frequencyWidth > 0) {
-            const mhz = Number(frequency);
-            const text = Number.isFinite(mhz) && mhz > 0 ? String(Math.round(mhz)).padStart(frequencyWidth) : "--".padStart(frequencyWidth);
-
-            // No parentheses: two spaces then the MHz value, right-aligned in
-            // a shared field so the "MHz" column stays put on every core. The
-            // clock is secondary information, so it is drawn dimmer.
-            entry += root.dimMark + "  " + text + " MHz" + root.dimEndMark;
-        }
-
-        return entry;
     }
 
     // "original -> <zip icon> compressed (ratio)", starting at the left edge
@@ -1631,1220 +1297,25 @@ BarWidget {
     // the raw label when nothing meaningful is left ("temp", "temp1").
     // Under 1 MiB a zram/zswap figure is noise: the tooltip reports 0 instead
     // of "0.4 MiB", and the row is treated as empty.
-    function compressionLine(originalKb, compressedKb) {
-        const original = Yassm.Format.snapSwapKb(originalKb);
-        const compressed = Yassm.Format.snapSwapKb(compressedKb);
-        const ratio = compressed > 0 ? original / compressed : 0;
-
-        return Yassm.Format.formatKib(original).padEnd(9, " ") + " →  " + root.iconZip + " " + Yassm.Format.formatKib(compressed).padStart(9, " ") + (ratio > 0 ? " (" + ratio.toFixed(2) + ":1)" : "");
-    }
-
-    function batteryStateLabel(status) {
-        switch (status) {
-        case "Charging":
-            return Yassm.I18n.t("battery.charging");
-        case "Discharging":
-            return Yassm.I18n.t("battery.discharging");
-        case "Full":
-            return Yassm.I18n.t("battery.full");
-        case "Not charging":
-            return Yassm.I18n.t("battery.not_charging");
-        case "Empty":
-            return Yassm.I18n.t("battery.empty");
-        case "Pending charge":
-            return Yassm.I18n.t("battery.pending_charge");
-        case "Pending discharge":
-            return Yassm.I18n.t("battery.pending_discharge");
-        default:
-            return status || Yassm.I18n.t("battery.unknown");
-        }
-    }
-
-    function batteryPowerArrow() {
-        const status = Yassm.SystemMetrics.batteryStatus;
-
-        if (status === "Discharging") {
-            return "↓";
-        }
-
-        if (status === "Charging") {
-            return "↑";
-        }
-
-        return "";
-    }
-
-    function installAgeDays() {
-        const epoch = Yassm.SystemMetrics.installEpoch;
-
-        if (!(epoch > 0)) {
-            return -1;
-        }
-
-        return Math.max(0, Math.floor((Date.now() / 1000 - epoch) / 86400));
-    }
-
-    function formatInstallAge(days) {
-        return days + " " + Yassm.I18n.plural("uptime.days", days);
-    }
 
     // Installation age and date belong to the extended data: they are static
     // facts about the machine, not part of the live uptime reading.
-    function installRows(bootLabel) {
-        const metrics = Yassm.SystemMetrics;
-        const ageDays = root.installAgeDays();
-        const ageLabel = Yassm.I18n.t("uptime.age");
-        const dateLabel = Yassm.I18n.t("uptime.date");
-        const updateLabel = Yassm.I18n.t("uptime.update");
-        const width = Math.max(bootLabel.length, ageLabel.length, dateLabel.length, updateLabel.length);
-        const lines = [];
-
-        if (ageDays >= 0) {
-            lines.push(ageLabel.padEnd(width) + " : " + root.formatInstallAge(ageDays));
-        }
-
-        // Dates are reference data, not a live reading: dimmed like the other
-        // secondary rows.
-        lines.push(root.dimWhen(dateLabel.padEnd(width) + " : " + (metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown")), true));
-        lines.push(root.dimWhen(updateLabel.padEnd(width) + " : " + (metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown")), true));
-
-        return {
-            width: width,
-            lines: lines
-        };
-    }
 
     // Wrap a finished tooltip line in the dim markers when it carries no
     // usable reading (zeros, a "--" placeholder): the row should recede
     // instead of looking like a measurement.
-    function dimWhen(text, dim) {
-        return dim ? root.dimMark + text + root.dimEndMark : text;
-    }
-
-    function singlePressureRows(ten, sixty, threeHundred) {
-        const labels = ["10s", "60s", "300s"];
-        const values = [ten, sixty, threeHundred].map(function (value) {
-            return Number(value || 0).toFixed(1) + "%";
-        });
-        // Fixed columns: PSI values never shift when a digit appears.
-        const valueWidth = 6;
-
-        return labels.map(function (label, index) {
-            const line = label.padStart(4) + "  " + values[index].padStart(valueWidth);
-
-            return root.dimWhen(line, values[index] === "0.0%");
-        });
-    }
-
-    function pressureRows(someTen, someSixty, someThreeHundred, fullTen, fullSixty, fullThreeHundred) {
-        const labels = ["10s", "60s", "300s"];
-        const some = [someTen, someSixty, someThreeHundred].map(function (value) {
-            return Number(value || 0).toFixed(1) + "%";
-        });
-        const full = [fullTen, fullSixty, fullThreeHundred].map(function (value) {
-            return Number(value || 0).toFixed(1) + "%";
-        });
-        const labelWidth = 4;
-        // Fixed columns: PSI values never shift when a digit appears.
-        const valueWidth = 6;
-
-        const lines = ["".padEnd(labelWidth) + "  " + "some".padStart(valueWidth) + "  " + "full".padStart(valueWidth)];
-
-        for (let i = 0; i < labels.length; i++) {
-            const line = labels[i].padStart(labelWidth) + "  " + some[i].padStart(valueWidth) + "  " + full[i].padStart(valueWidth);
-
-            lines.push(root.dimWhen(line, some[i] === "0.0%" && full[i] === "0.0%"));
-        }
-
-        return lines;
-    }
 
     // minWidth reserves room for a line that only shows up once its data
     // arrives (the owner split needs two CPU samples), so the bubble opens at
     // its final width instead of growing a second later.
-    function tooltipBlock(title, body, minWidth) {
-        const lines = body.split("\n");
-
-        // Control markers and surrogate pairs do not occupy cells: measuring the
-        // raw string length made a dimmed line count two characters more than
-        // it draws, which widened the whole bubble.
-        function visibleLength(text) {
-            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
-        }
-
-        let width = Math.max(visibleLength(title), Number(minWidth) || 0);
-
-        for (let i = 0; i < lines.length; i++) {
-            width = Math.max(width, visibleLength(lines[i]));
-        }
-
-        function padLine(line) {
-            // NBSP padding keeps every line the same width, so the bar's
-            // centered Text lines up their left edges in a monospace font.
-            const visible = visibleLength(line);
-
-            if (line.startsWith(root.centeredMark)) {
-                const body = line.slice(1);
-
-                // Section titles become a dim rule across the bubble, like the
-                // alerts report's sections. The graph rows (braille), its
-                // dimmed scale and the minute ruler stay centred: they are the
-                // plot, not a title.
-                const plotted = body.startsWith(root.dimMark) || /^[\u2800-\u28FF]/.test(body);
-
-                if (root.sectionRules && !plotted && width - visible >= 4) {
-                    const ruleChar = root.sectionRuleChar();
-                    const rule = width - visible - 2;
-                    const left = Math.floor(rule / 2);
-                    const right = rule - left;
-                    const before = left > 0 ? root.faintMark + ruleChar.repeat(left) + root.faintEndMark + " " : "";
-                    const after = right > 0 ? " " + root.faintMark + ruleChar.repeat(right) + root.faintEndMark : "";
-
-                    return root.centeredMark + before + body + after;
-                }
-
-                const indent = Math.max(0, Math.floor((width - visible) / 2));
-
-                return root.centeredMark + "\u00A0".repeat(indent) + body + "\u00A0".repeat(Math.max(0, width - indent - visible));
-            }
-
-            return line + "\u00A0".repeat(Math.max(0, width - visible));
-        }
-
-        const padded = [padLine(title.toUpperCase())];
-
-        for (let i = 0; i < lines.length; i++) {
-            padded.push(padLine(lines[i]));
-        }
-
-        return padded.join("\n");
-    }
 
     // Width of the mounts block the last time it was built with the network
     // rows: a fresh shell has no NAS rows yet, and the bubble should still
     // open at the width it will have once they land.
     property int mountsWidth: 0
 
-    function mountsTooltip(withProcesses) {
-        if (withProcesses === undefined) {
-            withProcesses = true;
-        }
-
-        const local = Yassm.SystemMetrics.mounts || [];
-        const network = Yassm.SystemMetrics.networkMounts || [];
-        const mounts = local.concat(network).sort(function (left, right) {
-            return left.target < right.target ? -1 : (left.target > right.target ? 1 : 0);
-        });
-
-        if (mounts.length === 0) {
-            return tooltipBlock(Yassm.I18n.t("title.disk"), Yassm.I18n.t("common.unavailable"));
-        }
-
-        let targetWidth = 0;
-        let usedWidth = 0;
-        let totalWidth = 0;
-        let percentWidth = 0;
-        const rows = [];
-
-        for (let i = 0; i < mounts.length; i++) {
-            const target = mounts[i].target;
-            const used = Yassm.Format.formatBytesAsGib(mounts[i].usedBytes);
-            const total = Yassm.Format.formatBytesAsGib(mounts[i].totalBytes);
-            const percent = "(" + mounts[i].percent + "%)";
-
-            targetWidth = Math.max(targetWidth, target.length);
-            usedWidth = Math.max(usedWidth, used.length);
-            totalWidth = Math.max(totalWidth, total.length);
-            percentWidth = Math.max(percentWidth, percent.length);
-            rows.push({
-                target: target,
-                used: used,
-                total: total,
-                percent: percent
-            });
-        }
-
-        const metrics = Yassm.SystemMetrics;
-        const usage = [root.centeredMark + root.iconDisk + " " + Yassm.I18n.t("head.usage")];
-
-        for (let i = 0; i < rows.length; i++) {
-            usage.push(rows[i].target.padEnd(targetWidth) + "  " + rows[i].used.padStart(usedWidth) + " / " + rows[i].total.padStart(totalWidth) + " " + rows[i].percent.padStart(percentWidth));
-        }
-
-        // Rates first: they are the live reading, the mount table is the slow
-        // reference below it.
-        const lines = [];
-
-        if (root.showExtended) {
-            lines.push(root.centeredMark + root.iconSwap + " " + Yassm.I18n.t("head.io"));
-            lines.push("R" + Yassm.Format.formatRateField(metrics.diskReadKib) + "  W" + Yassm.Format.formatRateField(metrics.diskWriteKib));
-            lines.push("");
-        }
-
-        for (let i = 0; i < usage.length; i++) {
-            lines.push(usage[i]);
-        }
-
-        if (root.showExtended) {
-            lines.push("");
-            lines.push(root.centeredMark + root.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
-
-            const pressure = pressureRows(metrics.ioPressure10, metrics.ioPressure60, metrics.ioPressure300, metrics.ioPressureFull10, metrics.ioPressureFull60, metrics.ioPressureFull300);
-
-            for (let i = 0; i < pressure.length; i++) {
-                lines.push(pressure[i]);
-            }
-
-            if (withProcesses) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconProc + " " + Yassm.I18n.t("head.proc_user"));
-
-                const nameWidth = 15;
-                // Same fixed 12-character rate field as the NET tooltip, so the
-                // unit stays put when a process crosses a unit or gains a digit.
-                const rateWidth = 12;
-                // name + "  R" + rate + "  W" + rate.
-                const processWidth = nameWidth + rateWidth * 2 + 6;
-
-                if (root.diskProcesses.length === 0) {
-                    // Keep the row width so the bubble does not shrink when the
-                    // last active process goes idle. Non-breaking spaces are not
-                    // trimmed from the end of the line. Dimmed like the kernel
-                    // row: there is nothing to report right now.
-                    lines.push(root.dimMark + Yassm.I18n.t("common.no_io").padEnd(processWidth + 1, "\u00A0") + root.dimEndMark);
-                } else {
-                    for (let i = 0; i < root.diskProcesses.length; i++) {
-                        const entry = root.diskProcesses[i];
-                        const name = entry.name.length > nameWidth ? entry.name.slice(0, nameWidth - 1) + "…" : entry.name;
-
-                        // Trailing NBSP: Qt drops trailing spaces when measuring a
-                        // line, so without it a short rate narrowed the whole bubble
-                        // once real data replaced the "No I/O" placeholder.
-                        lines.push(name.padEnd(nameWidth) + "  R" + Yassm.Format.formatRateField(entry.read / 1024) + "  W" + Yassm.Format.formatRateField(entry.write / 1024) + "\u00A0");
-                    }
-                }
-            }
-        }
-
-        // Throughput graph: a rate has no 0-100 % meaning and is bursty, so it
-        // is drawn on a logarithmic scale (see brailleGraph).
-        root.insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate");
-
-        // Fixed width: reserved from the last full build, so the first frame
-        // of a fresh shell is already as wide as the rows that follow.
-        const visible = function (text) {
-            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
-        };
-        let width = visible(Yassm.I18n.t("title.disk"));
-
-        for (let i = 0; i < lines.length; i++) {
-            width = Math.max(width, visible(lines[i]));
-        }
-
-        // Written outside the tooltip evaluation: assigning it here made Qt
-        // report a binding loop on tooltipContent (one warning per start).
-        if (network.length > 0 && root.mountsWidth !== width) {
-            Qt.callLater(function () {
-                root.mountsWidth = width;
-            });
-        }
-
-        return tooltipBlock(Yassm.I18n.t("title.disk"), lines.join("\n"), root.mountsWidth);
-    }
-
     // The GPU block holds the power reading only when the GPU exposes one;
     // without it, "usage" describes the single row it has.
-    function gpuSectionTitle(rowCount) {
-        return Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage");
-    }
-
-    function moduleTooltip(key, withProcesses) {
-        // The desktop widget shows the same content without the process
-        // tables: they are the expensive, interactive-only part.
-        if (withProcesses === undefined) {
-            withProcesses = true;
-        }
-
-        const metrics = Yassm.SystemMetrics;
-
-        if (key === "load") {
-            // Load average on the left, CPU-normalised percentage on the
-            // right. Both columns are fixed so the tooltip never jitters.
-            const loads = [metrics.load1, metrics.load5, metrics.load15];
-            const labels = [" 1 min ", " 5 min ", "15 min "];
-            const cores = Math.max(1, Number(metrics.nproc) || 1);
-            const lines = [];
-            const loadGraphAt = 0;
-
-            lines.push(root.centeredMark + root.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
-
-            for (let i = 0; i < loads.length; i++) {
-                const percent = Math.round(100 * Number(loads[i]) / cores);
-                const text = labels[i] + Yassm.Format.formatLoad(loads[i]) + " → " + String(percent).padStart(3, " ") + "%";
-
-                // The one-minute value is the live reading; the averages are
-                // context and stay in the background.
-                lines.push(root.dimWhen(text, i > 0));
-            }
-
-            root.insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));
-        }
-
-        if (key === "memory") {
-            const labels = [Yassm.I18n.t("row.total"), Yassm.I18n.t("row.used"), Yassm.I18n.t("row.available")];
-            const values = [Yassm.Format.formatKibAsGib(metrics.memoryTotalKb), Yassm.Format.formatKibAsGib(metrics.memoryUsedKb), Yassm.Format.formatKibAsGib(metrics.memoryAvailableKb)];
-            const dims = [false, false, false];
-
-            if (root.showExtended) {
-                labels.push(Yassm.I18n.t("row.cache"));
-                values.push(Yassm.Format.formatKibAsGib(metrics.memoryCacheKb));
-                dims.push(false);
-                // Buffer and Shared close the block, dimmed: both are parts of
-                // the cache pool, not totals of their own.
-                labels.push(Yassm.I18n.t("row.buffer"));
-                values.push(Yassm.Format.formatKibAsGib(metrics.memoryBuffersKb));
-                dims.push(true);
-                labels.push(Yassm.I18n.t("row.shared"));
-                values.push(Yassm.Format.formatKibAsGib(metrics.memorySharedKb));
-                dims.push(true);
-            }
-            const showKernel = root.showExtended && metrics.kernelTotalKb > 0;
-            const table = withProcesses ? processTable(root.processMemory, true) : [];
-            const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
-            // Fixed columns: the process list follows the bar refresh and the
-            // values must not shift when the longest name or value changes.
-            const nameWidth = 15;
-            const valueWidth = 10;
-
-            const lines = [];
-
-            if (withProcesses && root.processMemory.length > 0) {
-                lines.push(root.centeredMark + root.iconUser + " " + Yassm.I18n.t("head.usage"));
-                lines.push(root.userSummaryLine(root.processMemorySelfKb, root.processMemoryRootKb, root.processMemoryOtherKb, true));
-                lines.push("");
-            }
-
-            // The graph opens the tooltip: the usage split reads under it.
-            const memoryGraphAt = 0;
-
-            lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("head.data"));
-
-            // htop does not use MemAvailable: it subtracts MemFree, Buffers,
-            // Cached and SReclaimable, then adds Shmem back. Shows next to the
-            // kernel's "used" figure so the two definitions can be compared.
-            const htopUsedKb = Math.max(0, metrics.memoryTotalKb - metrics.memoryFreeKb - metrics.memoryCacheKb - metrics.memoryBuffersKb + metrics.memorySharedKb);
-
-            const htopText = Yassm.Format.formatKibAsGib(htopUsedKb);
-
-            if (root.showExtended) {
-                // Tiny caption centred over the extra column's value: the
-                // padding stays in the body font, only "htop" is small, so the
-                // position is exact.
-                const columnStart = nameWidth + 2 + valueWidth + 2;
-                const captionPad = columnStart + valueWidth - htopText.length + Math.floor((htopText.length - 4) / 2);
-
-                lines.push("".padEnd(captionPad) + root.dimMark + root.smallMark + "htop" + root.smallEndMark + root.dimEndMark);
-            }
-
-            for (let i = 0; i < labels.length; i++) {
-                const base = labels[i].padEnd(nameWidth) + "  " + values[i].padStart(valueWidth);
-
-                if (root.showExtended && i === 1) {
-                    // Only the htop number is dim on the "used" row.
-                    lines.push(base + root.dimMark + "  " + htopText.padStart(valueWidth) + root.dimEndMark);
-                } else {
-                    lines.push(root.dimWhen(base, dims[i]));
-                }
-            }
-
-            if (root.showExtended) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
-
-                const pressure = pressureRows(metrics.memoryPressure10, metrics.memoryPressure60, metrics.memoryPressure300, metrics.memoryPressureFull10, metrics.memoryPressureFull60, metrics.memoryPressureFull300);
-
-                for (let i = 0; i < pressure.length; i++) {
-                    lines.push(pressure[i]);
-                }
-            }
-
-            // The process section is the process table and the kernel row:
-            // the desktop widget hides the whole block, header included.
-            if (withProcesses && (showKernel || root.processMemory.length > 0)) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconProc + " " + Yassm.I18n.t("head.proc"));
-            }
-
-            if (withProcesses && showKernel) {
-                lines.push(root.boldMark + root.dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + root.dimEndMark);
-            }
-
-            if (withProcesses && root.processMemory.length > 0) {
-                appendTableRows(lines, table, nameWidth, valueWidth);
-            }
-
-            root.insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"), 0, false, undefined, undefined, undefined, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), root.userSummaryLine(0, 0, 0, true).length);
-        }
-
-        if (key === "swap") {
-            const devices = metrics.swapDevices || [];
-            const totalPercent = metrics.swapTotalKb > 0 ? Math.round(100 * metrics.swapUsedKb / metrics.swapTotalKb) : 0;
-            const lines = [];
-            const swapGraphAt = 0;
-
-            if (root.showExtended && devices.length > 0) {
-                let nameWidth = 0;
-                let usedWidth = 0;
-                let totalWidth = 0;
-                const rows = [];
-
-                for (let i = 0; i < devices.length; i++) {
-                    const device = devices[i];
-                    const usedText = Yassm.Format.formatKibAsGib(device.usedKb);
-                    const totalText = Yassm.Format.formatKibAsGib(device.sizeKb);
-                    const percent = device.sizeKb > 0 ? Math.round(100 * device.usedKb / device.sizeKb) : 0;
-
-                    nameWidth = Math.max(nameWidth, device.name.length);
-                    usedWidth = Math.max(usedWidth, usedText.length);
-                    totalWidth = Math.max(totalWidth, totalText.length);
-                    rows.push({
-                        name: device.name,
-                        used: usedText,
-                        total: totalText,
-                        percent: String(percent)
-                    });
-                }
-
-                lines.push(root.centeredMark + root.iconSwap + " " + Yassm.I18n.t("head.devices"));
-
-                for (let i = 0; i < rows.length; i++) {
-                    const row = rows[i];
-
-                    // Same "name : value" shape as the other tooltips; the
-                    // name field keeps every colon on one column.
-                    lines.push(row.name.padEnd(nameWidth) + " : " + row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent + "%)");
-                }
-            } else {
-                lines.push(Yassm.Format.formatKibAsGib(metrics.swapUsedKb) + " / " + Yassm.Format.formatKibAsGib(metrics.swapTotalKb) + " (" + totalPercent + "%)");
-            }
-
-            if (!root.showExtended) {
-                root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
-
-                return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
-            }
-
-            const zramEntries = [];
-            let zramDevices = 0;
-
-            for (let i = 0; i < devices.length; i++) {
-                const device = devices[i];
-
-                if (!device.zram) {
-                    continue;
-                }
-
-                const base = device.name.split("/").pop();
-                const stats = metrics.zramStats ? metrics.zramStats[base] : null;
-
-                if (!stats) {
-                    continue;
-                }
-
-                zramDevices++;
-
-                // Under 1 MiB means nothing is really stored: the row is not
-                // worth a line, and the section says "Empty" instead.
-                if (!(Yassm.Format.snapSwapKb(stats.compressedKb) > 0)) {
-                    continue;
-                }
-
-                // Same shape as zswap. mem_used_total is what the device
-                // really costs in RAM and is within a few percent of the
-                // compressed size, so it stands in for it.
-                zramEntries.push({
-                    name: base,
-                    text: compressionLine(stats.originalKb, stats.memKb)
-                });
-            }
-
-            if (zramEntries.length > 0) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("head.zram"));
-
-                for (let i = 0; i < zramEntries.length; i++) {
-                    // With a single zram the name adds nothing; keep it only
-                    // when several devices need to be told apart.
-                    const prefix = zramEntries.length > 1 ? zramEntries[i].name + ": " : "";
-
-                    lines.push(prefix + zramEntries[i].text);
-                }
-            } else if (zramDevices > 0) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("head.zram"));
-                lines.push(root.dimMark + Yassm.I18n.t("swap.empty") + root.dimEndMark);
-            }
-
-            // zswap is enabled: report its data, or a single dimmed "Empty".
-            if (metrics.hasZswap) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconZip + " " + Yassm.I18n.t("head.zswap"));
-
-                if (Yassm.Format.snapSwapKb(metrics.zswapCompressedKb) > 0) {
-                    lines.push(compressionLine(metrics.zswapOriginalKb, metrics.zswapCompressedKb));
-                } else {
-                    lines.push(root.dimMark + Yassm.I18n.t("swap.empty") + root.dimEndMark);
-                }
-            }
-
-            root.insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
-        }
-
-        if (key === "disk") {
-            return mountsTooltip(withProcesses);
-        }
-
-        if (key === "cpu") {
-            const cores = metrics.corePercents || [];
-            const lines = [];
-
-            // Hidden until the first pair of snapshots lands: before that the
-            // split is a meaningless row of zeros.
-            if (withProcesses && root.processCpu.length > 0) {
-                lines.push(root.centeredMark + root.iconUser + " " + Yassm.I18n.t("head.usage"));
-                lines.push(root.userSummaryLine(root.processCpuSelf, root.processCpuRoot, root.processCpuOther, false));
-                lines.push("");
-            }
-
-            // The graph opens the tooltip: the usage split reads under it.
-            const graphAt = 0;
-
-            if (cores.length > 0) {
-                lines.push(root.centeredMark + root.iconCpu + " " + Yassm.I18n.t("head.cores"));
-
-                const frequencies = root.showExtended ? (metrics.coreFreqMhz || []) : [];
-                let frequencyWidth = 0;
-
-                for (let i = 0; i < frequencies.length; i++) {
-                    const mhz = Number(frequencies[i]);
-
-                    if (Number.isFinite(mhz) && mhz > 0) {
-                        frequencyWidth = Math.max(frequencyWidth, String(Math.round(mhz)).length);
-                    }
-                }
-
-                // Two columns fit up to 20 cores; beyond that, add columns so
-                // the tooltip never grows past 10 rows.
-                const columns = Math.max(2, Math.ceil(cores.length / 10));
-                const rows = Math.ceil(cores.length / columns);
-                const labelWidth = cores.length >= 100 ? 3 : 2;
-
-                for (let row = 0; row < rows; row++) {
-                    const cells = [];
-
-                    for (let column = 0; column < columns; column++) {
-                        const index = column * rows + row;
-
-                        if (index < cores.length) {
-                            cells.push(coreEntry(String(index + 1), cores[index], labelWidth, frequencies[index], frequencyWidth));
-                        }
-                    }
-
-                    lines.push(cells.join("     "));
-                }
-            }
-
-            if (root.showExtended) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
-
-                const pressure = singlePressureRows(metrics.cpuPressure10, metrics.cpuPressure60, metrics.cpuPressure300);
-
-                for (let i = 0; i < pressure.length; i++) {
-                    lines.push(pressure[i]);
-                }
-            }
-
-            const table = withProcesses ? processTable(root.processCpu, false) : [];
-            const showKernel = root.showExtended;
-            const kernelValue = showKernel ? metrics.kernelPercent.toFixed(1) + "%" : "";
-            const nameWidth = 15;
-            const valueWidth = 6;
-
-            // The process section is the process table and the kernel row:
-            // the desktop widget hides the whole block, header included.
-            if (withProcesses && (showKernel || root.processCpu.length > 0)) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(root.centeredMark + root.iconProc + " " + Yassm.I18n.t("head.proc"));
-
-                if (showKernel) {
-                    lines.push(root.boldMark + root.dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + root.dimEndMark);
-                }
-
-                if (root.processCpu.length > 0) {
-                    appendTableRows(lines, table, nameWidth, valueWidth);
-                }
-            }
-
-            root.insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"), 0, false, undefined, undefined, undefined, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), root.userSummaryLine(0, 0, 0, false).length);
-        }
-
-        if (key === "gpu") {
-            const headRows = [
-                {
-                    label: Yassm.I18n.t("gpu.usage"),
-                    value: gpu === null ? Yassm.I18n.t("common.unavailable") : Math.round(gpu) + "%",
-                    dim: gpu === null
-                }
-            ];
-
-            if (root.gpuKind === "agx") {
-                headRows.push({
-                    label: Yassm.I18n.t("gpu.power"),
-                    value: root.gpuPowerMw > 0 ? (root.gpuPowerMw / 1000).toFixed(1) + " W" : "--",
-                    dim: true
-                });
-            }
-
-            // Memory is its own block: driver-side allocations and the buffers
-            // the applications asked for ("objects").
-            const memoryRows = [];
-
-            if (root.gpuMemoryPath !== "") {
-                memoryRows.push({
-                    label: Yassm.I18n.t("gpu.objects"),
-                    value: root.gpuMemUserKb > 0 ? Yassm.Format.formatKib(root.gpuMemUserKb) : "--",
-                    dim: !(root.gpuMemUserKb > 0)
-                });
-                memoryRows.push({
-                    label: Yassm.I18n.t("gpu.driver"),
-                    value: root.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(root.gpuMemKernelKb) : "--",
-                    dim: true
-                });
-            }
-
-            // One label column for both blocks, so every colon lines up.
-            let gpuLabelWidth = 0;
-
-            for (let i = 0; i < headRows.length; i++) {
-                gpuLabelWidth = Math.max(gpuLabelWidth, headRows[i].label.length);
-            }
-
-            for (let i = 0; i < memoryRows.length; i++) {
-                gpuLabelWidth = Math.max(gpuLabelWidth, memoryRows[i].label.length);
-            }
-
-            const lines = [];
-            const gpuGraphAt = 0;
-
-            lines.push(root.centeredMark + root.iconGpu + " " + root.gpuSectionTitle(headRows.length));
-
-            for (let i = 0; i < headRows.length; i++) {
-                lines.push(root.dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
-            }
-
-            if (memoryRows.length > 0) {
-                lines.push("");
-                lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("gpu.memory"));
-
-                for (let i = 0; i < memoryRows.length; i++) {
-                    lines.push(root.dimWhen(memoryRows[i].label.padEnd(gpuLabelWidth) + " : " + memoryRows[i].value, memoryRows[i].dim === true));
-                }
-            }
-
-            root.insertGraph(lines, gpuGraphAt, gpu === null ? [] : root.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, root.gpuHistoryLength, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
-        }
-
-        if (key === "net" || key === "netDown" || key === "netUp" || key === "netOffline") {
-            const metrics = Yassm.SystemMetrics;
-
-            if (!metrics.hasNetwork) {
-                return tooltipBlock(Yassm.I18n.t("title.net"), Yassm.I18n.t("common.unavailable"));
-            }
-
-            const ifaceIcon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;
-            const lines = [root.centeredMark + root.iconSwap + " " + Yassm.I18n.t("head.io"), "↓ " + Yassm.Format.formatRateField(metrics.networkRxKib) + "  (" + Yassm.I18n.t("common.session") + " " + Yassm.Format.formatSessionField(metrics.networkRxSessionKb) + ")", "↑ " + Yassm.Format.formatRateField(metrics.networkTxKib) + "  (" + Yassm.I18n.t("common.session") + " " + Yassm.Format.formatSessionField(metrics.networkTxSessionKb) + ")"];
-
-            if (root.showExtended && root.hasPing) {
-                const latency = metrics.pingMeasured ? (metrics.pingMs > 0 ? Math.round(metrics.pingMs) + " ms" : "KO") : "--";
-
-                lines.push("");
-                lines.push(root.centeredMark + root.iconUptime + " " + Yassm.I18n.t("head.latency"));
-                lines.push("omarchy.org · " + latency);
-            }
-
-            lines.push("");
-            lines.push(root.centeredMark + ifaceIcon + " " + Yassm.I18n.t("head.interface"));
-
-            const ifaceRows = [];
-
-            ifaceRows.push({
-                label: Yassm.I18n.t("net.lan_ip"),
-                value: metrics.ifaceIpv4 !== "" ? root.masked(metrics.ifaceIpv4) : "--",
-                dim: true
-            });
-
-            if (root.showExtended) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.gateway"),
-                    value: metrics.gatewayV4 !== "" ? root.masked(metrics.gatewayV4) : "--",
-                    dim: true
-                });
-                const wanFlag = Yassm.Format.countryFlag(metrics.wanCountry);
-
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.wan_ip"),
-                    value: metrics.wanIp !== "" ? root.masked(metrics.wanIp) + (wanFlag !== "" ? " " + wanFlag : "") : "--"
-                });
-            }
-
-            // The interface name only earns its row next to the extended data
-            // (gateway, WAN, radio details); with IP LAN and SSID alone it just
-            // repeats "wlan0" or "eth0".
-            if (root.showExtended) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.iface"),
-                    value: metrics.networkInterface,
-                    dim: true
-                });
-            }
-
-            if (metrics.activeWifi) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.ssid"),
-                    value: metrics.wifiSsid !== "" ? root.masked(metrics.wifiSsid, true) : Yassm.I18n.t("common.hidden_ssid")
-                });
-            }
-
-            if (root.showExtended && metrics.activeWifi) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.signal"),
-                    value: metrics.wifiLevel < 0 ? Math.round(metrics.wifiLevel) + " dBm" : "--"
-                });
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.frequency"),
-                    value: metrics.wifiFreqMhz > 0 ? Math.round(metrics.wifiFreqMhz) + " MHz" : "--"
-                });
-            }
-
-            // Keep the colon column stable when extended data is toggled.
-            const ifaceLabels = [Yassm.I18n.t("net.lan_ip"), Yassm.I18n.t("net.gateway"), Yassm.I18n.t("net.wan_ip"), Yassm.I18n.t("net.iface"), Yassm.I18n.t("net.ssid"), Yassm.I18n.t("net.signal"), Yassm.I18n.t("net.frequency")];
-            let ifaceLabelWidth = 0;
-
-            for (let i = 0; i < ifaceLabels.length; i++) {
-                ifaceLabelWidth = Math.max(ifaceLabelWidth, ifaceLabels[i].length);
-            }
-
-            // Fixed value column: the addresses and the radio details land a
-            // moment after the tooltip opens (ip, route files, WAN lookup,
-            // `iw`), and a 15-character IPv4 replacing a two-character "--"
-            // used to widen the whole bubble a second later.
-            const ifaceValueWidth = 18;
-
-            for (let i = 0; i < ifaceRows.length; i++) {
-                const text = ifaceRows[i].label.padEnd(ifaceLabelWidth) + " : " + String(ifaceRows[i].value).padEnd(ifaceValueWidth);
-
-                // "--" means the value is not available on this link (no
-                // gateway, WAN lookup pending, radio details off): dim the row
-                // instead of letting it read like a real address.
-                lines.push(root.dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
-            }
-
-            root.insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, true, Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate");
-
-            return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
-        }
-
-        if (key === "battery") {
-            if (!metrics.hasBattery) {
-                return tooltipBlock(Yassm.I18n.t("title.battery"), Yassm.I18n.t("common.unavailable"));
-            }
-
-            const rows = [];
-            const state = batteryStateLabel(metrics.batteryStatus) + " (" + Math.round(metrics.batteryPercent) + "%)";
-
-            rows.push({
-                label: Yassm.I18n.t("battery.state"),
-                value: state
-            });
-
-            let remaining = "--";
-
-            if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
-                remaining = Yassm.Format.formatDuration(metrics.batteryTimeToFull);
-            } else if (metrics.batteryTimeToEmpty > 0) {
-                remaining = Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
-            }
-
-            rows.push({
-                label: Yassm.I18n.t("battery.remaining_time"),
-                value: remaining,
-                dim: remaining === "--"
-            });
-
-            // Smoothed rate and the runtime it implies: UPower's own estimate
-            // is a running average too, and the two rarely agree.
-            const averageText = metrics.powerAverageW > 0 ? metrics.powerAverageW.toFixed(1) + " W" : "--";
-
-            rows.push({
-                label: Yassm.I18n.t("battery.average"),
-                value: averageText,
-                dim: averageText === "--"
-            });
-
-            const estimateText = metrics.batteryEstimateHours > 0 ? Yassm.Format.formatDuration(metrics.batteryEstimateHours * 3600) : "--";
-
-            rows.push({
-                label: Yassm.I18n.t("battery.estimate"),
-                value: estimateText,
-                dim: estimateText === "--"
-            });
-
-            // How long the current state has lasted: charging, on mains, or on
-            // battery. The sampler stamps each change, UPower exposes none.
-            let since = 0;
-            let sinceLabel = "";
-
-            if (metrics.batteryCharging && metrics.batteryChargingSince > 0) {
-                since = metrics.batteryChargingSince;
-                sinceLabel = Yassm.I18n.t("battery.charging_since");
-            } else if (metrics.batteryStateSince > 0) {
-                since = metrics.batteryStateSince;
-                sinceLabel = Yassm.I18n.t(metrics.batteryPlugged ? "battery.on_mains_since" : "battery.on_battery_since");
-            }
-
-            if (since > 0) {
-                rows.push({
-                    label: sinceLabel,
-                    value: Yassm.Format.formatDuration((Date.now() - since) / 1000)
-                });
-            }
-
-            if (root.showExtended) {
-                let power = "--";
-
-                if (Number.isFinite(metrics.batteryPowerW) && Math.abs(metrics.batteryPowerW) >= 0.05) {
-                    const arrow = batteryPowerArrow();
-                    power = Math.abs(metrics.batteryPowerW).toFixed(1) + " W" + (arrow !== "" ? " " + arrow : "");
-                }
-
-                rows.push({
-                    label: Yassm.I18n.t("battery.power"),
-                    value: power,
-                    dim: true
-                });
-                // The SMC rail covers the whole machine, not just the pack.
-                rows.push({
-                    label: Yassm.I18n.t("battery.system_power"),
-                    value: metrics.systemPowerW > 0 ? metrics.systemPowerW.toFixed(1) + " W" : "--",
-                    dim: true
-                });
-
-                // Asahi exposes the pack temperature as macsmc_battery; other
-                // machines may name the sensor BAT0/battery. Use the hottest
-                // sensor whose name mentions "batt".
-                let batteryTemperature = null;
-
-                for (let i = 0; i < metrics.temperatures.length; i++) {
-                    if (metrics.temperatures[i].sensor.toLowerCase().indexOf("batt") >= 0) {
-                        batteryTemperature = metrics.temperatures[i];
-                        break;
-                    }
-                }
-
-                if (batteryTemperature !== null) {
-                    rows.push({
-                        label: Yassm.I18n.t("battery.temperature"),
-                        value: Math.round(batteryTemperature.celsius) + "°C"
-                    });
-                }
-
-                rows.push({
-                    label: Yassm.I18n.t("battery.cycles"),
-                    value: metrics.batteryCycles > 0 ? String(metrics.batteryCycles) : "--",
-                    dim: true
-                });
-                rows.push({
-                    label: Yassm.I18n.t("battery.health"),
-                    value: metrics.batteryHealth > 0 ? Math.round(metrics.batteryHealth) + "%" : "--",
-                    dim: true
-                });
-            }
-
-            let labelWidth = 0;
-
-            for (let i = 0; i < rows.length; i++) {
-                labelWidth = Math.max(labelWidth, rows[i].label.length);
-            }
-
-            const lines = [];
-
-            lines.push(root.centeredMark + root.iconBatteryFull + " " + Yassm.I18n.t("head.data"));
-
-            for (let i = 0; i < rows.length; i++) {
-                const text = rows[i].label.padEnd(labelWidth) + " : " + rows[i].value;
-
-                // A "--" placeholder means "not available right now"; dim the
-                // whole row instead of letting it read as a real value.
-                lines.push(rows[i].dim ? root.dimMark + text + root.dimEndMark : text);
-            }
-
-            const outHistory = Yassm.SystemMetrics.powerOutHistory || [];
-            const inHistory = Yassm.SystemMetrics.powerInHistory || [];
-            let powerPeak = 0;
-
-            for (let i = 0; i < outHistory.length; i++) {
-                powerPeak = Math.max(powerPeak, outHistory[i]);
-            }
-
-            for (let i = 0; i < inHistory.length; i++) {
-                powerPeak = Math.max(powerPeak, inHistory[i]);
-            }
-
-            const powerScale = Math.max(5, Math.ceil(powerPeak / 5) * 5);
-
-            root.insertGraph(lines, 0, outHistory, Yassm.I18n.t("title.battery"), powerScale, false, inHistory, undefined, undefined, "W");
-
-            return tooltipBlock(Yassm.I18n.t("title.battery"), lines.join("\n"));
-        }
-
-        if (key === "alerts") {
-            const systemUnits = metrics.failedSystemUnits || [];
-            const userUnits = metrics.failedUserUnits || [];
-            const zombies = metrics.zombieAlerts || [];
-            const missingDeps = metrics.missingRequiredDeps || [];
-            const lines = [];
-
-            if (missingDeps.length > 0) {
-                lines.push(root.centeredMark + root.iconAlert + " " + Yassm.I18n.t("head.missing"));
-
-                for (let i = 0; i < missingDeps.length; i++) {
-                    const dep = missingDeps[i];
-                    lines.push(dep.name + " — " + Yassm.I18n.t("dep." + dep.name, dep.purpose));
-                }
-            }
-
-            if (systemUnits.length > 0) {
-                lines.push(root.centeredMark + root.iconServer + " " + Yassm.I18n.t("head.systemd"));
-                for (let i = 0; i < systemUnits.length; i++) {
-                    lines.push(systemUnits[i]);
-                }
-            }
-
-            if (userUnits.length > 0) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(root.centeredMark + root.iconUser + " " + Yassm.I18n.t("head.systemd_user"));
-                for (let i = 0; i < userUnits.length; i++) {
-                    lines.push(userUnits[i]);
-                }
-            }
-
-            if (zombies.length > 0) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(root.centeredMark + root.iconGhost + " " + Yassm.I18n.t("head.zombie"));
-
-                // Aligned columns: pid, name, age, then the parent that is not
-                // reaping the child, which is the actionable bit.
-                //
-                // The list is capped: a leak can leave hundreds of zombies, and
-                // an unbounded table made the bubble taller than the screen
-                // (the popup does not scroll). The oldest come first, so the
-                // ones that need attention stay visible.
-                const zombieRows = 15;
-                const sorted = zombies.slice().sort(function (left, right) {
-                    return right.age - left.age;
-                });
-                const shown = sorted.slice(0, zombieRows);
-                let zombiePidWidth = 0;
-                let zombieNameWidth = 0;
-                let zombieAgeWidth = 0;
-
-                for (let i = 0; i < shown.length; i++) {
-                    zombiePidWidth = Math.max(zombiePidWidth, String(shown[i].pid).length);
-                    zombieNameWidth = Math.max(zombieNameWidth, String(shown[i].name).length);
-                    zombieAgeWidth = Math.max(zombieAgeWidth, Yassm.Format.formatDuration(shown[i].age).length);
-                }
-
-                for (let i = 0; i < shown.length; i++) {
-                    const zombie = shown[i];
-
-                    lines.push(String(zombie.pid).padStart(zombiePidWidth) + "  " + String(zombie.name).padEnd(zombieNameWidth) + "  " + Yassm.Format.formatDuration(zombie.age).padStart(zombieAgeWidth) + "  ← " + zombie.parentPid + " " + zombie.parentName);
-                }
-
-                if (sorted.length > shown.length) {
-                    lines.push(root.dimMark + "… " + String(sorted.length - shown.length) + " " + Yassm.I18n.t("alert.more_zombies") + root.dimEndMark);
-                }
-            }
-
-            if (metrics.diskAlert) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(root.centeredMark + root.iconDisk + " " + Yassm.I18n.t("head.disk"));
-                lines.push(Yassm.I18n.tf("alerts.disk_usage", [Math.round(metrics.diskPercent)]));
-            }
-
-            if (metrics.memoryAlert) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(root.centeredMark + root.iconMemory + " " + Yassm.I18n.t("head.ram"));
-                lines.push(Yassm.I18n.tf("alerts.ram_usage", [Math.round(metrics.memoryPercent)]));
-            }
-
-            if (metrics.batteryHealthAlert) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(root.centeredMark + root.iconBatteryEmpty + " " + Yassm.I18n.t("head.battery"));
-                lines.push(Yassm.I18n.tf("alerts.battery_health", [Math.round(metrics.batteryHealth)]));
-            }
-
-            if (lines.length === 0) {
-                lines.push(Yassm.I18n.t("common.no_alerts"));
-            }
-
-            return tooltipBlock(Yassm.I18n.t("title.alerts"), lines.join("\n"));
-        }
-
-        if (key === "uptime") {
-            const bootLabel = Yassm.I18n.t("uptime.boot");
-            const install = root.showExtended ? root.installRows(bootLabel) : [];
-
-            if (install.length === 0) {
-                return tooltipBlock(Yassm.I18n.t("title.uptime"), bootLabel + " : " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds));
-            }
-
-            const lines = [bootLabel.padEnd(install.width) + " : " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds)].concat(install.lines);
-
-            return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
-        }
-
-        if (key === "temp") {
-            const temperatures = metrics.temperatures || [];
-            const fans = metrics.fans || [];
-
-            if (temperatures.length === 0 && fans.length === 0) {
-                return tooltipBlock(Yassm.I18n.t("title.sensors"), Yassm.I18n.t("common.unavailable"));
-            }
-
-            // One "name : value unit" grid shared by both sections: the colon
-            // and the numbers line up from the first sensor to the last fan.
-            const tempRows = [];
-            const fanRows = [];
-            let nameWidth = 0;
-            let valueWidth = 0;
-
-            for (let i = 0; i < temperatures.length; i++) {
-                if (root.sensorIsHidden(temperatures[i].key)) {
-                    continue;
-                }
-
-                const name = root.sensorDisplayName(temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor));
-                const value = temperatures[i].celsius.toFixed(1);
-
-                nameWidth = Math.max(nameWidth, name.length);
-                valueWidth = Math.max(valueWidth, value.length);
-                tempRows.push({
-                    name: name,
-                    value: value,
-                    celsius: temperatures[i].celsius
-                });
-            }
-
-            for (let i = 0; i < fans.length; i++) {
-                if (root.sensorIsHidden(fans[i].key)) {
-                    continue;
-                }
-
-                const name = root.sensorDisplayName(fans[i].key, String(fans[i].name));
-                const value = String(Math.round(fans[i].rpm));
-
-                nameWidth = Math.max(nameWidth, name.length);
-                valueWidth = Math.max(valueWidth, value.length);
-                fanRows.push({
-                    name: name,
-                    value: value,
-                    // A fan at 0 rpm is stopped: report it, but keep it out of
-                    // the way of the sensors that are actually measuring.
-                    dim: !(Number(fans[i].rpm) > 0)
-                });
-            }
-
-
-            const lines = [];
-            // Units are right-aligned in their own field: "rpm" is one
-            // character wider than "°C", so the °C pair slides under it and
-            // the "C" and the "m" share a column.
-            const unitWidth = Math.max("°C".length, "rpm".length);
-
-            // Every row was hidden in the panel: say so instead of an empty
-            // grid, and keep the graph (it still covers all sensors).
-            if (tempRows.length === 0 && fanRows.length === 0) {
-                lines.push(root.dimMark + Yassm.I18n.t("sensors.none_selected") + root.dimEndMark);
-            }
-
-            if (tempRows.length > 0) {
-                lines.push(root.centeredMark + root.iconTemp + " " + Yassm.I18n.t("head.temperatures"));
-
-                for (let i = 0; i < tempRows.length; i++) {
-                    const text = tempRows[i].name.padEnd(nameWidth) + " : " + tempRows[i].value.padStart(valueWidth) + " " + "°C".padStart(unitWidth);
-
-                    // Cool sensors are context: anything at or below 35 C.
-                    lines.push(root.dimWhen(text, tempRows[i].celsius <= 35));
-                }
-            }
-
-            if (fanRows.length > 0) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(root.centeredMark + root.iconFan + " " + Yassm.I18n.t("head.fans"));
-
-                for (let i = 0; i < fanRows.length; i++) {
-                    const text = fanRows[i].name.padEnd(nameWidth) + " : " + fanRows[i].value.padStart(valueWidth) + " " + "rpm".padStart(unitWidth);
-
-                    lines.push(fanRows[i].dim ? root.dimMark + text + root.dimEndMark : text);
-                }
-            }
-
-            // Absolute mode frames the graph on the thresholds: ten degrees
-            // below warm at the bottom, ten above critical at the top, so the
-            // height reads against the colours the bar already uses.
-            const tempAuto = root.graphScale === "auto";
-            const tempFloor = Math.max(0, root.temperatureWarm - 10);
-            const tempTop = Math.min(130, Math.max(tempFloor + 20, root.temperatureCritical + 10));
-
-            root.insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : tempTop, false, undefined, tempAuto ? 0 : tempFloor, undefined, "\u00B0C");
-
-            return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
-        }
-
-        return "";
-    }
 
     function segmentHitAt(x, y) {
         if (!labelRow || labelRow.width <= 0) {
@@ -3813,9 +2284,9 @@ BarWidget {
                         spacing: 0
 
                         Text {
-                            text: root.segmentIcon(metricKey)
-                            color: root.segmentIconColor(metricKey)
-                            scale: root.segmentIconScale(metricKey)
+                            text: root.segmentIcon(segmentBox.metricKey)
+                            color: root.segmentIconColor(segmentBox.metricKey)
+                            scale: root.segmentIconScale(segmentBox.metricKey)
                             font.family: button.fontFamily
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
@@ -3824,19 +2295,19 @@ BarWidget {
                         Item {
                             width: Math.max(2, root.iconGap * cellMetrics.advanceWidth)
                             height: 1
-                            visible: !root.barVertical && root.segmentValue(metricKey) !== ""
+                            visible: !root.barVertical && root.segmentValue(segmentBox.metricKey) !== ""
                         }
 
                         Text {
-                            text: root.segmentValue(metricKey)
-                            color: root.segmentColor(metricKey)
+                            text: root.segmentValue(segmentBox.metricKey)
+                            color: root.segmentColor(segmentBox.metricKey)
                             // No usable GPU source: keep the "--%" readable
                             // but dimmed so it reads as unavailable.
-                            opacity: metricKey === "gpu" && root.gpu === null ? Yassm.ThemePalette.dimOpacity : 1.0
+                            opacity: segmentBox.metricKey === "gpu" && root.gpu === null ? Yassm.ThemePalette.dimOpacity : 1.0
                             font.family: button.fontFamily
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
-                            visible: !root.barVertical && root.segmentValue(metricKey) !== ""
+                            visible: !root.barVertical && root.segmentValue(segmentBox.metricKey) !== ""
                         }
                     }
                 }
@@ -3939,8 +2410,10 @@ BarWidget {
                 }
 
                 const point = barWindow.contentItem.mapFromItem(target, localX, localY);
+                // qmllint disable unqualified
                 widgetTooltipAnchor.rect.x = Math.round(point.x);
                 widgetTooltipAnchor.rect.y = Math.round(point.y);
+                // qmllint enable unqualified
             }
         }
 
