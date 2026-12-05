@@ -193,7 +193,7 @@ Percentages keep a linear scale, where the height reads as the value.
 | Module-aware sampling | a hidden module stops its reads and its timers |
 | No resident process | every helper is a short-lived script wrapped in `timeout` |
 | Fixed columns in tooltips | values never shift, the bubble never jitters |
-| Five-minute graphs, as wide as their tooltip | the same window everywhere, and no scrolling inside a tooltip |
+| Five-minute graphs, one fixed width | the same window everywhere, and no scrolling inside a tooltip |
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
 | Settings stay in `shell.json` | one file the shell owns, snapshotted next to it by the widget |

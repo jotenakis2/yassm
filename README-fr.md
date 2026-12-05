@@ -208,7 +208,7 @@ comme la valeur.
 | Échantillonnage selon les modules | un module masqué arrête ses lectures et ses timers |
 | Aucun processus résident | chaque auxiliaire est un script éphémère encadré par `timeout` |
 | Colonnes fixes dans les infobulles | les valeurs ne bougent pas, la bulle ne tremble pas |
-| Graphes de cinq minutes, à la largeur de leur infobulle | la même fenêtre partout, et pas de défilement dans une bulle |
+| Graphes de cinq minutes, largeur fixe | la même fenêtre partout, et pas de défilement dans une bulle |
 | Échelles linéaires pour les pourcentages, logarithmiques pour les débits | 47 % se lit 47 %, et un fond de 500 Kio/s reste visible sous une rafale |
 | De la couleur seulement là où elle signifie quelque chose | les seuils colorent la barre ; dans les graphes, l'atténué marque la direction secondaire |
 | Les réglages restent dans `shell.json` | un seul fichier que le shell possède, sauvegardé à côté par le widget |
