@@ -3,6 +3,12 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.11
+
+- The Sensors master toggle alternates: **Hide all** while every sensor is
+  shown, **Show all** as soon as one is hidden. One click hides or restores the
+  whole list, fans included.
+
 ## 1.8.10
 
 - **Choose the sensors in the Temperature tooltip.** The settings panel lists
