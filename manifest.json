@@ -6,7 +6,7 @@
   "author": "Jotenakis",
   "license": "MIT",
   "homepage": "https://github.com/jotenakis2/yassm",
-  "description": "YASSM — Yet Another Simple System Monitor: an Omarchy bar widget for CPU, RAM, swap, GPU, network, disk, temperature, battery, uptime and alerts, each with a detailed tooltip.",
+  "description": "YASSM — Yet Another Simple System Monitor: an Omarchy bar widget for CPU, RAM, swap, GPU, network, disk, temperature, battery, uptime and alerts, each with a detailed tooltip, and an optional click-through desktop widget.",
   "kinds": ["bar-widget"],
   "entryPoints": {
     "barWidget": "BarWidget.qml"

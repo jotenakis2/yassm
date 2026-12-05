@@ -144,7 +144,9 @@ PanelWindow {
     color: "transparent"
     surfaceFormat.opaque: false
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.namespace: "org.omarchy.yassm-desktop"
+    // The plugin's own namespace: a third-party surface must not wear the
+    // Omarchy one (omarchy-bar, omarchy-dock are first-party).
+    WlrLayershell.namespace: "io.github.jotenakis2.yassm-desktop"
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // An empty input region: the pointer goes to whatever is underneath.

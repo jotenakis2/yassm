@@ -1833,6 +1833,10 @@ BarWidget {
             return;
         }
 
+        // qmllint disable missing-property
+        // Quickshell hands the loaded panel back as a QObject: its members
+        // are the SettingsPanel ones, which qmllint cannot see through the
+        // LazyLoader.
         panel.hostWidget = root;
 
         const barWindow = root.QsWindow.window;
@@ -1854,6 +1858,7 @@ BarWidget {
         }
 
         panel.visible = true;
+        // qmllint enable missing-property
     }
 
     function close() {
@@ -2379,9 +2384,11 @@ BarWidget {
             id: widgetTooltipAnchor
 
             window: root.QsWindow.window
+            // qmllint disable incompatible-type
             adjustment: PopupAdjustment.Slide
             edges: Edges.Top | Edges.Left
             gravity: Edges.Bottom | Edges.Right
+            // qmllint enable incompatible-type
             rect.width: 1
             rect.height: 1
 

@@ -133,10 +133,7 @@ lint_log=${qml_root}/bar-widget.log
 
 # Qt 6.12 also reports Quickshell's PanelWindow as an uncreatable type (no
 # qmltypes shipped); the widget warnings stay otherwise unchanged.
-# The LazyLoader can only hand back a QObject, and Quickshell's PopupWindow
-# anchor types are plain ints/enums here: both are type-inference limits, not
-# code errors.
-expected='Member "[A-Za-z]+" not found on type "QObject"|Member "[A-Za-z]+" not found on type LazyLoader::item with type QObject|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable|Cannot assign binding of type (PopupAdjustment::Enum|int) to (PopupAdjustment|Edges)::Flags'
+expected='Member "[A-Za-z]+" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable'
 unexpected=$(grep '^Warning:' "${lint_log}" | grep -vE "${expected}" || true)
 
 if [[ -n ${unexpected} ]]; then
