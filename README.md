@@ -14,6 +14,7 @@ Version 1.8.23
 **English** | [Français](README-fr.md)
 
 A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
+temperature, battery, uptime and alerts, each with a detailed tooltip.
 
 ## Screenshots
 
@@ -264,8 +265,6 @@ Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` and `systemd`. Optional:
 `less` (alerts and sensors reports), `sensors` (temperature report), UPower and
 NetworkManager (battery and SSID). A missing
 optional tool simply hides the corresponding field.
-
-The widget needs a horizontal bar; it is hidden on vertical bars.
 
 ## Update
 
