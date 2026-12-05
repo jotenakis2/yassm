@@ -289,6 +289,11 @@ PanelWindow {
         id: stack
 
         width: root.sharedWidth
+        // The column is scaled from the anchored edge: align that unscaled
+        // edge with the window edge first, or the scaled frame sits outside
+        // the surface and its border is clipped.
+        x: root.corner.indexOf("right") >= 0 ? root.width - root.sharedWidth : 0
+        y: root.corner.indexOf("bottom") === 0 ? root.height - root.localHeight : 0
         spacing: root.gap
         scale: root.stackScale
         transformOrigin: root.corner === "top-left" ? Item.TopLeft : root.corner === "top-right" ? Item.TopRight : root.corner === "bottom-left" ? Item.BottomLeft : Item.BottomRight
