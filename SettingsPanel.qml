@@ -3132,10 +3132,98 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: Style.space(18)
-                    spacing: Style.space(4)
-                    visible: root.openSection === "desktop"
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.mask_addresses")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("desktopMaskAddresses", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopSectionRuleHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopSectionRuleHover.hovered
+                            text: Yassm.I18n.t("settings.section_rules_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.section_rules")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(190)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopSectionRuleStyle : "solid"
+                            options: [
+                                {
+                                    value: "none",
+                                    label: Yassm.I18n.t("settings.section_rule_none")
+                                },
+                                {
+                                    value: "solid",
+                                    label: Yassm.I18n.t("settings.section_rule_solid")
+                                },
+                                {
+                                    value: "dashed",
+                                    label: Yassm.I18n.t("settings.section_rule_dashed")
+                                },
+                                {
+                                    value: "dots",
+                                    label: Yassm.I18n.t("settings.section_rule_dots")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopSectionRuleStyle) {
+                                    root.hostWidget.setSectionRuleStyle(true, value);
+                                }
+                            }
+                        }
+                    }
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -3267,99 +3355,6 @@ PanelWindow {
                             onReleased: function (value) {
                                 if (root.hostWidget && Number.isFinite(Number(value))) {
                                     root.hostWidget.updateSetting("desktopGap", Math.round(value));
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.mask_addresses")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("desktopMaskAddresses", true) === true : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: desktopSectionRuleHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopSectionRuleHover.hovered
-                            text: Yassm.I18n.t("settings.section_rules_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.section_rules")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(190)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopSectionRuleStyle : "solid"
-                            options: [
-                                {
-                                    value: "none",
-                                    label: Yassm.I18n.t("settings.section_rule_none")
-                                },
-                                {
-                                    value: "solid",
-                                    label: Yassm.I18n.t("settings.section_rule_solid")
-                                },
-                                {
-                                    value: "dashed",
-                                    label: Yassm.I18n.t("settings.section_rule_dashed")
-                                },
-                                {
-                                    value: "dots",
-                                    label: Yassm.I18n.t("settings.section_rule_dots")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopSectionRuleStyle) {
-                                    root.hostWidget.setSectionRuleStyle(true, value);
                                 }
                             }
                         }

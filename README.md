@@ -275,7 +275,7 @@ with collapsible sub-sections where useful:
 - **Bar tooltips**: mask addresses, section separators (none, solid, dashed
   or dots), opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the modules and their corners, then
-  opacity, margin, spacing, address mask and section separators.
+  address mask, section separators, opacity, margin and spacing.
 
 Preferences are stored in `~/.config/omarchy/shell.json`.
 
