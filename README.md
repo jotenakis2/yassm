@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.21
+Version 1.8.22
 
 **English** | [Français](README-fr.md)
 
@@ -186,7 +186,7 @@ Percentages keep a linear scale, where the height reads as the value.
 | Five-minute graphs, one fixed width | the same window everywhere, and no scrolling inside a tooltip |
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
-| Settings stay in `shell.json` | one file the shell owns, snapshotted next to it by the widget |
+| Settings stay in `shell.json` | one file the shell owns |
 
 ## Colors
 
@@ -214,20 +214,6 @@ zombie older than 60 s, the root filesystem or RAM at 95 % or more, or a
 battery health at 20 % or less. Its icon shows the severity; the tooltip lists
 the cause. It also appears when a **required tool** is missing, even if Alerts
 is disabled.
-
-## Settings backup
-
-The widget keeps a copy of its own entry — the options stored inside
-`~/.config/omarchy/shell.json`, one per module and threshold — in
-`~/.local/state/yassm/settings.json`, refreshed whenever a setting changes.
-If the widget ever disappears from the bar, put it back with its settings:
-
-```bash
-bash ~/.config/omarchy/plugins/io.github.jotenakis2.yassm/restore-settings.sh
-```
-
-It re-adds the widget after `omarchy.menu` and replays every saved option
-through `omarchy bar set`; `--dry-run` prints the commands instead.
 
 ## Settings
 
