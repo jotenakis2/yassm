@@ -368,6 +368,13 @@ BarWidget {
         return Number.isFinite(value) ? Math.max(10, Math.min(100, value)) : 45;
     }
 
+    // The desktop stacks have their own dimmed-run opacity, seeded from the
+    // bar value so the current look is kept until it is changed.
+    readonly property int desktopSecondaryOpacity: {
+        const value = Math.round(Number(root.setting("desktopSecondaryOpacity", root.secondaryOpacity)));
+        return Number.isFinite(value) ? Math.max(10, Math.min(100, value)) : 45;
+    }
+
     // Left-click target per module: preset:<id>, app:<desktop-id> or cmd:<command>.
     readonly property var clickApps: setting("clickApps", {}) || {}
     readonly property var clickDefaultTargets: ({

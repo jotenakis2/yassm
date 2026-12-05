@@ -293,8 +293,8 @@ chacun avec ses sous-sections repliables quand c'est utile :
   (aucun, plein, pointillés ou points), opacité, opacité du texte secondaire
   et processus affichés ;
 - **Widgets de bureau** : écran, empilement, les modules et leurs coins, puis
-  masquage des adresses, séparateurs de sections, opacité, marge et
-  espacement.
+  marge, espacement, masquage des adresses, séparateurs de sections, opacité
+  et opacité du texte secondaire.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 

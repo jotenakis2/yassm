@@ -417,6 +417,7 @@ PanelWindow {
                     lines: bubble.content.lines
                     fontFamily: Style.font.family
                     alignTitleLeft: true
+                    dimOpacity: root.host ? Math.max(10, Math.min(100, Number(root.host.desktopSecondaryOpacity) || 45)) / 100 : 0.45
                 }
             }
         }

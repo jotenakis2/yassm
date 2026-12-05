@@ -17,11 +17,11 @@ the current HEAD; pick a tag to stay on a version.
   the modules keep sampling even when they are hidden from the bar.
 - **Extended data and graphs are per-surface choices.** Both extended-data
   toggles and both Graphs/Scale pairs live in Data, one of each for the bar
-  tooltips and the desktop stacks. Address masks and section separators are
-  independent between the two surfaces too, and each separator choice is one
-  dropdown: none, solid, dashed or dots. A change rebuilds the desktop
-  content at once, even while a window covers the stack, so the surfaces
-  resize with it.
+  tooltips and the desktop stacks. Address masks, section separators and the
+  secondary-text opacity are independent between the two surfaces too, and
+  each separator choice is one dropdown: none, solid, dashed or dots. A
+  change rebuilds the desktop content at once, even while a window covers the
+  stack, so the surfaces resize with it.
 - **Settings are grouped by surface.** Data (modules, extended data, graphs,
   sensors, intervals), Bar widgets (clicks, display, thresholds), Bar tooltips
   (display) and Desktop widgets (placement and display). Sensors, intervals,

@@ -19,6 +19,9 @@ Item {
     // with the bubble's left edge, while the content block stays centred in
     // the extra space. The bar tooltips keep their natural width.
     property bool alignTitleLeft: false
+    // Opacity of the dimmed runs. The bar popup follows the global theme
+    // value; the desktop stacks pass their own setting.
+    property real dimOpacity: Yassm.ThemePalette.dimOpacity
 
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
@@ -194,7 +197,7 @@ Item {
 
                             textFormat: Text.PlainText
                             text: modelData.text
-                            color: modelData.faint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, Yassm.ThemePalette.dimOpacity * 0.3) : (modelData.dim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, Yassm.ThemePalette.dimOpacity) : tooltipLine.textColor)
+                            color: modelData.faint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (modelData.dim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : tooltipLine.textColor)
                             font.family: root.fontFamily
                             font.pixelSize: modelData.small ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal

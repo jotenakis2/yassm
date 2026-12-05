@@ -2951,6 +2951,10 @@ PanelWindow {
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
 
+                        Item {
+                            Layout.preferredWidth: Style.space(24)
+                        }
+
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
@@ -2976,16 +2980,16 @@ PanelWindow {
                                 }
                             }
                         }
-                        Item {
-                            Layout.preferredWidth: Style.space(24)
-                        }
-
                     }
 
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(24)
+                        }
 
                         Label {
                             Layout.fillWidth: true
@@ -3012,10 +3016,6 @@ PanelWindow {
                                 }
                             }
                         }
-                        Item {
-                            Layout.preferredWidth: Style.space(24)
-                        }
-
                     }
 
                     Repeater {
@@ -3029,6 +3029,27 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: Style.space(32)
                             spacing: Style.space(8)
+
+                            Text {
+                                Layout.preferredWidth: Style.space(16)
+                                Layout.alignment: Qt.AlignVCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "✕"
+                                color: removeDesktopArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.4)
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+
+                                MouseArea {
+                                    id: removeDesktopArea
+
+                                    anchors.fill: parent
+                                    anchors.margins: -Style.space(4)
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+
+                                    onClicked: root.removeDesktopWidget(desktopRow.modelData.module)
+                                }
+                            }
 
                             Label {
                                 Layout.fillWidth: true
@@ -3060,26 +3081,6 @@ PanelWindow {
                                 }
                             }
 
-                            Text {
-                                Layout.preferredWidth: Style.space(16)
-                                Layout.alignment: Qt.AlignVCenter
-                                horizontalAlignment: Text.AlignHCenter
-                                text: "✕"
-                                color: removeDesktopArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.4)
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
-
-                                MouseArea {
-                                    id: removeDesktopArea
-
-                                    anchors.fill: parent
-                                    anchors.margins: -Style.space(4)
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-
-                                    onClicked: root.removeDesktopWidget(desktopRow.modelData.module)
-                                }
-                            }
                         }
                     }
 
@@ -3088,10 +3089,6 @@ PanelWindow {
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
                         visible: root.desktopAddOptions.length > 1
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
 
                         PanelActionButton {
                             id: desktopAddButton
@@ -3141,6 +3138,9 @@ PanelWindow {
                             }
                         }
 
+                        Item {
+                            Layout.fillWidth: true
+                        }
                     }
                 }
                 ColumnLayout {
@@ -3368,6 +3368,69 @@ PanelWindow {
                             onReleased: function (value) {
                                 if (root.hostWidget && Number.isFinite(Number(value))) {
                                     root.hostWidget.updateSetting("desktopOpacity", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopSecondaryOpacityHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopSecondaryOpacityHover.hovered
+                            text: Yassm.I18n.t("settings.secondary_opacity_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.secondary_opacity")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: Math.round(desktopSecondaryOpacitySlider.liveValue) + "%"
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopSecondaryOpacitySlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 10
+                            maximum: 100
+                            step: 5
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.desktopSecondaryOpacity : 45
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopSecondaryOpacity", Math.round(value));
                                 }
                             }
                         }
