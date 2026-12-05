@@ -1135,6 +1135,7 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
                     visible: root.openSection === "data"
 
@@ -1142,10 +1143,6 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
-
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
 
                         Toggle {
                             Layout.fillWidth: true
@@ -1189,10 +1186,6 @@ PanelWindow {
                             text: Yassm.I18n.t("settings.graphs_tip")
                         }
 
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
@@ -1204,7 +1197,7 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.graphScale : "absolute"
                             options: [
@@ -1233,10 +1226,6 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
-
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
 
                         Toggle {
                             Layout.fillWidth: true
@@ -1280,10 +1269,6 @@ PanelWindow {
                             text: Yassm.I18n.t("settings.graphs_desktop_tip")
                         }
 
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
@@ -1295,7 +1280,7 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.desktopGraphScale : "absolute"
                             options: [
@@ -1382,10 +1367,6 @@ PanelWindow {
 
                         // Spacer matching the drag handle of the module rows, so
                         // the sensor toggles line up with the other sections.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -1416,10 +1397,6 @@ PanelWindow {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: root.toggleRowHeight
                                 spacing: Style.space(6)
-
-                                Item {
-                                    Layout.preferredWidth: Style.space(18)
-                                }
 
                                 Toggle {
                                     Layout.fillWidth: true
@@ -1601,7 +1578,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(28)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(fastSlider.liveValue)) + " s"
@@ -1613,7 +1590,7 @@ PanelWindow {
                         PanelSlider {
                             id: fastSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 1
@@ -1663,7 +1640,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(28)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(slowSlider.liveValue)) + " s"
@@ -1675,7 +1652,7 @@ PanelWindow {
                         PanelSlider {
                             id: slowSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 5
@@ -1749,10 +1726,6 @@ PanelWindow {
 
                         // Spacer matching the drag handle of the module rows, so
                         // the Layout boxes line up with the module boxes.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -1777,10 +1750,6 @@ PanelWindow {
 
                         // Spacer matching the drag handle of the module rows, so
                         // the Layout boxes line up with the module boxes.
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -1834,7 +1803,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(18)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(boxOpacitySlider.liveValue) + "%"
@@ -1846,7 +1815,7 @@ PanelWindow {
                         PanelSlider {
                             id: boxOpacitySlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 0
@@ -1898,7 +1867,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(28)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(borderSlider.liveValue)) + " px"
@@ -1910,7 +1879,7 @@ PanelWindow {
                         PanelSlider {
                             id: borderSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 1
@@ -1962,7 +1931,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(28)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(radiusSlider.liveValue)) + " px"
@@ -1974,7 +1943,7 @@ PanelWindow {
                         PanelSlider {
                             id: radiusSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 0
@@ -2024,7 +1993,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(14)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(spacingSlider.liveValue))
@@ -2036,7 +2005,7 @@ PanelWindow {
                         PanelSlider {
                             id: spacingSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 0
@@ -2086,7 +2055,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(14)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(iconGapSlider.liveValue))
@@ -2098,7 +2067,7 @@ PanelWindow {
                         PanelSlider {
                             id: iconGapSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 0
@@ -2189,7 +2158,7 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.settingsButton : "right"
                             options: [
@@ -2279,7 +2248,7 @@ PanelWindow {
                                 }
 
                                 Dropdown {
-                                    Layout.preferredWidth: Style.space(260)
+                                    Layout.preferredWidth: Style.space(200)
                                     Layout.alignment: Qt.AlignVCenter
                                     value: {
                                         const target = root.clickTarget(clickRow.modelData.key);
@@ -2637,10 +2606,6 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -2692,7 +2657,7 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(190)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.sectionRuleStyle : "solid"
                             options: [
@@ -2759,7 +2724,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(18)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(tooltipOpacitySlider.liveValue) + "%"
@@ -2771,7 +2736,7 @@ PanelWindow {
                         PanelSlider {
                             id: tooltipOpacitySlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 20
@@ -2822,7 +2787,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(18)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: Math.round(secondaryOpacitySlider.liveValue) + "%"
@@ -2834,7 +2799,7 @@ PanelWindow {
                         PanelSlider {
                             id: secondaryOpacitySlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 10
@@ -2884,7 +2849,7 @@ PanelWindow {
                         }
 
                         Text {
-                            Layout.preferredWidth: Style.space(28)
+                            Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
                             horizontalAlignment: Text.AlignRight
                             text: String(Math.round(maxProcessesSlider.liveValue))
@@ -2896,7 +2861,7 @@ PanelWindow {
                         PanelSlider {
                             id: maxProcessesSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 1
@@ -2988,7 +2953,7 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.setting("desktopScreen", "") : ""
                             options: root.desktopScreenOptions
@@ -3020,7 +2985,7 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.desktopDirection : "vertical"
                             options: root.desktopDirectionOptions
@@ -3110,7 +3075,7 @@ PanelWindow {
                         Dropdown {
                             id: desktopAddDropdown
 
-                            Layout.preferredWidth: Style.space(260)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: ""
                             options: root.desktopAddOptions
@@ -3141,10 +3106,6 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
-
-                        Item {
-                            Layout.preferredWidth: Style.space(18)
-                        }
 
                         Toggle {
                             Layout.fillWidth: true
@@ -3197,7 +3158,7 @@ PanelWindow {
                         }
 
                         Dropdown {
-                            Layout.preferredWidth: Style.space(190)
+                            Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.desktopSectionRuleStyle : "solid"
                             options: [
@@ -3258,7 +3219,7 @@ PanelWindow {
                         PanelSlider {
                             id: desktopOpacitySlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 0
@@ -3303,7 +3264,7 @@ PanelWindow {
                         PanelSlider {
                             id: desktopInsetSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 0
@@ -3348,7 +3309,7 @@ PanelWindow {
                         PanelSlider {
                             id: desktopGapSlider
 
-                            Layout.preferredWidth: Style.space(160)
+                            Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 0
