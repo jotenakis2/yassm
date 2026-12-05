@@ -28,9 +28,10 @@ the current HEAD; pick a tag to stay on a version.
   clicks and thresholds are collapsible sub-sections; the display rows sit
   directly under their surface group.
 - **Data chooses what, each display chooses how.** Data is a three-column
-  checklist of the modules to collect, with extended data, graphs, sensors and
-  intervals. Bar widgets and desktop widgets each keep their own drag order,
-  independent from the other.
+  checklist of the sources to sample; checking one starts its sampler whether
+  or not a widget consumes it. Bar widgets and desktop widgets each list only
+  their real consumers, with their own drag order, cross to remove and + to
+  add, independent from the other surface.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart.

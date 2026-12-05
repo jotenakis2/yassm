@@ -644,6 +644,120 @@ PanelWindow {
         root.setDesktopWidgets(next);
     }
 
+    // The bar shows a chosen subset, on the same model as the desktop: drag to
+    // order, cross to remove, + to add.
+    readonly property var barWidgetRows: {
+        const rows = [];
+
+        for (let i = 0; i < root.orderedModules.length; i++) {
+            const entry = root.orderedModules[i];
+            const key = root.orderKey(entry.key);
+
+            if (root.hostWidget && root.hostWidget.setting(entry.key, entry.defaultValue !== false)) {
+                rows.push({
+                    module: key,
+                    label: entry.label,
+                    icon: entry.icon
+                });
+            }
+        }
+
+        return rows;
+    }
+
+    readonly property var barAddOptions: {
+        const options = [
+            {
+                value: "",
+                label: ""
+            }
+        ];
+
+        for (let i = 0; i < root.orderedModules.length; i++) {
+            const entry = root.orderedModules[i];
+            const key = root.orderKey(entry.key);
+
+            if (!(root.hostWidget && root.hostWidget.setting(entry.key, entry.defaultValue !== false))) {
+                options.push({
+                    value: key,
+                    label: entry.label
+                });
+            }
+        }
+
+        return options;
+    }
+
+    function barModuleEntry(module) {
+        for (let i = 0; i < root.orderedModules.length; i++) {
+            if (root.orderKey(root.orderedModules[i].key) === module) {
+                return root.orderedModules[i];
+            }
+        }
+
+        return null;
+    }
+
+    function addBarWidget(module) {
+        const entry = root.barModuleEntry(module);
+
+        if (entry) {
+            root.hostWidget.updateSetting(entry.key, true);
+        }
+    }
+
+    function removeBarWidget(module) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        if (root.enabledModuleCount <= 1) {
+            root.moduleHint = Yassm.I18n.t("settings.keep_one_module");
+            moduleHintTimer.restart();
+            return;
+        }
+
+        const entry = root.barModuleEntry(module);
+
+        if (entry) {
+            root.hostWidget.updateSetting(entry.key, false);
+        }
+    }
+
+    function moveBarModule(from, to) {
+        if (!root.hostWidget || from === to) {
+            return;
+        }
+
+        const shown = root.barWidgetRows.map(function (row) {
+            return row.module;
+        });
+
+        if (from < 0 || from >= shown.length || to < 0 || to >= shown.length) {
+            return;
+        }
+
+        const moved = shown.splice(from, 1)[0];
+
+        shown.splice(to, 0, moved);
+
+        const order = root.hostWidget.moduleOrder.slice();
+        let next = 0;
+
+        for (let i = 0; i < order.length; i++) {
+            if (shown.indexOf(order[i]) >= 0) {
+                order[i] = shown[next];
+                next += 1;
+            }
+        }
+
+        for (let i = next; i < shown.length; i++) {
+            order.push(shown[i]);
+        }
+
+        root.hostWidget.updateSetting("moduleOrder", order);
+    }
+
     readonly property var desktopScreenOptions: {
         const options = [
             {
@@ -1017,7 +1131,7 @@ PanelWindow {
                             required property var modelData
 
                             readonly property string key: root.orderKey(dataCell.modelData.key)
-                            readonly property bool isOn: root.hostWidget ? root.hostWidget.setting(dataCell.modelData.key, dataCell.modelData.defaultValue !== false) : false
+                            readonly property bool isOn: root.hostWidget ? root.hostWidget.collects(dataCell.key) : false
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: Style.space(30)
@@ -1069,19 +1183,9 @@ PanelWindow {
                                 cursorShape: Qt.PointingHandCursor
 
                                 onClicked: {
-                                    if (!root.hostWidget) {
-                                        return;
+                                    if (root.hostWidget) {
+                                        root.hostWidget.setCollect(dataCell.key, !dataCell.isOn);
                                     }
-
-                                    const next = !dataCell.isOn;
-
-                                    if (!next && root.enabledModuleCount <= 1) {
-                                        root.moduleHint = Yassm.I18n.t("settings.keep_one_module");
-                                        moduleHintTimer.restart();
-                                        return;
-                                    }
-
-                                    root.hostWidget.updateSetting(dataCell.modelData.key, next);
                                 }
                             }
                         }
@@ -1744,7 +1848,7 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
-                    id: barOrderList
+                    id: barWidgetList
 
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
@@ -1752,103 +1856,177 @@ PanelWindow {
                     visible: root.openSection === "bar"
 
                     Repeater {
-                        model: root.orderedModules
+                        model: root.barWidgetRows
 
-                        Rectangle {
-                            id: barOrderRow
+                        RowLayout {
+                            id: barWidgetRow
 
                             required property var modelData
                             required property int index
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
-                            radius: Style.space(4)
-                            color: root.dragFrom >= 0 && root.dragTo === barOrderRow.index ? Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.12) : "transparent"
+                            spacing: Style.space(8)
 
-                            RowLayout {
-                                anchors.fill: parent
-                                spacing: Style.space(6)
+                            Text {
+                                Layout.preferredWidth: Style.space(16)
+                                Layout.alignment: Qt.AlignVCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: "✕"
+                                color: barRemoveArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.4)
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
 
-                                Rectangle {
-                                    id: barDragHandle
+                                MouseArea {
+                                    id: barRemoveArea
 
-                                    Layout.preferredWidth: Style.space(18)
-                                    Layout.fillHeight: true
-                                    radius: Style.space(4)
-                                    color: barDragArea.containsMouse ? Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08) : "transparent"
+                                    anchors.fill: parent
+                                    anchors.margins: -Style.space(4)
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
 
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "⠿"
-                                        color: Commons.Color.popups.text
-                                        opacity: 0.7
-                                        font.family: Style.font.family
-                                        font.pixelSize: Style.font.body
-                                    }
-
-                                    MouseArea {
-                                        id: barDragArea
-
-                                        anchors.fill: parent
-                                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                        preventStealing: true
-
-                                        property real pressY: 0
-                                        property bool moved: false
-
-                                        onPressed: function (mouse) {
-                                            root.dragFrom = barOrderRow.index;
-                                            root.dragTo = barOrderRow.index;
-                                            pressY = mouse.y;
-                                            moved = false;
-                                        }
-
-                                        onPositionChanged: function (mouse) {
-                                            if (!pressed) {
-                                                return;
-                                            }
-
-                                            if (Math.abs(mouse.y - pressY) > 3) {
-                                                moved = true;
-                                            }
-
-                                            if (!moved) {
-                                                return;
-                                            }
-
-                                            const point = mapToItem(barOrderList, mouse.x, mouse.y);
-                                            const pitch = root.toggleRowHeight + barOrderList.spacing;
-                                            const target = Math.floor((point.y + barOrderList.spacing / 2) / pitch);
-
-                                            root.dragTo = Math.max(0, Math.min(root.orderedModules.length - 1, target));
-                                        }
-
-                                        onReleased: {
-                                            if (moved && root.dragFrom >= 0 && root.dragTo !== root.dragFrom) {
-                                                root.moveModule(root.dragFrom, root.dragTo);
-                                            }
-
-                                            root.dragFrom = -1;
-                                            root.dragTo = -1;
-                                        }
-
-                                        onCanceled: {
-                                            root.dragFrom = -1;
-                                            root.dragTo = -1;
-                                        }
-                                    }
+                                    onClicked: root.removeBarWidget(barWidgetRow.modelData.module)
                                 }
+                            }
 
-                                Label {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: String.fromCodePoint(barOrderRow.modelData.icon) + "  " + barOrderRow.modelData.label
-                                    elide: Text.ElideRight
-                                    palette.windowText: Commons.Color.popups.text
+                            Rectangle {
+                                id: barWidgetHandle
+
+                                Layout.preferredWidth: Style.space(18)
+                                Layout.fillHeight: true
+                                radius: Style.space(4)
+                                color: barWidgetDragArea.containsMouse ? Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08) : "transparent"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "⠿"
+                                    color: Commons.Color.popups.text
+                                    opacity: 0.7
                                     font.family: Style.font.family
                                     font.pixelSize: Style.font.body
                                 }
+
+                                MouseArea {
+                                    id: barWidgetDragArea
+
+                                    anchors.fill: parent
+                                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                    preventStealing: true
+
+                                    property real pressY: 0
+                                    property bool moved: false
+
+                                    onPressed: function (mouse) {
+                                        root.dragFrom = barWidgetRow.index;
+                                        root.dragTo = barWidgetRow.index;
+                                        pressY = mouse.y;
+                                        moved = false;
+                                    }
+
+                                    onPositionChanged: function (mouse) {
+                                        if (!pressed) {
+                                            return;
+                                        }
+
+                                        if (Math.abs(mouse.y - pressY) > 3) {
+                                            moved = true;
+                                        }
+
+                                        if (!moved) {
+                                            return;
+                                        }
+
+                                        const point = mapToItem(barWidgetList, mouse.x, mouse.y);
+                                        const pitch = root.toggleRowHeight + barWidgetList.spacing;
+                                        const target = Math.floor((point.y + barWidgetList.spacing / 2) / pitch);
+
+                                        root.dragTo = Math.max(0, Math.min(root.barWidgetRows.length - 1, target));
+                                    }
+
+                                    onReleased: {
+                                        if (moved && root.dragFrom >= 0 && root.dragTo !== root.dragFrom) {
+                                            root.moveBarModule(root.dragFrom, root.dragTo);
+                                        }
+
+                                        root.dragFrom = -1;
+                                        root.dragTo = -1;
+                                    }
+
+                                    onCanceled: {
+                                        root.dragFrom = -1;
+                                        root.dragTo = -1;
+                                    }
+                                }
                             }
+
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: String.fromCodePoint(barWidgetRow.modelData.icon) + "  " + barWidgetRow.modelData.label
+                                elide: Text.ElideRight
+                                palette.windowText: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+                        visible: root.barAddOptions.length > 1
+
+                        PanelActionButton {
+                            id: barAddButton
+
+                            Layout.alignment: Qt.AlignVCenter
+                            iconText: "+"
+                            tooltipText: Yassm.I18n.t("settings.desktop_add")
+                            foreground: Commons.Color.popups.text
+                            hoverColor: Commons.Color.accent
+                            bordered: true
+                            onClicked: barAddMenu.opened ? barAddMenu.close() : barAddMenu.open()
+
+                            Popup {
+                                id: barAddMenu
+
+                                parent: barAddButton
+                                x: 0
+                                y: barAddButton.height + Style.space(4)
+                                width: Style.space(220)
+                                padding: Style.spacing.hairline
+                                closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+
+                                background: BorderSurface {
+                                    color: Commons.Color.popups.background
+                                    borderSpec: Border.localOrSurfaceSpec("popups", "border", Commons.Color.popups.border, Commons.Color.popups.border, Style.normalBorderWidth)
+                                    radius: Style.cornerRadius
+                                }
+
+                                contentItem: Column {
+                                    spacing: Style.spacing.labelGap
+
+                                    Repeater {
+                                        model: root.barAddOptions.slice(1)
+
+                                        PopupMenuRow {
+                                            required property var modelData
+
+                                            text: modelData.label
+
+                                            onTriggered: {
+                                                root.addBarWidget(modelData.value);
+                                                barAddMenu.close();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
                         }
                     }
                 }

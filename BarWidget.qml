@@ -314,6 +314,37 @@ BarWidget {
     property bool showGraphs: setting("showGraphs", true)
     readonly property string graphScale: setting("graphScale", "absolute") === "auto" ? "auto" : "absolute"
 
+    // Which data sources are collected. This is independent from what the bar
+    // or the desktop widgets display: Data turns sampling on, each widget list
+    // picks its consumers.
+    readonly property var dataModules: {
+        const stored = setting("dataModules", null);
+
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+            return stored;
+        }
+
+        const all = ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "battery", "alerts"];
+        const migrated = {};
+
+        for (let i = 0; i < all.length; i++) {
+            migrated[all[i]] = true;
+        }
+
+        return migrated;
+    }
+
+    function collects(module) {
+        return root.dataModules[String(module)] !== false;
+    }
+
+    function setCollect(module, on) {
+        const next = Object.assign({}, root.dataModules);
+
+        next[String(module)] = on === true;
+        root.updateSetting("dataModules", next);
+    }
+
     // Tooltip section separators: one choice, including "none" for the plain
     // centred titles. A legacy sectionRules=false still wins on read.
     readonly property string sectionRuleStyle: {
@@ -1762,32 +1793,35 @@ BarWidget {
         const desktop = function (key) {
             return desktopModules.indexOf(key) >= 0;
         };
-        const desktopNet = desktopModules.indexOf("net") >= 0;
+        const wants = function (module, hovered) {
+            return root.collects(module) && ((extended && hovered) || (desktopExtended && desktop(module)));
+        };
 
-        // Battery temperature comes from the same sampler as the Temperature
-        // module; keep it running when only Battery (extended) is shown.
-        metrics.setTemperatureUser(root, root.showTemp || (extended && root.showBattery) || desktop("temp") || (desktopExtended && desktop("battery")));
-        metrics.setDiskUser(root, root.showDisk || desktop("disk"));
-        metrics.setSwapUser(root, root.showSwap || desktop("swap"));
-        metrics.setAlertsUser(root, root.showAlerts || desktop("alerts"));
-        metrics.setCpuUser(root, root.showCpu || desktop("cpu"));
-        metrics.setMemoryUser(root, root.showMemory || desktop("memory"));
-        metrics.setLoadUser(root, root.showLoad || desktop("load"));
-        metrics.setNetworkUser(root, root.showNet || desktop("net"));
-        metrics.setUptimeUser(root, root.showUptime || desktop("uptime"));
-        metrics.setGpuUser(root, root.showGpu || desktop("gpu"));
-        metrics.setGpuMemoryUser(root, root.hoveredSegment === "gpu" || desktop("gpu"));
-        metrics.setPressureUser(root, (extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "memory" || root.hoveredSegment === "disk")) || (desktopExtended && (desktop("cpu") || desktop("memory") || desktop("disk"))));
+        // Collection is the master switch: a checked data source samples even
+        // when no bar or desktop widget consumes it. Extended rows still need
+        // the matching surface toggle.
+        metrics.setTemperatureUser(root, root.collects("temp") || root.collects("battery"));
+        metrics.setDiskUser(root, root.collects("disk"));
+        metrics.setSwapUser(root, root.collects("swap"));
+        metrics.setAlertsUser(root, root.collects("alerts"));
+        metrics.setCpuUser(root, root.collects("cpu"));
+        metrics.setMemoryUser(root, root.collects("memory"));
+        metrics.setLoadUser(root, root.collects("load"));
+        metrics.setNetworkUser(root, root.collects("net"));
+        metrics.setUptimeUser(root, root.collects("uptime"));
+        metrics.setGpuUser(root, root.collects("gpu"));
+        metrics.setGpuMemoryUser(root, root.collects("gpu"));
+        metrics.setPressureUser(root, wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
-        metrics.setCpuFreqUser(root, (extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "battery")) || (desktopExtended && (desktop("cpu") || desktop("battery"))));
+        metrics.setCpuFreqUser(root, wants("cpu", root.hoveredSegment === "cpu") || wants("battery", root.hoveredSegment === "battery"));
         // Per-process I/O stays tooltip-only: the desktop widget shows the
         // module content without the process tables.
-        metrics.setDiskIoUser(root, extended && root.showDisk && root.hoveredSegment === "disk");
-        metrics.setNetworkMountUser(root, (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
-        metrics.setSwapDetailUser(root, (extended && root.hoveredSegment === "swap") || (desktopExtended && desktop("swap")));
-        metrics.setWifiDetailUser(root, (extended && root.hoveredSegment.indexOf("net") === 0) || (desktopExtended && desktopNet));
-        metrics.setPingUser(root, root.hasPing && ((extended && root.hoveredSegment.indexOf("net") === 0) || (desktopExtended && desktopNet)));
+        metrics.setDiskIoUser(root, extended && root.collects("disk") && root.hoveredSegment === "disk");
+        metrics.setNetworkMountUser(root, root.collects("disk") && (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
+        metrics.setSwapDetailUser(root, wants("swap", root.hoveredSegment === "swap"));
+        metrics.setWifiDetailUser(root, wants("net", root.hoveredSegment.indexOf("net") === 0));
+        metrics.setPingUser(root, root.hasPing && wants("net", root.hoveredSegment.indexOf("net") === 0));
     }
 
     function releaseMetricsSubscriptions() {

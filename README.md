@@ -263,15 +263,17 @@ is disabled.
 Right-click the widget. The panel has four groups, one open at a time, each
 with collapsible sub-sections where useful:
 
-- **Data**: check the modules you want, in three columns; extended data for
-  the bar tooltips and for the desktop widgets; one Graphs / Scale pair per
-  surface; plus **Sensors** (one toggle per detected temperature sensor and
-  fan, a master **Hide all / Show all**, and a pencil to rename a sensor) and
-  **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
-- **Bar widgets**: drag the modules into the bar order, then boxes, module
-  background, border width, corner radius, colors, spacing and icon gap, and
-  the **Clicks** and **Thresholds** sub-sections (usage, disk, load, network,
-  battery, temperature; hidden while **Colors** is off);
+- **Data**: check the sources to sample, in three columns; checking one
+  turns its sampling on, whether or not a widget consumes it. Then extended
+  data for the bar tooltips and for the desktop widgets; one Graphs / Scale
+  pair per surface; plus **Sensors** (one toggle per detected temperature
+  sensor and fan, a master **Hide all / Show all**, and a pencil to rename a
+  sensor) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
+- **Bar widgets**: the bar consumers, with drag order, a cross to remove and
+  + to add; then boxes, widget background, border width, corner radius,
+  colors, spacing and icon gap, and the **Clicks** and **Thresholds**
+  sub-sections (usage, disk, load, network, battery, temperature; hidden
+  while **Colors** is off);
 - **Bar tooltips**: mask addresses, section separators (none, solid, dashed
   or dots), opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the widgets with their drag handle

@@ -278,17 +278,19 @@ apparaît aussi lorsqu'un **outil requis** manque, même si Alertes est désacti
 Clic droit sur le widget. Le panneau a quatre groupes, ouverts un à la fois,
 chacun avec ses sous-sections repliables quand c'est utile :
 
-- **Données** : cocher les modules voulus, sur trois colonnes ; les données
-  étendues des infobulles de barre et des widgets de bureau ; une paire
-  Graphiques / Échelle par surface ; plus **Capteurs** (un interrupteur par
-  capteur de température et par ventilateur détecté, un interrupteur maître
-  « Tout masquer / Tout afficher » et un crayon pour renommer) et
-  **Intervalles** (échantillonnage rapide 1–5 s, lent 5–30 s) ;
-- **Widgets de barre** : glisser les modules dans l'ordre de la barre, puis
-  cadres, fond des modules, bordure, rayon des coins, couleurs, espacements
-  et écart icône/valeur, et les sous-sections **Clics** et **Seuils**
-  (utilisation, disque, charge, réseau, batterie, température ; masqués tant
-  que **Couleurs** est désactivé) ;
+- **Données** : cocher les sources à échantillonner, sur trois colonnes ;
+  cocher une source lance son échantillonnage, qu'un widget la consomme ou
+  non. Puis les données étendues des infobulles de barre et des widgets de
+  bureau ; une paire Graphiques / Échelle par surface ; plus **Capteurs** (un
+  interrupteur par capteur de température et par ventilateur détecté, un
+  interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
+  renommer) et **Intervalles** (échantillonnage rapide 1–5 s, lent 5–30 s) ;
+- **Widgets de barre** : les consommateurs de la barre, avec poignée pour
+  l'ordre, croix pour retirer et + pour ajouter ; puis cadres, fond des
+  widgets, bordure, rayon des coins, couleurs, espacements et écart
+  icône/valeur, et les sous-sections **Clics** et **Seuils** (utilisation,
+  disque, charge, réseau, batterie, température ; masqués tant que
+  **Couleurs** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses, séparateurs de sections
   (aucun, plein, pointillés ou points), opacité, opacité du texte secondaire
   et processus affichés ;
