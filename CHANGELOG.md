@@ -3,6 +3,12 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.20
+
+- Fixed the tiny empty tooltip (pin only) that could appear when hovering a
+  module: the popup only becomes visible once it has a non-empty title, and the
+  pin is hidden when there is no content to show.
+
 ## 1.8.19
 
 - **Removed the floating-window size feature.** YASSM no longer writes to
