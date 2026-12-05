@@ -12,7 +12,7 @@ fail() {
 
 omarchy plugin validate .
 
-bash -n check.sh alerts.sh alerts-log.sh alerts-view.sh cpu-freq.sh deps.sh detect-gpu.sh disk-io.sh save-history.sh system-age.sh command-open.sh command-view.sh launch-app.sh list-apps.sh restore-settings.sh save-settings.sh net-session.sh power-state.sh proc-snapshot.sh sensors-open.sh sensors-view.sh temperature.sh wifi-freq.sh
+bash -n check.sh alerts.sh alerts-log.sh alerts-view.sh cpu-freq.sh deps.sh detect-gpu.sh disk-io.sh save-history.sh system-age.sh command-open.sh command-view.sh launch-app.sh list-apps.sh net-session.sh power-state.sh proc-snapshot.sh sensors-open.sh sensors-view.sh temperature.sh wifi-freq.sh
 
 # `shellcheck` must be the real ShellCheck: until 2026-11-19 the name was
 # served by shuck's compatibility engine, which omits the optional style rules
@@ -33,7 +33,7 @@ fi
 
 if [[ -n ${shellcheck_bin} ]]; then
 	# Every script must pass all ShellCheck checks, including style ones.
-	"${shellcheck_bin}" --enable=all check.sh alerts.sh alerts-log.sh alerts-view.sh cpu-freq.sh deps.sh detect-gpu.sh disk-io.sh save-history.sh system-age.sh command-open.sh command-view.sh launch-app.sh list-apps.sh restore-settings.sh save-settings.sh net-session.sh power-state.sh proc-snapshot.sh sensors-open.sh sensors-view.sh temperature.sh wifi-freq.sh
+	"${shellcheck_bin}" --enable=all check.sh alerts.sh alerts-log.sh alerts-view.sh cpu-freq.sh deps.sh detect-gpu.sh disk-io.sh save-history.sh system-age.sh command-open.sh command-view.sh launch-app.sh list-apps.sh net-session.sh power-state.sh proc-snapshot.sh sensors-open.sh sensors-view.sh temperature.sh wifi-freq.sh
 fi
 
 # The graph geometry and the trend are plain functions: node runs the same

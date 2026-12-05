@@ -22,7 +22,6 @@ BarWidget {
     readonly property string commandOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("command-open.sh").toString().replace("file://", ""))
     readonly property string appLauncherScriptPath: decodeURIComponent(Qt.resolvedUrl("launch-app.sh").toString().replace("file://", ""))
     readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("list-apps.sh").toString().replace("file://", ""))
-    readonly property string settingsSnapshotPath: decodeURIComponent(Qt.resolvedUrl("save-settings.sh").toString().replace("file://", ""))
     readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("save-history.sh").toString().replace("file://", ""))
     readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("alerts-log.sh").toString().replace("file://", ""))
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/yassm"
@@ -178,20 +177,6 @@ BarWidget {
     }
 
     onTooltipContentChanged: root.syncTooltipModel()
-
-    // The shell injects `settings` after this component is created, so the
-    // snapshot waits for the first real value and for the derived properties
-    // (slowInterval and friends) to catch up with it.
-    onSettingsChanged: settingsSnapshotTimer.restart()
-
-    Timer {
-        id: settingsSnapshotTimer
-
-        interval: 300
-        repeat: false
-
-        onTriggered: root.saveSettingsSnapshot(root.settingsEntry())
-    }
 
     ListModel {
         id: tooltipLineModel
@@ -3120,54 +3105,6 @@ BarWidget {
 
         if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
             root.bar.shell.updateEntryInline(root.moduleName, entry);
-        }
-
-        root.saveSettingsSnapshot(entry);
-    }
-
-    // Keep a copy of the widget entry outside shell.json: removing the widget
-    // from the bar takes its 40-odd settings with it, and nothing in the shell
-    // remembers them. restore-settings.sh replays this file. The JSON goes over
-    // stdin: arguments are world-readable in /proc, and it carries the click
-    // commands.
-    property string pendingSettingsSnapshot: ""
-    property bool settingsSaveQueued: false
-
-    function saveSettingsSnapshot(entry) {
-        root.pendingSettingsSnapshot = JSON.stringify(entry);
-
-        if (settingsSaveProcess.running) {
-            root.settingsSaveQueued = true;
-            return;
-        }
-
-        root.settingsSaveQueued = false;
-        settingsSaveProcess.stdinEnabled = true;
-        settingsSaveProcess.running = true;
-    }
-
-    Process {
-        id: settingsSaveProcess
-
-        command: ["bash", root.settingsSnapshotPath]
-        stdinEnabled: true
-
-        onStarted: {
-            if (stdinEnabled) {
-                write(root.pendingSettingsSnapshot);
-                root.pendingSettingsSnapshot = "";
-                stdinEnabled = false;
-            }
-        }
-
-        // A change made while the previous snapshot was still being written
-        // gets its own run with the latest entry.
-        onExited: function (exitCode) {
-            if (root.settingsSaveQueued) {
-                root.settingsSaveQueued = false;
-                settingsSaveProcess.stdinEnabled = true;
-                settingsSaveProcess.running = true;
-            }
         }
     }
 

@@ -3,6 +3,17 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.22
+
+- **Alert history writes are symlink-safe.** The append uses
+  `O_APPEND|O_NOFOLLOW` (`dd`) and the rotation goes through an exclusively
+  created file instead of a fixed `.tmp` path; the state directory is 0700.
+  A stale link can no longer redirect the log into another file.
+- **Removed the settings snapshot and `restore-settings.sh`.** The widget still
+  writes its options through the shell's own API; the extra copy of
+  `settings.json`, and the restore commands that carried them in argv, are
+  gone. `~/.local/state/yassm/settings.json` can be deleted.
+
 ## 1.8.21
 
 - Restored `tooltipPinned` and `barHovered`, removed by accident with the
