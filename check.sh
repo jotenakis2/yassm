@@ -108,7 +108,14 @@ lib_log=${qml_root}/lib.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
 	lib/I18n.qml lib/SystemMetrics.qml lib/ThemePalette.qml >"${lib_log}" 2>&1
 
-if grep -q '^Warning:' "${lib_log}"; then
+# Qt 6.12 checks that a `pragma Singleton` file is declared in the qmldir of
+# its directory, but only sees it when the module is imported as a module, not
+# when qmllint is given the files one by one. The three declarations are in
+# lib/qmldir, so this warning is the known exception here.
+lib_warnings=$(grep '^Warning:' "${lib_log}" \
+	| grep -v 'not declared as singleton in qmldir but using pragma Singleton' || true)
+
+if [[ -n ${lib_warnings} ]]; then
 	cat "${lib_log}" >&2
 	fail "qmllint reported warnings in lib/"
 fi
@@ -121,7 +128,9 @@ lint_log=${qml_root}/bar-widget.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
 	BarWidget.qml SettingsPanel.qml ThresholdRow.qml >"${lint_log}" 2>&1 || true
 
-expected='Member "[A-Za-z]+" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects'
+# Qt 6.12 also reports Quickshell's PanelWindow as an uncreatable type (no
+# qmltypes shipped); the widget warnings stay otherwise unchanged.
+expected='Member "[A-Za-z]+" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable'
 unexpected=$(grep '^Warning:' "${lint_log}" | grep -vE "${expected}" || true)
 
 if [[ -n ${unexpected} ]]; then
