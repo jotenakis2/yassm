@@ -260,6 +260,11 @@ PanelWindow {
             root.host.noteDesktopWidth(root.corner, root.localWidth);
         }
     }
+    onLocalScaleChanged: {
+        if (root.host) {
+            root.host.noteDesktopScale(root.corner, root.localScale);
+        }
+    }
     Component.onDestruction: {
         if (root.host) {
             root.host.forgetDesktopWidth(root.corner);
