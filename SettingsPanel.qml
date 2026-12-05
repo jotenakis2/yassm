@@ -1030,44 +1030,69 @@ PanelWindow {
                     wrapMode: Text.WordWrap
                 }
 
-                // Desktop widgets: one stack per corner. Add a module here;
-                // it appears in the stack of the corner chosen on its row.
+                // Desktop widgets: their own section, one stack per corner.
+                // Add a module here; it appears in the stack of the corner
+                // chosen on its row.
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(12)
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
+                }
+
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(10)
-                    Layout.preferredHeight: root.toggleRowHeight
-                    spacing: Style.space(6)
-                    visible: root.openSection === "modules"
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
 
-                    Item {
-                        Layout.preferredWidth: Style.space(18)
-                    }
+                    Text {
+                        id: desktopChevron
 
-                    Label {
-                        Layout.fillWidth: true
                         Layout.alignment: Qt.AlignVCenter
-                        text: Yassm.I18n.t("settings.desktop")
-                        palette.windowText: Commons.Color.popups.text
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSection === "desktop" ? 0xF0140 : 0xF0142)
+                        color: desktopChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                         font.family: Style.font.family
                         font.pixelSize: Style.font.body
-                        font.bold: true
+
+                        MouseArea {
+                            id: desktopChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("desktop")
+                        }
                     }
 
-                    HoverHandler {
-                        id: desktopHover
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.desktop")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+
+                        HoverHandler {
+                            id: desktopHeaderHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.desktop_tip")
+                        }
                     }
 
-                    PanelToolTip {
-                        visible: desktopHover.hovered
-                        text: Yassm.I18n.t("settings.desktop_tip")
+                    Item {
+                        Layout.fillWidth: true
                     }
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Style.space(24)
+                    Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
-                    visible: root.hostWidget !== null && root.openSection === "modules"
+                    visible: root.hostWidget !== null && root.openSection === "desktop"
 
                     Repeater {
                         model: root.desktopWidgetRows

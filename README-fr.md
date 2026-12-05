@@ -94,10 +94,11 @@ si aucun des deux n'est installé.
 
 ## Widgets de bureau
 
-**Réglages → Modules** peut garder les infobulles des modules sur le bureau,
-comme des surfaces permanentes et transparentes aux clics : sur le papier
-peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un module avec
-**Ajouter un module** ; il est placé dans le coin choisi sur sa ligne (en haut
+**Réglages → Widgets de bureau** peut garder les infobulles des modules sur le
+bureau, comme des surfaces permanentes et transparentes aux clics : sur le
+papier peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un module
+avec **Ajouter un module** ; il est placé dans le coin choisi sur sa ligne (en
+haut
 à gauche, au milieu ou à droite, en bas à gauche, au milieu ou à droite), et
 les modules d'un même coin partagent une seule surface (six piles maximum par
 écran). **Sens de l'empilement** les dispose en colonne (vertical) ou en ligne

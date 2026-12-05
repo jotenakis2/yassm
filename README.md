@@ -91,9 +91,10 @@ generic target: `btop`, then `htop`; Settings when neither is installed.
 
 ## Desktop widgets
 
-Settings → Modules can keep module tooltips on the desktop as permanent,
-click-through surfaces: on the wallpaper, below every window, on the screen
-chosen there. Add a module with **Add a module**; each one is placed in the
+Settings → Desktop widgets can keep module tooltips on the desktop as
+permanent, click-through surfaces: on the wallpaper, below every window, on
+the screen chosen there. Add a module with **Add a module**; each one is
+placed in the
 top-left, top-centre, top-right, bottom-left, bottom-centre or bottom-right
 corner picked on its row, and the modules of a corner share one surface (up to
 six stacks per screen). **Stack direction** lays them out in a column
