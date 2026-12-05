@@ -109,8 +109,10 @@ et la fenêtre est à jour dès qu'elle est révélée. Un recouvrement partiel 
 laisse à l'intervalle rapide.
 
 Le module peut rester masqué sur la barre : le widget de bureau maintient son
-échantillonnage. La fenêtre ne prend aucun clic ; elle se désactive au même
-endroit.
+échantillonnage. YASSM reste dans la barre, en revanche : la liste des Modules
+garde au moins un module activé, donc le widget de barre existe toujours et la
+fenêtre de bureau a une instance d'où tirer son contenu. La fenêtre ne prend
+aucun clic ; elle se désactive au même endroit.
 
 ## Infobulles
 

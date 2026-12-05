@@ -180,6 +180,32 @@ PanelWindow {
 
     property int dragFrom: -1
     property int dragTo: -1
+    property string moduleHint: ""
+
+    // The bar widget must keep showing something: the desktop widget draws
+    // its content from that instance, and an empty YASSM slot is useless.
+    readonly property int enabledModuleCount: {
+        let count = 0;
+
+        for (let i = 0; i < root.moduleSettings.length; i++) {
+            const entry = root.moduleSettings[i];
+
+            if (root.hostWidget && root.hostWidget.setting(entry.key, entry.defaultValue !== false)) {
+                count += 1;
+            }
+        }
+
+        return count;
+    }
+
+    Timer {
+        id: moduleHintTimer
+
+        interval: 3000
+        repeat: false
+
+        onTriggered: root.moduleHint = ""
+    }
 
     // Section disclosure state, kept for the session only.
     // Accordion: a single section is expanded at a time (empty = all folded).
@@ -861,9 +887,19 @@ PanelWindow {
                                     checked: root.hostWidget ? root.hostWidget.setting(moduleRow.modelData.key, moduleRow.modelData.defaultValue !== false) : false
 
                                     onClicked: {
-                                        if (root.hostWidget) {
-                                            root.hostWidget.updateSetting(moduleRow.modelData.key, !control.checked);
+                                        if (!root.hostWidget) {
+                                            return;
                                         }
+
+                                        const next = !control.checked;
+
+                                        if (!next && root.enabledModuleCount <= 1) {
+                                            root.moduleHint = Yassm.I18n.t("settings.keep_one_module");
+                                            moduleHintTimer.restart();
+                                            return;
+                                        }
+
+                                        root.hostWidget.updateSetting(moduleRow.modelData.key, next);
                                     }
 
                                     HoverHandler {
@@ -878,6 +914,17 @@ PanelWindow {
                             }
                         }
                     }
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(4)
+                    visible: root.moduleHint !== "" && root.openSection === "modules"
+                    text: root.moduleHint
+                    color: Commons.Color.accent
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.body
+                    wrapMode: Text.WordWrap
                 }
 
                 // A module kept on the desktop as a permanent, click-through

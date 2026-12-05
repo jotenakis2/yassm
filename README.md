@@ -104,7 +104,10 @@ five-minute graphs stay complete and the window is current as soon as it is
 revealed. A partial overlap leaves it at the fast interval.
 
 The module may stay hidden from the bar: the desktop widget keeps its sampler
-registered. The window takes no clicks; disable it in the same place.
+registered. YASSM stays in the bar, though: the Modules list keeps at least one
+module enabled, so the bar widget always exists and the desktop window has an
+instance to draw its content from. The window takes no clicks; disable it in
+the same place.
 
 ## Tooltips
 

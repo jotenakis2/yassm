@@ -17,6 +17,9 @@ the current HEAD; pick a tag to stay on a version.
   visible, and once a minute when a window covers it. The sampler keeps
   running, so the graphs stay full, and the window refreshes as soon as it is
   revealed.
+- The Modules list keeps at least one module enabled: the bar widget never
+  becomes an empty chip, and the desktop window always has a bar instance to
+  draw its content from.
 
 ## 1.8.23
 
