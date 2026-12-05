@@ -1549,67 +1549,6 @@ PanelWindow {
                     }
 
                     RowLayout {
-                        visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: graphScaleHover
-                        }
-
-                        PanelToolTip {
-                            visible: graphScaleHover.hovered
-                            text: Yassm.I18n.t("settings.graphs_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.graph_scale")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.graphScale : "absolute"
-                            options: [
-                                {
-                                    value: "absolute",
-                                    label: Yassm.I18n.t("settings.graph_absolute")
-                                },
-                                {
-                                    value: "auto",
-                                    label: Yassm.I18n.t("settings.graph_auto")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.graphScale) {
-                                    root.hostWidget.updateSetting("graphScale", value);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
@@ -1696,6 +1635,67 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.sectionRuleStyle) {
                                     root.hostWidget.updateSetting("sectionRuleStyle", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: graphScaleHover
+                        }
+
+                        PanelToolTip {
+                            visible: graphScaleHover.hovered
+                            text: Yassm.I18n.t("settings.graphs_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.graph_scale")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.graphScale : "absolute"
+                            options: [
+                                {
+                                    value: "absolute",
+                                    label: Yassm.I18n.t("settings.graph_absolute")
+                                },
+                                {
+                                    value: "auto",
+                                    label: Yassm.I18n.t("settings.graph_auto")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.graphScale) {
+                                    root.hostWidget.updateSetting("graphScale", value);
                                 }
                             }
                         }
