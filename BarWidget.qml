@@ -3183,9 +3183,48 @@ BarWidget {
 
     // Keep a copy of the widget entry outside shell.json: removing the widget
     // from the bar takes its 40-odd settings with it, and nothing in the shell
-    // remembers them. restore-settings.sh replays this file.
+    // remembers them. restore-settings.sh replays this file. The JSON goes over
+    // stdin: arguments are world-readable in /proc, and it carries the click
+    // commands.
+    property string pendingSettingsSnapshot: ""
+    property bool settingsSaveQueued: false
+
     function saveSettingsSnapshot(entry) {
-        Quickshell.execDetached(["bash", root.settingsSnapshotPath, JSON.stringify(entry)]);
+        root.pendingSettingsSnapshot = JSON.stringify(entry);
+
+        if (settingsSaveProcess.running) {
+            root.settingsSaveQueued = true;
+            return;
+        }
+
+        root.settingsSaveQueued = false;
+        settingsSaveProcess.stdinEnabled = true;
+        settingsSaveProcess.running = true;
+    }
+
+    Process {
+        id: settingsSaveProcess
+
+        command: ["bash", root.settingsSnapshotPath]
+        stdinEnabled: true
+
+        onStarted: {
+            if (stdinEnabled) {
+                write(root.pendingSettingsSnapshot);
+                root.pendingSettingsSnapshot = "";
+                stdinEnabled = false;
+            }
+        }
+
+        // A change made while the previous snapshot was still being written
+        // gets its own run with the latest entry.
+        onExited: function (exitCode) {
+            if (root.settingsSaveQueued) {
+                root.settingsSaveQueued = false;
+                settingsSaveProcess.stdinEnabled = true;
+                settingsSaveProcess.running = true;
+            }
+        }
     }
 
     // gpu_memory is "key value" lines in bytes:
