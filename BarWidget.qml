@@ -106,6 +106,23 @@ BarWidget {
         return root.hiddenSensors.indexOf(String(key)) >= 0;
     }
 
+    // Names the user gave to sensors, keyed like hiddenSensors. An empty entry
+    // means "use the driver label".
+    readonly property var sensorNames: {
+        const stored = root.setting("sensorNames", {});
+
+        return stored && typeof stored === "object" ? stored : {};
+    }
+
+    function sensorDisplayName(key, fallback) {
+        const stored = root.sensorNames[String(key)];
+        const value = stored === undefined || stored === null ? "" : String(stored).trim();
+
+        // Control characters drive the tooltip formatting: a name must never
+        // smuggle one in, and 30 characters keep the column reasonable.
+        return value === "" ? String(fallback) : value.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30);
+    }
+
     function masked(text, all) {
         const value = String(text);
 
@@ -2782,7 +2799,7 @@ BarWidget {
                     continue;
                 }
 
-                const name = Yassm.Format.cleanSensorName(temperatures[i].sensor);
+                const name = root.sensorDisplayName(temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor));
                 const value = temperatures[i].celsius.toFixed(1);
 
                 nameWidth = Math.max(nameWidth, name.length);
@@ -2799,7 +2816,7 @@ BarWidget {
                     continue;
                 }
 
-                const name = String(fans[i].name);
+                const name = root.sensorDisplayName(fans[i].key, String(fans[i].name));
                 const value = String(Math.round(fans[i].rpm));
 
                 nameWidth = Math.max(nameWidth, name.length);
@@ -3095,6 +3112,7 @@ BarWidget {
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
         entry.hiddenSensors = root.hiddenSensors.slice();
+        entry.sensorNames = Object.assign({}, root.sensorNames);
         entry.windowWidth = root.windowWidth;
         entry.windowHeight = root.windowHeight;
 

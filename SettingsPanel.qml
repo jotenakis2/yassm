@@ -208,36 +208,86 @@ PanelWindow {
         return Array.isArray(stored) ? stored : [];
     }
 
+    // Custom names, keyed like hiddenSensors: the tooltip and this panel both
+    // show them instead of the driver label. Empty entries mean "original".
+    readonly property var sensorNames: {
+        const stored = root.hostWidget ? root.hostWidget.sensorNames : {};
+
+        return stored && typeof stored === "object" ? stored : {};
+    }
+
     readonly property var detectedSensors: {
         const rows = [];
         const temperatures = Yassm.SystemMetrics.temperatures || [];
         const fans = Yassm.SystemMetrics.fans || [];
 
         for (let i = 0; i < temperatures.length; i++) {
+            const key = String(temperatures[i].key);
+            const label = Yassm.Format.cleanSensorName(temperatures[i].sensor);
+
             rows.push({
-                key: String(temperatures[i].key),
-                label: Yassm.Format.cleanSensorName(temperatures[i].sensor)
+                key: key,
+                label: root.sensorName(key, label),
+                defaultLabel: label
             });
         }
 
         for (let i = 0; i < fans.length; i++) {
+            const key = String(fans[i].key);
+            const label = String(fans[i].name);
+
             rows.push({
-                key: String(fans[i].key),
-                label: String(fans[i].name)
+                key: key,
+                label: root.sensorName(key, label),
+                defaultLabel: label
             });
         }
 
         return rows;
     }
 
+    function sensorName(key, fallback) {
+        const stored = root.sensorNames[String(key)];
+        const value = stored === undefined || stored === null ? "" : String(stored).trim();
+
+        return value === "" ? String(fallback) : value;
+    }
+
     function sensorIsHidden(key) {
         return root.hiddenSensors.indexOf(String(key)) >= 0;
+    }
+
+    // Key of the sensor whose name field is open, or "".
+    property string renamingSensor: ""
+
+    function startSensorRename(key) {
+        root.renamingSensor = String(key);
+    }
+
+    function setSensorName(key, name) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        const next = Object.assign({}, root.sensorNames);
+        const value = String(name || "").trim().replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30);
+
+        if (value === "") {
+            delete next[String(key)];
+        } else {
+            next[String(key)] = value;
+        }
+
+        root.renamingSensor = "";
+        root.hostWidget.updateSetting("sensorNames", next);
     }
 
     function setAllSensorsVisible(visible) {
         if (!root.hostWidget) {
             return;
         }
+
+        root.renamingSensor = "";
 
         if (!visible) {
             root.hostWidget.updateSetting("hiddenSensors", root.detectedSensors.map(function (row) {
@@ -261,8 +311,14 @@ PanelWindow {
             if (index >= 0) {
                 next.splice(index, 1);
             }
-        } else if (index < 0) {
-            next.push(String(key));
+        } else {
+            if (index < 0) {
+                next.push(String(key));
+            }
+
+            if (root.renamingSensor === String(key)) {
+                root.renamingSensor = "";
+            }
         }
 
         root.hostWidget.updateSetting("hiddenSensors", next);
@@ -1762,30 +1818,105 @@ PanelWindow {
                     Repeater {
                         model: root.detectedSensors
 
-                        RowLayout {
+                        ColumnLayout {
                             id: sensorRow
 
                             required property var modelData
 
                             Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            spacing: Style.space(6)
+                            spacing: Style.space(2)
 
-                            Item {
-                                Layout.preferredWidth: Style.space(18)
-                            }
-
-                            Toggle {
+                            RowLayout {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: root.toggleRowHeight
-                                label: sensorRow.modelData.label
-                                fontFamily: Style.font.family
-                                titleSize: Style.font.body
-                                foreground: Commons.Color.popups.text
-                                checked: !root.sensorIsHidden(sensorRow.modelData.key)
+                                spacing: Style.space(6)
 
-                                onClicked: {
-                                    root.setSensorVisible(sensorRow.modelData.key, !checked);
+                                Item {
+                                    Layout.preferredWidth: Style.space(18)
+                                }
+
+                                Toggle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: root.toggleRowHeight
+                                    label: sensorRow.modelData.label
+                                    fontFamily: Style.font.family
+                                    titleSize: Style.font.body
+                                    foreground: Commons.Color.popups.text
+                                    checked: !root.sensorIsHidden(sensorRow.modelData.key)
+
+                                    onClicked: {
+                                        root.setSensorVisible(sensorRow.modelData.key, !checked);
+                                    }
+                                }
+
+                                // Only a shown sensor can be renamed: a hidden
+                                // row has no tooltip entry to carry the name.
+                                Text {
+                                    id: renameIcon
+
+                                    Layout.preferredWidth: Style.space(16)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    visible: !root.sensorIsHidden(sensorRow.modelData.key)
+                                    text: String.fromCodePoint(0xF03EB)
+                                    color: renameArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+
+                                    MouseArea {
+                                        id: renameArea
+
+                                        anchors.fill: parent
+                                        anchors.margins: -Style.space(4)
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.startSensorRename(sensorRow.modelData.key)
+                                    }
+
+                                    PanelToolTip {
+                                        visible: renameArea.containsMouse
+                                        text: Yassm.I18n.t("settings.sensors_rename")
+                                    }
+                                }
+                            }
+
+                            TextField {
+                                id: sensorNameField
+
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Style.space(24)
+                                Layout.preferredHeight: Style.space(28)
+                                visible: root.renamingSensor === sensorRow.modelData.key
+                                opacity: activeFocus ? 1.0 : 0.45
+                                verticalPadding: Style.space(1)
+                                placeholderText: sensorRow.modelData.defaultLabel
+                                foreground: Commons.Color.popups.text
+                                accent: Commons.Color.accent
+                                font.family: Style.font.family
+
+                                onVisibleChanged: {
+                                    if (!visible) {
+                                        return;
+                                    }
+
+                                    text = root.sensorName(sensorRow.modelData.key, "");
+                                    Qt.callLater(function () {
+                                        sensorNameField.forceActiveFocus();
+                                    });
+                                }
+                                onActiveFocusChanged: root.commandEditing = activeFocus
+                                // Enter and clicking away both commit; Esc
+                                // clears the key first, so editingFinished sees
+                                // no open field and leaves the name alone.
+                                onAccepted: sensorNameField.focus = false
+                                onEditingFinished: {
+                                    if (root.renamingSensor === sensorRow.modelData.key) {
+                                        root.setSensorName(sensorRow.modelData.key, sensorNameField.text);
+                                    }
+                                }
+                                Keys.onEscapePressed: function (event) {
+                                    root.renamingSensor = "";
+                                    sensorNameField.focus = false;
+                                    event.accepted = true;
                                 }
                             }
                         }
