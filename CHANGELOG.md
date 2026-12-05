@@ -3,6 +3,18 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.0.99
+
+- **A module can stay on the desktop.** Settings → Modules gains a Desktop
+  widget block: pick a module, a screen and a corner, and that module's
+  tooltip stays on the wallpaper as a click-through surface below the
+  windows. It shows the tooltip content without the process tables, and the
+  module keeps sampling even when it is hidden from the bar.
+- The tooltip body is shared by the bar popup and the desktop window
+  (`TooltipView.qml`), so the two surfaces cannot drift apart.
+- Preview: the desktop window still follows the sampler cadence; pausing it
+  while it is covered comes next.
+
 ## 1.8.23
 
 - **Every state writer is hardened as a class.** `alerts-log.sh`,
