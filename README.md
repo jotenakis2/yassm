@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.16
+Version 1.8.17
 
 **English** | [Français](README-fr.md)
 
@@ -251,7 +251,8 @@ Right-click the widget. The panel has five sections, one open at a time
   extended data, tooltip graphs (on or off, and their scale: absolute 0–100 %
   or the peak of the window; a graph is as wide as its tooltip), spacing,
   tooltip opacity, secondary text
-  opacity, floating window size, processes shown;
+  opacity, section separators (on or off, solid/dashed/dots), floating window
+  size, processes shown;
 - **Sensors**: one toggle per detected temperature sensor and fan, plus a
   master **Hide all / Show all** toggle. A hidden sensor leaves the Temperature
   tooltip; the graph keeps using the hottest sensor, so its scale does not

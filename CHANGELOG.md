@@ -3,6 +3,12 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.17
+
+- The section separators are a setting: **Layout → Section separators** turns
+  them on or off, and **Separator style** chooses solid (`─`), dashed (`╌`) or
+  dots (`·`). With them off, tooltip titles are centred again.
+
 ## 1.8.16
 
 - Tooltip section titles are separators now: a dim rule fills the bubble on

@@ -134,6 +134,10 @@ BarWidget {
     // rest of their line: the per-core frequency, for example.
     readonly property string dimMark: "\u0004"
     readonly property string dimEndMark: "\u0005"
+    // Fainter than dim: the section rules, which must not compete with the
+    // text around them.
+    readonly property string faintMark: "\u0008"
+    readonly property string faintEndMark: "\u0009"
     // Runs between these two are drawn in a smaller font: a column caption.
     readonly property string smallMark: "\u0006"
     readonly property string smallEndMark: "\u0007"
@@ -245,6 +249,23 @@ BarWidget {
     // tooltips, on an absolute 0-100 % scale or one that follows the minute.
     property bool showGraphs: setting("showGraphs", true)
     readonly property string graphScale: setting("graphScale", "absolute") === "auto" ? "auto" : "absolute"
+
+    // Tooltip section separators. Off restores the plain centred titles;
+    // on draws a dim rule on both sides, in the chosen stroke.
+    readonly property bool sectionRules: setting("sectionRules", true) !== false
+    readonly property string sectionRuleStyle: {
+        const value = String(setting("sectionRuleStyle", "solid"));
+
+        return value === "dashed" || value === "dots" ? value : "solid";
+    }
+
+    function sectionRuleChar() {
+        if (root.sectionRuleStyle === "dots") {
+            return "·";
+        }
+
+        return root.sectionRuleStyle === "dashed" ? "╌" : "─";
+    }
 
     // Module frame style. An absent boxBorder means "use the theme's border
     // width"; boxRadius defaults to 4 px. Both are scaled like the rest of
@@ -1299,7 +1320,7 @@ BarWidget {
     // Width a tooltip block will occupy, in visible characters.
     function tooltipWidth(title, lines) {
         const visible = function (text) {
-            return String(text).replace(/[\u0001-\u0007]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return String(text).replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         let width = visible(title || "");
 
@@ -1373,7 +1394,7 @@ BarWidget {
 
         // The dim markers are control characters: the ruler takes the visible
         // width, or it would grow and shift as the second series appears.
-        const visibleWidth = graph[0].replace(/[\u0001-\u0007]/g, "").length;
+        const visibleWidth = graph[0].replace(/[\u0001-\u0009]/g, "").length;
 
         lines.splice(index + offset + graph.length, 0, root.centeredMark + root.dimMark + root.graphRuler(visibleWidth) + root.dimEndMark);
         lines.splice(index + offset + graph.length + 1, 0, "");
@@ -1607,16 +1628,18 @@ BarWidget {
         let buffer = "";
         let dim = false;
         let small = false;
+        let faint = false;
 
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
 
-            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark) {
+            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark) {
                 if (buffer !== "") {
                     runs.push({
                         text: buffer,
                         dim: dim,
-                        small: small
+                        small: small,
+                        faint: faint
                     });
                     buffer = "";
                 }
@@ -1627,8 +1650,12 @@ BarWidget {
                     dim = false;
                 } else if (character === root.smallMark) {
                     small = true;
-                } else {
+                } else if (character === root.smallEndMark) {
                     small = false;
+                } else if (character === root.faintMark) {
+                    faint = true;
+                } else {
+                    faint = false;
                 }
 
                 continue;
@@ -1641,7 +1668,8 @@ BarWidget {
             runs.push({
                 text: buffer,
                 dim: dim,
-                small: small
+                small: small,
+                faint: faint
             });
         }
 
@@ -1652,7 +1680,7 @@ BarWidget {
     function hasRuns(text) {
         const source = String(text || "");
 
-        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0;
+        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0;
     }
 
     function coreEntry(label, value, labelWidth, frequency, frequencyWidth) {
@@ -1818,7 +1846,7 @@ BarWidget {
         // raw string length made a dimmed line count two characters more than
         // it draws, which widened the whole bubble.
         function visibleLength(text) {
-            return text.replace(/[\u0001-\u0007]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         }
 
         let width = Math.max(visibleLength(title), Number(minWidth) || 0);
@@ -1841,12 +1869,13 @@ BarWidget {
                 // plot, not a title.
                 const plotted = body.startsWith(root.dimMark) || /^[\u2800-\u28FF]/.test(body);
 
-                if (!plotted && width - visible >= 4) {
+                if (root.sectionRules && !plotted && width - visible >= 4) {
+                    const ruleChar = root.sectionRuleChar();
                     const rule = width - visible - 2;
                     const left = Math.floor(rule / 2);
                     const right = rule - left;
-                    const before = left > 0 ? root.dimMark + "─".repeat(left) + root.dimEndMark + " " : "";
-                    const after = right > 0 ? " " + root.dimMark + "─".repeat(right) + root.dimEndMark : "";
+                    const before = left > 0 ? root.faintMark + ruleChar.repeat(left) + root.faintEndMark + " " : "";
+                    const after = right > 0 ? " " + root.faintMark + ruleChar.repeat(right) + root.faintEndMark : "";
 
                     return root.centeredMark + before + body + after;
                 }
@@ -1975,7 +2004,7 @@ BarWidget {
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
         const visible = function (text) {
-            return text.replace(/[\u0001-\u0007]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         let width = visible(Yassm.I18n.t("title.disk"));
 
@@ -3128,6 +3157,8 @@ BarWidget {
         entry.batteryRed = root.batteryRed;
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
+        entry.sectionRules = root.sectionRules;
+        entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.hiddenSensors = root.hiddenSensors.slice();
         entry.sensorNames = Object.assign({}, root.sensorNames);
         entry.windowWidth = root.windowWidth;
@@ -4117,7 +4148,7 @@ BarWidget {
 
                                     textFormat: Text.PlainText
                                     text: modelData.text
-                                    color: modelData.dim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, Yassm.ThemePalette.dimOpacity) : tooltipLine.textColor
+                                    color: modelData.faint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, Yassm.ThemePalette.dimOpacity * 0.3) : (modelData.dim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, Yassm.ThemePalette.dimOpacity) : tooltipLine.textColor)
                                     font.family: button.fontFamily
                                     font.pixelSize: modelData.small ? Style.font.body * 0.78 : Style.font.body
                                     font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal

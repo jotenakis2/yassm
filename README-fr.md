@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.16
+Version 1.8.17
 
 [English](README.md) | **Français**
 
@@ -265,7 +265,8 @@ Clic droit sur le widget. Le panneau a cinq sections, ouvertes une à la fois
   données étendues, graphes des infobulles (activer/désactiver et échelle :
   absolue 0–100 % ou pic de la fenêtre ; un graphe fait la largeur de son
   infobulle), espacements, opacité des infobulles,
-  opacité du texte secondaire, taille des fenêtres flottantes, processus
+  opacité du texte secondaire, séparateurs de sections (actifs ou non,
+  plein/pointillés/points), taille des fenêtres flottantes, processus
   affichés ;
 - **Capteurs** : un interrupteur par capteur de température et par
   ventilateur détecté, plus un interrupteur maître « Tout masquer / Tout
