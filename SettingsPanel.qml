@@ -1135,7 +1135,6 @@ PanelWindow {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
                     visible: root.openSection === "data"
 
@@ -1143,6 +1142,10 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
 
                         Toggle {
                             Layout.fillWidth: true
@@ -1167,6 +1170,10 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
 
                         WheelHandler {
                             acceptedDevices: PointerDevice.Mouse
@@ -1227,6 +1234,10 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -1250,6 +1261,10 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
 
                         WheelHandler {
                             acceptedDevices: PointerDevice.Mouse
