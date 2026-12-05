@@ -3,6 +3,13 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.21
+
+- Restored `tooltipPinned` and `barHovered`, removed by accident with the
+  floating-window block in 1.8.19: middle-click pins the tooltip again, and the
+  missing property no longer feeds `undefined` into the popup visibility (which
+  was also the source of the tiny pin-only bubble).
+
 ## 1.8.20
 
 - Fixed the tiny empty tooltip (pin only) that could appear when hovering a
