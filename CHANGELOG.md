@@ -12,8 +12,10 @@ the current HEAD; pick a tag to stay on a version.
   module keeps sampling even when it is hidden from the bar.
 - The tooltip body is shared by the bar popup and the desktop window
   (`TooltipView.qml`), so the two surfaces cannot drift apart.
-- Preview: the desktop window still follows the sampler cadence; pausing it
-  while it is covered comes next.
+- The desktop window pulls its content at the bar's fast interval while it is
+  visible, and once a minute when a window covers it. The sampler keeps
+  running, so the graphs stay full, and the window refreshes as soon as it is
+  revealed.
 
 ## 1.8.23
 

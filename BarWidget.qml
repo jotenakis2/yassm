@@ -86,7 +86,9 @@ BarWidget {
         return target !== "" && win !== null && win.screen !== null && String(win.screen.name) === target;
     }
     // The same content builder as the bar tooltip, minus the process tables.
-    readonly property var desktopContent: {
+    // A function, not a property: the desktop window pulls it at its own
+    // cadence, fast while visible and once a minute while covered.
+    function desktopContent() {
         if (!root.desktopActive) {
             return {
                 title: "",
