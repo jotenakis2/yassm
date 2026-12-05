@@ -112,6 +112,10 @@ modules, ajoute les lignes étendues aux piles. Elle est indépendante du
 réglage **Données étendues** de l'infobulle de la barre, juste au-dessus, et
 un changement redimensionne les piles immédiatement, même sous une fenêtre.
 
+**Graphiques** et **Échelle**, dans la section Widgets de bureau, pilotent les
+graphes braille des piles indépendamment de ceux de l'infobulle de la barre
+(section Affichage) : les désactiver retire l'historique des piles seulement.
+
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
 Elles affichent le contenu de l'infobulle du module, sans les tables de

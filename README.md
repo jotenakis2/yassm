@@ -109,6 +109,10 @@ adds the extended rows to the stacks. It is independent from the bar
 tooltip's **Extended data** setting just above it, and changing it resizes
 the stacks immediately, even while a window covers them.
 
+**Graphs** and **Scale** in the Desktop widgets section control the stacks'
+braille histories independently from the bar tooltip's graphs in Layout:
+turning them off removes the history from the stacks only.
+
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
 content without the process tables. Each stack follows the fast interval while

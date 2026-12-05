@@ -235,10 +235,17 @@ BarWidget {
     // Extended data for the desktop widgets, independent from the bar popup.
     // The content model and the extra samplers read this, not `showExtended`.
     readonly property bool desktopExtended: root.setting("desktopExtended", true) === true
+    // Graphs are a per-surface choice too: the stacks can show them, and use
+    // their own scale, without touching the bar tooltip.
+    readonly property bool desktopShowGraphs: root.setting("desktopShowGraphs", true) === true
+    readonly property string desktopGraphScale: root.setting("desktopGraphScale", "absolute") === "auto" ? "auto" : "absolute"
 
-    // Same context, with the desktop's own extended-data choice.
+    // Same context, with the desktop's own extended-data, graph and scale
+    // choices.
     readonly property var desktopTooltipContext: Object.assign({}, root.tooltipContext, {
-        showExtended: root.desktopExtended
+        showExtended: root.desktopExtended,
+        showGraphs: root.desktopShowGraphs,
+        graphScale: root.desktopGraphScale
     })
 
     TooltipContent {
