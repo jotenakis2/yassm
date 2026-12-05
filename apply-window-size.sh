@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck enable=all
 set -euo pipefail
+shopt -s inherit_errexit
 
 # Sizes the floating windows YASSM opens on click (custom command, sensors,
 # alerts, btop, htop) by writing a Hyprland rule fragment and reloading the
@@ -11,15 +12,24 @@ set -euo pipefail
 #
 # Sizes are logical pixels: Hyprland ignores percentages in a window-rule size.
 #
-# This script writes exactly one file: its own fragment, hypr/yassm-windows.lua.
-# It never opens hyprland.lua for writing. That file belongs to the user, and a
-# widget cannot merge an include into it safely while an editor may be saving
-# it; the line that loads the fragment is added once, by hand, and --check
-# reports whether it is there so the settings panel can say when it is missing.
+# Two files, two owners:
 #
-# Writing the fragment is a small transaction: the previous content is saved
-# first, an EXIT trap restores on any failure, and the file is put back only
-# while it still holds exactly what this run wrote there.
+#   hypr/yassm-windows.lua                 the rule fragment, written ONCE and
+#                                          never replaced: it reads the size
+#                                          from the file below;
+#   <state>/yassm/window-size.lua          the generated size, rewritten on
+#                                          every change.
+#
+# The fragment used to carry the size itself, and every change had to replace
+# it. That left a check-then-rename window in which an editor save could be
+# lost, which no amount of re-checking closes on POSIX. The fragment is now
+# static; the only file rewritten is YASSM's own state file, which nobody edits.
+# An old generated fragment is migrated once, and only while it still matches
+# the old template byte for byte.
+#
+# hyprland.lua is never opened for writing: it belongs to the user, and the
+# line that loads the fragment is added once, by hand. --check reports whether
+# it is there so the settings panel can say when it is missing.
 
 check_only=0
 
@@ -50,6 +60,8 @@ fi
 hypr_dir=${XDG_CONFIG_HOME:-${HOME}/.config}/hypr
 main_config=${hypr_dir}/hyprland.lua
 fragment=${hypr_dir}/yassm-windows.lua
+state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
+size_file=${state_dir}/window-size.lua
 
 # Any spelling Lua accepts, on a line that is not commented out. An indirect
 # load (another module requiring the fragment) is not a load this can see, and
@@ -78,9 +90,10 @@ if [[ -z ${fragment_target} ]]; then
 	fragment_target=${fragment}
 fi
 
-# A symlink decides where the write lands, so the destination is checked before
-# anything is staged: it must be the fragment and never another configuration
-# file. A regular file (or nothing yet) is the only shape it may have.
+# A symlink decides where a created fragment lands, so the destination is
+# checked before anything is staged: it must be the fragment and never another
+# configuration file. A regular file (or nothing yet) is the only shape it may
+# have.
 if [[ ${fragment_target} == "${main_target}" ]]; then
 	printf 'refusing to write %s: it resolves to %s\n' "${fragment}" "${main_config}" >&2
 	exit 1
@@ -97,7 +110,6 @@ if [[ -e ${fragment_target} && ! -f ${fragment_target} ]]; then
 fi
 
 # One run at a time: two overlapping runs would each restore the other's work.
-# The lock lives in the user runtime directory, not next to the configuration.
 lock_file=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/yassm-window-size.lock
 exec 9>"${lock_file}"
 
@@ -107,21 +119,75 @@ if ! flock -w 10 9; then
 fi
 
 # A killed run can leave a staged file behind. The lock is held, so none of
-# them belongs to a live run: clear them before creating a new one. The fragment
-# is staged in its own directory, which a symlink may put outside the config.
-for stage_dir in "${hypr_dir}" "${fragment_target%/*}"; do
+# them belongs to a live run: clear them before creating a new one.
+for stage_dir in "${hypr_dir}" "${fragment_target%/*}" "${state_dir}"; do
 	find "${stage_dir}" -maxdepth 1 -type f \
-		\( -name '.yassm-windows.*' -o -name '.yassm-restore.*' \) -delete 2>/dev/null || true
+		\( -name '.yassm-windows.*' -o -name '.yassm-restore.*' -o -name '.window-size.*' \) \
+		-delete 2>/dev/null || true
 done
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/yassm-window-size.XXXXXX")
-# Staged next to the destination, so the publish is a rename on the same
-# filesystem even when a symlink points into a dotfiles repository.
-tmp_fragment=$(mktemp "${fragment_target%/*}/.yassm-windows.XXXXXX")
+fragment_before=${work}/fragment_before
+size_before=${work}/size_before
 
 restore_pending=0
+fragment_created=0
+fragment_migrated=0
+fragment_identity=""
+size_identity=""
+had_size=0
+keep_work=0
 
-cat >"${tmp_fragment}" <<'FRAGMENT'
+# The static fragment: the size is read from YASSM's state file, with the size
+# at migration time as the fallback for a missing state file.
+write_static_fragment() {
+	local target=$1
+	local fallback=$2
+
+	cat >"${target}" <<'FRAGMENT'
+-- Generated by YASSM: floating windows opened from the widget (custom
+-- command, sensors report, alerts report, btop, htop). This file is written
+-- once; the size lives in the YASSM state directory and is changed from the
+-- widget settings.
+local yassm_fallback = "@FALLBACK@"
+local yassm_state = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
+local yassm_size = yassm_fallback
+local yassm_ok, yassm_value = pcall(dofile, yassm_state .. "/yassm/window-size.lua")
+
+if yassm_ok and type(yassm_value) == "string" then
+	yassm_size = yassm_value
+end
+
+local function yassm_window(class)
+	o.window(class, {
+		float = true,
+		center = true,
+		size = yassm_size,
+	})
+end
+
+yassm_window("^org\\.omarchy\\.yassm-command$")
+yassm_window("^org\\.omarchy\\.yassm-sensors$")
+yassm_window("^org\\.omarchy\\.yassm-alerts$")
+yassm_window("^org\\.omarchy\\.htop$")
+o.window({ class = "^org\\.omarchy\\.btop$", tag = "floating-window" }, {
+	float = true,
+	center = true,
+	size = yassm_size,
+})
+FRAGMENT
+
+	sed -i "s/@FALLBACK@/${fallback}/" "${target}"
+}
+
+# The fragment this script used to generate, size line included: an existing
+# file is migrated only when it matches this byte for byte, so an edited
+# fragment is never replaced.
+write_old_fragment() {
+	local target=$1
+	local size=$2
+
+	cat >"${target}" <<'FRAGMENT'
 -- Generated by YASSM: floating windows opened from the widget (custom
 -- command, sensors report, alerts report, btop, htop). Change the size from
 -- the widget settings; edits here are overwritten on the next change.
@@ -146,115 +212,113 @@ o.window({ class = "^org\\.omarchy\\.btop$", tag = "floating-window" }, {
 })
 FRAGMENT
 
-sed -i "s/@SIZE@/${width} ${height}/" "${tmp_fragment}"
+	sed -i "s/@SIZE@/${size}/" "${target}"
+}
 
-# A fragment that already exists keeps its permissions: publishing must not
-# widen access to a file the user narrowed.
-chmod 0644 "${tmp_fragment}"
+# Copy the access controls, not just the bytes: the mode must be preserved and
+# a failure to do so aborts the replacement instead of silently widening the
+# file. ACLs are copied too when the tools are available.
+access_failed=0
 
-if [[ -f ${fragment_target} ]]; then
-	chmod --reference="${fragment_target}" "${tmp_fragment}" 2>/dev/null || true
-fi
+preserve_access() {
+	local source=$1
+	local target=$2
 
-# Nothing to write: leave the file alone, and Hyprland too.
-if [[ -f ${fragment_target} ]] && cmp -s -- "${tmp_fragment}" "${fragment_target}"; then
-	printf 'floating windows already set to %sx%s\n' "${width}" "${height}"
-	exit 0
-fi
+	if ! chmod --reference="${source}" -- "${target}" 2>/dev/null; then
+		printf 'could not preserve the permissions of %s\n' "${source}" >&2
+		access_failed=1
+		return 0
+	fi
 
-had_fragment=0
-fragment_changed=0
+	if command -v getfacl >/dev/null 2>&1 && command -v setfacl >/dev/null 2>&1; then
+		if ! getfacl -cp -- "${source}" 2>/dev/null | setfacl --set-file=- -- "${target}" 2>/dev/null; then
+			printf 'could not preserve the ACLs of %s\n' "${source}" >&2
+			access_failed=1
+		fi
+	fi
+}
 
-if [[ -f ${fragment_target} ]]; then
-	cp -p -- "${fragment_target}" "${work}/fragment_before"
-	had_fragment=1
-fi
+restore_failed=0
 
-# Replace the fragment with the staged content: written next to the target,
-# then renamed, so an interruption cannot leave a half-written file. The mode
-# the file has now is kept, so a chmod is not undone.
-stage_failed=0
-
-stage_and_replace() {
+restore_file() {
 	local source=$1
 	local target=$2
 	local staged
 
 	if ! staged=$(mktemp "${target%/*}/.yassm-restore.XXXXXX" 2>/dev/null); then
-		printf 'could not restore %s\n' "${target}" >&2
-		stage_failed=1
+		restore_failed=1
 		return 0
 	fi
 
-	if ! cp -- "${source}" "${staged}"; then
+	if ! cp -a -- "${source}" "${staged}"; then
 		rm -f -- "${staged}"
-		printf 'could not restore %s\n' "${target}" >&2
-		stage_failed=1
+		restore_failed=1
 		return 0
 	fi
 
-	chmod --reference="${target}" "${staged}" 2>/dev/null || true
+	access_failed=0
+	preserve_access "${source}" "${staged}"
+	if (( access_failed )); then
+		rm -f -- "${staged}"
+		restore_failed=1
+		return 0
+	fi
 
 	if ! mv -f -- "${staged}" "${target}"; then
 		rm -f -- "${staged}"
-		printf 'could not restore %s\n' "${target}" >&2
-		stage_failed=1
+		restore_failed=1
+	fi
+}
+
+rollback() {
+	local current=""
+
+	if [[ -n ${size_identity} ]]; then
+		current=$(stat -c '%d:%i:%s:%y' -- "${size_file}" 2>/dev/null || true)
+
+		if [[ ${current} == "${size_identity}" ]]; then
+			if (( had_size )); then
+				restore_failed=0
+				restore_file "${size_before}" "${size_file}"
+				if (( restore_failed )); then
+					printf 'could not restore %s; previous content kept in %s\n' "${size_file}" "${size_before}" >&2
+					keep_work=1
+				fi
+			else
+				rm -f -- "${size_file}"
+			fi
+		fi
+	fi
+
+	if [[ -n ${fragment_identity} ]]; then
+		current=$(stat -c '%d:%i:%s:%y' -- "${fragment_target}" 2>/dev/null || true)
+
+		if [[ ${current} == "${fragment_identity}" ]]; then
+			if (( fragment_created )); then
+				rm -f -- "${fragment_target}"
+			else
+				restore_failed=0
+				restore_file "${fragment_before}" "${fragment_target}"
+				if (( restore_failed )); then
+					printf 'could not restore %s; previous content kept in %s\n' "${fragment_target}" "${fragment_before}" >&2
+					keep_work=1
+				fi
+			fi
+		fi
+	fi
+
+	if command -v hyprctl >/dev/null 2>&1; then
+		hyprctl reload >/dev/null 2>&1 \
+			|| printf 'hyprctl reload failed after restoring the previous state\n' >&2
 	fi
 }
 
 cleanup() {
-	local identity=""
-
-	if (( restore_pending )) && [[ ${fragment_changed} == 1 ]]; then
-		identity=$(stat -c '%d:%i:%s:%y' -- "${fragment_target}" 2>/dev/null || true)
-
-		# Only the file this run published is rolled back. A save that replaced
-		# it, or rewrote it in place, has another identity and is left alone,
-		# even when its bytes are the ones this run wrote.
-		if [[ -n ${fragment_identity} && ${identity} == "${fragment_identity}" ]] \
-			&& cmp -s -- "${work}/fragment_after" "${fragment_target}"; then
-			if [[ ${had_fragment} == 1 ]]; then
-				stage_and_replace "${work}/fragment_before" "${fragment_target}"
-			else
-				rm -f -- "${fragment_target}"
-			fi
-
-			if (( stage_failed )); then
-				:
-			elif command -v hyprctl >/dev/null 2>&1; then
-				hyprctl reload >/dev/null 2>&1 \
-					|| printf 'hyprctl reload failed after restoring the previous fragment\n' >&2
-			fi
-		fi
+	if (( restore_pending )); then
+		rollback
 	fi
 
-	rm -f -- "${tmp_fragment}"
-
-	if (( stage_failed )); then
-		backup_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
-		backup_file=""
-
-		if mkdir -p -- "${backup_dir}" 2>/dev/null; then
-			# Every unresolved backup is kept: a later failure must not
-			# overwrite the content an earlier one could not put back.
-			backup_file=$(mktemp "${backup_dir}/yassm-windows.lua.bak.XXXXXX" 2>/dev/null || true)
-
-			if [[ -n ${backup_file} ]] \
-				&& ! cp -p -- "${work}/fragment_before" "${backup_file}" 2>/dev/null; then
-				rm -f -- "${backup_file}"
-				backup_file=""
-			fi
-		fi
-
-		if [[ -n ${backup_file} ]]; then
-			printf 'could not restore the previous fragment; it is kept at %s\n' \
-				"${backup_file}" >&2
-			rm -rf -- "${work}"
-		else
-			printf 'could not restore the previous fragment; it is kept at %s/fragment_before\n' \
-				"${work}" >&2
-		fi
-	else
+	if (( ! keep_work )); then
 		rm -rf -- "${work}"
 	fi
 }
@@ -270,35 +334,105 @@ if command -v hyprctl >/dev/null 2>&1; then
 	fi
 fi
 
-cp -p -- "${tmp_fragment}" "${work}/fragment_after"
+# Is the existing fragment the old generated one? The size line is extracted,
+# then the whole file is compared with the reconstructed template.
+old_size=""
+fragment_is_old=0
 
-# The snapshot was taken before the compositor was queried: only publish when
-# the file still holds it, so a save made in the meantime is never replaced.
-if [[ ${had_fragment} == 1 ]] \
-	&& ! cmp -s -- "${work}/fragment_before" "${fragment_target}"; then
-	printf '%s changed while applying, keeping it\n' "${fragment}" >&2
+if [[ -f ${fragment_target} ]]; then
+	old_size=$(sed -n 's/^local yassm_size = "\([0-9][0-9]* [0-9][0-9]*\)"$/\1/p' -- "${fragment_target}" | head -n 1)
+fi
+
+if [[ -n ${old_size} ]]; then
+	write_old_fragment "${work}/old_expected.lua" "${old_size}"
+
+	if cmp -s -- "${work}/old_expected.lua" "${fragment_target}"; then
+		fragment_is_old=1
+	fi
+fi
+
+# The fragment: create it when absent, migrate the old generated one once,
+# leave anything else strictly alone.
+if [[ ! -e ${fragment_target} ]]; then
+	staged=$(mktemp "${fragment_target%/*}/.yassm-windows.XXXXXX")
+	write_static_fragment "${staged}" "${width} ${height}"
+	chmod 0644 -- "${staged}"
+	fragment_identity=$(stat -c '%d:%i:%s:%y' -- "${staged}" 2>/dev/null || true)
+
+	if ! mv -f -- "${staged}" "${fragment_target}"; then
+		rm -f -- "${staged}"
+		printf 'cannot write %s\n' "${fragment_target}" >&2
+		exit 1
+	fi
+
+	fragment_created=1
+elif (( fragment_is_old )); then
+	if ! cp -a -- "${fragment_target}" "${fragment_before}"; then
+		printf 'could not snapshot %s\n' "${fragment_target}" >&2
+		exit 1
+	fi
+
+	staged=$(mktemp "${fragment_target%/*}/.yassm-windows.XXXXXX")
+	write_static_fragment "${staged}" "${old_size}"
+
+	access_failed=0
+	preserve_access "${fragment_target}" "${staged}"
+	if (( access_failed )); then
+		rm -f -- "${staged}"
+		exit 1
+	fi
+
+	fragment_identity=$(stat -c '%d:%i:%s:%y' -- "${staged}" 2>/dev/null || true)
+
+	if ! mv -f -- "${staged}" "${fragment_target}"; then
+		rm -f -- "${staged}"
+		printf 'cannot write %s\n' "${fragment_target}" >&2
+		exit 1
+	fi
+
+	fragment_migrated=1
+elif ! grep -q 'window-size\.lua' -- "${fragment_target}" 2>/dev/null; then
+	printf 'warning: %s does not load window-size.lua; the size will not apply\n' "${fragment_target}" >&2
+fi
+
+# The fragment is already a change this run must undo if the change fails.
+if (( fragment_created || fragment_migrated )); then
+	restore_pending=1
+fi
+
+# The size file is YASSM's own state: rewritten on every change, mode 0600, in
+# a private directory. Nobody edits it, so there is no editor save to lose.
+mkdir -p -- "${state_dir}"
+chmod 700 -- "${state_dir}" 2>/dev/null || true
+
+if [[ -f ${size_file} ]]; then
+	if ! cp -a -- "${size_file}" "${size_before}"; then
+		printf 'could not snapshot %s\n' "${size_file}" >&2
+		exit 1
+	fi
+
+	had_size=1
+fi
+
+staged_size=$(mktemp "${state_dir}/.window-size.XXXXXX")
+printf -- '-- Generated by YASSM: floating-window size, in logical pixels.\nreturn "%s %s"\n' "${width}" "${height}" >"${staged_size}"
+chmod 600 -- "${staged_size}"
+
+if [[ -f ${size_file} ]] && cmp -s -- "${staged_size}" "${size_file}" \
+	&& (( ! fragment_created && ! fragment_migrated )); then
+	rm -f -- "${staged_size}"
+	printf 'floating windows already set to %sx%s\n' "${width}" "${height}"
+	exit 0
+fi
+
+size_identity=$(stat -c '%d:%i:%s:%y' -- "${staged_size}" 2>/dev/null || true)
+
+if ! mv -f -- "${staged_size}" "${size_file}"; then
+	rm -f -- "${staged_size}"
+	printf 'cannot write %s\n' "${size_file}" >&2
 	exit 1
 fi
 
-if [[ ${had_fragment} == 0 && -e ${fragment_target} ]]; then
-	printf '%s appeared while applying, keeping it\n' "${fragment}" >&2
-	exit 1
-fi
-
-# The identity of the file this run is about to publish, taken from the staged
-# file: the rename keeps it, so a save landing after the publish is seen as
-# somebody else's whatever the timing.
-fragment_identity=$(stat -c '%d:%i:%s:%y' -- "${tmp_fragment}" 2>/dev/null || true)
-
-if ! mv -f -- "${tmp_fragment}" "${fragment_target}"; then
-	printf 'cannot write %s\n' "${fragment_target}" >&2
-	exit 1
-fi
-
-# Rollback is armed on the file this run published, and on nothing before it:
-# a save made while the compositor was queried aborts above and is left alone,
-# even when it happens to match the content this run was about to write.
-fragment_changed=1
 restore_pending=1
 
 if command -v hyprctl >/dev/null 2>&1; then

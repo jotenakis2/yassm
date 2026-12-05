@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.17
+Version 1.8.18
 
 [English](README.md) | **Français**
 
@@ -287,18 +287,26 @@ Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 ### Fenêtres flottantes
 
 Les fenêtres ouvertes par un clic (commande personnalisée, rapport capteurs,
-rapport d'alertes, btop, htop) sont dimensionnées par Hyprland : la section
-**Affichage** écrit donc le choix dans `~/.config/hypr/yassm-windows.lua` et
-demande un rechargement à Hyprland. Ce fragment est le seul fichier que le
-plugin écrit — il ne modifie jamais `hyprland.lua`, qui reste le vôtre. Ajoutez
+rapport d'alertes, btop, htop) sont dimensionnées par Hyprland. La section
+**Affichage** écrit la taille choisie dans `~/.local/state/yassm/window-size.lua`
+(mode 0600) et demande un rechargement à Hyprland. Le fragment de règles
+`~/.config/hypr/yassm-windows.lua` est écrit **une fois** et lit ce fichier
+d'état ; il n'est plus jamais remplacé ensuite, donc une sauvegarde d'éditeur
+dedans ne peut plus être perdue par un changement de taille. Aucun des deux
+n'est `hyprland.lua`, qui reste le vôtre. Ajoutez
 `require("hypr.yassm-windows")` une fois dedans (voir **Installation**) ; le
 panneau le rappelle tant que la ligne manque. Les tailles sont en pixels
 logiques ; Hyprland ignore les pourcentages dans une règle de taille. Une
 configuration en `hyprland.conf` n'est pas touchée et le réglage signale une
-erreur. Le fragment est écrit via son chemin résolu : une copie gérée en
-symlink (dotfiles) le reste, et si Hyprland refuse le changement, le fragment
-précédent est restauré — seulement tant qu'il contient exactement ce que le
-changement a écrit. Un seul changement tourne à la fois.
+erreur. Le fragment est créé via son chemin résolu : une copie gérée en symlink
+(dotfiles) le reste. Un fragment généré par une ancienne version est migré une
+fois, et seulement tant qu'il correspond octet pour octet à l'ancien modèle ; un
+fragment que vous avez modifié n'est pas touché. Le mode et les ACL sont
+préservés à la création ou à la migration, et le changement s'arrête s'ils ne
+peuvent pas l'être. Un seul changement tourne à la fois ; si Hyprland le
+refuse, la taille précédente (et le fragment précédent, quand cette exécution
+l'a créé ou migré) est restaurée, et seulement tant que le fichier contient
+encore ce que l'exécution y a écrit.
 
 ## Performances
 

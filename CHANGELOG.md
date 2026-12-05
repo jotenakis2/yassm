@@ -3,6 +3,19 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.18
+
+- **Window-size changes no longer rewrite the rule fragment.**
+  `hypr/yassm-windows.lua` is written once and reads the size from
+  `~/.local/state/yassm/window-size.lua`, which is what the slider updates. A
+  concurrent editor save in the fragment can no longer be lost. An old
+  generated fragment is migrated once, only while it matches the old template
+  byte for byte; an edited fragment is left untouched.
+- Creating or migrating a fragment preserves its mode and ACLs, and the change
+  stops if they cannot be preserved.
+- The settings snapshot is passed on stdin (no command line in `/proc`) and
+  written through a private staging file (directory 0700, file 0600).
+
 ## 1.8.17
 
 - The section separators are a setting: **Layout → Section separators** turns
