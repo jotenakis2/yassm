@@ -79,7 +79,10 @@ for path in /sys/class/hwmon/hwmon*/temp*_input; do
 
 	if (( raw > 0 && raw < 200000 )); then
 		label=$(sensor_label "${path}")
-		printf '%d\t%s\n' "${raw}" "${label}"
+		# The third field is the sysfs path relative to /sys/class: the
+		# settings key is that path plus the label, so two devices that share
+		# a label (and would otherwise collide) stay distinct.
+		printf '%d\t%s\t%s\n' "${raw}" "${label}" "${path#/sys/class/}"
 
 		dir=${path%/*}
 		if [[ -r ${dir}/name ]]; then
@@ -118,7 +121,7 @@ for path in /sys/class/thermal/thermal_zone*/temp; do
 		if [[ -n ${hwmon_keys[${label}]:-} ]]; then
 			continue
 		fi
-		printf '%d\t%s\n' "${raw}" "${label}"
+		printf '%d\t%s\t%s\n' "${raw}" "${label}" "${path#/sys/class/}"
 	fi
 done
 
@@ -146,5 +149,5 @@ for path in /sys/class/hwmon/hwmon*/fan*_input; do
 		label=${label%_input}
 	fi
 
-	printf 'fan\t%d\t%s\n' "${rpm}" "${label}"
+	printf 'fan\t%d\t%s\t%s\n' "${rpm}" "${label}" "${path#/sys/class/}"
 done

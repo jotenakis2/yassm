@@ -92,7 +92,10 @@ PanelWindow {
         // "app:<id>" value.
         root.loadClickApps();
     }
-    Component.onCompleted: root.refreshHostBar()
+    Component.onCompleted: {
+        root.refreshHostBar();
+        root.syncTemperatureUser();
+    }
     readonly property int maxPanelHeight: Math.max(Style.space(160), root.height - root.panelMargin * 2)
     readonly property int panelHeight: Math.min(settingsColumn.implicitHeight + root.panelPadding * 2, root.maxPanelHeight)
 
@@ -196,6 +199,68 @@ PanelWindow {
     // Threshold colours are only used when Colors is on, so the whole section
     // follows that toggle.
     readonly property bool thresholdsVisible: !root.hostWidget || root.hostWidget.showColors
+
+    // Sensor toggles list what the Temperature tooltip shows, keyed exactly as
+    // BarWidget stores them (sysfs path + label). Fans share the list.
+    readonly property var hiddenSensors: {
+        const stored = root.hostWidget ? root.hostWidget.hiddenSensors : [];
+
+        return Array.isArray(stored) ? stored : [];
+    }
+
+    readonly property var detectedSensors: {
+        const rows = [];
+        const temperatures = Yassm.SystemMetrics.temperatures || [];
+        const fans = Yassm.SystemMetrics.fans || [];
+
+        for (let i = 0; i < temperatures.length; i++) {
+            rows.push({
+                key: String(temperatures[i].key),
+                label: Yassm.Format.cleanSensorName(temperatures[i].sensor)
+            });
+        }
+
+        for (let i = 0; i < fans.length; i++) {
+            rows.push({
+                key: String(fans[i].key),
+                label: String(fans[i].name)
+            });
+        }
+
+        return rows;
+    }
+
+    function sensorIsHidden(key) {
+        return root.hiddenSensors.indexOf(String(key)) >= 0;
+    }
+
+    function setSensorVisible(key, visible) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        const next = root.hiddenSensors.slice();
+        const index = next.indexOf(String(key));
+
+        if (visible) {
+            if (index >= 0) {
+                next.splice(index, 1);
+            }
+        } else if (index < 0) {
+            next.push(String(key));
+        }
+
+        root.hostWidget.updateSetting("hiddenSensors", next);
+    }
+
+    // The panel lists sensors even when the Temperature module is off: while it
+    // is open it counts as a temperature user, so the scan keeps running.
+    function syncTemperatureUser() {
+        Yassm.SystemMetrics.setTemperatureUser(root, root.visible === true);
+    }
+
+    onVisibleChanged: root.syncTemperatureUser()
+    Component.onDestruction: Yassm.SystemMetrics.setTemperatureUser(root, false)
 
     // Left-click targets: one row per module.
     readonly property var clickModules: [
@@ -1590,6 +1655,141 @@ PanelWindow {
                                 }
                             }
                         }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(12)
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: sensorsChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSection === "sensors" ? 0xF0140 : 0xF0142)
+                        color: sensorsChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: sensorsChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("sensors")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.sensors")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+
+                        HoverHandler {
+                            id: sensorsHeaderHover
+                        }
+
+                        PanelToolTip {
+                            visible: sensorsHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.sensors_tip")
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: root.openSection === "sensors"
+                    spacing: Style.space(2)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        // Spacer matching the drag handle of the module rows, so
+                        // the sensor toggles line up with the other sections.
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.sensors_all")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hiddenSensors.length === 0
+
+                            onClicked: {
+                                if (root.hostWidget && root.hiddenSensors.length > 0) {
+                                    root.hostWidget.updateSetting("hiddenSensors", []);
+                                }
+                            }
+                        }
+                    }
+
+                    Repeater {
+                        model: root.detectedSensors
+
+                        RowLayout {
+                            id: sensorRow
+
+                            required property var modelData
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            spacing: Style.space(6)
+
+                            Item {
+                                Layout.preferredWidth: Style.space(18)
+                            }
+
+                            Toggle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: root.toggleRowHeight
+                                label: sensorRow.modelData.label
+                                fontFamily: Style.font.family
+                                titleSize: Style.font.body
+                                foreground: Commons.Color.popups.text
+                                checked: !root.sensorIsHidden(sensorRow.modelData.key)
+
+                                onClicked: {
+                                    root.setSensorVisible(sensorRow.modelData.key, !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(24)
+                        Layout.preferredHeight: root.toggleRowHeight
+                        visible: root.detectedSensors.length === 0
+                        text: Yassm.I18n.t("settings.sensors_none")
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                        palette.windowText: Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                        opacity: 0.6
                     }
                 }
 

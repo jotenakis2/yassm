@@ -3,6 +3,23 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.10
+
+- **Choose the sensors in the Temperature tooltip.** The settings panel lists
+  every detected temperature sensor and fan with a toggle, plus **Show all**.
+  A hidden row leaves the tooltip; the graph keeps using the hottest sensor, so
+  its scale never shifts.
+- The toggle key is the sensor's sysfs path and label, not its position in the
+  scan: the setting survives a shell restart and reordering.
+
+## 1.8.9
+
+- Passes the gate on Qt 6.12: the singleton declarations are in `lib/qmldir`
+  (the warning emitted when the files are linted one by one is the known
+  exception), Quickshell's `PanelWindow` is expected to be uncreatable, and
+  `ThemePalette` no longer imports `qs.Commons` twice.
+- The GPU block title is lowercase (`consommation`), like the other sections.
+
 ## 1.8.8
 
 - The alerts report shows the failed units' journal for the current boot

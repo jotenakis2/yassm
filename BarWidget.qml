@@ -87,6 +87,25 @@ BarWidget {
     // SSID), so the column keeps its shape and the value keeps its secret.
     readonly property bool maskAddresses: root.setting("maskAddresses", true) === true
 
+    // Sensors hidden from the TEMP tooltip. The key is the sensor's sysfs path
+    // plus its label: the panel writes the same keys, so the setting survives
+    // a restart without depending on the order sensors are enumerated in.
+    readonly property var hiddenSensors: {
+        const stored = root.setting("hiddenSensors", []);
+
+        if (!Array.isArray(stored)) {
+            return [];
+        }
+
+        return stored.map(function (key) {
+            return String(key);
+        });
+    }
+
+    function sensorIsHidden(key) {
+        return root.hiddenSensors.indexOf(String(key)) >= 0;
+    }
+
     function masked(text, all) {
         const value = String(text);
 
@@ -2759,6 +2778,10 @@ BarWidget {
             let valueWidth = 0;
 
             for (let i = 0; i < temperatures.length; i++) {
+                if (root.sensorIsHidden(temperatures[i].key)) {
+                    continue;
+                }
+
                 const name = Yassm.Format.cleanSensorName(temperatures[i].sensor);
                 const value = temperatures[i].celsius.toFixed(1);
 
@@ -2766,11 +2789,16 @@ BarWidget {
                 valueWidth = Math.max(valueWidth, value.length);
                 tempRows.push({
                     name: name,
-                    value: value
+                    value: value,
+                    celsius: temperatures[i].celsius
                 });
             }
 
             for (let i = 0; i < fans.length; i++) {
+                if (root.sensorIsHidden(fans[i].key)) {
+                    continue;
+                }
+
                 const name = String(fans[i].name);
                 const value = String(Math.round(fans[i].rpm));
 
@@ -2785,11 +2813,18 @@ BarWidget {
                 });
             }
 
+
             const lines = [];
             // Units are right-aligned in their own field: "rpm" is one
             // character wider than "°C", so the °C pair slides under it and
             // the "C" and the "m" share a column.
             const unitWidth = Math.max("°C".length, "rpm".length);
+
+            // Every row was hidden in the panel: say so instead of an empty
+            // grid, and keep the graph (it still covers all sensors).
+            if (tempRows.length === 0 && fanRows.length === 0) {
+                lines.push(root.dimMark + Yassm.I18n.t("sensors.none_selected") + root.dimEndMark);
+            }
 
             if (tempRows.length > 0) {
                 lines.push(root.centeredMark + root.iconTemp + " " + Yassm.I18n.t("head.temperatures"));
@@ -2798,7 +2833,7 @@ BarWidget {
                     const text = tempRows[i].name.padEnd(nameWidth) + " : " + tempRows[i].value.padStart(valueWidth) + " " + "°C".padStart(unitWidth);
 
                     // Cool sensors are context: anything at or below 35 C.
-                    lines.push(root.dimWhen(text, temperatures[i].celsius <= 35));
+                    lines.push(root.dimWhen(text, tempRows[i].celsius <= 35));
                 }
             }
 
@@ -3059,6 +3094,7 @@ BarWidget {
         entry.batteryRed = root.batteryRed;
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
+        entry.hiddenSensors = root.hiddenSensors.slice();
         entry.windowWidth = root.windowWidth;
         entry.windowHeight = root.windowHeight;
 

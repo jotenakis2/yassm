@@ -1432,17 +1432,20 @@ Singleton {
             if (line.startsWith("fan\t")) {
                 const fields = line.split("\t");
                 const rpm = Number(fields[1]);
+                const name = fields[2] || "fan";
 
                 if (Number.isFinite(rpm) && rpm >= 0) {
                     fans.push({
-                        name: fields[2] || "fan",
-                        rpm: rpm
+                        name: name,
+                        rpm: rpm,
+                        key: (fields[3] || name) + "|" + name
                     });
                 }
 
                 continue;
             }
 
+            const fields = line.split("\t");
             const tab = line.indexOf("\t");
             const raw = Number((tab >= 0 ? line.slice(0, tab) : line).trim());
 
@@ -1450,10 +1453,13 @@ Singleton {
                 continue;
             }
 
-            const sensor = tab >= 0 ? line.slice(tab + 1).trim() : "";
+            const sensor = String(fields[1] || "").trim() || I18n.t("common.unknown_sensor");
             entries.push({
                 celsius: raw / 1000,
-                sensor: sensor || I18n.t("common.unknown_sensor")
+                sensor: sensor,
+                // The settings panel stores this key, not the index: a sensor
+                // that disappears overnight keeps its toggle when it returns.
+                key: (fields[2] || sensor) + "|" + sensor
             });
         }
 

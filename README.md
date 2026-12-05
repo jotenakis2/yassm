@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 1.8.9
+Version 1.8.10
 
 **English** | [Français](README-fr.md)
 
@@ -134,8 +134,8 @@ rows marked below.
   Slow interval while the tooltip stays open);
 - **Temperature**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
-  the peak of the window — then every sensor and fan speed,
-  hottest first;
+  the peak of the window — then every sensor kept in the settings and fan
+  speed, hottest first;
 - **Battery**: a five-minute graph of the flow in watts — normal while
   discharging, dimmed while charging, the machine's draw on mains — plus
   state, time remaining, the rate smoothed over 15 minutes and the runtime it
@@ -250,6 +250,9 @@ Right-click the widget. The panel has five sections, one open at a time
   or the peak of the window; a graph is as wide as its tooltip), spacing,
   tooltip opacity, secondary text
   opacity, floating window size, processes shown;
+- **Sensors**: one toggle per detected temperature sensor and fan, plus **Show
+  all**. A hidden sensor leaves the Temperature tooltip; the graph keeps using
+  the hottest sensor, so its scale does not shift;
 - **Thresholds**: usage, disk, load, network, battery, temperature. Hidden
   while **Colors** is off;
 - **Clicks**: the target of each module (a preset, an installed app — terminal
