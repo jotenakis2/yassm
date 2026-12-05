@@ -3939,7 +3939,20 @@ BarWidget {
     PopupWindow {
         id: widgetTooltip
 
-        visible: (root.hoveredSegment !== "" || root.tooltipPinned) && root.segmentVisible(root.hoveredSegment)
+        // The popup must never show before it has content: an undefined
+        // expression here left it mapped as a tiny bubble holding only the pin.
+        // The explicit comparisons keep this a bool from the first evaluation.
+        visible: {
+            if (root.hoveredSegment === "" && root.tooltipPinned !== true) {
+                return false;
+            }
+
+            if (root.segmentVisible(root.hoveredSegment) !== true) {
+                return false;
+            }
+
+            return root.tooltipContent.title !== "";
+        }
         color: "transparent"
         implicitWidth: tooltipBubble.implicitWidth
         implicitHeight: tooltipBubble.implicitHeight
@@ -4005,6 +4018,7 @@ BarWidget {
                 anchors.right: parent.right
                 anchors.margins: Style.space(4)
                 text: String.fromCodePoint(0xF0403)
+                visible: root.tooltipContent.title !== ""
                 color: root.tooltipPinned ? Commons.Color.accent : Qt.darker(Commons.Color.tooltip.text, 1.7)
                 font.family: button.fontFamily
                 font.pixelSize: Style.font.title
