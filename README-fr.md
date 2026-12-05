@@ -14,6 +14,8 @@ Version 1.8.23
 [English](README.md) | **Français**
 
 Un widget compact pour la barre d'Omarchy : CPU, RAM, swap, charge, GPU,
+disque, réseau, température, batterie, uptime et alertes, chacun avec une
+infobulle détaillée.
 
 ## Captures
 
@@ -180,7 +182,7 @@ un redémarrage du shell ne les vide plus.
 | Capteurs | capteur le plus chaud | chaud − 10 à critique + 10 °C, ou le pic | normale |
 | Disque | lectures + écritures | logarithmique, 64 Kio/s à la puissance de deux suivante | lectures normales, écritures empilées au-dessus, atténuées |
 | Réseau | descendant + montant | logarithmique | descendant normal, montant empilé au-dessus, atténué |
-| Battery | flow in watts | peak of the window | discharge normal, charge dimmed; on mains, the machine's draw |
+| Batterie | flux en watts | pic de la fenêtre | décharge normale, charge atténuée ; sur secteur, la consommation de la machine |
 
 Les deux échelles logarithmiques existent parce qu'un débit n'a pas de sens en
 0-100 % : en linéaire, une seule rafale écrase le reste de la fenêtre de trafic de fond en
@@ -281,9 +283,6 @@ Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` et `systemd`. En option 
 `less` (rapports des alertes et des capteurs), `sensors` (rapport des
 capteurs), UPower et NetworkManager (batterie et SSID). Un
 outil optionnel manquant masque simplement le champ correspondant.
-
-Le widget nécessite une barre horizontale ; il est masqué sur une barre
-verticale.
 
 ## Mise à jour
 
