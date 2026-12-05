@@ -103,11 +103,10 @@ haut
 les modules d'un même coin partagent une seule surface (six piles maximum par
 écran). **Sens de l'empilement** les dispose en colonne (vertical) ou en ligne
 (horizontal). L'écran, l'opacité, la marge et l'espacement sont partagés par
-les piles. En colonne, chaque bulle prend la largeur de la bulle la plus large
-de l'écran, plafonnée à 450 px ; en ligne, elles prennent toutes la hauteur de
-la plus haute. Toutes les piles partagent la même échelle : une pile trop
-haute ou trop large est réduite d'un bloc, donc aucun widget n'est poussé hors
-de l'écran.
+les piles. En colonne, chaque bulle d'une pile prend sa largeur la plus large,
+plafonnée à 450 px ; en ligne, chaque bulle d'une pile prend sa hauteur la plus
+haute. Chaque pile est réduite d'un bloc quand elle ne tient pas, indépendamment
+des autres.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.

@@ -109,11 +109,11 @@ ln -s /usr/share/omarchy/shell/Ui "${qml_root}/qs/Ui"
 # the temporary root above: they must stay completely warning-free.
 lib_log=${qml_root}/lib.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	lib/I18n.qml lib/SystemMetrics.qml lib/ThemePalette.qml lib/DesktopLayout.qml >"${lib_log}" 2>&1
+	lib/I18n.qml lib/SystemMetrics.qml lib/ThemePalette.qml >"${lib_log}" 2>&1
 
 # Qt 6.12 checks that a `pragma Singleton` file is declared in the qmldir of
 # its directory, but only sees it when the module is imported as a module, not
-# when qmllint is given the files one by one. The four declarations are in
+# when qmllint is given the files one by one. The three declarations are in
 # lib/qmldir, so this warning is the known exception here.
 lib_warnings=$(grep '^Warning:' "${lib_log}" \
 	| grep -v 'not declared as singleton in qmldir but using pragma Singleton' || true)

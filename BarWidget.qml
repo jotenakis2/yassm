@@ -131,7 +131,7 @@ BarWidget {
 
         if ((root.desktopModules || []).indexOf("net") >= 0) {
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
+            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
         }
 
         if ((root.desktopModules || []).indexOf("gpu") >= 0) {
@@ -230,6 +230,15 @@ BarWidget {
         setMountsWidth: function (width) {
             root.mountsWidth = width;
         }
+    })
+
+    // Extended data for the desktop widgets, independent from the bar popup.
+    // The content model and the extra samplers read this, not `showExtended`.
+    readonly property bool desktopExtended: root.setting("desktopExtended", true) === true
+
+    // Same context, with the desktop's own extended-data choice.
+    readonly property var desktopTooltipContext: Object.assign({}, root.tooltipContext, {
+        showExtended: root.desktopExtended
     })
 
     TooltipContent {
@@ -1433,7 +1442,7 @@ BarWidget {
             // The routes are no longer polled every second: take a fresh copy
             // before showing the gateway and the WAN address.
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
+            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
         }
 
         if (hit.key === "gpu") {
@@ -1673,6 +1682,7 @@ BarWidget {
     function syncMetricsSubscriptions() {
         const metrics = Yassm.SystemMetrics;
         const extended = root.showExtended;
+        const desktopExtended = root.desktopExtended;
         // The desktop widget is a second consumer of the pinned module: it
         // must keep that module's sampler alive even when the module is
         // hidden from the bar.
@@ -1684,7 +1694,7 @@ BarWidget {
 
         // Battery temperature comes from the same sampler as the Temperature
         // module; keep it running when only Battery (extended) is shown.
-        metrics.setTemperatureUser(root, root.showTemp || (root.showExtended && root.showBattery) || desktop("temp") || (root.showExtended && desktop("battery")));
+        metrics.setTemperatureUser(root, root.showTemp || (extended && root.showBattery) || desktop("temp") || (desktopExtended && desktop("battery")));
         metrics.setDiskUser(root, root.showDisk || desktop("disk"));
         metrics.setSwapUser(root, root.showSwap || desktop("swap"));
         metrics.setAlertsUser(root, root.showAlerts || desktop("alerts"));
@@ -1695,17 +1705,17 @@ BarWidget {
         metrics.setUptimeUser(root, root.showUptime || desktop("uptime"));
         metrics.setGpuUser(root, root.showGpu || desktop("gpu"));
         metrics.setGpuMemoryUser(root, root.hoveredSegment === "gpu" || desktop("gpu"));
-        metrics.setPressureUser(root, extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "memory" || root.hoveredSegment === "disk" || desktop("cpu") || desktop("memory") || desktop("disk")));
+        metrics.setPressureUser(root, (extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "memory" || root.hoveredSegment === "disk")) || (desktopExtended && (desktop("cpu") || desktop("memory") || desktop("disk"))));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
-        metrics.setCpuFreqUser(root, extended && ((root.showCpu && (root.hoveredSegment === "cpu" || desktop("cpu"))) || (root.showBattery && (root.hoveredSegment === "battery" || desktop("battery")))));
+        metrics.setCpuFreqUser(root, (extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "battery")) || (desktopExtended && (desktop("cpu") || desktop("battery"))));
         // Per-process I/O stays tooltip-only: the desktop widget shows the
         // module content without the process tables.
         metrics.setDiskIoUser(root, extended && root.showDisk && root.hoveredSegment === "disk");
         metrics.setNetworkMountUser(root, (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
-        metrics.setSwapDetailUser(root, extended && (root.showSwap || desktop("swap")) && (root.hoveredSegment === "swap" || desktop("swap")));
-        metrics.setWifiDetailUser(root, extended && (root.showNet || desktop("net")) && (root.hoveredSegment.indexOf("net") === 0 || desktopNet));
-        metrics.setPingUser(root, root.hasPing && extended && (root.showNet || desktop("net")) && (root.hoveredSegment.indexOf("net") === 0 || desktopNet));
+        metrics.setSwapDetailUser(root, (extended && root.hoveredSegment === "swap") || (desktopExtended && desktop("swap")));
+        metrics.setWifiDetailUser(root, (extended && root.hoveredSegment.indexOf("net") === 0) || (desktopExtended && desktopNet));
+        metrics.setPingUser(root, root.hasPing && ((extended && root.hoveredSegment.indexOf("net") === 0) || (desktopExtended && desktopNet)));
     }
 
     function releaseMetricsSubscriptions() {
@@ -2454,6 +2464,14 @@ BarWidget {
     onShowAlertsChanged: root.syncMetricsSubscriptions()
     onShowUptimeChanged: root.syncMetricsSubscriptions()
     onShowExtendedChanged: root.syncMetricsSubscriptions()
+    onDesktopExtendedChanged: {
+        root.syncMetricsSubscriptions();
+
+        if ((root.desktopModules || []).indexOf("net") >= 0) {
+            Yassm.SystemMetrics.reloadNetworkRoute();
+            Yassm.SystemMetrics.refreshNetworkDetails(root.desktopExtended);
+        }
+    }
     Connections {
         target: Yassm.SystemMetrics
 
@@ -2461,13 +2479,13 @@ BarWidget {
             // A tooltip left open across a link change must fetch the new
             // LAN/WAN addresses instead of keeping the previous link's.
             if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
-                Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
+                Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
             }
         }
 
         function onNetworkDetailsInvalidated() {
             if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
-                Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
+                Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
             }
         }
     }

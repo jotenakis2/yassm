@@ -7,7 +7,6 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
-import "lib" as Yassm
 import "lib/DesktopGeometry.js" as DesktopGeometry
 
 // A stack of module tooltips, kept on the desktop as a permanent surface:
@@ -28,27 +27,18 @@ PanelWindow {
     property int gap: 8
     // "vertical": a column of bubbles; "horizontal": a row of them.
     property string direction: "vertical"
-    // Identifies this surface so a destroyed instance cannot erase the values
-    // its replacement has already reported.
-    property string layoutToken: "stack-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)
 
     // Each bubble pulls its content on this tick: fast while visible, once a
     // minute while a window covers the stack.
     property int revision: 0
 
-    // Bubble sizes drive the layout rules: in a column every bubble uses the
-    // widest bubble of the screen, in a row the tallest one; a stack that does
-    // not fit is scaled down as one block, so no widget is pushed out of view.
+    // Bubble sizes drive the layout rules: in a column every bubble of the
+    // stack uses its widest bubble, in a row its tallest one; a stack that
+    // does not fit is scaled down as one block, so no widget is pushed out of
+    // view.
     property var bubbleSizes: ({})
     readonly property bool horizontal: String(root.direction || "") === "horizontal"
-    readonly property string layoutScreen: {
-        if (String(root.screenName || "") !== "") {
-            return String(root.screenName);
-        }
-
-        return root.screen ? String(root.screen.name) : "";
-    }
-    // Bubbles of this stack, before the cross-stack sharing.
+    // Bubbles of this stack.
     readonly property var bubbleWidths: {
         const widths = [];
 
@@ -86,35 +76,11 @@ PanelWindow {
         return max;
     }
     readonly property int maxWidth: root.host ? Number(root.host.desktopMaxWidth) || 450 : 450
-    // A column is even when every bubble uses the widest width of the screen,
+    // A column is even when every bubble of this stack uses its widest width,
     // capped. A row keeps the natural widths: it is the height that aligns.
-    // The maps are read here, not through a helper, so the binding really
-    // depends on them and updates when another stack reports.
-    readonly property int sharedWidth: {
-        const group = Yassm.DesktopLayout.widths[root.layoutScreen] || ({});
-        let max = root.bubbleWidth;
-
-        for (const corner in group) {
-            const entry = group[corner];
-
-            max = Math.max(max, Number(entry && entry.value !== undefined ? entry.value : entry) || 0);
-        }
-
-        return Math.min(root.maxWidth, max);
-    }
-    // A row is even when every bubble uses the tallest height of the screen.
-    readonly property int sharedHeight: {
-        const group = Yassm.DesktopLayout.heights[root.layoutScreen] || ({});
-        let max = root.bubbleHeight;
-
-        for (const corner in group) {
-            const entry = group[corner];
-
-            max = Math.max(max, Number(entry && entry.value !== undefined ? entry.value : entry) || 0);
-        }
-
-        return max;
-    }
+    readonly property int sharedWidth: Math.min(root.maxWidth, root.bubbleWidth)
+    // A row is even when every bubble of this stack uses its tallest height.
+    readonly property int sharedHeight: root.bubbleHeight
     readonly property bool centered: root.corner.indexOf("center") >= 0
     readonly property var cellWidths: {
         if (root.horizontal) {
@@ -160,32 +126,8 @@ PanelWindow {
         return Math.max(120, Number(height) - top - bottom - 2 * root.inset);
     }
     // A stack that fits keeps its size; a taller or wider one is scaled down
-    // as one block. Every stack on the screen uses the smallest scale, so the
-    // shared width (or height) stays constant and the text keeps one size.
+    // as one block, independently of the other stacks.
     readonly property real localScale: DesktopGeometry.fitScale(root.availableWidth, root.availableHeight, root.localWidth, root.localHeight)
-    readonly property real stackScale: {
-        const group = Yassm.DesktopLayout.sizes[root.layoutScreen] || ({});
-        let min = root.localScale;
-
-        for (const corner in group) {
-            const size = group[corner];
-
-            if (size) {
-                min = Math.min(min, DesktopGeometry.fitScale(size.availableWidth, size.availableHeight, size.width, size.height));
-            }
-        }
-
-        return min;
-    }
-
-    // The natural size of the whole stack, before scaling. Never the scale
-    // itself: the shared scale is derived from these sizes, so reporting it
-    // again would close a binding loop.
-    function reportLayout() {
-        Yassm.DesktopLayout.noteWidth(root.layoutScreen, root.corner, root.bubbleWidth, root.layoutToken);
-        Yassm.DesktopLayout.noteHeight(root.layoutScreen, root.corner, root.bubbleHeight, root.layoutToken);
-        Yassm.DesktopLayout.noteSize(root.layoutScreen, root.corner, root.localWidth, root.localHeight, root.availableWidth, root.availableHeight, root.layoutToken);
-    }
 
     function noteBubbleSize(module, width, height) {
         const w = Math.round(Number(width) || 0);
@@ -361,34 +303,13 @@ PanelWindow {
     }
     // qmllint enable unresolved-type unqualified
 
-    implicitWidth: Math.ceil(root.localWidth * root.stackScale)
-    implicitHeight: Math.ceil(root.localHeight * root.stackScale)
+    implicitWidth: Math.ceil(root.localWidth * root.localScale)
+    implicitHeight: Math.ceil(root.localHeight * root.localScale)
 
-    Component.onCompleted: {
-        root.reportLayout();
-        root.refresh();
-    }
+    Component.onCompleted: root.refresh()
     onExposedChanged: root.refresh()
     onModulesChanged: {
         root.refresh();
-    }
-    Component.onDestruction: {
-        Yassm.DesktopLayout.forgetWidth(root.layoutScreen, root.corner, root.layoutToken);
-        Yassm.DesktopLayout.forgetHeight(root.layoutScreen, root.corner, root.layoutToken);
-        Yassm.DesktopLayout.forgetSize(root.layoutScreen, root.corner, root.layoutToken);
-    }
-
-    // The bubbles grow while their data arrives, and a signal handler on the
-    // derived size can miss that first growth. Polling the current values
-    // costs two reads a second and always converges; noteSize only writes when
-    // something actually changed.
-    Timer {
-        interval: 500
-        running: true
-        repeat: true
-        triggeredOnStart: true
-
-        onTriggered: root.reportLayout()
     }
 
     // Covered: one pull a minute, so a frozen surface costs almost nothing.
@@ -404,6 +325,17 @@ PanelWindow {
         onTriggered: root.refresh()
     }
 
+    // A settings change is an explicit action: rebuild the content at once,
+    // even while the stack is covered, so the surface shrinks or grows with
+    // it instead of waiting for the next pull.
+    Connections {
+        target: root.host
+
+        function onDesktopTooltipContextChanged() {
+            root.refresh();
+        }
+    }
+
     Grid {
         id: stack
 
@@ -416,7 +348,7 @@ PanelWindow {
         x: root.centered ? Math.round((root.width - root.localWidth) / 2) : (root.corner.indexOf("right") >= 0 ? root.width - root.localWidth : 0)
         y: root.corner.indexOf("bottom") === 0 ? root.height - root.localHeight : 0
         spacing: root.gap
-        scale: root.stackScale
+        scale: root.localScale
         transformOrigin: root.corner === "top-left" ? Item.TopLeft : root.corner === "top-center" ? Item.Top : root.corner === "top-right" ? Item.TopRight : root.corner === "bottom-left" ? Item.BottomLeft : root.corner === "bottom-center" ? Item.Bottom : Item.BottomRight
 
         Repeater {
@@ -432,7 +364,7 @@ PanelWindow {
                 TooltipContent {
                     id: itemModel
 
-                    ctx: root.host ? root.host.tooltipContext : ({})
+                    ctx: root.host ? (root.host.desktopTooltipContext || root.host.tooltipContext) : ({})
                 }
 
                 function refresh() {

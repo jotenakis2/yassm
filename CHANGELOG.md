@@ -10,12 +10,15 @@ the current HEAD; pick a tag to stay on a version.
   centre or right), and the modules of a corner share one click-through
   surface below the windows (up to six stacks per screen). **Stack direction**
   lays them out in a column or a row. Screen, opacity, margin and spacing are
-  shared. In a column every bubble uses the width of the widest one on the
-  screen, capped at 450 px; in a row every bubble uses the tallest height. All
-  stacks share the same scale, so a stack too tall or too wide is scaled down
-  as one block instead of leaving widgets off-screen. The stacks show the
-  tooltip content without the process tables, and the modules keep sampling
-  even when they are hidden from the bar.
+  shared. In a column every bubble of a stack uses its widest width, capped at
+  450 px; in a row every bubble of a stack uses its tallest height. Each stack
+  is scaled down as one block when it does not fit, independently of the
+  others. The stacks show the tooltip content without the process tables, and
+  the modules keep sampling even when they are hidden from the bar.
+- **Extended data is a per-surface choice.** A Desktop widgets toggle controls
+  the extended rows of the desktop stacks, independently from the bar
+  tooltip's own Extended data setting. A change rebuilds the content at once,
+  even while a window covers the stack, so the surfaces resize with it.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart.

@@ -94,15 +94,19 @@ generic target: `btop`, then `htop`; Settings when neither is installed.
 Settings → Desktop widgets can keep module tooltips on the desktop as
 permanent, click-through surfaces: on the wallpaper, below every window, on
 the screen chosen there. Add a module with **Add a module**; each one is
-placed in the
-top-left, top-centre, top-right, bottom-left, bottom-centre or bottom-right
-corner picked on its row, and the modules of a corner share one surface (up to
-six stacks per screen). **Stack direction** lays them out in a column
-(vertical) or a row (horizontal). Screen, opacity, margin and spacing are
-shared by the stacks. In a column every bubble uses the width of the widest
-bubble on the screen, capped at 450 px; in a row every bubble uses the tallest
-height. All stacks share the same scale, so a stack too tall or too wide is
-scaled down as one block and no widget is pushed off-screen.
+placed in the top-left, top-centre, top-right, bottom-left, bottom-centre or
+bottom-right corner picked on its row, and the modules of a corner share one
+surface (up to six stacks per screen). **Stack direction** lays them out in a
+column (vertical) or a row (horizontal). Screen, opacity, margin and spacing
+are shared by the stacks. In a column every bubble of a stack uses its widest
+width, capped at 450 px; in a row every bubble of a stack uses its tallest
+height. Each stack is scaled down as one block when it does not fit,
+independently of the other stacks.
+
+**Extended data on the desktop**, in the same section, adds the extended rows
+to the stacks. It is independent from the bar tooltip's **Extended data**
+setting in Layout, and changing it resizes the stacks immediately, even while
+a window covers them.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
