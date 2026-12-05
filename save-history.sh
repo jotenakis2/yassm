@@ -1,21 +1,43 @@
 #!/usr/bin/env bash
 # shellcheck enable=all
 set -euo pipefail
+shopt -s inherit_errexit
 
 # Stores the graph histories so a shell restart does not empty the five-minute
 # window.
 #
 #   save-history.sh '<json>'
 #
-# Written atomically: a reader never sees a half-written file.
+# Written atomically through an exclusively created file: a reader never sees a
+# half-written history, and the rename replaces a link instead of following it.
+# A linked state directory is refused rather than chmodded and written through.
 
 payload=${1:?usage: save-history.sh <json>}
 
+umask 077
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
-mkdir -p "${state_dir}"
+
+if [[ -L ${state_dir} ]]; then
+	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
+	exit 1
+fi
+
+mkdir -p -- "${state_dir}"
+
+if [[ -L ${state_dir} || ! -d ${state_dir} ]]; then
+	printf 'refusing non-directory state path %s\n' "${state_dir}" >&2
+	exit 1
+fi
+
+if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
+	printf 'cannot make %s private\n' "${state_dir}" >&2
+	exit 1
+fi
 
 tmp=$(mktemp "${state_dir}/history.XXXXXX")
-trap 'rm -f "${tmp}"' EXIT
+trap 'rm -f -- "${tmp}"' EXIT
 
 printf '%s' "${payload}" >"${tmp}"
-mv -f "${tmp}" "${state_dir}/history.json"
+chmod 600 -- "${tmp}"
+mv -f -- "${tmp}" "${state_dir}/history.json"
+trap - EXIT

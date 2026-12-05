@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
 # shellcheck enable=all
 set -euo pipefail
+shopt -s inherit_errexit
 
 # Network session totals, kept across shell restarts but not across a reboot:
 # the file records the boot id it belongs to, and `read` prints nothing when it
 # does not match the running boot.
+#
+# A linked state directory, or a linked/non-regular state file, is refused:
+# reading a FIFO would block the caller, and a link would read or write another
+# file.
 
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 state_file=${state_dir}/net-session
-# Read straight into the variable: a `cat` here would cost a second process
-# start for a 36-byte file, which is most of this script's runtime.
 boot_id=""
 IFS= read -r boot_id </proc/sys/kernel/random/boot_id || true
 
+if [[ -L ${state_dir} ]]; then
+	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
+	exit 1
+fi
+
 case ${1:-read} in
 read)
-	[[ -r ${state_file} ]] || exit 0
+	[[ -f ${state_file} && ! -L ${state_file} ]] || exit 0
 	read -r saved_boot saved_rx saved_tx <"${state_file}"
 
 	[[ ${saved_boot} == "${boot_id}" ]] || exit 0
@@ -25,8 +33,26 @@ read)
 write)
 	[[ -n ${boot_id} ]] || exit 1
 
-	[[ -d ${state_dir} ]] || mkdir -p "${state_dir}"
-	printf '%s %s %s\n' "${boot_id}" "${2:-0}" "${3:-0}" >"${state_file}"
+	umask 077
+	mkdir -p -- "${state_dir}"
+
+	if [[ -L ${state_dir} || ! -d ${state_dir} ]]; then
+		printf 'refusing non-directory state path %s\n' "${state_dir}" >&2
+		exit 1
+	fi
+
+	if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
+		printf 'cannot make %s private\n' "${state_dir}" >&2
+		exit 1
+	fi
+
+	tmp=$(mktemp "${state_dir}/.net-session.XXXXXX")
+	trap 'rm -f -- "${tmp}"' EXIT
+
+	printf '%s %s %s\n' "${boot_id}" "${2:-0}" "${3:-0}" >"${tmp}"
+	chmod 600 -- "${tmp}"
+	mv -f -- "${tmp}" "${state_file}"
+	trap - EXIT
 	;;
 *)
 	printf 'usage: %s [read|write <rx_kb> <tx_kb>]\n' "$0" >&2

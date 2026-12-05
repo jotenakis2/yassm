@@ -3,6 +3,18 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.23
+
+- **Every state writer is hardened as a class.** `alerts-log.sh`,
+  `save-history.sh`, `net-session.sh` and `power-state.sh` now refuse a linked
+  state directory before any `chmod` or write, keep it at 0700, refuse
+  non-regular state files, and publish through an exclusively created file
+  (0600) renamed into place. A stale link can no longer change another
+  directory's permissions or move the state elsewhere.
+- Alert logging and the detached state writers are bounded by `timeout`, so a
+  FIFO or a stuck filesystem cannot leave a writer stalled.
+- `alerts-view.sh` only reads a regular, non-linked history.
+
 ## 1.8.22
 
 - **Alert history writes are symlink-safe.** The append uses

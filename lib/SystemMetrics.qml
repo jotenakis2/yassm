@@ -356,7 +356,7 @@ Singleton {
 
         metrics.netSessionSavedRxKb = metrics.networkRxSessionKb;
         metrics.netSessionSavedTxKb = metrics.networkTxSessionKb;
-        Quickshell.execDetached(["bash", metrics.netSessionScriptPath, "write", String(Math.round(metrics.networkRxSessionKb)), String(Math.round(metrics.networkTxSessionKb))]);
+        Quickshell.execDetached(["timeout", "3", "bash", metrics.netSessionScriptPath, "write", String(Math.round(metrics.networkRxSessionKb)), String(Math.round(metrics.networkTxSessionKb))]);
     }
     property var networkPrevious: null
     // Owner of the shell process: the process tooltips split their totals
@@ -590,7 +590,7 @@ Singleton {
     readonly property bool batteryCharging: hasBattery && batteryStatus === "Charging"
 
     function persistPowerState() {
-        Quickshell.execDetached(["bash", metrics.powerStateScriptPath, "write", metrics.powerStatePlugged ? "1" : "0", String(metrics.batteryStateSince), String(metrics.batteryChargingSince)]);
+        Quickshell.execDetached(["timeout", "3", "bash", metrics.powerStateScriptPath, "write", metrics.powerStatePlugged ? "1" : "0", String(metrics.batteryStateSince), String(metrics.batteryChargingSince)]);
     }
 
     // The smoothed rate describes the state it was measured in: plugging in,
