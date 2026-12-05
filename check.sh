@@ -128,7 +128,7 @@ fi
 # those categories; anything else is a real issue and fails the check.
 lint_log=${qml_root}/bar-widget.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml ThresholdRow.qml >"${lint_log}" 2>&1 || true
+	BarWidget.qml SettingsPanel.qml ThresholdRow.qml TooltipView.qml DesktopWindow.qml >"${lint_log}" 2>&1 || true
 
 # Qt 6.12 also reports Quickshell's PanelWindow as an uncreatable type (no
 # qmltypes shipped); the widget warnings stay otherwise unchanged.

@@ -64,6 +64,57 @@ BarWidget {
 
     property string hoveredSegment: ""
 
+    // Desktop widget: a module's tooltip kept on the wallpaper, below the
+    // windows. Off by default, chosen in Settings → Modules.
+    readonly property bool desktopActive: root.setting("desktopWidget", false) === true
+    readonly property string desktopModule: String(root.setting("desktopModule", "cpu") || "cpu")
+    readonly property string desktopCorner: String(root.setting("desktopCorner", "top-right") || "top-right")
+    readonly property string desktopScreenSetting: String(root.setting("desktopScreen", "") || "")
+    readonly property string desktopScreenTarget: {
+        if (root.desktopScreenSetting !== "") {
+            return root.desktopScreenSetting;
+        }
+
+        return Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name) : "";
+    }
+    // One bar instance per monitor: only the instance on the target screen
+    // owns the window, so a multi-monitor bar does not open one per screen.
+    readonly property bool desktopOwner: {
+        const target = root.desktopScreenTarget;
+        const win = root.QsWindow.window;
+
+        return target !== "" && win !== null && win.screen !== null && String(win.screen.name) === target;
+    }
+    // The same content builder as the bar tooltip, minus the process tables.
+    readonly property var desktopContent: {
+        if (!root.desktopActive) {
+            return {
+                title: "",
+                lines: []
+            };
+        }
+
+        return root.parseContent(root.moduleTooltip(root.desktopModule, false));
+    }
+
+    onDesktopModuleChanged: {
+        root.syncMetricsSubscriptions();
+
+        if (root.desktopActive && root.desktopModule.indexOf("net") === 0) {
+            Yassm.SystemMetrics.reloadNetworkRoute();
+            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
+        }
+    }
+
+    onDesktopActiveChanged: {
+        root.syncMetricsSubscriptions();
+
+        if (root.desktopActive && root.desktopModule.indexOf("net") === 0) {
+            Yassm.SystemMetrics.reloadNetworkRoute();
+            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
+        }
+    }
+
     // The widget is built as a horizontal row of modules. A vertical bar only
     // offers a barSize-wide slot, so hide gracefully instead of overflowing.
     readonly property bool barVertical: root.bar ? root.bar.vertical === true : false
@@ -140,18 +191,14 @@ BarWidget {
     readonly property string smallMark: "\u0006"
     readonly property string smallEndMark: "\u0007"
 
-    readonly property var tooltipContent: {
-        if (!root.hoveredSegment) {
-            return {
-                title: "",
-                lines: []
-            };
-        }
-
-        const text = root.moduleTooltip(root.hoveredSegment);
-        const index = text.indexOf("\n");
-        const title = (index < 0 ? text : text.slice(0, index)).replace(/\u00A0+$/, "");
-        const body = index < 0 ? "" : text.slice(index + 1);
+    // Split the text a module builder returns into a title and the styled
+    // lines the view renders. Shared by the bar tooltip and the desktop
+    // widget, which pass different module keys through the same builder.
+    function parseContent(text) {
+        const source = String(text || "");
+        const index = source.indexOf("\n");
+        const title = (index < 0 ? source : source.slice(0, index)).replace(/\u00A0+$/, "");
+        const body = index < 0 ? "" : source.slice(index + 1);
         const lines = [];
 
         if (body !== "") {
@@ -176,10 +223,15 @@ BarWidget {
         };
     }
 
-    onTooltipContentChanged: root.syncTooltipModel()
+    readonly property var tooltipContent: {
+        if (!root.hoveredSegment) {
+            return {
+                title: "",
+                lines: []
+            };
+        }
 
-    ListModel {
-        id: tooltipLineModel
+        return root.parseContent(root.moduleTooltip(root.hoveredSegment));
     }
 
     property var processCpu: []
@@ -1550,70 +1602,6 @@ BarWidget {
         }
     }
 
-    // Split a line on the dim/small markers so the tooltip can draw each run
-    // side by side without losing the monospace column layout. Markers nest:
-    // a caption can be both dim and small.
-    function splitRuns(text) {
-        const source = String(text || "");
-        const runs = [];
-        let buffer = "";
-        let dim = false;
-        let small = false;
-        let faint = false;
-
-        for (let i = 0; i < source.length; i++) {
-            const character = source.charAt(i);
-
-            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark) {
-                if (buffer !== "") {
-                    runs.push({
-                        text: buffer,
-                        dim: dim,
-                        small: small,
-                        faint: faint
-                    });
-                    buffer = "";
-                }
-
-                if (character === root.dimMark) {
-                    dim = true;
-                } else if (character === root.dimEndMark) {
-                    dim = false;
-                } else if (character === root.smallMark) {
-                    small = true;
-                } else if (character === root.smallEndMark) {
-                    small = false;
-                } else if (character === root.faintMark) {
-                    faint = true;
-                } else {
-                    faint = false;
-                }
-
-                continue;
-            }
-
-            buffer += character;
-        }
-
-        if (buffer !== "") {
-            runs.push({
-                text: buffer,
-                dim: dim,
-                small: small,
-                faint: faint
-            });
-        }
-
-        return runs;
-    }
-
-    // A line carries rich runs when it holds one of the run markers.
-    function hasRuns(text) {
-        const source = String(text || "");
-
-        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0;
-    }
-
     function coreEntry(label, value, labelWidth, frequency, frequencyWidth) {
         const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
         let entry = String(label).padStart(labelWidth || 2, " ") + " " + String(percent).padStart(3, " ") + "%";
@@ -1833,7 +1821,11 @@ BarWidget {
     // open at the width it will have once they land.
     property int mountsWidth: 0
 
-    function mountsTooltip() {
+    function mountsTooltip(withProcesses) {
+        if (withProcesses === undefined) {
+            withProcesses = true;
+        }
+
         const local = Yassm.SystemMetrics.mounts || [];
         const network = Yassm.SystemMetrics.networkMounts || [];
         const mounts = local.concat(network).sort(function (left, right) {
@@ -1899,31 +1891,33 @@ BarWidget {
                 lines.push(pressure[i]);
             }
 
-            lines.push("");
-            lines.push(root.centeredMark + root.iconProc + " " + Yassm.I18n.t("head.proc_user"));
+            if (withProcesses) {
+                lines.push("");
+                lines.push(root.centeredMark + root.iconProc + " " + Yassm.I18n.t("head.proc_user"));
 
-            const nameWidth = 15;
-            // Same fixed 12-character rate field as the NET tooltip, so the
-            // unit stays put when a process crosses a unit or gains a digit.
-            const rateWidth = 12;
-            // name + "  R" + rate + "  W" + rate.
-            const processWidth = nameWidth + rateWidth * 2 + 6;
+                const nameWidth = 15;
+                // Same fixed 12-character rate field as the NET tooltip, so the
+                // unit stays put when a process crosses a unit or gains a digit.
+                const rateWidth = 12;
+                // name + "  R" + rate + "  W" + rate.
+                const processWidth = nameWidth + rateWidth * 2 + 6;
 
-            if (root.diskProcesses.length === 0) {
-                // Keep the row width so the bubble does not shrink when the
-                // last active process goes idle. Non-breaking spaces are not
-                // trimmed from the end of the line. Dimmed like the kernel
-                // row: there is nothing to report right now.
-                lines.push(root.dimMark + Yassm.I18n.t("common.no_io").padEnd(processWidth + 1, "\u00A0") + root.dimEndMark);
-            } else {
-                for (let i = 0; i < root.diskProcesses.length; i++) {
-                    const entry = root.diskProcesses[i];
-                    const name = entry.name.length > nameWidth ? entry.name.slice(0, nameWidth - 1) + "…" : entry.name;
+                if (root.diskProcesses.length === 0) {
+                    // Keep the row width so the bubble does not shrink when the
+                    // last active process goes idle. Non-breaking spaces are not
+                    // trimmed from the end of the line. Dimmed like the kernel
+                    // row: there is nothing to report right now.
+                    lines.push(root.dimMark + Yassm.I18n.t("common.no_io").padEnd(processWidth + 1, "\u00A0") + root.dimEndMark);
+                } else {
+                    for (let i = 0; i < root.diskProcesses.length; i++) {
+                        const entry = root.diskProcesses[i];
+                        const name = entry.name.length > nameWidth ? entry.name.slice(0, nameWidth - 1) + "…" : entry.name;
 
-                    // Trailing NBSP: Qt drops trailing spaces when measuring a
-                    // line, so without it a short rate narrowed the whole bubble
-                    // once real data replaced the "No I/O" placeholder.
-                    lines.push(name.padEnd(nameWidth) + "  R" + Yassm.Format.formatRateField(entry.read / 1024) + "  W" + Yassm.Format.formatRateField(entry.write / 1024) + "\u00A0");
+                        // Trailing NBSP: Qt drops trailing spaces when measuring a
+                        // line, so without it a short rate narrowed the whole bubble
+                        // once real data replaced the "No I/O" placeholder.
+                        lines.push(name.padEnd(nameWidth) + "  R" + Yassm.Format.formatRateField(entry.read / 1024) + "  W" + Yassm.Format.formatRateField(entry.write / 1024) + "\u00A0");
+                    }
                 }
             }
         }
@@ -1954,35 +1948,19 @@ BarWidget {
         return tooltipBlock(Yassm.I18n.t("title.disk"), lines.join("\n"), root.mountsWidth);
     }
 
-    function syncTooltipModel() {
-        const lines = root.tooltipContent.lines;
-
-        while (tooltipLineModel.count > lines.length) {
-            tooltipLineModel.remove(tooltipLineModel.count - 1);
-        }
-
-        for (let i = 0; i < lines.length; i++) {
-            if (i >= tooltipLineModel.count) {
-                tooltipLineModel.append({
-                    lineText: "",
-                    lineHeading: false,
-                    lineBold: false
-                });
-            }
-
-            tooltipLineModel.setProperty(i, "lineText", lines[i].text);
-            tooltipLineModel.setProperty(i, "lineHeading", lines[i].heading);
-            tooltipLineModel.setProperty(i, "lineBold", lines[i].bold);
-        }
-    }
-
     // The GPU block holds the power reading only when the GPU exposes one;
     // without it, "usage" describes the single row it has.
     function gpuSectionTitle(rowCount) {
         return Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage");
     }
 
-    function moduleTooltip(key) {
+    function moduleTooltip(key, withProcesses) {
+        // The desktop widget shows the same content without the process
+        // tables: they are the expensive, interactive-only part.
+        if (withProcesses === undefined) {
+            withProcesses = true;
+        }
+
         const metrics = Yassm.SystemMetrics;
 
         if (key === "load") {
@@ -2029,7 +2007,7 @@ BarWidget {
                 dims.push(true);
             }
             const showKernel = root.showExtended && metrics.kernelTotalKb > 0;
-            const table = processTable(root.processMemory, true);
+            const table = withProcesses ? processTable(root.processMemory, true) : [];
             const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
             // Fixed columns: the process list follows the bar refresh and the
             // values must not shift when the longest name or value changes.
@@ -2038,7 +2016,7 @@ BarWidget {
 
             const lines = [];
 
-            if (root.processMemory.length > 0) {
+            if (withProcesses && root.processMemory.length > 0) {
                 lines.push(root.centeredMark + root.iconUser + " " + Yassm.I18n.t("head.usage"));
                 lines.push(root.userSummaryLine(root.processMemorySelfKb, root.processMemoryRootKb, root.processMemoryOtherKb, true));
                 lines.push("");
@@ -2088,7 +2066,7 @@ BarWidget {
                 }
             }
 
-            if (showKernel || root.processMemory.length > 0) {
+            if (showKernel || (withProcesses && root.processMemory.length > 0)) {
                 lines.push("");
                 lines.push(root.centeredMark + root.iconProc + " " + Yassm.I18n.t("head.proc"));
             }
@@ -2097,7 +2075,7 @@ BarWidget {
                 lines.push(root.boldMark + root.dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + root.dimEndMark);
             }
 
-            if (root.processMemory.length > 0) {
+            if (withProcesses && root.processMemory.length > 0) {
                 appendTableRows(lines, table, nameWidth, valueWidth);
             }
 
@@ -2223,7 +2201,7 @@ BarWidget {
         }
 
         if (key === "disk") {
-            return mountsTooltip();
+            return mountsTooltip(withProcesses);
         }
 
         if (key === "cpu") {
@@ -2232,7 +2210,7 @@ BarWidget {
 
             // Hidden until the first pair of snapshots lands: before that the
             // split is a meaningless row of zeros.
-            if (root.processCpu.length > 0) {
+            if (withProcesses && root.processCpu.length > 0) {
                 lines.push(root.centeredMark + root.iconUser + " " + Yassm.I18n.t("head.usage"));
                 lines.push(root.userSummaryLine(root.processCpuSelf, root.processCpuRoot, root.processCpuOther, false));
                 lines.push("");
@@ -2287,13 +2265,13 @@ BarWidget {
                 }
             }
 
-            const table = processTable(root.processCpu, false);
+            const table = withProcesses ? processTable(root.processCpu, false) : [];
             const showKernel = root.showExtended;
             const kernelValue = showKernel ? metrics.kernelPercent.toFixed(1) + "%" : "";
             const nameWidth = 15;
             const valueWidth = 6;
 
-            if (showKernel || root.processCpu.length > 0) {
+            if (showKernel || (withProcesses && root.processCpu.length > 0)) {
                 if (lines.length > 0) {
                     lines.push("");
                 }
@@ -2304,7 +2282,7 @@ BarWidget {
                     lines.push(root.boldMark + root.dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + root.dimEndMark);
                 }
 
-                if (root.processCpu.length > 0) {
+                if (withProcesses && root.processCpu.length > 0) {
                     appendTableRows(lines, table, nameWidth, valueWidth);
                 }
             }
@@ -3306,27 +3284,36 @@ BarWidget {
     function syncMetricsSubscriptions() {
         const metrics = Yassm.SystemMetrics;
         const extended = root.showExtended;
+        // The desktop widget is a second consumer of the pinned module: it
+        // must keep that module's sampler alive even when the module is
+        // hidden from the bar.
+        const desktop = function (key) {
+            return root.desktopActive && root.desktopModule === key;
+        };
+        const desktopNet = root.desktopActive && root.desktopModule.indexOf("net") === 0;
 
         // Battery temperature comes from the same sampler as the Temperature
         // module; keep it running when only Battery (extended) is shown.
-        metrics.setTemperatureUser(root, root.showTemp || (root.showExtended && root.showBattery));
-        metrics.setDiskUser(root, root.showDisk);
-        metrics.setSwapUser(root, root.showSwap);
-        metrics.setAlertsUser(root, root.showAlerts);
-        metrics.setCpuUser(root, root.showCpu);
-        metrics.setMemoryUser(root, root.showMemory);
-        metrics.setLoadUser(root, root.showLoad);
-        metrics.setNetworkUser(root, root.showNet);
-        metrics.setUptimeUser(root, root.showUptime);
-        metrics.setPressureUser(root, extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "memory" || root.hoveredSegment === "disk"));
+        metrics.setTemperatureUser(root, root.showTemp || (root.showExtended && root.showBattery) || desktop("temp") || (root.showExtended && desktop("battery")));
+        metrics.setDiskUser(root, root.showDisk || desktop("disk"));
+        metrics.setSwapUser(root, root.showSwap || desktop("swap"));
+        metrics.setAlertsUser(root, root.showAlerts || desktop("alerts"));
+        metrics.setCpuUser(root, root.showCpu || desktop("cpu"));
+        metrics.setMemoryUser(root, root.showMemory || desktop("memory"));
+        metrics.setLoadUser(root, root.showLoad || desktop("load"));
+        metrics.setNetworkUser(root, root.showNet || desktop("net"));
+        metrics.setUptimeUser(root, root.showUptime || desktop("uptime"));
+        metrics.setPressureUser(root, extended && (root.hoveredSegment === "cpu" || root.hoveredSegment === "memory" || root.hoveredSegment === "disk" || desktop("cpu") || desktop("memory") || desktop("disk")));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
-        metrics.setCpuFreqUser(root, extended && ((root.showCpu && root.hoveredSegment === "cpu") || (root.showBattery && root.hoveredSegment === "battery")));
+        metrics.setCpuFreqUser(root, extended && ((root.showCpu && (root.hoveredSegment === "cpu" || desktop("cpu"))) || (root.showBattery && (root.hoveredSegment === "battery" || desktop("battery")))));
+        // Per-process I/O stays tooltip-only: the desktop widget shows the
+        // module content without the process tables.
         metrics.setDiskIoUser(root, extended && root.showDisk && root.hoveredSegment === "disk");
-        metrics.setNetworkMountUser(root, root.showDisk && root.hoveredSegment === "disk");
-        metrics.setSwapDetailUser(root, extended && root.showSwap && root.hoveredSegment === "swap");
-        metrics.setWifiDetailUser(root, extended && root.showNet && root.hoveredSegment.indexOf("net") === 0);
-        metrics.setPingUser(root, root.hasPing && extended && root.showNet && root.hoveredSegment.indexOf("net") === 0);
+        metrics.setNetworkMountUser(root, (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
+        metrics.setSwapDetailUser(root, extended && (root.showSwap || desktop("swap")) && (root.hoveredSegment === "swap" || desktop("swap")));
+        metrics.setWifiDetailUser(root, extended && (root.showNet || desktop("net")) && (root.hoveredSegment.indexOf("net") === 0 || desktopNet));
+        metrics.setPingUser(root, root.hasPing && extended && (root.showNet || desktop("net")) && (root.hoveredSegment.indexOf("net") === 0 || desktopNet));
     }
 
     function releaseMetricsSubscriptions() {
@@ -3682,9 +3669,10 @@ BarWidget {
     }
 
     Timer {
-        // The GPU memory breakdown is only read while its tooltip is open.
+        // The GPU memory breakdown is only read while its tooltip is open, or
+        // while the GPU module is the desktop widget.
         interval: root.slowInterval * 1000
-        running: root.hoveredSegment === "gpu" && root.gpuMemoryPath !== ""
+        running: (root.hoveredSegment === "gpu" || (root.desktopActive && root.desktopModule === "gpu")) && root.gpuMemoryPath !== ""
         repeat: true
 
         onTriggered: gpuMemoryFile.reload()
@@ -3692,7 +3680,7 @@ BarWidget {
 
     Timer {
         interval: root.gpuSampleInterval
-        running: root.showGpu && root.gpuKind !== "none"
+        running: (root.showGpu || (root.desktopActive && root.desktopModule === "gpu")) && root.gpuKind !== "none"
         repeat: true
         triggeredOnStart: true
 
@@ -3976,80 +3964,29 @@ BarWidget {
                 }
             }
 
-            Column {
+            TooltipView {
                 id: tooltipColumn
 
                 anchors.centerIn: parent
-                spacing: 0
+                title: root.tooltipContent.title
+                lines: root.tooltipContent.lines
+                fontFamily: button.fontFamily
+            }
+        }
+    }
 
-                Text {
-                    id: tooltipTitle
+    // The desktop widget only exists while it is enabled and on the screen
+    // chosen in Settings; a disabled plugin keeps no extra surface.
+    LazyLoader {
+        id: desktopLoader
 
-                    textFormat: Text.PlainText
-                    text: root.tooltipContent.title
-                    color: Commons.Color.tooltip.text
-                    font.family: button.fontFamily
-                    font.pixelSize: Style.font.body
-                    font.weight: Font.Bold
-                    renderType: Text.NativeRendering
-                    bottomPadding: Style.space(2)
-                }
+        active: root.desktopActive && root.desktopOwner
 
-                Repeater {
-                    model: tooltipLineModel
-
-                    Item {
-                        id: tooltipLine
-
-                        required property string lineText
-                        required property bool lineHeading
-                        required property bool lineBold
-
-                        // Lines with a dim run are drawn as several Texts in a
-                        // Row; plain lines stay one Text.
-                        readonly property bool split: root.hasRuns(lineText)
-                        readonly property color textColor: lineHeading ? Commons.Color.tooltip.text : Commons.Color.muted
-                        readonly property var runs: split ? root.splitRuns(lineText) : []
-
-                        implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
-                        implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
-
-                        Text {
-                            id: plainLine
-
-                            visible: !tooltipLine.split
-                            textFormat: Text.PlainText
-                            text: tooltipLine.lineText
-                            color: tooltipLine.textColor
-                            font.family: button.fontFamily
-                            font.pixelSize: Style.font.body
-                            font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
-                            renderType: Text.NativeRendering
-                        }
-
-                        Row {
-                            id: runRow
-
-                            visible: tooltipLine.split
-
-                            Repeater {
-                                model: tooltipLine.runs
-
-                                Text {
-                                    required property var modelData
-
-                                    textFormat: Text.PlainText
-                                    text: modelData.text
-                                    color: modelData.faint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, Yassm.ThemePalette.dimOpacity * 0.3) : (modelData.dim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, Yassm.ThemePalette.dimOpacity) : tooltipLine.textColor)
-                                    font.family: button.fontFamily
-                                    font.pixelSize: modelData.small ? Style.font.body * 0.78 : Style.font.body
-                                    font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
-                                    renderType: Text.NativeRendering
-                                }
-                            }
-                        }
-                    }
-                }
+        Component {
+            DesktopWindow {
+                host: root
+                corner: root.desktopCorner
+                screenName: root.desktopScreenTarget
             }
         }
     }
@@ -4226,13 +4163,13 @@ BarWidget {
         function onNetworkInterfaceChanged() {
             // A tooltip left open across a link change must fetch the new
             // LAN/WAN addresses instead of keeping the previous link's.
-            if (root.hoveredSegment.indexOf("net") === 0) {
+            if (root.hoveredSegment.indexOf("net") === 0 || (root.desktopActive && root.desktopModule.indexOf("net") === 0)) {
                 Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
             }
         }
 
         function onNetworkDetailsInvalidated() {
-            if (root.hoveredSegment.indexOf("net") === 0) {
+            if (root.hoveredSegment.indexOf("net") === 0 || (root.desktopActive && root.desktopModule.indexOf("net") === 0)) {
                 Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended);
             }
         }
