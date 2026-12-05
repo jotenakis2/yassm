@@ -259,6 +259,10 @@ Preferences are stored in `~/.config/omarchy/shell.json`.
 YASSM leaves window rules to you. It opens its helper windows (custom command,
 sensors report, alerts report, btop, htop) like any other application and does
 not write to `~/.config/hypr`; size or float them with your own Hyprland rules.
+An example is in [`docs/examples/yassm-windows.lua`](docs/examples/yassm-windows.lua):
+copy it to `~/.config/hypr/yassm-windows.lua` and add
+`require("hypr.yassm-windows")` to `hyprland.lua` once. The plugin never copies,
+reads or replaces that file.
 
 ## Performance
 

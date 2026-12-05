@@ -274,7 +274,11 @@ Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
 YASSM laisse les règles de fenêtres à vous. Il ouvre ses fenêtres d'aide
 (commande personnalisée, rapport capteurs, rapport d'alertes, btop, htop) comme
 n'importe quelle application et n'écrit pas dans `~/.config/hypr` ; dimensionnez
-ou rendez-les flottantes avec vos propres règles Hyprland.
+ou rendez-les flottantes avec vos propres règles Hyprland. Un exemple est dans
+[`docs/examples/yassm-windows.lua`](docs/examples/yassm-windows.lua) : copiez-le
+dans `~/.config/hypr/yassm-windows.lua` et ajoutez
+`require("hypr.yassm-windows")` une fois dans `hyprland.lua`. Le plugin ne copie,
+ne lit et ne remplace jamais ce fichier.
 
 ## Performances
 
