@@ -3,6 +3,15 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 1.8.19
+
+- **Removed the floating-window size feature.** YASSM no longer writes to
+  `~/.config/hypr` at all: the size sliders and `apply-window-size.sh` are gone,
+  and window rules are left to the user. An existing
+  `hypr/yassm-windows.lua` is not touched; delete it if you no longer use it.
+- `save-settings.sh` refuses a state directory it cannot make 0700 and checks
+  the staging file is 0600 before writing.
+
 ## 1.8.18
 
 - **Window-size changes no longer rewrite the rule fragment.**
