@@ -691,8 +691,8 @@ PanelWindow {
     function desktopCornerOptionsFor(horizontal, current) {
         const value = String(current || "");
         const order = horizontal
-            ? ["top-left", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-right"]
-            : ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
+            ? ["top-left", "middle-left", "bottom-left", "top-right", "middle-right", "bottom-right"]
+            : ["top-left", "bottom-left", "top-center", "bottom-center", "top-right", "bottom-right"];
         const options = order.map(function (corner) {
             return root.desktopCornerOption(corner);
         });
@@ -1141,6 +1141,70 @@ PanelWindow {
                     spacing: Style.space(4)
                     visible: root.hostWidget !== null && root.openSection === "desktop"
 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_screen")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.setting("desktopScreen", "") : ""
+                            options: root.desktopScreenOptions
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.setting("desktopScreen", "")) {
+                                    root.hostWidget.updateSetting("desktopScreen", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_direction")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(260)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopDirection : "vertical"
+                            options: root.desktopDirectionOptions
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopDirection) {
+                                    root.hostWidget.updateSetting("desktopDirection", value);
+                                }
+                            }
+                        }
+                    }
+
                     Repeater {
                         model: root.desktopWidgetRows
 
@@ -1233,92 +1297,6 @@ PanelWindow {
 
                         Item {
                             Layout.fillWidth: true
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_screen")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.setting("desktopScreen", "") : ""
-                            options: root.desktopScreenOptions
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.setting("desktopScreen", "")) {
-                                    root.hostWidget.updateSetting("desktopScreen", value);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_direction")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(260)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopDirection : "vertical"
-                            options: root.desktopDirectionOptions
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopDirection) {
-                                    root.hostWidget.updateSetting("desktopDirection", value);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.desktop_extended")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopExtended : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopExtended", !checked);
-                                }
-                            }
                         }
                     }
 
@@ -1452,6 +1430,28 @@ PanelWindow {
                             onReleased: function (value) {
                                 if (root.hostWidget && Number.isFinite(Number(value))) {
                                     root.hostWidget.updateSetting("desktopGap", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.desktop_extended")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopExtended : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopExtended", !checked);
                                 }
                             }
                         }

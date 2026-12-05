@@ -9,9 +9,8 @@ the current HEAD; pick a tag to stay on a version.
   section: add modules and give each a corner (top, centre or bottom in a
   column; left, right or mid-height left/right in a row), and the modules of
   a corner share one click-through surface below the windows (up to eight
-  stacks per screen). **Stack direction**
-  lays them out in a column or a row. Screen, opacity, margin and spacing are
-  shared. In a column every bubble of a stack uses its widest width, capped at
+  stacks per screen). **Stacking** lays them out in a column or a row. Screen,
+  opacity, margin and spacing are shared. In a column every bubble of a stack uses its widest width, capped at
   450 px; in a row every bubble of a stack uses its tallest height. Each stack
   is scaled down as one block when it does not fit, independently of the
   others. The stacks show the tooltip content without the process tables, and

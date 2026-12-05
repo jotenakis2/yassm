@@ -98,16 +98,14 @@ si aucun des deux n'est installé.
 bureau, comme des surfaces permanentes et transparentes aux clics : sur le
 papier peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un module
 avec **Ajouter un module** ; il est placé dans le coin choisi sur sa ligne :
-en colonne, en haut à gauche, au milieu ou à droite, ou en bas à gauche, au
-milieu ou à droite ; en ligne, en haut à gauche ou à droite, au milieu à
-gauche ou à droite, ou en bas à gauche ou à droite. Les modules d'un même coin
-partagent une seule surface (huit piles maximum par écran). **Sens de
-l'empilement** les dispose en colonne (vertical) ou en ligne (horizontal).
-L'écran, l'opacité, la marge et l'espacement sont partagés par les piles. En
-colonne, chaque bulle d'une pile prend sa largeur la plus large, plafonnée à
-450 px ; en ligne, chaque bulle d'une pile prend sa hauteur la plus haute.
-Chaque pile est réduite d'un bloc quand elle ne tient pas, indépendamment des
-autres.
+en colonne, à gauche, au milieu ou à droite, en haut ou en bas ; en ligne, à
+gauche ou à droite, en haut, au milieu ou en bas. Les modules d'un même coin
+partagent une seule surface (huit piles maximum par écran). **Empilement** les
+dispose en colonne (vertical) ou en ligne (horizontal). L'écran, l'opacité, la
+marge et l'espacement sont partagés par les piles. En colonne, chaque bulle
+d'une pile prend sa largeur la plus large, plafonnée à 450 px ; en ligne,
+chaque bulle d'une pile prend sa hauteur la plus haute. Chaque pile est
+réduite d'un bloc quand elle ne tient pas, indépendamment des autres.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
