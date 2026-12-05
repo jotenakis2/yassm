@@ -2976,6 +2976,10 @@ PanelWindow {
                                 }
                             }
                         }
+                        Item {
+                            Layout.preferredWidth: Style.space(24)
+                        }
+
                     }
 
                     RowLayout {
@@ -3008,6 +3012,10 @@ PanelWindow {
                                 }
                             }
                         }
+                        Item {
+                            Layout.preferredWidth: Style.space(24)
+                        }
+
                     }
 
                     Repeater {
@@ -3081,28 +3089,58 @@ PanelWindow {
                         spacing: Style.space(8)
                         visible: root.desktopAddOptions.length > 1
 
-                        Dropdown {
-                            id: desktopAddDropdown
+                        Item {
+                            Layout.fillWidth: true
+                        }
 
-                            Layout.preferredWidth: Style.space(200)
+                        PanelActionButton {
+                            id: desktopAddButton
+
                             Layout.alignment: Qt.AlignVCenter
-                            value: ""
-                            options: root.desktopAddOptions
+                            iconText: "+"
+                            tooltipText: Yassm.I18n.t("settings.desktop_add")
                             foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
+                            hoverColor: Commons.Color.accent
+                            bordered: true
+                            onClicked: desktopAddMenu.opened ? desktopAddMenu.close() : desktopAddMenu.open()
 
-                            onChanged: function (value) {
-                                if (value !== "") {
-                                    root.addDesktopWidget(value);
-                                    desktopAddDropdown.value = "";
+                            Popup {
+                                id: desktopAddMenu
+
+                                parent: desktopAddButton
+                                x: 0
+                                y: desktopAddButton.height + Style.space(4)
+                                width: Style.space(220)
+                                padding: Style.spacing.hairline
+                                closePolicy: Popup.CloseOnPressOutside | Popup.CloseOnEscape
+
+                                background: BorderSurface {
+                                    color: Commons.Color.popups.background
+                                    borderSpec: Border.localOrSurfaceSpec("popups", "border", Commons.Color.popups.border, Commons.Color.popups.border, Style.normalBorderWidth)
+                                    radius: Style.cornerRadius
+                                }
+
+                                contentItem: Column {
+                                    spacing: Style.spacing.labelGap
+
+                                    Repeater {
+                                        model: root.desktopAddOptions.slice(1)
+
+                                        PopupMenuRow {
+                                            required property var modelData
+
+                                            text: modelData.label
+
+                                            onTriggered: {
+                                                root.addDesktopWidget(modelData.value);
+                                                desktopAddMenu.close();
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
 
-                        Item {
-                            Layout.fillWidth: true
-                        }
                     }
                 }
                 ColumnLayout {
@@ -3110,6 +3148,96 @@ PanelWindow {
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
                     visible: root.openSection === "desktop"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_inset")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(desktopInsetSlider.liveValue))
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopInsetSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 64
+                            step: 2
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.setting("desktopInset", 16) : 16
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopInset", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_gap")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(desktopGapSlider.liveValue))
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopGapSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 64
+                            step: 2
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.setting("desktopGap", 8) : 8
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopGap", Math.round(value));
+                                }
+                            }
+                        }
+                    }
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -3240,96 +3368,6 @@ PanelWindow {
                             onReleased: function (value) {
                                 if (root.hostWidget && Number.isFinite(Number(value))) {
                                     root.hostWidget.updateSetting("desktopOpacity", Math.round(value));
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_inset")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(30)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(desktopInsetSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: desktopInsetSlider
-
-                            Layout.preferredWidth: Style.space(162)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 0
-                            maximum: 64
-                            step: 2
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.setting("desktopInset", 16) : 16
-
-                            onReleased: function (value) {
-                                if (root.hostWidget && Number.isFinite(Number(value))) {
-                                    root.hostWidget.updateSetting("desktopInset", Math.round(value));
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.desktop_gap")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(30)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(desktopGapSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: desktopGapSlider
-
-                            Layout.preferredWidth: Style.space(162)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 0
-                            maximum: 64
-                            step: 2
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.setting("desktopGap", 8) : 8
-
-                            onReleased: function (value) {
-                                if (root.hostWidget && Number.isFinite(Number(value))) {
-                                    root.hostWidget.updateSetting("desktopGap", Math.round(value));
                                 }
                             }
                         }

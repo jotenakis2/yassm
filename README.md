@@ -93,7 +93,7 @@ generic target: `btop`, then `htop`; Settings when neither is installed.
 
 Settings → Desktop widgets can keep module tooltips on the desktop as
 permanent, click-through surfaces: on the wallpaper, below every window, on
-the screen chosen there. Add a module with **Add a module**; each one is
+the screen chosen there. Add a widget with the **+** button; each one is
 placed in the corner picked on its row: in a column, left, centre or right,
 each at the top or bottom; in a row, left or right, each at the top, middle
 or bottom. The modules of a corner share one surface (up to eight stacks per
@@ -275,7 +275,7 @@ with collapsible sub-sections where useful:
 - **Bar tooltips**: mask addresses, section separators (none, solid, dashed
   or dots), opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the modules and their corners, then
-  address mask, section separators, opacity, margin and spacing.
+  margin, spacing, address mask, section separators and opacity.
 
 Preferences are stored in `~/.config/omarchy/shell.json`.
 
