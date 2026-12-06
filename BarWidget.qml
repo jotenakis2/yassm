@@ -955,7 +955,9 @@ BarWidget {
         case "disk":
             return pad(Math.round(metrics.diskPercent), "%");
         case "net":
-            return metrics.hasNetwork ? Yassm.Format.formatRate(metrics.networkRxKib).trim() : "--";
+            // The desktop title has one value for the two directions: show the
+            // busier one rather than always the download rate.
+            return metrics.hasNetwork ? Yassm.Format.formatRate(Math.max(metrics.networkRxKib, metrics.networkTxKib)).trim() : "--";
         case "battery":
             return metrics.hasBattery ? pad(Math.round(metrics.batteryPercent), "%") : "";
         case "temp":
