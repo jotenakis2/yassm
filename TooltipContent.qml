@@ -1168,7 +1168,13 @@ QtObject {
             }
 
             if (memoryRows.length > 0) {
-                lines.push("");
+                // Only separate the blocks when the usage block is there; on
+                // the desktop without extended data the memory block follows
+                // the graph directly, like the other modules.
+                if (lines.length > 0) {
+                    lines.push("");
+                }
+
                 lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("gpu.memory"));
 
                 for (let i = 0; i < memoryRows.length; i++) {
