@@ -436,6 +436,21 @@ BarWidget {
 
         return value === "left" || value === "double" ? value : "right";
     }
+    // Which mouse button pins the tooltip. The settings button wins when both
+    // are assigned the same click.
+    readonly property string pinButton: {
+        const value = String(setting("pinButton", "middle"));
+
+        return value === "left" || value === "right" ? value : "middle";
+    }
+
+    function togglePin() {
+        root.tooltipPinned = !root.tooltipPinned;
+
+        if (!root.tooltipPinned && !root.barHovered) {
+            root.clearTooltip();
+        }
+    }
     // Left press held while the double-click window runs.
     property string pendingClickKey: ""
     property real lastPressHandledAt: 0
@@ -451,55 +466,45 @@ BarWidget {
 
         root.lastPressHandledAt = now;
 
-        if (buttonCode === Qt.MiddleButton) {
-            root.tooltipPinned = !root.tooltipPinned;
-
-            if (!root.tooltipPinned && !root.barHovered) {
-                root.clearTooltip();
-            }
-
-            return;
-        }
-
+        const isLeft = buttonCode === Qt.LeftButton;
         const isRight = buttonCode === Qt.RightButton;
+        const isMiddle = buttonCode === Qt.MiddleButton;
 
+        // The settings button has priority over the pin button.
         if (root.settingsButton === "double") {
-            if (isRight) {
-                root.togglePanel();
+            if (isLeft) {
+                if (settingsClickTimer.running) {
+                    settingsClickTimer.stop();
+                    root.pendingClickKey = "";
+                    root.togglePanel();
+                    return;
+                }
+
+                const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+
+                root.pendingClickKey = hit ? hit.key : root.hoveredSegment;
+                settingsClickTimer.restart();
                 return;
             }
-
-            if (buttonCode !== Qt.LeftButton) {
-                return;
-            }
-
-            if (settingsClickTimer.running) {
-                settingsClickTimer.stop();
-                root.pendingClickKey = "";
-                root.togglePanel();
-                return;
-            }
-
-            const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
-
-            root.pendingClickKey = hit ? hit.key : root.hoveredSegment;
-            settingsClickTimer.restart();
-            return;
-        }
-
-        if (buttonCode !== Qt.LeftButton && !isRight) {
-            return;
-        }
-
-        if (isRight === (root.settingsButton === "right")) {
+        } else if ((root.settingsButton === "right" && isRight) || (root.settingsButton === "left" && isLeft)) {
             root.togglePanel();
-        } else {
-            const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
-            const key = hit ? hit.key : root.hoveredSegment;
+            return;
+        }
 
-            if (key !== "") {
-                root.activateSegment(key);
-            }
+        if ((root.pinButton === "middle" && isMiddle) || (root.pinButton === "right" && isRight) || (root.pinButton === "left" && isLeft)) {
+            root.togglePin();
+            return;
+        }
+
+        if (!isLeft && !isRight) {
+            return;
+        }
+
+        const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+        const key = hit ? hit.key : root.hoveredSegment;
+
+        if (key !== "") {
+            root.activateSegment(key);
         }
     }
 

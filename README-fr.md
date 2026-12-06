@@ -138,8 +138,9 @@ piles ne prennent aucun clic ; on retire un module ou tous au même endroit.
 
 ## Infobulles
 
-Un clic du milieu sur un module épingle son infobulle — l'épingle en haut à
-droite de la bulle indique l'état, un second clic la libère.
+Le bouton d'épinglage (clic du milieu par défaut, réglable dans **Clics**)
+épingle l'infobulle d'un module — l'épingle en haut à droite de la bulle
+indique l'état, une seconde pression la libère.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous.

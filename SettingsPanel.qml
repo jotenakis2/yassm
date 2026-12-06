@@ -2567,6 +2567,62 @@ PanelWindow {
                         }
                     }
 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        Layout.leftMargin: Style.space(8)
+                        spacing: Style.space(8)
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.pin_button")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            HoverHandler {
+                                id: pinButtonHover
+                            }
+
+                            PanelToolTip {
+                                visible: pinButtonHover.hovered
+                                text: Yassm.I18n.t("settings.pin_button_tip")
+                            }
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.pinButton : "middle"
+                            options: [
+                                {
+                                    value: "middle",
+                                    label: Yassm.I18n.t("click.button_middle")
+                                },
+                                {
+                                    value: "right",
+                                    label: Yassm.I18n.t("click.button_right")
+                                },
+                                {
+                                    value: "left",
+                                    label: Yassm.I18n.t("click.button_left")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.pinButton) {
+                                    root.hostWidget.updateSetting("pinButton", value);
+                                }
+                            }
+                        }
+                    }
+
+
                     Repeater {
                         model: root.clickModules
 

@@ -133,8 +133,9 @@ module or all of them in the same place.
 
 ## Tooltips
 
-Middle-click a module to pin its tooltip open — the pin at the top right of
-the bubble shows the state, and a second middle-click releases it.
+The pin button (middle by default, configurable in **Clicks**) pins a
+module's tooltip open — the pin at the top right of the bubble shows the
+state, and a second press releases it.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below.
