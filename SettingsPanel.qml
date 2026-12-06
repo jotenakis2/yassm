@@ -180,6 +180,14 @@ PanelWindow {
 
     property int dragFrom: -1
     property int dragTo: -1
+    // Live drag feedback: the row being moved fades, a ghost follows the
+    // pointer, and the drop row draws an accent line.
+    property bool dragActive: false
+    property string dragList: ""
+    property string dragLabel: ""
+    property int dragIcon: 0
+    property real dragX: 0
+    property real dragY: 0
     property string moduleHint: ""
 
     // The bar widget must keep showing something: the desktop widget draws
@@ -1863,6 +1871,7 @@ PanelWindow {
                         model: root.barWidgetRows
 
                         RowLayout {
+                            opacity: root.dragActive && root.dragList === "bar" && root.dragFrom === barWidgetRow.index ? 0.4 : 1
                             id: barWidgetRow
 
                             required property var modelData
@@ -1872,6 +1881,13 @@ PanelWindow {
                             Layout.preferredHeight: root.toggleRowHeight
                             spacing: Style.space(8)
 
+                            Rectangle {
+                                Layout.preferredWidth: Style.space(3)
+                                Layout.fillHeight: true
+                                radius: 1.5
+                                color: Commons.Color.accent
+                                visible: root.dragActive && root.dragList === "bar" && root.dragTo === barWidgetRow.index && root.dragFrom !== barWidgetRow.index
+                            }
                             Text {
                                 Layout.preferredWidth: Style.space(16)
                                 Layout.alignment: Qt.AlignVCenter
@@ -1921,8 +1937,16 @@ PanelWindow {
                                     property bool moved: false
 
                                     onPressed: function (mouse) {
+                                        const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
+
                                         root.dragFrom = barWidgetRow.index;
                                         root.dragTo = barWidgetRow.index;
+                                        root.dragActive = true;
+                                        root.dragList = "bar";
+                                        root.dragLabel = barWidgetRow.modelData.label;
+                                        root.dragIcon = barWidgetRow.modelData.icon;
+                                        root.dragX = pointer.x;
+                                        root.dragY = pointer.y;
                                         pressY = mouse.y;
                                         moved = false;
                                     }
@@ -1931,6 +1955,11 @@ PanelWindow {
                                         if (!pressed) {
                                             return;
                                         }
+
+                                        const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
+
+                                        root.dragX = pointer.x;
+                                        root.dragY = pointer.y;
 
                                         if (Math.abs(mouse.y - pressY) > 3) {
                                             moved = true;
@@ -1954,11 +1983,13 @@ PanelWindow {
 
                                         root.dragFrom = -1;
                                         root.dragTo = -1;
+                                        root.dragActive = false;
                                     }
 
                                     onCanceled: {
                                         root.dragFrom = -1;
                                         root.dragTo = -1;
+                                        root.dragActive = false;
                                     }
                                 }
                             }
@@ -3337,6 +3368,7 @@ PanelWindow {
                             model: root.desktopWidgetRows
 
                             RowLayout {
+                                opacity: root.dragActive && root.dragList === "desktop" && root.dragFrom === desktopRow.index ? 0.4 : 1
                                 id: desktopRow
 
                                 required property var modelData
@@ -3346,6 +3378,13 @@ PanelWindow {
                                 Layout.preferredHeight: Style.space(32)
                                 spacing: Style.space(8)
 
+                                Rectangle {
+                                    Layout.preferredWidth: Style.space(3)
+                                    Layout.fillHeight: true
+                                    radius: 1.5
+                                    color: Commons.Color.accent
+                                    visible: root.dragActive && root.dragList === "desktop" && root.dragTo === desktopRow.index && root.dragFrom !== desktopRow.index
+                                }
                                 Text {
                                     Layout.preferredWidth: Style.space(16)
                                     Layout.alignment: Qt.AlignVCenter
@@ -3395,8 +3434,16 @@ PanelWindow {
                                         property bool moved: false
 
                                         onPressed: function (mouse) {
+                                            const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
+
                                             root.dragFrom = desktopRow.index;
                                             root.dragTo = desktopRow.index;
+                                            root.dragActive = true;
+                                            root.dragList = "desktop";
+                                            root.dragLabel = desktopRow.modelData.label;
+                                            root.dragIcon = desktopRow.modelData.icon;
+                                            root.dragX = pointer.x;
+                                            root.dragY = pointer.y;
                                             pressY = mouse.y;
                                             moved = false;
                                         }
@@ -3405,6 +3452,11 @@ PanelWindow {
                                             if (!pressed) {
                                                 return;
                                             }
+
+                                            const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
+
+                                            root.dragX = pointer.x;
+                                            root.dragY = pointer.y;
 
                                             if (Math.abs(mouse.y - pressY) > 3) {
                                                 moved = true;
@@ -3428,11 +3480,13 @@ PanelWindow {
 
                                             root.dragFrom = -1;
                                             root.dragTo = -1;
+                                            root.dragActive = false;
                                         }
 
                                         onCanceled: {
                                             root.dragFrom = -1;
                                             root.dragTo = -1;
+                                            root.dragActive = false;
                                         }
                                     }
                                 }
@@ -3824,6 +3878,45 @@ PanelWindow {
                     }
                 }
             }
+        Rectangle {
+            visible: root.dragActive
+            z: 100
+            x: Math.min(settingsPanel.width - width - Style.space(8), Math.max(Style.space(8), root.dragX + Style.space(10)))
+            y: Math.min(settingsPanel.height - height - Style.space(8), Math.max(Style.space(8), root.dragY - height / 2))
+            width: Style.space(220)
+            height: Style.space(34)
+            radius: Style.cornerRadius
+            color: Commons.Color.popups.background
+            border.width: 1
+            border.color: Commons.Color.accent
+            opacity: 0.96
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Style.space(10)
+                anchors.rightMargin: Style.space(10)
+                spacing: Style.space(8)
+
+                Text {
+                    Layout.alignment: Qt.AlignVCenter
+                    text: String.fromCodePoint(root.dragIcon)
+                    color: Commons.Color.accent
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.body
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    text: root.dragLabel
+                    elide: Text.ElideRight
+                    palette.windowText: Commons.Color.popups.text
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.body
+                }
+            }
+        }
+
         }
 
         Rectangle {
