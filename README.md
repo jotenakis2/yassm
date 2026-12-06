@@ -84,13 +84,13 @@ the Data checklist chooses which sources are sampled.
 
 The button that opens **Settings** is configurable in **Clicks** (right by
 default, left, or a left double-click), and so is the tooltip pin button
-(middle by default, or right/left). The remaining button triggers the module
-action. Every target can be
-changed per module in **Clicks** (preset, installed app, custom command that
+(middle by default, or right/left); the Settings button wins if both use the
+same click. The remaining button triggers the module action. Every target can
+be changed per module in **Clicks** (preset, installed app, custom command that
 runs in a floating terminal and waits for Enter, interactive command that runs
 in the same floating terminal but closes with the program — `syswatch`, `htop`
-— or *Nothing* to make the click inert). A click outside the modules keeps the
-generic target: `btop`, then `htop`; Settings when neither is installed.
+— or *Nothing* to make the click inert). A click between modules does
+nothing: only the module under the pointer has a target.
 
 ## Desktop widgets
 
@@ -289,8 +289,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
   + to add; then boxes, colors, widget background, border width, corner
   radius, spacing and icon gap, and the **Clicks** and **Thresholds**
-  sub-sections (usage, disk, load, network, battery, temperature; hidden
-  while **Colors** is off);
+  sub-sections (Thresholds covers usage, disk, load, network, battery and
+  temperature, and is hidden while **Colors** is off);
 - **Bar tooltips**: mask addresses, section separators (none, solid, dashed
   or dots), opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the widgets with their drag handle

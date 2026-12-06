@@ -17,8 +17,10 @@ tooltip open and the screensaver/locking disabled.
 | YASSM | 1.21.x |
 
 The figures below were taken on that host with YASSM 1.21.x. Version 2.0.0
-requires Omarchy 4.5+ but keeps the same sampling model; the desktop stacks add
-no sampler, only one content rebuild per visible stack per fast tick.
+requires Omarchy 4.5+ and keeps the same fast/slow cadence; the desktop stacks
+add no sampler, only one content rebuild per visible stack per fast tick. The
+idle figures assume the default configuration, with every source collected, as
+in the original run.
 
 ## TL;DR
 

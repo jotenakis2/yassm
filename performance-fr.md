@@ -18,9 +18,11 @@ repos, sans tooltip ouvert, écran de veille et verrouillage désactivés.
 | YASSM | 1.21.x |
 
 Les chiffres ci-dessous ont été relevés sur cette machine avec YASSM 1.21.x.
-La version 2.0.0 demande Omarchy 4.5+ mais garde le même modèle
-d'échantillonnage ; les piles de bureau n'ajoutent aucun échantillonneur,
-seulement une reconstruction du contenu par pile visible et par tick rapide.
+La version 2.0.0 demande Omarchy 4.5+ et garde la même cadence rapide/lente ;
+les piles de bureau n'ajoutent aucun échantillonneur, seulement une
+reconstruction du contenu par pile visible et par tick rapide. Les valeurs au
+repos supposent la configuration par défaut, toutes les sources cochées, comme
+lors de la mesure d'origine.
 
 ## En bref
 

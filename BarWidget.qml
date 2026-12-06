@@ -1847,8 +1847,7 @@ BarWidget {
         root.togglePanel();
     }
 
-    // Left click follows the module under the cursor; the gaps and the empty
-    // area keep the generic monitor target.
+    // Left click follows the module under the cursor; the gaps have no target.
     function activateSegment(key) {
         const target = root.clickTarget(key);
 

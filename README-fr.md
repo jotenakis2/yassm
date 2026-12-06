@@ -87,13 +87,13 @@ son ordre ; la section Données choisit les sources échantillonnées.
 Le bouton qui ouvre les **Réglages** se choisit dans **Clics** (clic droit
 par défaut, clic gauche, ou double-clic gauche), tout comme le bouton
 d'épinglage de l'infobulle (clic du milieu par défaut, ou droit/gauche) ; le
+bouton des Réglages est prioritaire si les deux utilisent le même clic. Le
 bouton restant déclenche l'action du module. Chaque cible se règle par module
 dans **Clics** (préréglage, application installée, commande personnalisée
 lancée dans un terminal flottant qui attend Entrée, commande interactive
 lancée dans le même terminal mais qui se ferme avec le programme — `syswatch`,
-`htop` — ou *Rien* pour neutraliser le clic). Un clic
-hors des modules garde la cible générique : `btop`, puis `htop` ; les Réglages
-si aucun des deux n'est installé.
+`htop` — ou *Rien* pour neutraliser le clic). Un clic entre les modules ne fait
+rien : seul le module sous le pointeur a une cible.
 
 ## Widgets de bureau
 
@@ -261,7 +261,7 @@ comme la valeur.
 | Graphes de cinq minutes, largeur fixe | la même fenêtre partout, et pas de défilement dans une bulle |
 | Échelles linéaires pour les pourcentages, logarithmiques pour les débits | 47 % se lit 47 %, et un fond de 500 Kio/s reste visible sous une rafale |
 | De la couleur seulement là où elle signifie quelque chose | les seuils colorent la barre ; dans les graphes, l'atténué marque la direction secondaire |
-| Les réglages restent dans `shell.json` | un seul fichier que le shell possède, sauvegardé à côté par le widget |
+| Les réglages restent dans `shell.json` | un seul fichier que le shell possède |
 
 ## Couleurs
 
@@ -310,8 +310,8 @@ quand c'est utile :
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
   l'ordre, croix pour retirer et + pour ajouter ; puis cadres, couleurs, fond
   des widgets, bordure, rayon des coins, espacements et écart icône/valeur,
-  et les sous-sections **Clics** et **Seuils** (utilisation,
-  disque, charge, réseau, batterie, température ; masqués tant que
+  et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
+  disque, charge, réseau, batterie et température ; il est masqué tant que
   **Couleurs** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses, séparateurs de sections
   (aucun, plein, pointillés ou points), opacité, opacité du texte secondaire
