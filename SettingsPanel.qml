@@ -687,8 +687,7 @@ PanelWindow {
 
             seen[target] = true;
             rows.push({
-                target: target,
-                percent: Math.round(Number(all[i].percent) || 0)
+                target: target
             });
         }
 
@@ -1801,16 +1800,6 @@ PanelWindow {
                                 palette.windowText: Commons.Color.popups.text
                                 font.family: Style.font.family
                                 font.pixelSize: Style.font.body
-                            }
-
-                            Text {
-                                Layout.preferredWidth: Style.space(42)
-                                Layout.alignment: Qt.AlignVCenter
-                                horizontalAlignment: Text.AlignRight
-                                text: mountRow.modelData.percent + "%"
-                                color: Qt.darker(Commons.Color.popups.text, 1.3)
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.bodySmall
                             }
 
                             TapHandler {
