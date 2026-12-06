@@ -1031,10 +1031,10 @@ QtObject {
                     }
                 }
 
-                // Without the MHz column there is room for three columns, even
-                // with four rows of cores. The extended view keeps the wider
-                // two-column cells with a frequency per core.
-                const columns = ctx.showExtended ? Math.max(2, Math.ceil(cores.length / 10)) : Math.min(3, cores.length);
+                // Without the MHz column there is room for four columns. The
+                // extended view keeps the wider two-column cells with a
+                // frequency per core.
+                const columns = ctx.showExtended ? Math.max(2, Math.ceil(cores.length / 10)) : Math.min(4, cores.length);
                 const rows = Math.ceil(cores.length / columns);
                 const labelWidth = cores.length >= 100 ? 3 : 2;
 
