@@ -100,6 +100,22 @@ if ./temperature.sh | awk -F'\t' '
 	fail "temperature.sh lists mirrored cpu-pXX-thermal zones next to the macsmc die sensors"
 fi
 
+# The history snapshot arrives on stdin; the argument form stays accepted so a
+# shell still running the previous caller keeps saving while the tree updates.
+history_tmp=$(mktemp -d "${TMPDIR:-/tmp}/yassm-history.XXXXXX")
+
+printf '%s' '{"savedAt":1,"probe":true}' | XDG_STATE_HOME="${history_tmp}" bash save-history.sh \
+	|| fail "save-history.sh refused a stdin payload"
+grep -q '"probe":true' "${history_tmp}/yassm/history.json" \
+	|| fail "save-history.sh did not store the stdin payload"
+
+XDG_STATE_HOME="${history_tmp}" bash save-history.sh '{"savedAt":2,"probe":false}' \
+	|| fail "save-history.sh refused the argument payload"
+grep -q '"probe":false' "${history_tmp}/yassm/history.json" \
+	|| fail "save-history.sh did not store the argument payload"
+
+rm -rf -- "${history_tmp}"
+
 # ---------------------------------------------------------------- qmllint
 QML_LINT=/usr/lib/qt6/bin/qmllint
 

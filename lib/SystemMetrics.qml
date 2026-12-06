@@ -1039,8 +1039,10 @@ Singleton {
             return;
         }
 
+        // Slice before mapping: a truncated or tampered file must not cost a
+        // full scan of an oversized array.
         if (Array.isArray(data.gpu)) {
-            const gpuValues = data.gpu.map(Number).filter(Number.isFinite);
+            const gpuValues = data.gpu.slice(-metrics.gpuHistoryLength).map(Number).filter(Number.isFinite);
             const gpuGap = Math.round(age / Math.max(250, Number(data.gpuIntervalMs) || fastIntervalMs));
 
             metrics.gpuHistory = metrics.restoreSeries(gpuValues, metrics.gpuHistoryLength, gpuGap);
@@ -1059,7 +1061,8 @@ Singleton {
         ];
 
         for (let i = 0; i < pairs.length; i++) {
-            const values = (data.series[pairs[i][0]] || []).map(Number).filter(Number.isFinite);
+            const source = data.series[pairs[i][0]];
+            const values = (Array.isArray(source) ? source.slice(-historyLength) : []).map(Number).filter(Number.isFinite);
 
             metrics[pairs[i][1]] = metrics.restoreSeries(values, historyLength, gap);
         }

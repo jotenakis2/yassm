@@ -10,6 +10,10 @@ the current HEAD; pick a tag to stay on a version.
   settings panel: the panel copy did not neutralise control characters in a
   driver label, and the two copies had drifted. The hidden list is indexed once
   per build instead of being scanned for every sensor.
+- **Second audit pass on widths and runtime.** A desktop bubble no longer
+  reserves the width of the process table it hides (the left stack is ~28 %
+  narrower), the history snapshot travels on stdin instead of a ~32 KB command
+  line, and a corrupt history file is sliced before it is parsed.
 - **Stability and audit pass.** Data checkboxes now resynchronise every
   sampler immediately; sensor hiding survives a restart and can be undone
   after a hwmon path change; desktop stacks no longer share the bar's mount

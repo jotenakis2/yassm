@@ -141,6 +141,18 @@ console.log("stale file");
     check("series ignored", metrics.cpuHistory.length, 0);
 }
 
+console.log("oversized series");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+    const huge = new Array(20000).fill(7);
+
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", series: { cpu: huge } });
+
+    check("keeps the ring length", metrics.cpuHistory.length, 300);
+    check("keeps the newest samples", metrics.cpuHistory[299], 7);
+}
+
 console.log("gpu");
 {
     const metrics = freshMetrics("boot-a");

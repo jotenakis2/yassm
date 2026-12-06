@@ -897,7 +897,10 @@ QtObject {
 
             insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"), 0, false, undefined, undefined, undefined, "%");
 
-            const ramMinWidth = Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0);
+            // The reserve covers the owner split and the process table, both
+            // bar-only: a desktop bubble hides them, so reserving their width
+            // there only made the stack wider than its content.
+            const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0) : 0;
 
             return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), ramMinWidth);
         }
@@ -1110,7 +1113,7 @@ QtObject {
 
             insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"), 0, false, undefined, undefined, undefined, "%");
 
-            const cpuMinWidth = Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0);
+            const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
 
             return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), cpuMinWidth);
         }

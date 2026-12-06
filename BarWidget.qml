@@ -2781,15 +2781,41 @@ BarWidget {
         }
     }
 
+    // The snapshot goes through stdin: ~32 KB of JSON every fifteen seconds.
+    // A save still running skips the tick — the next one writes a fresh
+    // snapshot anyway.
+    Process {
+        id: historySave
+
+        property string payload: ""
+
+        command: ["timeout", "5", "bash", root.historyScriptPath]
+        stdinEnabled: true
+        running: false
+
+        onStarted: {
+            if (historySave.payload !== "") {
+                historySave.write(historySave.payload);
+                historySave.payload = "";
+            }
+
+            historySave.stdinEnabled = false;
+        }
+        onExited: historySave.stdinEnabled = true
+    }
+
     Timer {
         interval: 15000
         running: root.primaryBar
         repeat: true
 
         onTriggered: {
-            const snapshot = Yassm.SystemMetrics.historySnapshot();
+            if (historySave.running) {
+                return;
+            }
 
-            Quickshell.execDetached(["timeout", "5", "bash", root.historyScriptPath, JSON.stringify(snapshot)]);
+            historySave.payload = JSON.stringify(Yassm.SystemMetrics.historySnapshot());
+            historySave.running = true;
         }
     }
 

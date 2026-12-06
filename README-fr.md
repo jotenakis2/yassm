@@ -164,7 +164,8 @@ pour les piles de bureau par défaut.
 
 - **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur
   sur quatre colonnes (deux colonnes larges avec les fréquences en mode
-  étendu, davantage seulement au-delà de 20 cœurs) ; top des processus
+  étendu, davantage seulement au-delà de 20 cœurs), cœurs numérotés `01`,
+  `02`, … ; top des processus
   utilisateur, réparti entre
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
   PSI et
@@ -197,7 +198,8 @@ pour les piles de bureau par défaut.
   dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
-  froid ; une zone thermique qui recopie une lecture hwmon est le même capteur
+  froid (une bulle de bureau peut ne garder que les X plus chauds, voir
+  Widgets de bureau) ; une zone thermique qui recopie une lecture hwmon est le même capteur
   physique et n'apparaît qu'une fois, sous le nom hwmon que `sensors` affiche.
   Le capteur le plus chaud détecté alimente toujours le graphe même masqué ;
 - **Batterie** : un graphe braille du flux en watts — normal en décharge,

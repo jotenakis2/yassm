@@ -153,7 +153,8 @@ rows marked below; it is on for the bar tooltip and off for the desktop
 stacks by default.
 
 - **CPU**: a five-minute braille graph, per-core usage in four columns (two
-  wide columns with frequencies when extended, more only past 20 cores); top
+  wide columns with frequencies when extended, more only past 20 cores), cores
+  numbered `01`, `02`, …; top
   userland processes,
   split between you, root and
   other accounts, each row showing its owner; PSI and per-core
@@ -181,7 +182,8 @@ stacks by default.
 - **Sensors**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
   the peak of the window — then every sensor kept in the settings and fan
-  speed, hottest first; a thermal zone that mirrors an hwmon reading is the
+  speed, hottest first (a desktop bubble can keep only the hottest X, see
+  Desktop widgets); a thermal zone that mirrors an hwmon reading is the
   same physical sensor and is listed once, under the hwmon name `sensors`
   shows; the Apple Silicon `cpu-pXX-thermal` family is recognised by name, so
   it cannot flicker in when the two interfaces sample a moment apart. The hottest detected sensor still drives the graph when it is

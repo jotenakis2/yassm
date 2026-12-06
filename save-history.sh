@@ -6,13 +6,27 @@ shopt -s inherit_errexit
 # Stores the graph histories so a shell restart does not empty the five-minute
 # window.
 #
-#   save-history.sh '<json>'
+#   save-history.sh < history.json
+#
+# The snapshot arrives on stdin: it is ~32 KB of JSON every fifteen seconds,
+# which has no business travelling through a detached command line.
 #
 # Written atomically through an exclusively created file: a reader never sees a
 # half-written history, and the rename replaces a link instead of following it.
 # A linked state directory is refused rather than chmodded and written through.
 
-payload=${1:?usage: save-history.sh <json>}
+# A tree updated under a live shell keeps the old caller working: it still
+# passes the snapshot as an argument. stdin is the interface for new callers.
+payload=${1:-}
+
+if [[ -z ${payload} ]]; then
+	payload=$(cat)
+fi
+
+if [[ -z ${payload} ]]; then
+	printf 'empty history payload\n' >&2
+	exit 1
+fi
 
 umask 077
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
