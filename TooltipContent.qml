@@ -770,13 +770,22 @@ QtObject {
 
             lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
 
-            for (let i = 0; i < loads.length; i++) {
-                const percent = Math.round(100 * Number(loads[i]) / cores);
-                const text = labels[i] + Yassm.Format.formatLoad(loads[i]) + " → " + String(percent).padStart(3, " ") + "%";
+            const loadCell = function (label, value) {
+                const percent = Math.round(100 * Number(value) / cores);
 
-                // The one-minute value is the live reading; the averages are
-                // context and stay in the background.
-                lines.push(dimWhen(text, i > 0));
+                return label + Yassm.Format.formatLoad(value) + " → " + String(percent).padStart(3, " ") + "%";
+            };
+
+            if (ctx.showExtended) {
+                for (let i = 0; i < loads.length; i++) {
+                    // The one-minute value is the live reading; the averages
+                    // are context and stay in the background.
+                    lines.push(dimWhen(loadCell(labels[i], loads[i]), i > 0));
+                }
+            } else {
+                // Without the 15-minute row there is room to put the 1 and
+                // 5-minute readings side by side.
+                lines.push(loadCell(labels[0], loads[0]) + "     " + dimMark + loadCell(labels[1], loads[1]) + dimEndMark);
             }
 
             insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%");
