@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.0.0
 
+- **Sensor rules live in one place.** Hiding, display names and path
+  bookkeeping moved to `lib/Sensors.js`, shared by the tooltip builder and the
+  settings panel: the panel copy did not neutralise control characters in a
+  driver label, and the two copies had drifted. The hidden list is indexed once
+  per build instead of being scanned for every sensor.
 - **Stability and audit pass.** Data checkboxes now resynchronise every
   sampler immediately; sensor hiding survives a restart and can be undone
   after a hwmon path change; desktop stacks no longer share the bar's mount

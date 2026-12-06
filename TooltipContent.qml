@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "lib" as Yassm
 import "lib/Graph.js" as Graph
+import "lib/Sensors.js" as Sensors
 
 // The content of a module's tooltip: a title and the styled lines the view
 // renders. The bar popup and the desktop widget each own an instance and pass
@@ -41,57 +42,6 @@ QtObject {
         return parseContent(moduleTooltip(segment, withProcesses));
     }
 
-    // The label is the unit of hiding, not the sysfs path: the panel lists
-    // sensors by label, and a driver can expose the same label at several
-    // paths (the tas2764 codec comes and goes with the audio stack, an hwmon
-    // renumbers on resume). Hiding one path only let the next one appear as a
-    // new, visible row, which read as "excluded sensors coming back".
-    function sensorIsHidden(key, name) {
-        const exact = String(key);
-        const wanted = name === undefined || name === null ? "" : String(name);
-
-        for (let i = 0; i < ctx.hiddenSensors.length; i++) {
-            const saved = String(ctx.hiddenSensors[i]);
-
-            if (saved === exact) {
-                return true;
-            }
-
-            if (wanted !== "") {
-                const separator = saved.indexOf("|");
-
-                if (separator >= 0 && saved.slice(separator + 1) === wanted) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-    function sensorDisplayName(key, fallback, rawName) {
-        const exact = String(key);
-        let stored = ctx.sensorNames[exact];
-        const wanted = String(rawName === undefined || rawName === null ? (fallback === undefined || fallback === null ? "" : fallback) : rawName);
-
-        // A custom name keyed on an old hwmon path still applies when the
-        // sensor keeps its driver label.
-        if (stored === undefined || stored === null) {
-            for (const saved in ctx.sensorNames) {
-                const separator = String(saved).indexOf("|");
-
-                if (separator >= 0 && String(saved).slice(separator + 1) === wanted) {
-                    stored = ctx.sensorNames[saved];
-                    break;
-                }
-            }
-        }
-
-        const value = stored === undefined || stored === null ? "" : String(stored).trim();
-
-        // Control characters drive the tooltip formatting: a name must never
-        // smuggle one in, and 30 characters keep the column reasonable.
-        return value === "" ? safeText(fallback).replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30) : value.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30);
-    }
     function safeText(value) {
         return String(value === undefined || value === null ? "" : value).replace(/[\u0000-\u001F\u007F]/g, " ");
     }
@@ -1650,15 +1600,16 @@ QtObject {
             // and the numbers line up from the first sensor to the last fan.
             const tempRows = [];
             const fanRows = [];
+            const hidden = Sensors.hiddenIndex(ctx.hiddenSensors);
             let nameWidth = 0;
             let valueWidth = 0;
 
             for (let i = 0; i < temperatures.length; i++) {
-                if (sensorIsHidden(temperatures[i].key, temperatures[i].sensor)) {
+                if (Sensors.isHidden(hidden, temperatures[i].key, temperatures[i].sensor)) {
                     continue;
                 }
 
-                const name = sensorDisplayName(temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor);
+                const name = Sensors.displayName(ctx.sensorNames, temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor);
                 const value = temperatures[i].celsius.toFixed(1);
 
                 tempRows.push({
@@ -1683,11 +1634,11 @@ QtObject {
             }
 
             for (let i = 0; i < fans.length; i++) {
-                if (sensorIsHidden(fans[i].key, fans[i].name)) {
+                if (Sensors.isHidden(hidden, fans[i].key, fans[i].name)) {
                     continue;
                 }
 
-                const name = sensorDisplayName(fans[i].key, String(fans[i].name), fans[i].name);
+                const name = Sensors.displayName(ctx.sensorNames, fans[i].key, String(fans[i].name), fans[i].name);
                 const value = String(Math.round(fans[i].rpm));
 
                 nameWidth = Math.max(nameWidth, name.length);

@@ -7,6 +7,7 @@ const tooltip = readFileSync(new URL("../TooltipContent.qml", import.meta.url), 
 const metrics = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
 const desktop = readFileSync(new URL("../DesktopWindow.qml", import.meta.url), "utf8");
 const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
+const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8");
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 let failures = 0;
 
@@ -23,8 +24,9 @@ checkFor("Desktop context does not inherit process tables", bar, "desktop: true"
 checkFor("Panel freezes desktop order before bar reorder", panel, 'root.hostWidget.updateSetting("desktopOrder"');
 checkFor("Missing app choices stay selectable", panel, "clickOptionsFor");
 checkFor("Desktop rows include unchecked sources", panel, "collected: collected[key] !== false");
-checkFor("Sensor hide is reversible by name", panel, "sensorKeyKnown");
-checkFor("Sensor hiding follows the label", tooltip, 'saved.slice(separator + 1) === wanted');
+checkFor("Sensor list prunes dead paths", panel, "Sensors.keyKnown(");
+checkFor("Sensor hiding follows the label", sensors, "index.labels[label] === true");
+checkFor("Tooltip hides sensors through the shared rules", tooltip, "Sensors.isHidden(");
 checkFor("Unhiding clears the label", panel, 'saved.slice(separator + 1) === wantedName');
 checkFor("Desktop DISK never writes the bar width", tooltip, "ctx.desktop !== true");
 checkFor("Stacked trends merge both series", tooltip, "Number(secondHistory[i]) || 0");

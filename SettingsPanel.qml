@@ -10,6 +10,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "lib" as Yassm
+import "lib/Sensors.js" as Sensors
 
 PanelWindow {
     id: root
@@ -251,6 +252,9 @@ PanelWindow {
     // Sensor toggles list what the Temperature tooltip shows, keyed exactly as
     // BarWidget stores them (sysfs path + label). Fans share the list.
     readonly property var hiddenSensors: root.hostWidget ? root.hostWidget.hiddenSensors : []
+    // Built once per hidden list, not once per row: the delegate checkboxes,
+    // the master count and the tooltip all ask the same question.
+    readonly property var sensorHiddenIndex: Sensors.hiddenIndex(root.hiddenSensors)
 
     // Custom names, keyed like hiddenSensors: the tooltip and this panel both
     // show them instead of the driver label. Empty entries mean "original".
@@ -329,64 +333,19 @@ PanelWindow {
         function onFansChanged() { root.syncDetectedSensors() }
     }
 
+    // The rules live in lib/Sensors.js, shared with the tooltip builder: one
+    // copy, one behaviour for hiding, naming and the sanitisation of a driver
+    // label.
     function sensorName(key, fallback, rawName) {
-        const exact = String(key);
-        let stored = root.sensorNames[exact];
-        const wanted = String(rawName === undefined || rawName === null ? (fallback === undefined || fallback === null ? "" : fallback) : rawName);
-
-        if (stored === undefined || stored === null) {
-            for (const saved in root.sensorNames) {
-                const separator = String(saved).indexOf("|");
-
-                if (separator >= 0 && String(saved).slice(separator + 1) === wanted) {
-                    stored = root.sensorNames[saved];
-                    break;
-                }
-            }
-        }
-
-        const value = stored === undefined || stored === null ? "" : String(stored).trim();
-
-        return value === "" ? String(fallback) : value;
+        return Sensors.displayName(root.sensorNames, key, fallback, rawName);
     }
 
     function sensorKeyKnown(key) {
-        const wanted = String(key);
-
-        for (let i = 0; i < root.detectedSensors.length; i++) {
-            if (String(root.detectedSensors[i].key) === wanted) {
-                return true;
-            }
-        }
-
-        return false;
+        return Sensors.keyKnown(key, root.detectedSensors);
     }
 
     function sensorIsHidden(key, name) {
-        const exact = String(key);
-        const wanted = name === undefined || name === null ? "" : String(name);
-
-        for (let i = 0; i < root.hiddenSensors.length; i++) {
-            const saved = String(root.hiddenSensors[i]);
-
-            if (saved === exact) {
-                return true;
-            }
-
-            // The label is what the row shows, and one label can sit at several
-            // paths (a codec that reappears, a renumbered hwmon): hiding the
-            // label hides every path that carries it, or a later one shows up
-            // unchecked-but-visible.
-            if (wanted !== "") {
-                const separator = saved.indexOf("|");
-
-                if (separator >= 0 && saved.slice(separator + 1) === wanted) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return Sensors.isHidden(root.sensorHiddenIndex, key, name);
     }
 
     // Only sensors that still exist count: a key left behind by a sensor that
