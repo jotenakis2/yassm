@@ -89,8 +89,8 @@ same click. The remaining button triggers the module action. Every target can
 be changed per module in **Clicks** (preset, installed app, custom command that
 runs in a floating terminal and waits for Enter, interactive command that runs
 in the same floating terminal but closes with the program — `syswatch`, `htop`
-— or *Nothing* to make the click inert). A click between modules does
-nothing: only the module under the pointer has a target.
+— or *Nothing* to make the click inert). A click in the gap between modules
+goes to the nearest module; outside the module row nothing happens.
 
 ## Desktop widgets
 
@@ -124,7 +124,8 @@ The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
 content without the process tables. Each bubble repeats the module's current
 value at the right end of its title (`21%`, `7.3 GiB`, `61 °C`); it follows the
-collected sample, whether or not the module is shown in the bar. Each stack
+collected sample, whether or not the module is shown in the bar. For Network,
+the title shows the busier of the two directions. Each stack
 follows the fast interval while it is visible; once a mapped window covers it
 entirely, it pulls its content once a minute. The sampler keeps running, so the five-minute graphs stay
 complete and the stacks are current as soon as they are revealed. A partial

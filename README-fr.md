@@ -92,8 +92,8 @@ bouton restant déclenche l'action du module. Chaque cible se règle par module
 dans **Clics** (préréglage, application installée, commande personnalisée
 lancée dans un terminal flottant qui attend Entrée, commande interactive
 lancée dans le même terminal mais qui se ferme avec le programme — `syswatch`,
-`htop` — ou *Rien* pour neutraliser le clic). Un clic entre les modules ne fait
-rien : seul le module sous le pointeur a une cible.
+`htop` — ou *Rien* pour neutraliser le clic). Un clic dans l'espace entre deux
+modules va au module le plus proche ; en dehors de la rangée, il ne fait rien.
 
 ## Widgets de bureau
 
@@ -128,7 +128,8 @@ commence sous une barre haute, et une barre verticale la décale sur le côté.
 Elles affichent le contenu de l'infobulle du module, sans les tables de
 processus. Chaque bulle répète la valeur courante du module à droite de son
 titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le
-module soit affiché ou non dans la barre. Chaque pile suit l'intervalle
+module soit affiché ou non dans la barre. Pour le réseau, le titre affiche la
+direction la plus active des deux. Chaque pile suit l'intervalle
 rapide tant qu'elle est visible ; dès
 qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
 par minute. L'échantillonneur continue, donc les graphes de cinq minutes

@@ -927,8 +927,8 @@ BarWidget {
         return segmentMap[key] ? segmentMap[key].valueText : "";
     }
 
-    // The value a desktop widget repeats from the bar. A module the bar does
-    // not show has no bar value.
+    // The value a desktop widget repeats from the collected sample, whether
+    // or not the bar shows the module.
     function moduleValue(key) {
         if (!root.collects(key)) {
             return "";
@@ -1849,7 +1849,8 @@ BarWidget {
         root.togglePanel();
     }
 
-    // Left click follows the module under the cursor; the gaps have no target.
+    // Left click follows the module under the cursor; a gap resolves to the
+    // nearest module in segmentHitAt, and outside the row there is no target.
     function activateSegment(key) {
         const target = root.clickTarget(key);
 
