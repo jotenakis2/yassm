@@ -151,7 +151,7 @@ QtObject {
     // Splice the braille graph in at `index`. The five-minute window stays the
     // same everywhere, and so does the width, so a minute looks the same in
     // every tooltip.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
         const graph = brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window);
@@ -165,7 +165,7 @@ QtObject {
         const trend = historyTrend(history);
         const arrow = trend > 0 ? "↗" : (trend < 0 ? "↘" : "→");
 
-        lines.splice(index, 0, centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trend") + " " + arrow);
+        lines.splice(index, 0, centeredMark + ctx.iconGraph + " " + (trendLabel || Yassm.I18n.t("head.trend")) + " " + arrow);
 
         // The top of the scale, at the left of the plot in its margin, dimmed
         // like the ruler: the same width as the graph, so nothing moves.
@@ -720,7 +720,7 @@ QtObject {
 
         // Throughput graph: a rate has no 0-100 % meaning and is bursty, so it
         // is drawn on a logarithmic scale (see brailleGraph).
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate");
+        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", Yassm.I18n.t("head.trend_io"));
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
