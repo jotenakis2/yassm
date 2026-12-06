@@ -14,7 +14,7 @@ Version 2.0.0
 [English](README.md) | **Français**
 
 Un widget compact pour la barre d'Omarchy : CPU, RAM, swap, charge, GPU,
-disque, réseau, température, batterie, uptime et alertes, chacun avec une
+disque, réseau, capteurs, batterie, uptime et alertes, chacun avec une
 infobulle détaillée.
 
 ## Captures
@@ -62,15 +62,16 @@ s'ouvrent sur le côté de la barre.
 | RAM | utilisée % |
 | Swap | utilisée % (masqué sans swap) |
 | Charge | file d'attente, en % normalisé par CPU (peut dépasser 100) |
-| GPU | utilisation % ; `--%` seulement si aucun compteur n'existe ; puissance et mémoire dans l'infobulle |
+| GPU | utilisation % ; `--%` seulement si aucun compteur n'existe ; mémoire dans l'infobulle ; puissance et pilote (étendu) |
 | Disque | utilisation de la racine % |
 | Réseau | débits ↓ et ↑, ou icône barrée hors ligne |
-| Température | capteur le plus chaud en °C |
+| Capteurs | capteur le plus chaud en °C |
 | Batterie | niveau %, avec une icône d'état |
 | Uptime | minutes sous une heure, puis `hMM` |
 | Alertes | icône seule, quand une alerte est active |
 
-L'ordre et la visibilité de chaque module sont configurables.
+Chaque affichage (widgets de barre, widgets de bureau) choisit ses modules et
+son ordre ; la section Données choisit les sources échantillonnées.
 
 ## Clics
 
@@ -78,18 +79,19 @@ L'ordre et la visibilité de chaque module sont configurables.
 | --- | --- |
 | CPU, charge, GPU, RAM, swap | `btop`, ou `htop` si `btop` manque |
 | disque | le gestionnaire de fichiers par défaut (dossier personnel) |
-| température | le rapport `sensors` complet dans un terminal flottant |
+| capteurs | le rapport `sensors` complet dans un terminal flottant |
 | réseau | le **Test de débit** d'Omarchy |
 | batterie, uptime | le menu **Système** d'Omarchy (actions d'alimentation) |
 | alertes | la dernière heure de warnings/erreurs, les unités systemd en échec et les zombies avec leur parent |
 
 Le bouton qui ouvre les **Réglages** se choisit dans **Clics** (clic droit
-par défaut, clic gauche, ou double-clic gauche) ; l'autre déclenche l'action
-du module. Chaque cible se règle par
-module dans **Clics** (préréglage, application installée, commande
-personnalisée lancée dans un terminal flottant qui attend Entrée, commande
-interactive lancée dans le même terminal mais qui se ferme avec le programme —
-`syswatch`, `htop` — ou *Rien* pour neutraliser le clic). Un clic
+par défaut, clic gauche, ou double-clic gauche), tout comme le bouton
+d'épinglage de l'infobulle (clic du milieu par défaut, ou droit/gauche) ; le
+bouton restant déclenche l'action du module. Chaque cible se règle par module
+dans **Clics** (préréglage, application installée, commande personnalisée
+lancée dans un terminal flottant qui attend Entrée, commande interactive
+lancée dans le même terminal mais qui se ferme avec le programme — `syswatch`,
+`htop` — ou *Rien* pour neutraliser le clic). Un clic
 hors des modules garde la cible générique : `btop`, puis `htop` ; les Réglages
 si aucun des deux n'est installé.
 
@@ -98,45 +100,47 @@ si aucun des deux n'est installé.
 **Réglages → Widgets de bureau** peut garder les infobulles des modules sur le
 bureau, comme des surfaces permanentes et transparentes aux clics : sur le
 papier peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un widget
-avec le bouton **+** ; il est placé dans le coin choisi sur sa ligne :
-en colonne, à gauche, au milieu ou à droite, en haut ou en bas ; en ligne, à
-gauche ou à droite, en haut, au milieu ou en bas. Les modules d'un même coin
-partagent une seule surface (huit piles maximum par écran). **Empilement** les
+avec le bouton **+** ; il prend l'un des six coins proposés pour le sens
+d'**Empilement** courant : en colonne, à gauche, au milieu ou à droite, en
+haut ou en bas ; en ligne, à gauche ou à droite, en haut, au milieu ou en bas.
+Les modules d'un même coin partagent une seule surface. **Empilement** les
 dispose en colonne (vertical) ou en ligne (horizontal). L'écran, l'opacité, la
 marge et l'espacement sont partagés par les piles. En colonne, chaque bulle
 d'une pile prend sa largeur la plus large, plafonnée à 450 px ; en ligne,
 chaque bulle d'une pile prend sa hauteur la plus haute. Chaque pile est
 réduite d'un bloc quand elle ne tient pas, indépendamment des autres.
 
-**Données étendues sur le bureau**, dans la section Données sous la liste des
-modules, ajoute les lignes étendues aux piles. Elle est indépendante du
-réglage **Données étendues** de l'infobulle de la barre, juste au-dessus, et
-un changement redimensionne les piles immédiatement, même sous une fenêtre.
+**Données étendues sur le bureau**, dans la section Données, ajoute les lignes
+étendues aux piles. Elle est indépendante du réglage **Données étendues** de
+l'infobulle de la barre, juste au-dessus, est désactivée par défaut, et un
+changement redimensionne les piles immédiatement, même sous une fenêtre.
 
-**Graphiques** et **Échelle**, dans la section Données, vont par deux paires
-indépendantes : une pour l'infobulle de la barre, une pour les piles. En
-désactiver une ne retire l'historique que de cette surface.
+Les deux lignes de graphes de la section Données — **Graphes des infobulles
+de barre** et **Graphes des widgets de bureau** — ont chacune leur
+**Échelle** : en désactiver une ne retire l'historique que de cette surface.
 
-Le sous-menu **Affichage** des widgets de bureau a aussi son propre masquage
-des adresses et ses propres séparateurs de sections, indépendants de ceux de
-l'infobulle de la barre.
+Les lignes d'affichage des widgets de bureau ont aussi leur propre masquage
+des adresses, leurs propres séparateurs de sections et leur propre opacité du
+texte secondaire, indépendants de ceux de l'infobulle de la barre.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
 Elles affichent le contenu de l'infobulle du module, sans les tables de
-processus. Chaque bulle répète la valeur du module dans la barre à droite de
-son titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté,
-que le module soit affiché ou non dans la barre. Chaque pile suit l'intervalle rapide tant qu'elle est visible ; dès
+processus. Chaque bulle répète la valeur courante du module à droite de son
+titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le
+module soit affiché ou non dans la barre. Chaque pile suit l'intervalle
+rapide tant qu'elle est visible ; dès
 qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
 par minute. L'échantillonneur continue, donc les graphes de cinq minutes
 restent complets et les piles sont à jour dès qu'elles sont révélées. Un
 recouvrement partiel les laisse à l'intervalle rapide.
 
-Les modules peuvent rester masqués sur la barre : les widgets de bureau
-maintiennent leur échantillonnage. YASSM reste dans la barre, en revanche : la
-liste Données garde au moins un module activé, donc le widget de barre
-existe toujours et les piles ont une instance d'où tirer leur contenu. Les
-piles ne prennent aucun clic ; on retire un module ou tous au même endroit.
+Une source est échantillonnée tant qu'elle est cochée dans Données, même si
+la barre la cache ; la décocher masque aussi son widget de bureau. YASSM reste
+dans la barre, en revanche : la liste Widgets de barre garde au moins un
+consommateur, donc une instance existe toujours et les piles ont du contenu à
+afficher. Les piles ne prennent aucun clic ; on retire un module ou tous au
+même endroit.
 
 ## Infobulles
 
@@ -145,10 +149,13 @@ Le bouton d'épinglage (clic du milieu par défaut, réglable dans **Clics**)
 indique l'état, une seconde pression la libère.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
-marquées ci-dessous.
+marquées ci-dessous ; elle est active pour l'infobulle de barre et désactivée
+pour les piles de bureau par défaut.
 
-- **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur ; top
-  des processus utilisateur, réparti entre
+- **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur
+  sur quatre colonnes (deux colonnes larges avec les fréquences en mode
+  étendu, davantage seulement au-delà de 20 cœurs) ; top des processus
+  utilisateur, réparti entre
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
   PSI et
   fréquences par cœur (étendu) ;
@@ -161,12 +168,13 @@ marquées ci-dessous.
   détails zram et zswap (étendu ; ils affichent *Vide* tant que rien n'est
   compressé) ;
 - **Disque** : un graphe braille du débit des cinq dernières minutes en échelle
-  logarithmique — une rangée = un facteur constant — les lectures en couleur
-  normale et les écritures empilées au-dessus en atténué, pour que le trafic de
-  fond reste visible sous une rafale ; usage par système de fichiers local et
-  montages NFS/CIFS
-  (interrogés à l'ouverture de l'infobulle ; un montage qui ne répond pas en
-  2 s est omis) ; débits d'E/S, PSI et E/S par processus (étendu) ;
+  logarithmique, intitulé **tendance e/s** — une rangée = un facteur constant ;
+  les lectures en couleur normale et les écritures empilées au-dessus en
+  atténué, pour que le trafic de fond reste visible sous une rafale ; usage
+  uniquement pour les montages cochés dans Réglages → Données → Montages
+  (`/` est toujours actif et le seul coché par défaut ; les montages réseau
+  sont interrogés à l'ouverture de l'infobulle, un montage qui ne répond pas
+  en 2 s est omis) ; débits d'E/S, PSI et E/S par processus (étendu) ;
 - **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
   logarithmique, la part montante empilée au-dessus et atténuée), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
@@ -175,12 +183,13 @@ marquées ci-dessous.
   l'interface, la puissance et la fréquence Wi-Fi, ainsi qu'un ping de latence
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte) ;
-- **Température** : un graphe braille du **capteur le plus chaud** sur la
-  cinq dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
+- **Capteurs** : un graphe braille du **capteur le plus chaud** sur les cinq
+  dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
   froid ; une zone thermique qui recopie une lecture hwmon est le même capteur
-  physique et n'apparaît qu'une fois, sous le nom hwmon que `sensors` affiche ;
+  physique et n'apparaît qu'une fois, sous le nom hwmon que `sensors` affiche.
+  Le capteur le plus chaud détecté alimente toujours le graphe même masqué ;
 - **Batterie** : un graphe braille du flux en watts — normal en décharge,
   atténué en charge, consommation de la machine sur secteur — état, temps
   restant, débit lissé sur 15 minutes et l'autonomie qu'il implique ;
@@ -190,17 +199,21 @@ marquées ci-dessous.
   de la dernière mise à jour des paquets (étendu) ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
-  puissance (étendu), et détail de la mémoire GPU : objets, plus pilote
-  (étendu) quand le noyau expose `gpu_memory` ;
-- **Charge** : un graphe braille des cinq dernières minutes ; **Alertes** : résumé
-  court, ou liste des alertes (unités en échec, zombies avec leur parent,
-  disque/RAM, santé de la batterie sous 20 %).
+  puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU :
+  objets, plus pilote (étendu) quand le noyau expose `gpu_memory`. Sur la bulle de bureau, la
+  section utilisation est masquée quand les données étendues sont coupées,
+  puisque le titre l'affiche déjà ;
+- **Charge** : un graphe braille des cinq dernières minutes ; les valeurs 1 min
+  et 5 min sont côte à côte, la moyenne 15 min est étendue ; **Alertes** :
+  résumé court, ou liste des alertes (unités en échec, zombies avec leur
+  parent, disque/RAM, santé de la batterie sous 20 %).
 
-Données étendues ajoute les fréquences et PSI CPU, les E/S disque et par
-processus, les détails swap/zram/zswap, la puissance et la fréquence Wi-Fi, les IP
-Gateway et WAN (avec leur drapeau), le ping de latence NET, les dates
-d'installation et de dernière mise à jour, et la puissance, la température,
-les cycles et la santé de la batterie.
+Données étendues ajoute les fréquences et PSI CPU, la moyenne de charge 15 min,
+les E/S disque et par processus, les détails swap/zram/zswap, la puissance et
+la fréquence Wi-Fi, les IP Gateway et WAN (avec leur drapeau), le ping de
+latence NET, la puissance et le pilote GPU, les dates d'installation et de
+dernière mise à jour, et la puissance, la température, les cycles et la santé
+de la batterie.
 
 La petite valeur « htop » de l'infobulle RAM applique la définition d'htop
 pour estimer la mémoire utilisée (MemTotal - MemFree - Buffers - Cache +
@@ -242,7 +255,7 @@ comme la valeur.
 | Choix | Pourquoi |
 | --- | --- |
 | Un seul échantillonneur pour tout le shell | les configurations multi-écrans partagent les lectures `/proc` et les timers |
-| Échantillonnage selon les modules | un module masqué arrête ses lectures et ses timers |
+| Échantillonnage selon la collecte | décocher une source dans Données arrête ses lectures et ses timers ; masquer un segment de barre non |
 | Aucun processus résident | chaque auxiliaire est un script éphémère encadré par `timeout` |
 | Colonnes fixes dans les infobulles | les valeurs ne bougent pas, la bulle ne tremble pas |
 | Graphes de cinq minutes, largeur fixe | la même fenêtre partout, et pas de défilement dans une bulle |
@@ -263,7 +276,7 @@ normale de la barre. Les seuils s'appliquent à la valeur arrondie affichée :
 | Charge | < 10 % | 10–49 % | 50–89 % | ≥ 90 % |
 | Réseau | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
 | Batterie | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
-| Température | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
+| Capteurs | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
 
 La batterie suit une logique inversée : plus la valeur baisse, plus la couleur
 est alarmante. Les seuils sont modifiables par famille dans les Réglages. Avec
@@ -279,8 +292,9 @@ apparaît aussi lorsqu'un **outil requis** manque, même si Alertes est désacti
 
 ## Réglages
 
-Clic droit sur le widget. Le panneau a quatre groupes, ouverts un à la fois,
-chacun avec ses sous-sections repliables quand c'est utile :
+Ouvrez les Réglages (clic droit par défaut ; voir **Clics**). Le panneau a
+quatre groupes, ouverts un à la fois, chacun avec ses sous-sections repliables
+quand c'est utile :
 
 - **Données** : cocher les sources à échantillonner, sur trois colonnes ;
   cocher une source lance son échantillonnage, qu'un widget la consomme ou
@@ -290,13 +304,13 @@ chacun avec ses sous-sections repliables quand c'est utile :
   bureau ; une paire Graphiques / Échelle par surface ; plus **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
-  renommer), **Montages** (les lignes listées dans l'infobulle Disque, avec /
-  toujours actif) et **Intervalles** (échantillonnage rapide 1–5 s, lent
-  5–30 s) ;
+  renommer), **Montages** (les lignes listées dans l'infobulle Disque ; `/`
+  est toujours actif et le seul coché par défaut) et **Intervalles**
+  (échantillonnage rapide 1–5 s, lent 5–30 s) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
-  l'ordre, croix pour retirer et + pour ajouter ; puis cadres, fond des
-  widgets, bordure, rayon des coins, couleurs, espacements et écart
-  icône/valeur, et les sous-sections **Clics** et **Seuils** (utilisation,
+  l'ordre, croix pour retirer et + pour ajouter ; puis cadres, couleurs, fond
+  des widgets, bordure, rayon des coins, espacements et écart icône/valeur,
+  et les sous-sections **Clics** et **Seuils** (utilisation,
   disque, charge, réseau, batterie, température ; masqués tant que
   **Couleurs** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses, séparateurs de sections
@@ -306,7 +320,9 @@ chacun avec ses sous-sections repliables quand c'est utile :
   glissement et leur coin, puis marge, espacement, masquage des adresses,
   séparateurs de sections, opacité et opacité du texte secondaire.
 
-Les préférences sont stockées dans `~/.config/omarchy/shell.json`.
+Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Une
+poignée en haut du panneau permet de le déplacer ; la position revient à sa
+place à la réouverture.
 
 ### Fenêtres flottantes
 
@@ -322,8 +338,8 @@ ne lit et ne remplace jamais ce fichier.
 ## Performances
 
 YASSM est optimisé pour rester léger : environ **0,07 % de la machine** au
-rafraîchissement par défaut (1 s), aucun processus résident, et les modules
-masqués arrêtent l'échantillonnage. Mesures :
+rafraîchissement par défaut (1 s), aucun processus résident, et décocher une
+source dans Données arrête son échantillonnage. Mesures :
 [performance-fr.md](performance-fr.md).
 
 ## Prérequis

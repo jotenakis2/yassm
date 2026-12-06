@@ -14,7 +14,7 @@ Version 2.0.0
 **English** | [Français](README-fr.md)
 
 A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
-temperature, battery, uptime and alerts, each with a detailed tooltip.
+sensors, battery, uptime and alerts, each with a detailed tooltip.
 
 ## Screenshots
 
@@ -60,15 +60,16 @@ vertical bar's slot width, and the tooltips open on the side of the bar.
 | RAM | used % |
 | Swap | used % (hidden without swap) |
 | Load | run-queue load, as a CPU-normalised % (can exceed 100) |
-| GPU | usage %; `--%` only when no counter exists; power and memory in the tooltip |
+| GPU | usage %; `--%` only when no counter exists; memory in the tooltip; power and driver (extended) |
 | Disk | root filesystem usage % |
 | Network | ↓ and ↑ rates, or a crossed icon when offline |
-| Temperature | hottest sensor °C |
+| Sensors | hottest sensor °C |
 | Battery | level %, with a state icon |
 | Uptime | minutes below one hour, then `hMM` |
 | Alerts | icon only, when an alert is active |
 
-The order and visibility of every module are configurable.
+Each display (bar widgets, desktop widgets) chooses its own modules and order;
+the Data checklist chooses which sources are sampled.
 
 ## Clicks
 
@@ -76,13 +77,14 @@ The order and visibility of every module are configurable.
 | --- | --- |
 | CPU, load, GPU, RAM, swap | `btop`, or `htop` if `btop` is missing |
 | disk | the default file manager (home folder) |
-| temperature | the full `sensors` report in a floating terminal |
+| sensors | the full `sensors` report in a floating terminal |
 | network | the Omarchy **Network Speed Test** |
 | battery, uptime | the Omarchy **System** menu (power actions) |
 | alerts | the last hour of warnings/errors, the failed systemd units and the zombies with their parent |
 
 The button that opens **Settings** is configurable in **Clicks** (right by
-default, left, or a left double-click); the other button triggers the module
+default, left, or a left double-click), and so is the tooltip pin button
+(middle by default, or right/left). The remaining button triggers the module
 action. Every target can be
 changed per module in **Clicks** (preset, installed app, custom command that
 runs in a floating terminal and waits for Enter, interactive command that runs
@@ -94,44 +96,45 @@ generic target: `btop`, then `htop`; Settings when neither is installed.
 
 Settings → Desktop widgets can keep module tooltips on the desktop as
 permanent, click-through surfaces: on the wallpaper, below every window, on
-the screen chosen there. Add a widget with the **+** button; each one is
-placed in the corner picked on its row: in a column, left, centre or right,
-each at the top or bottom; in a row, left or right, each at the top, middle
-or bottom. The modules of a corner share one surface (up to eight stacks per
-screen). **Stacking** lays them out in a column (vertical) or a row
+the screen chosen there. Add a widget with the **+** button; each one takes
+one of the six corners offered for the current **Stacking** direction: with a
+vertical stack, left, centre or right, at the top or bottom; with a horizontal
+stack, left or right, at the top, middle or bottom. The modules of a corner
+share one surface. **Stacking** lays them out in a column (vertical) or a row
 (horizontal). Screen, opacity, margin and spacing are shared by the stacks.
 In a column every bubble of a stack uses its widest width, capped at 450 px;
 in a row every bubble of a stack uses its tallest height. Each stack is
 scaled down as one block when it does not fit, independently of the other
 stacks.
 
-**Extended data on the desktop**, in the Data section under the module list,
-adds the extended rows to the stacks. It is independent from the bar
-tooltip's **Extended data** setting just above it, and changing it resizes
-the stacks immediately, even while a window covers them.
+**Extended data on the desktop**, in the Data section, adds the extended rows
+to the stacks. It is independent from the bar tooltip's **Extended data**
+setting just above it, is off by default, and changing it resizes the stacks
+immediately, even while a window covers them.
 
-**Graphs** and **Scale** in the Data section come in two independent pairs,
-one for the bar tooltip and one for the stacks: turning one off removes that
-surface's history only.
+The two graph rows in the Data section — **Bar tooltip graphs** and
+**Desktop widget graphs** — each carry their own **Scale**: turning one off
+removes that surface's history only.
 
-The desktop **Display** sub-section also has its own address mask and section
-separators, so what the stacks show can differ from the bar tooltip.
+The desktop widgets' display rows also have their own address mask, section
+separators and secondary-text opacity, so what the stacks show can differ
+from the bar tooltip.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
-content without the process tables. Each bubble repeats the module's bar value
-at the right end of its title (`21%`, `7.3 GiB`, `61 °C`). It follows the
-collected sample, whether or not the module is shown in the bar. Each stack follows the fast interval while
-it is visible; once a mapped window covers it entirely, it pulls its content
-once a minute. The sampler keeps running, so the five-minute graphs stay
+content without the process tables. Each bubble repeats the module's current
+value at the right end of its title (`21%`, `7.3 GiB`, `61 °C`); it follows the
+collected sample, whether or not the module is shown in the bar. Each stack
+follows the fast interval while it is visible; once a mapped window covers it
+entirely, it pulls its content once a minute. The sampler keeps running, so the five-minute graphs stay
 complete and the stacks are current as soon as they are revealed. A partial
 overlap leaves them at the fast interval.
 
-The modules may stay hidden from the bar: the desktop widgets keep their
-samplers registered. YASSM stays in the bar, though: the Data list keeps at
-least one module enabled, so the bar widget always exists and the stacks have
-an instance to draw their content from. The stacks take no clicks; remove a
-module or all of them in the same place.
+A source is sampled while it is checked in Data, even if the bar hides it;
+unchecking it hides its desktop widget too. YASSM stays in the bar, though:
+the Bar widgets list keeps at least one consumer enabled, so an instance
+always exists and the stacks have content to draw from. The stacks take no
+clicks; remove a module or all of them in the same place.
 
 ## Tooltips
 
@@ -140,9 +143,12 @@ module's tooltip open — the pin at the top right of the bubble shows the
 state, and a second press releases it.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
-rows marked below.
+rows marked below; it is on for the bar tooltip and off for the desktop
+stacks by default.
 
-- **CPU**: a five-minute braille graph, per-core usage; top userland processes,
+- **CPU**: a five-minute braille graph, per-core usage in four columns (two
+  wide columns with frequencies when extended, more only past 20 cores); top
+  userland processes,
   split between you, root and
   other accounts, each row showing its owner; PSI and per-core
   frequencies (extended);
@@ -152,13 +158,13 @@ rows marked below.
   the htop-style used figure and PSI (extended);
 - **Swap**: a five-minute braille graph, per-device usage, zram and zswap
   details (extended; they read *Empty* until something is compressed);
-- **Disk**: a five-minute throughput graph on a logarithmic scale — one row is
-  a constant factor — with reads in the normal colour and writes stacked on
-  top in dim, so background traffic stays visible under a burst; usage per
-  local filesystem
-  and NFS/CIFS mounts (queried when the tooltip opens; a mount that does not
-  answer within 2 s is omitted); I/O rates, PSI and per-process I/O
-  (extended);
+- **Disk**: a five-minute throughput graph on a logarithmic scale, labelled
+  **IO trend** — one row is a constant factor — with reads in the normal
+  colour and writes stacked on top in dim, so background traffic stays visible
+  under a burst; usage for only the mounts checked in Settings → Data →
+  Mounts (`/` is always on and is the only one checked by default; network
+  mounts are queried when the tooltip opens, a mount that does not answer
+  within 2 s is omitted); I/O rates, PSI and per-process I/O (extended);
 - **Network**: a five-minute throughput graph (down + up, logarithmic; the
   upload part is stacked on top and dimmed), rates and session totals (kept
   across shell restarts, reset on reboot), LAN IP and SSID; extended data
@@ -166,12 +172,13 @@ rows marked below.
   the gateway IP, WAN IP (with its country flag), the interface name, Wi-Fi
   power and frequency, and a latency ping to omarchy.org (at open then every
   Slow interval while the tooltip stays open);
-- **Temperature**: a five-minute graph of the **hottest sensor** — absolute
+- **Sensors**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
   the peak of the window — then every sensor kept in the settings and fan
   speed, hottest first; a thermal zone that mirrors an hwmon reading is the
   same physical sensor and is listed once, under the hwmon name `sensors`
-  shows;
+  shows. The hottest detected sensor still drives the graph when it is
+  hidden;
 - **Battery**: a five-minute graph of the flow in watts — normal while
   discharging, dimmed while charging, the machine's draw on mains — plus
   state, time remaining, the rate smoothed over 15 minutes and the runtime it
@@ -180,17 +187,20 @@ rows marked below.
 - **Uptime**: time since boot; installation age and date, date of the last
   package update (extended);
 - **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
-  derived from the AGX busy counter on Apple Silicon), power draw (extended),
-  and the GPU memory breakdown: objects, plus driver (extended) when the
-  kernel exposes `gpu_memory`;
-- **Load**: a five-minute braille graph of the live reading; **Alerts**: a short
-  summary, or the alert list (failed units,
-  zombies with their parent, disk/RAM, battery health under 20 %).
+  derived from the AGX busy counter on Apple Silicon), power draw (extended;
+  when the GPU exposes it), and the GPU memory breakdown: objects, plus driver
+  (extended) when the kernel exposes `gpu_memory`. On the desktop bubble the usage section is
+  omitted when extended data is off, since the title already shows it;
+- **Load**: a five-minute braille graph; the 1-minute and 5-minute values sit
+  side by side, and the 15-minute average is extended; **Alerts**: a short
+  summary, or the alert list (failed units, zombies with their parent,
+  disk/RAM, battery health under 20 %).
 
-Extended data adds per-core frequencies and PSI, disk and per-process I/O,
-swap/zram/zswap details, Wi-Fi power and frequency, the gateway and WAN IPs
-(with their country flag), the NET latency ping, the installation and last
-update dates, and battery power, temperature, cycles and health.
+Extended data adds per-core frequencies and PSI, the 15-minute load average,
+disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and frequency,
+the gateway and WAN IPs (with their country flag), the NET latency ping, GPU
+power and driver, the installation and last update dates, and battery power,
+temperature, cycles and health.
 
 The small "htop" value in the RAM tooltip applies htop's definition of used
 memory (MemTotal - MemFree - Buffers - Cache + Shmem). The first column of
@@ -227,7 +237,7 @@ Percentages keep a linear scale, where the height reads as the value.
 | Choice | Why |
 | --- | --- |
 | One sampler for the whole shell | multi-monitor setups share the `/proc` reads and the timers |
-| Module-aware sampling | a hidden module stops its reads and its timers |
+| Collection-aware sampling | unchecking a source in Data stops its reads and timers; hiding a bar segment does not |
 | No resident process | every helper is a short-lived script wrapped in `timeout` |
 | Fixed columns in tooltips | values never shift, the bubble never jitters |
 | Five-minute graphs, one fixed width | the same window everywhere, and no scrolling inside a tooltip |
@@ -248,7 +258,7 @@ normal bar colour. Thresholds apply to the rounded value shown in the bar:
 | Load | < 10 % | 10–49 % | 50–89 % | ≥ 90 % |
 | Network | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
 | Battery | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
-| Temperature | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
+| Sensors | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
 
 Battery uses an inverted scale: the lower the value, the more alarming.
 Thresholds are editable per family in Settings. With Colors on, the battery
@@ -264,8 +274,8 @@ is disabled.
 
 ## Settings
 
-Right-click the widget. The panel has four groups, one open at a time, each
-with collapsible sub-sections where useful:
+Open Settings (right-click by default; see **Clicks**). The panel has four
+groups, one open at a time, with collapsible sub-sections where useful:
 
 - **Data**: check the sources to sample, in three columns; checking one
   turns its sampling on, whether or not a widget consumes it. Unchecking one
@@ -274,11 +284,11 @@ with collapsible sub-sections where useful:
   for the desktop widgets; one Graphs / Scale pair per surface; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
   **Hide all / Show all**, and a pencil to rename a sensor), **Mounts** (the
-  rows listed in the DISK tooltip, with `/` always on) and **Intervals** (fast
-  sampling 1–5 s, slow sampling 5–30 s);
+  rows listed in the DISK tooltip; `/` is always on and the only one on by
+  default) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
-  + to add; then boxes, widget background, border width, corner radius,
-  colors, spacing and icon gap, and the **Clicks** and **Thresholds**
+  + to add; then boxes, colors, widget background, border width, corner
+  radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (usage, disk, load, network, battery, temperature; hidden
   while **Colors** is off);
 - **Bar tooltips**: mask addresses, section separators (none, solid, dashed
@@ -287,7 +297,8 @@ with collapsible sub-sections where useful:
   and corner, then margin, spacing, address mask, section separators, opacity
   and secondary text opacity.
 
-Preferences are stored in `~/.config/omarchy/shell.json`.
+Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
+the panel moves it; the position resets when the panel is reopened.
 
 ### Floating windows
 
@@ -302,15 +313,15 @@ reads or replaces that file.
 ## Performance
 
 YASSM is optimized to stay light: about **0.07 % of the machine** at the
-default 1 s refresh, no resident process, and hidden modules stop sampling.
-Measurements: [performance.md](performance.md).
+default 1 s refresh, no resident process, and unchecking a Data source stops
+its sampling. Measurements: [performance.md](performance.md).
 
 ## Requirements
 
 Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` and `systemd`. Optional:
 `btop` or `htop` (left-click target), `curl` and `ip` (network addresses and country flag),
 `nmcli` (Wi-Fi frequency), `ping` (NET latency), `nvidia-smi` (NVIDIA GPU),
-`less` (alerts and sensors reports), `sensors` (temperature report), UPower and
+`less` (alerts and sensors reports), `sensors` (sensors report), UPower and
 NetworkManager (battery and SSID). A missing
 optional tool simply hides the corresponding field.
 

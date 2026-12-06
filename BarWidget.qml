@@ -74,8 +74,8 @@ BarWidget {
     // in a row. A column shares one width, a row one height.
     readonly property string desktopDirection: String(root.setting("desktopDirection", "vertical")) === "horizontal" ? "horizontal" : "vertical"
     // Cap for a bubble's width; a very long mount path must not push a
-    // column off the screen. The stacks coordinate the actual shared values
-    // through the DesktopLayout singleton, per screen.
+    // column off the screen. Each stack computes its own shared width or
+    // height, per screen.
     readonly property int desktopMaxWidth: 450
     readonly property string desktopScreenTarget: {
         if (root.desktopScreenSetting !== "") {

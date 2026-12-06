@@ -17,6 +17,11 @@ repos, sans tooltip ouvert, écran de veille et verrouillage désactivés.
 | Noyau | 7.1.12 |
 | YASSM | 1.21.x |
 
+Les chiffres ci-dessous ont été relevés sur cette machine avec YASSM 1.21.x.
+La version 2.0.0 demande Omarchy 4.5+ mais garde le même modèle
+d'échantillonnage ; les piles de bureau n'ajoutent aucun échantillonneur,
+seulement une reconstruction du contenu par pile visible et par tick rapide.
+
 ## En bref
 
 - **Aucun processus résident.** Chaque script auxiliaire est éphémère.
@@ -119,7 +124,7 @@ Aucun de ces processus ne survit entre deux exécutions.
 | `proc-snapshot.sh` | ~15 ms | tooltip CPU ouvert, à la cadence de la barre (lignes stat + table des propriétaires) |
 | `cpu-freq.sh` | 5 ms | tooltip CPU ou batterie ouvert, Fast (fréquences + puissance système) |
 | `/sys/class/drm/*/device/gpu_memory` | < 1 ms | tooltip GPU ouvert, lent |
-| `/sys/class/drm/*/device/agx_stats` | < 1 ms | module GPU visible, Fast (Apple Silicon) |
+| `/sys/class/drm/*/device/agx_stats` | < 1 ms | source GPU cochée, Fast (Apple Silicon) |
 | `ps -eo … rss` | ~13 ms | tooltip RAM ouvert, à la cadence de la barre |
 | `disk-io.sh` | 12 ms | tooltip DISK ouvert, à la cadence de la barre |
 | `ip -4 -o addr` | 1 ms | à chaque ouverture du tooltip NET |
@@ -146,10 +151,10 @@ la machine).
 - **Un seul échantillonneur pour tout le shell.** `lib/SystemMetrics.qml` est
   un singleton : les configurations multi-écrans partagent les mêmes lectures
   `/proc` et les mêmes timers.
-- **Échantillonnage selon les modules.** Chaque échantillonneur s'enregistre
-  par liste de références et ne tourne que tant qu'au moins une barre affiche
-  le module qui le consomme. Un module masqué arrête complètement ses lectures
-  et ses timers.
+- **Échantillonnage selon la collecte.** Chaque échantillonneur s'enregistre
+  par liste de références et ne tourne que tant que sa source est cochée dans
+  Données. Décocher une source arrête complètement ses lectures et ses timers ;
+  masquer un segment de barre ou un widget de bureau ne l'arrête pas.
 - **Détails à la demande.** Listes de processus, fréquence CPU, adresses
   LAN/WAN et valeurs PSI utilisées uniquement par les tooltips sont
   récupérées à l'ouverture du tooltip, pas en tâche de fond. L'échantillonnage
@@ -161,10 +166,10 @@ la machine).
   ajout dans un tableau par tick (≈10 µs) et une reconstruction des glyphes
   (≈0,05 ms), et seulement tant que l'infobulle est ouverte. Les graphes disque
   et batterie ont besoin d'une minute pleine : `/proc/diskstats` est donc relu
-  au tick rapide tant que le module DISQUE est visible (< 1 ms) et le flux
-  batterie vient de propriétés UPower déjà en mémoire.
+  au tick rapide tant que la source DISQUE est cochée dans Données (< 1 ms) et
+  le flux batterie vient de propriétés UPower déjà en mémoire.
 - **Les piles de bureau n'ajoutent aucun échantillonneur.** Elles réutilisent
-  les données des modules de la barre : une reconstruction du contenu par tick
+  les données collectées : une reconstruction du contenu par tick
   rapide pour chaque pile visible, sur tous ses modules (≈0,05 ms chacun, sans
   processus), et une par minute quand une fenêtre la couvre. L'occlusion se
   calcule à partir de la géométrie des clients Hyprland, sans processus de

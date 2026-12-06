@@ -8,33 +8,37 @@ the current HEAD; pick a tag to stay on a version.
 - **Modules can stay on the desktop.** Settings gains a Desktop widgets
   section: add modules and give each a corner (top, centre or bottom in a
   column; left, right or mid-height left/right in a row), and the modules of
-  a corner share one click-through surface below the windows (up to eight
-  stacks per screen). **Stacking** lays them out in a column or a row. Screen,
-  opacity, margin and spacing are shared. In a column every bubble of a stack uses its widest width, capped at
-  450 px; in a row every bubble of a stack uses its tallest height. Each stack
-  is scaled down as one block when it does not fit, independently of the
-  others. The stacks show the tooltip content without the process tables, and
-  the modules keep sampling even when they are hidden from the bar.
+  a corner share one click-through surface below the windows; six corners are
+  offered for the current stacking direction. **Stacking** lays them out in a
+  column or a row. Screen, opacity, margin and spacing are shared. In a column
+  every bubble of a stack uses its widest width, capped at 450 px; in a row
+  every bubble of a stack uses its tallest height. Each stack is scaled down
+  as one block when it does not fit, independently of the others. The stacks
+  show the tooltip content without the process tables, and their sources keep
+  sampling while checked in Data, even when the bar hides them.
 - **Extended data and graphs are per-surface choices.** Both extended-data
   toggles and both Graphs/Scale pairs live in Data, one of each for the bar
-  tooltips and the desktop stacks. Address masks, section separators and the
+  tooltips and the desktop stacks; the bar tooltip starts with extended data
+  on, the desktop stacks with it off. Address masks, section separators and the
   secondary-text opacity are independent between the two surfaces too, and
   each separator choice is one dropdown: none, solid, dashed or dots. A
   change rebuilds the desktop content at once, even while a window covers the
   stack, so the surfaces resize with it.
 - **Settings are grouped by surface.** Data (modules, extended data, graphs,
-  sensors, intervals), Bar widgets (clicks, display, thresholds), Bar tooltips
-  (display) and Desktop widgets (placement and display). Sensors, intervals,
-  clicks and thresholds are collapsible sub-sections; the display rows sit
-  directly under their surface group.
+  sensors, mounts, intervals), Bar widgets (clicks, display, thresholds), Bar
+  tooltips (display) and Desktop widgets (placement and display). Sensors,
+  intervals, clicks and thresholds are collapsible sub-sections; the display
+  rows sit directly under their surface group.
 - **Data chooses what, each display chooses how.** Data is a three-column
   checklist of the sources to sample, plus Mounts (which mount rows the DISK
-  tooltip lists, with `/` forced); checking one starts its sampler whether
-  or not a widget consumes it, and unchecking one hides its bar segment and
-  desktop widget until it is checked again, keeping their order and corner.
+  tooltip lists; `/` is forced and the only mount on by default); checking one
+  starts its sampler whether or not a widget consumes it, and unchecking one
+  hides its bar segment and desktop widget until it is checked again, keeping
+  their order and corner.
   Bar widgets and desktop widgets each list only their real consumers, with
   their own drag order, cross to remove and + to add, independent from the
-  other surface.
+  other surface. The settings card can be dragged by the grip at its top; the
+  position resets when it reopens.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
   cannot drift apart. Each desktop bubble repeats its module's current value at
@@ -44,9 +48,16 @@ the current HEAD; pick a tag to stay on a version.
   visible, and once a minute when a window covers it. The sampler keeps
   running, so the graphs stay full, and the stack refreshes as soon as it is
   revealed.
-- The Data list keeps at least one module enabled: the bar widget never
-  becomes an empty chip, and the desktop window always has a bar instance to
-  draw its content from.
+- The Bar widgets list keeps at least one consumer enabled: the bar widget
+  never becomes an empty chip, and the desktop window always has a bar
+  instance to draw its content from.
+- The Settings button (right, left or left double-click) and the tooltip pin
+  button (middle by default, or right/left) are configurable in Clicks.
+- Smaller refinements: CPU cores use four columns without extended data; the
+  1- and 5-minute loads share a line and the 15-minute average is extended;
+  the GPU usage section is omitted on desktop bubbles without extended data;
+  mount rows show whole GiB; the disk graph trend reads “IO trend”/“tendance
+  e/s”.
 
 ## 1.8.23
 

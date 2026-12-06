@@ -16,6 +16,10 @@ tooltip open and the screensaver/locking disabled.
 | Kernel | 7.1.12 |
 | YASSM | 1.21.x |
 
+The figures below were taken on that host with YASSM 1.21.x. Version 2.0.0
+requires Omarchy 4.5+ but keeps the same sampling model; the desktop stacks add
+no sampler, only one content rebuild per visible stack per fast tick.
+
 ## TL;DR
 
 - **No resident process.** Every helper script is transient.
@@ -118,7 +122,7 @@ On demand only:
 | `proc-snapshot.sh` | ~15 ms | CPU tooltip open, at the bar cadence (stat lines + owner table) |
 | `cpu-freq.sh` | 5 ms | CPU or battery tooltip open, Fast (frequencies + system power) |
 | `/sys/class/drm/*/device/gpu_memory` | < 1 ms | GPU tooltip open, Slow |
-| `/sys/class/drm/*/device/agx_stats` | < 1 ms | GPU module visible, Fast (Apple Silicon) |
+| `/sys/class/drm/*/device/agx_stats` | < 1 ms | GPU source checked, Fast (Apple Silicon) |
 | `ps -eo … rss` | ~13 ms | RAM tooltip open, at the bar cadence |
 | `disk-io.sh` | 12 ms | DISK tooltip open, at the bar cadence |
 | `ip -4 -o addr` | 1 ms | each NET tooltip open |
@@ -144,9 +148,10 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
 
 - **One sampler for the whole shell.** `lib/SystemMetrics.qml` is a singleton:
   multi-monitor setups share the same `/proc` reads and the same timers.
-- **Module-aware sampling.** Every sampler is registered by reference list
-  and only runs while at least one bar shows the module that consumes it. A
-  hidden module stops its file reads and timers entirely.
+- **Collection-aware sampling.** Every sampler is registered by reference list
+  and only runs while its source is checked in Data. Unchecking a source stops
+  its file reads and timers entirely; hiding a bar segment or desktop widget
+  does not stop it.
 - **On-demand details.** Process lists, CPU frequency, LAN/WAN addresses and
   PSI values used only by tooltips are fetched when the tooltip opens, not in
   the background. Frequency sampling stops as soon as the tooltip closes.
@@ -155,10 +160,10 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
 - **Graphs are nearly free.** A tooltip graph costs one array push per tick
   (≈10 µs) and a glyph rebuild (≈0.05 ms), and only while the tooltip is open.
   The disk and battery graphs need a filled minute, so `/proc/diskstats` is now
-  read at the fast tick while the DISK module is visible (< 1 ms) and the
-  battery flow comes from UPower properties already in memory.
-- **The desktop stacks add no sampler.** They reuse the bar's module data: one
-  content rebuild per fast tick for each visible stack, covering all of its
+  read at the fast tick while the DISK source is checked in Data (< 1 ms) and
+  the battery flow comes from UPower properties already in memory.
+- **The desktop stacks add no sampler.** They reuse the collected module data:
+  one content rebuild per fast tick for each visible stack, covering all of its
   modules (≈0.05 ms each, no process), and one a minute when a window covers
   it. Occlusion is computed from Hyprland's client geometry, with no polling
   process.

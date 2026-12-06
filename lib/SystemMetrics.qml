@@ -2360,7 +2360,7 @@ Singleton {
         onTriggered: {
             // Parsing happens in onLoaded, never by reading text() right
             // after reload() (that would return stale data). Each file is
-            // only read while a module that consumes it is visible.
+            // only read while a collected source consumes it.
             if (metrics.cpuEnabled || metrics.loadEnabled) {
                 procStat.reload();
             }
