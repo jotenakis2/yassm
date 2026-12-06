@@ -270,6 +270,7 @@ PanelWindow {
 
             rows.push({
                 key: key,
+                sensorName: String(temperatures[i].sensor),
                 label: root.sensorName(key, label),
                 defaultLabel: label
             });
@@ -281,6 +282,7 @@ PanelWindow {
 
             rows.push({
                 key: key,
+                sensorName: String(fans[i].name),
                 label: root.sensorName(key, label),
                 defaultLabel: label
             });
@@ -296,8 +298,27 @@ PanelWindow {
         return value === "" ? String(fallback) : value;
     }
 
-    function sensorIsHidden(key) {
-        return root.hiddenSensors.indexOf(String(key)) >= 0;
+    function sensorIsHidden(key, name) {
+        if (root.hiddenSensors.indexOf(String(key)) >= 0) {
+            return true;
+        }
+
+        if (name === undefined || name === null) {
+            return false;
+        }
+
+        const wanted = String(name);
+
+        for (let i = 0; i < root.hiddenSensors.length; i++) {
+            const saved = String(root.hiddenSensors[i]);
+            const separator = saved.indexOf("|");
+
+            if (separator >= 0 && saved.slice(separator + 1) === wanted) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Only sensors that still exist count: a key left behind by a sensor that
@@ -307,7 +328,7 @@ PanelWindow {
         let count = 0;
 
         for (let i = 0; i < root.detectedSensors.length; i++) {
-            if (root.sensorIsHidden(root.detectedSensors[i].key)) {
+            if (root.sensorIsHidden(root.detectedSensors[i].key, root.detectedSensors[i].sensorName)) {
                 count += 1;
             }
         }
@@ -1609,7 +1630,7 @@ PanelWindow {
                                     fontFamily: Style.font.family
                                     titleSize: Style.font.body
                                     foreground: Commons.Color.popups.text
-                                    checked: !root.sensorIsHidden(sensorRow.modelData.key)
+                                    checked: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
 
                                     onClicked: {
                                         root.setSensorVisible(sensorRow.modelData.key, !checked);
@@ -1623,7 +1644,7 @@ PanelWindow {
 
                                     Layout.preferredWidth: Style.space(16)
                                     Layout.alignment: Qt.AlignVCenter
-                                    visible: !root.sensorIsHidden(sensorRow.modelData.key)
+                                    visible: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
                                     text: String.fromCodePoint(0xF03EB)
                                     color: renameArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                                     font.family: Style.font.family

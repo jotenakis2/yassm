@@ -35,8 +35,31 @@ QtObject {
         return parseContent(moduleTooltip(segment, withProcesses));
     }
 
-    function sensorIsHidden(key) {
-        return ctx.hiddenSensors.indexOf(String(key)) >= 0;
+    function sensorIsHidden(key, name) {
+        if (ctx.hiddenSensors.indexOf(String(key)) >= 0) {
+            return true;
+        }
+
+        // A sensor whose sysfs path changed (hwmon renumbering, a resumed
+        // device) keeps the same display name; the saved key then no longer
+        // matches. Treat the name part of the saved key as authoritative, the
+        // same way the list already deduplicates sensors by name.
+        if (name === undefined || name === null) {
+            return false;
+        }
+
+        const wanted = String(name);
+
+        for (let i = 0; i < ctx.hiddenSensors.length; i++) {
+            const saved = String(ctx.hiddenSensors[i]);
+            const separator = saved.indexOf("|");
+
+            if (separator >= 0 && saved.slice(separator + 1) === wanted) {
+                return true;
+            }
+        }
+
+        return false;
     }
     function sensorDisplayName(key, fallback) {
         const stored = ctx.sensorNames[String(key)];
@@ -1529,7 +1552,7 @@ QtObject {
             let valueWidth = 0;
 
             for (let i = 0; i < temperatures.length; i++) {
-                if (sensorIsHidden(temperatures[i].key)) {
+                if (sensorIsHidden(temperatures[i].key, temperatures[i].sensor)) {
                     continue;
                 }
 
@@ -1546,7 +1569,7 @@ QtObject {
             }
 
             for (let i = 0; i < fans.length; i++) {
-                if (sensorIsHidden(fans[i].key)) {
+                if (sensorIsHidden(fans[i].key, fans[i].name)) {
                     continue;
                 }
 
