@@ -263,6 +263,7 @@ BarWidget {
     // Same context, with the desktop's own extended-data, privacy, section and
     // graph choices.
     readonly property var desktopTooltipContext: Object.assign({}, root.tooltipContext, {
+        desktop: true,
         showExtended: root.desktopExtended,
         maskAddresses: root.desktopMaskAddresses,
         sectionRuleStyle: root.desktopSectionRuleStyle,

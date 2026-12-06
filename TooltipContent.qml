@@ -1128,11 +1128,18 @@ QtObject {
                 }
             }
 
+            // On the desktop bubble, the usage value is already in the title.
+            // With extended data off the usage section would repeat it alone,
+            // so drop that section there only.
+            const skipUsage = ctx.desktop === true && !ctx.showExtended;
+
             // One label column for both blocks, so every colon lines up.
             let gpuLabelWidth = 0;
 
-            for (let i = 0; i < headRows.length; i++) {
-                gpuLabelWidth = Math.max(gpuLabelWidth, headRows[i].label.length);
+            if (!skipUsage) {
+                for (let i = 0; i < headRows.length; i++) {
+                    gpuLabelWidth = Math.max(gpuLabelWidth, headRows[i].label.length);
+                }
             }
 
             for (let i = 0; i < memoryRows.length; i++) {
@@ -1142,10 +1149,12 @@ QtObject {
             const lines = [];
             const gpuGraphAt = 0;
 
-            lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(headRows.length));
+            if (!skipUsage) {
+                lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(headRows.length));
 
-            for (let i = 0; i < headRows.length; i++) {
-                lines.push(dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
+                for (let i = 0; i < headRows.length; i++) {
+                    lines.push(dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
+                }
             }
 
             if (memoryRows.length > 0) {
