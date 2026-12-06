@@ -28,7 +28,8 @@ the current HEAD; pick a tag to stay on a version.
   clicks and thresholds are collapsible sub-sections; the display rows sit
   directly under their surface group.
 - **Data chooses what, each display chooses how.** Data is a three-column
-  checklist of the sources to sample; checking one starts its sampler whether
+  checklist of the sources to sample, plus Mounts (which mount rows the DISK
+  tooltip lists, with `/` forced); checking one starts its sampler whether
   or not a widget consumes it, and unchecking one hides its bar segment and
   desktop widget until it is checked again, keeping their order and corner.
   Bar widgets and desktop widgets each list only their real consumers, with

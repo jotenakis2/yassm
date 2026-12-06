@@ -598,7 +598,10 @@ QtObject {
 
         const local = Yassm.SystemMetrics.mounts || [];
         const network = Yassm.SystemMetrics.networkMounts || [];
-        const mounts = local.concat(network).sort(function (left, right) {
+        const selected = ctx.mounts || ({});
+        const mounts = local.concat(network).filter(function (entry) {
+            return entry.target === "/" || selected[entry.target] === true;
+        }).sort(function (left, right) {
             return left.target < right.target ? -1 : (left.target > right.target ? 1 : 0);
         });
 

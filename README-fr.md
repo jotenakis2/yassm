@@ -290,7 +290,9 @@ chacun avec ses sous-sections repliables quand c'est utile :
   bureau ; une paire Graphiques / Échelle par surface ; plus **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
-  renommer) et **Intervalles** (échantillonnage rapide 1–5 s, lent 5–30 s) ;
+  renommer), **Montages** (les lignes listées dans l'infobulle Disque, avec /
+  toujours actif) et **Intervalles** (échantillonnage rapide 1–5 s, lent
+  5–30 s) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
   l'ordre, croix pour retirer et + pour ajouter ; puis cadres, fond des
   widgets, bordure, rayon des coins, couleurs, espacements et écart

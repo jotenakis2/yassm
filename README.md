@@ -273,8 +273,9 @@ with collapsible sub-sections where useful:
   keeping their order and corner. Then extended data for the bar tooltips and
   for the desktop widgets; one Graphs / Scale pair per surface; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
-  **Hide all / Show all**, and a pencil to rename a sensor) and **Intervals**
-  (fast sampling 1–5 s, slow sampling 5–30 s);
+  **Hide all / Show all**, and a pencil to rename a sensor), **Mounts** (the
+  rows listed in the DISK tooltip, with `/` always on) and **Intervals** (fast
+  sampling 1–5 s, slow sampling 5–30 s);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
   + to add; then boxes, widget background, border width, corner radius,
   colors, spacing and icon gap, and the **Clicks** and **Thresholds**

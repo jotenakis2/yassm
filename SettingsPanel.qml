@@ -669,6 +669,37 @@ PanelWindow {
 
     // The bar shows a chosen subset, on the same model as the desktop: drag to
     // order, cross to remove, + to add.
+    // Every mount the sampler sees; "/" is always listed and forced.
+    readonly property var mountOptions: {
+        const local = Yassm.SystemMetrics.mounts || [];
+        const network = Yassm.SystemMetrics.networkMounts || [];
+        const seen = Object.create(null);
+        const rows = [];
+
+        const all = local.concat(network);
+
+        for (let i = 0; i < all.length; i++) {
+            const target = String(all[i].target || "");
+
+            if (target === "" || seen[target]) {
+                continue;
+            }
+
+            seen[target] = true;
+            rows.push({
+                target: target,
+                percent: Math.round(Number(all[i].percent) || 0)
+            });
+        }
+
+        rows.sort(function (left, right) {
+            return left.target < right.target ? -1 : (left.target > right.target ? 1 : 0);
+        });
+
+        return rows;
+    }
+
+
     readonly property var barWidgetRows: {
         const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
         const rows = [];
@@ -1673,6 +1704,133 @@ PanelWindow {
                         opacity: 0.6
                     }
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    Layout.topMargin: Style.space(6)
+                    Layout.preferredHeight: root.toggleRowHeight
+                    visible: root.openSection === "data"
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: mountsChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "mounts" ? 0xF0140 : 0xF0142)
+                        color: mountsChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: mountsChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("mounts")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.mounts")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+
+                        HoverHandler {
+                            id: mountsHeaderHover
+                        }
+
+                        PanelToolTip {
+                            visible: mountsHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.mounts_tip")
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(2)
+                    visible: root.openSection === "data" && root.openSubsection === "mounts"
+
+                    Repeater {
+                        model: root.mountOptions
+
+                        RowLayout {
+                            id: mountRow
+
+                            required property var modelData
+
+                            readonly property bool isOn: root.hostWidget ? root.hostWidget.mountVisible(mountRow.modelData.target) : mountRow.modelData.target === "/"
+                            readonly property bool forced: mountRow.modelData.target === "/"
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            spacing: Style.space(8)
+
+                            Rectangle {
+                                Layout.alignment: Qt.AlignVCenter
+                                Layout.preferredWidth: Style.space(13)
+                                Layout.preferredHeight: Style.space(13)
+                                radius: Style.space(3)
+                                color: mountRow.isOn ? Commons.Color.accent : "transparent"
+                                border.width: 1
+                                border.color: mountRow.isOn ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.6)
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: mountRow.isOn
+                                    text: "✓"
+                                    color: Commons.Color.popups.background
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.bodySmall
+                                }
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: mountRow.modelData.target
+                                elide: Text.ElideRight
+                                palette.windowText: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+
+                            Text {
+                                Layout.preferredWidth: Style.space(42)
+                                Layout.alignment: Qt.AlignVCenter
+                                horizontalAlignment: Text.AlignRight
+                                text: mountRow.modelData.percent + "%"
+                                color: Qt.darker(Commons.Color.popups.text, 1.3)
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.bodySmall
+                            }
+
+                            TapHandler {
+                                enabled: !mountRow.forced
+
+                                onTapped: {
+                                    if (root.hostWidget) {
+                                        root.hostWidget.setMount(mountRow.modelData.target, !mountRow.isOn);
+                                    }
+                                }
+                            }
+
+                            HoverHandler {
+                                cursorShape: mountRow.forced ? Qt.ArrowCursor : Qt.PointingHandCursor
+                            }
+                        }
+                    }
+                }
+
+
                 RowLayout {
                     Layout.leftMargin: Style.space(18)
                     Layout.fillWidth: true

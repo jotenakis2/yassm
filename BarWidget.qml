@@ -197,6 +197,7 @@ BarWidget {
         graphScale: root.graphScale,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
+        mounts: root.mounts,
         maskAddresses: root.maskAddresses,
         hiddenSensors: root.hiddenSensors,
         sensorNames: root.sensorNames,
@@ -339,6 +340,28 @@ BarWidget {
         }
 
         return migrated;
+    }
+
+    // Which mounts the DISK tooltip lists; "/" is always shown.
+    readonly property var mounts: {
+        const stored = setting("mounts", null);
+        const map = stored && typeof stored === "object" && !Array.isArray(stored) ? Object.assign({}, stored) : {};
+
+        map["/"] = true;
+
+        return map;
+    }
+
+    function mountVisible(target) {
+        return String(target) === "/" || root.mounts[String(target)] === true;
+    }
+
+    function setMount(target, on) {
+        const next = Object.assign({}, root.mounts);
+
+        next[String(target)] = on === true;
+        next["/"] = true;
+        root.updateSetting("mounts", next);
     }
 
     function collects(module) {
