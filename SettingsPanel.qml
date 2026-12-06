@@ -1228,6 +1228,18 @@ PanelWindow {
             event.accepted = true;
         }
 
+        Shortcut {
+            sequence: "Escape"
+            // While a text field is being edited, Escape belongs to the field
+            // (it cancels the rename/command edit).
+            enabled: !root.commandEditing
+            onActivated: {
+                if (root.hostWidget) {
+                    root.hostWidget.close();
+                }
+            }
+        }
+
         // A small grip and a wide invisible handle at the top edge: drag the
         // card anywhere on the screen. Session-only, reset when it reopens.
         Item {
