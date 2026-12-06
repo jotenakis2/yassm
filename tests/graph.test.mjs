@@ -42,6 +42,8 @@ check("empty", historyTrend([], 60), 0);
 check("relative threshold on a quiet disk", historyTrend(series(120, (i) => (i < 60 ? 1.0 : 1.05)), 60), 0);
 check("clear rise on a quiet disk", historyTrend(series(120, (i) => (i < 60 ? 1 : 2)), 60), 1);
 check("last minute only", historyTrend(series(180, (i) => (i < 120 ? 50 : 0.5)), 60), -1);
+check("30-sample GPU cadence uses one minute", historyTrend(series(30, (i) => i), 6), 1);
+check("short history still compares its minute", historyTrend(series(12, (i) => i), 6), 1);
 
 console.log("arrow");
 check("up", trendArrow(1), "↗");

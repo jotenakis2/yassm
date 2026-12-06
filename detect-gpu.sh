@@ -5,8 +5,18 @@ set -euo pipefail
 # come back as a valid empty reading instead of stopping the script.
 shopt -s inherit_errexit
 
+json_escape() {
+	printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
 emit() {
-	printf '{"kind":"%s","path":"%s","command":"%s","memory":"%s"}\n' "$1" "$2" "$3" "$4"
+	kind=$(json_escape "$1")
+	path=$(json_escape "$2")
+	command=$(json_escape "$3")
+	memory=$(json_escape "$4")
+
+	printf '{"kind":"%s","path":"%s","command":"%s","memory":"%s"}\n' \
+		"${kind}" "${path}" "${command}" "${memory}"
 }
 
 # The Apple GPU (Asahi) has no gpu_busy_percent, but it exposes its memory

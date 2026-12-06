@@ -34,7 +34,10 @@ Item {
     readonly property string faintMark: "\u0008"
     readonly property string faintEndMark: "\u0009"
 
-    implicitWidth: Math.max(tooltipTitle.implicitWidth, column.implicitWidth)
+    // The right-aligned value shares the title row: reserve both, or a short
+    // title and a longer value overlap.
+    readonly property real titleRowWidth: tooltipTitle.implicitWidth + (tooltipValue.visible ? tooltipValue.implicitWidth + Style.space(8) : 0)
+    implicitWidth: Math.max(titleRowWidth, column.implicitWidth)
     implicitHeight: tooltipTitle.height + column.implicitHeight
 
     // Split a line on the dim/small markers so the tooltip can draw each run
@@ -123,9 +126,21 @@ Item {
                 });
             }
 
-            lineModel.setProperty(i, "lineText", next[i].text);
-            lineModel.setProperty(i, "lineHeading", next[i].heading);
-            lineModel.setProperty(i, "lineBold", next[i].bold);
+            const row = lineModel.get(i);
+
+            // Do not churn the run Repeater when the text is identical: most
+            // rows are stable between two samples.
+            if (row.lineText !== next[i].text) {
+                lineModel.setProperty(i, "lineText", next[i].text);
+            }
+
+            if (row.lineHeading !== next[i].heading) {
+                lineModel.setProperty(i, "lineHeading", next[i].heading);
+            }
+
+            if (row.lineBold !== next[i].bold) {
+                lineModel.setProperty(i, "lineBold", next[i].bold);
+            }
         }
     }
 
@@ -183,13 +198,45 @@ Item {
                 required property bool lineBold
 
                 // Lines with a dim run are drawn as several Texts in a Row;
-                // plain lines stay one Text.
+                // plain lines stay one Text. The run model is updated in place
+                // so a changing percentage does not recreate every Text
+                // delegate on each tick.
                 readonly property bool split: root.hasRuns(lineText)
                 readonly property color textColor: lineHeading ? Commons.Color.tooltip.text : Commons.Color.muted
-                readonly property var runs: split ? root.splitRuns(lineText) : []
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
                 implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
+
+                ListModel {
+                    id: runModel
+                }
+
+                function syncRuns() {
+                    const next = split ? root.splitRuns(lineText) : [];
+
+                    while (runModel.count > next.length) {
+                        runModel.remove(runModel.count - 1);
+                    }
+
+                    for (let i = 0; i < next.length; i++) {
+                        if (i >= runModel.count) {
+                            runModel.append({
+                                runText: "",
+                                runDim: false,
+                                runSmall: false,
+                                runFaint: false
+                            });
+                        }
+
+                        runModel.setProperty(i, "runText", next[i].text);
+                        runModel.setProperty(i, "runDim", next[i].dim);
+                        runModel.setProperty(i, "runSmall", next[i].small);
+                        runModel.setProperty(i, "runFaint", next[i].faint);
+                    }
+                }
+
+                onLineTextChanged: syncRuns()
+                Component.onCompleted: syncRuns()
 
                 Text {
                     id: plainLine
@@ -210,16 +257,19 @@ Item {
                     visible: tooltipLine.split
 
                     Repeater {
-                        model: tooltipLine.runs
+                        model: runModel
 
                         Text {
-                            required property var modelData
+                            required property string runText
+                            required property bool runDim
+                            required property bool runSmall
+                            required property bool runFaint
 
                             textFormat: Text.PlainText
-                            text: modelData.text
-                            color: modelData.faint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (modelData.dim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : tooltipLine.textColor)
+                            text: runText
+                            color: runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : tooltipLine.textColor)
                             font.family: root.fontFamily
-                            font.pixelSize: modelData.small ? Style.font.body * 0.78 : Style.font.body
+                            font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
                             renderType: Text.NativeRendering
                         }

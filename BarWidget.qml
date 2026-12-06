@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -67,9 +68,15 @@ BarWidget {
     readonly property var desktopModules: Object.keys(root.desktopWidgets || ({}))
     readonly property bool desktopActive: root.desktopModules.length > 0
     readonly property string desktopScreenSetting: String(root.setting("desktopScreen", "") || "")
-    readonly property int desktopOpacity: Math.max(0, Math.min(100, Math.round(Number(root.setting("desktopOpacity", 100)))))
-    readonly property int desktopInset: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopInset", 16)))))
-    readonly property int desktopGap: Math.max(0, Math.min(64, Math.round(Number(root.setting("desktopGap", 8)))))
+    function desktopNumber(name, fallback, minimum, maximum) {
+        const raw = Number(root.setting(name, fallback));
+        const value = Number.isFinite(raw) ? Math.round(raw) : fallback;
+
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+    readonly property int desktopOpacity: root.desktopNumber("desktopOpacity", 100, 0, 100)
+    readonly property int desktopInset: root.desktopNumber("desktopInset", 16, 0, 64)
+    readonly property int desktopGap: root.desktopNumber("desktopGap", 8, 0, 64)
     // "vertical" stacks the modules in a column; "horizontal" lines them up
     // in a row. A column shares one width, a row one height.
     readonly property string desktopDirection: String(root.setting("desktopDirection", "vertical")) === "horizontal" ? "horizontal" : "vertical"
@@ -78,11 +85,14 @@ BarWidget {
     // height, per screen.
     readonly property int desktopMaxWidth: 450
     readonly property string desktopScreenTarget: {
-        if (root.desktopScreenSetting !== "") {
-            return root.desktopScreenSetting;
+        const screens = Quickshell.screens;
+        const saved = root.desktopScreenSetting;
+
+        if (saved !== "" && screens.some(function (screen) { return String(screen.name) === saved; })) {
+            return saved;
         }
 
-        return Quickshell.screens.length > 0 ? String(Quickshell.screens[0].name) : "";
+        return screens.length > 0 ? String(screens[0].name) : "";
     }
     // One bar instance per monitor: each hosts the stacks that belong to its
     // own screen, so a multi-monitor setup does not duplicate them.
@@ -91,49 +101,59 @@ BarWidget {
 
         return win !== null && win.screen !== null ? String(win.screen.name) : "";
     }
+    // One bar is enough to persist the shared history file.
+    readonly property bool primaryBar: Quickshell.screens.length > 0 && root.barScreenName === String(Quickshell.screens[0].name)
     // The stacks for this screen, in corner order; modules inside a stack
-    // follow the bar's module order.
-    readonly property var desktopStacksHere: {
+    // follow the bar's module order. The stack model is cached by signature:
+    // every settings write re-evaluates desktopOrder/desktopWidgets, and
+    // handing Variants fresh objects would destroy and rebuild every surface.
+    property var desktopStacksHere: []
+    property string desktopStacksKey: ""
+
+    function syncDesktopStacks() {
         const target = root.desktopScreenTarget;
-
-        if (!root.desktopActive || target === "" || root.barScreenName !== target) {
-            return [];
-        }
-
-        const corners = ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
-        const order = root.desktopOrder || [];
-        const widgets = root.desktopWidgets || ({});
-        // Read the map here, not only inside the filter callback: the binding
-        // must depend on it to drop a widget when its source is unchecked.
-        const collected = root.dataModules;
         const stacks = [];
 
-        for (let i = 0; i < corners.length; i++) {
-            const corner = corners[i];
-            const modules = (root.desktopModules || []).filter(function (module) {
-                if (collected[module] === false) {
-                    return false;
-                }
+        if (!root.paletteMissing && root.desktopActive && target !== "" && root.barScreenName === target) {
+            const corners = ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
+            const order = root.desktopOrder || [];
+            const widgets = root.desktopWidgets || ({});
+            const collected = root.dataModules || {};
 
-                const entry = widgets[module] || ({});
-                const configured = String(entry.corner || "top-right");
+            for (let i = 0; i < corners.length; i++) {
+                const corner = corners[i];
+                const modules = (root.desktopModules || []).filter(function (module) {
+                    if (order.indexOf(module) < 0 || collected[module] === false) {
+                        return false;
+                    }
 
-                return configured === corner;
-            }).sort(function (left, right) {
-                return order.indexOf(left) - order.indexOf(right);
-            });
+                    const entry = widgets[module] || ({});
+                    const configured = String(entry.corner || "top-right");
 
-            if (modules.length > 0) {
-                stacks.push({
-                    corner: corner,
-                    modules: modules
+                    return configured === corner;
+                }).sort(function (left, right) {
+                    return order.indexOf(left) - order.indexOf(right);
                 });
+
+                if (modules.length > 0) {
+                    stacks.push({
+                        corner: corner,
+                        modules: modules
+                    });
+                }
             }
         }
 
-        return stacks;
+        const key = JSON.stringify(stacks);
+
+        if (key !== root.desktopStacksKey) {
+            root.desktopStacksKey = key;
+            root.desktopStacksHere = stacks;
+        }
     }
+
     onDesktopWidgetsChanged: {
+        root.syncDesktopStacks();
         root.syncMetricsSubscriptions();
 
         if ((root.desktopModules || []).indexOf("net") >= 0) {
@@ -169,11 +189,13 @@ BarWidget {
     // plus its label: the panel writes the same keys, so the setting survives
     // a restart without depending on the order sensors are enumerated in.
     readonly property var hiddenSensors: {
-        const stored = root.setting("hiddenSensors", []);
-
-        if (!Array.isArray(stored)) {
-            return [];
-        }
+        // shell.json values arrive as QVariantList: Array.isArray() is false
+        // even though the value behaves like an array. Normalise it like
+        // moduleOrder, or every restart loses the hidden sensor set and the
+        // next settings write persists the empty list.
+        const raw = root.setting("hiddenSensors", []);
+        const stored = raw && typeof raw.length === "number" && typeof raw !== "string"
+            ? Array.prototype.slice.call(raw) : [];
 
         return stored.map(function (key) {
             return String(key);
@@ -185,7 +207,7 @@ BarWidget {
     readonly property var sensorNames: {
         const stored = root.setting("sensorNames", {});
 
-        return stored && typeof stored === "object" ? stored : {};
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
     }
 
     // Everything the content model needs beyond the sampler: the settings it
@@ -260,15 +282,46 @@ BarWidget {
     readonly property bool desktopShowGraphs: root.setting("desktopShowGraphs", true) === true
     readonly property string desktopGraphScale: root.setting("desktopGraphScale", "absolute") === "auto" ? "auto" : "absolute"
 
-    // Same context, with the desktop's own extended-data, privacy, section and
-    // graph choices.
-    readonly property var desktopTooltipContext: Object.assign({}, root.tooltipContext, {
+    // Same content settings, but deliberately without the bar-only process
+    // tables or the shared mounts width. Keeping those here made every CPU
+    // tooltip tick rebuild all desktop bubbles, and let the desktop DISK
+    // bubble write the bar width back (a refresh loop).
+    readonly property var desktopTooltipContext: ({
         desktop: true,
         showExtended: root.desktopExtended,
-        maskAddresses: root.desktopMaskAddresses,
-        sectionRuleStyle: root.desktopSectionRuleStyle,
         showGraphs: root.desktopShowGraphs,
-        graphScale: root.desktopGraphScale
+        graphScale: root.desktopGraphScale,
+        sectionRuleStyle: root.desktopSectionRuleStyle,
+        graphWidthChars: root.graphWidthChars,
+        mounts: root.mounts,
+        maskAddresses: root.desktopMaskAddresses,
+        hiddenSensors: root.hiddenSensors,
+        sensorNames: root.sensorNames,
+        temperatureWarm: root.temperatureWarm,
+        temperatureCritical: root.temperatureCritical,
+        hasPing: root.hasPing,
+        mountsWidth: 0,
+        setMountsWidth: function () {},
+        iconUser: root.iconUser,
+        iconMemory: root.iconMemory,
+        iconCpu: root.iconCpu,
+        iconLoadHigh: root.iconLoadHigh,
+        iconSwap: root.iconSwap,
+        iconZip: root.iconZip,
+        iconDisk: root.iconDisk,
+        iconProc: root.iconProc,
+        iconGpu: root.iconGpu,
+        iconWifi: root.iconWifi,
+        iconEthernet: root.iconEthernet,
+        iconBatteryFull: root.iconBatteryFull,
+        iconBatteryEmpty: root.iconBatteryEmpty,
+        iconAlert: root.iconAlert,
+        iconTemp: root.iconTemp,
+        iconServer: root.iconServer,
+        iconGhost: root.iconGhost,
+        iconUptime: root.iconUptime,
+        iconFan: root.iconFan,
+        iconGraph: root.iconGraph
     })
 
     TooltipContent {
@@ -330,7 +383,13 @@ BarWidget {
         const stored = setting("dataModules", null);
 
         if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-            return stored;
+            const result = {};
+
+            for (const key in stored) {
+                result[key] = stored[key];
+            }
+
+            return result;
         }
 
         const all = ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "battery", "alerts"];
@@ -346,7 +405,13 @@ BarWidget {
     // Which mounts the DISK tooltip lists; "/" is always shown.
     readonly property var mounts: {
         const stored = setting("mounts", null);
-        const map = stored && typeof stored === "object" && !Array.isArray(stored) ? Object.assign({}, stored) : {};
+        const map = {};
+
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+            for (const key in stored) {
+                map[key] = stored[key];
+            }
+        }
 
         map["/"] = true;
 
@@ -358,19 +423,33 @@ BarWidget {
     }
 
     function setMount(target, on) {
-        const next = Object.assign({}, root.mounts);
+        const next = root.copyMap(root.mounts);
 
         next[String(target)] = on === true;
         next["/"] = true;
         root.updateSetting("mounts", next);
     }
 
+    function copyMap(source) {
+        const out = {};
+
+        if (source && typeof source === "object") {
+            for (const key in source) {
+                out[key] = source[key];
+            }
+        }
+
+        return out;
+    }
+
     function collects(module) {
-        return root.dataModules[String(module)] !== false;
+        const modules = root.dataModules || {};
+
+        return modules[String(module)] !== false;
     }
 
     function setCollect(module, on) {
-        const next = Object.assign({}, root.dataModules);
+        const next = root.copyMap(root.dataModules);
 
         next[String(module)] = on === true;
         root.updateSetting("dataModules", next);
@@ -438,7 +517,11 @@ BarWidget {
     }
 
     // Left-click target per module: preset:<id>, app:<desktop-id> or cmd:<command>.
-    readonly property var clickApps: setting("clickApps", {}) || {}
+    readonly property var clickApps: {
+        const stored = setting("clickApps", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
     readonly property var clickDefaultTargets: ({
             alerts: "preset:alerts",
             battery: "preset:power",
@@ -464,8 +547,20 @@ BarWidget {
     // are assigned the same click.
     readonly property string pinButton: {
         const value = String(setting("pinButton", "middle"));
+        const selected = value === "left" || value === "right" ? value : "middle";
 
-        return value === "left" || value === "right" ? value : "middle";
+        // A pin on the click that opens Settings (or on the left click in
+        // double-click mode) could never fire; keep it reachable by treating
+        // that stored combination as the default middle click.
+        if (selected === "left" && (root.settingsButton === "left" || root.settingsButton === "double")) {
+            return "middle";
+        }
+
+        if (selected === "right" && root.settingsButton === "right") {
+            return "middle";
+        }
+
+        return selected;
     }
 
     function togglePin() {
@@ -504,9 +599,9 @@ BarWidget {
                     return;
                 }
 
-                const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+                const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY, true);
 
-                root.pendingClickKey = hit ? hit.key : root.hoveredSegment;
+                root.pendingClickKey = hit ? hit.key : "";
                 settingsClickTimer.restart();
                 return;
             }
@@ -520,12 +615,12 @@ BarWidget {
             return;
         }
 
-        if (!isLeft && !isRight) {
+        if (!isLeft && !isRight && !(isMiddle && root.pinButton !== "middle")) {
             return;
         }
 
-        const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
-        const key = hit ? hit.key : root.hoveredSegment;
+        const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY, true);
+        const key = hit ? hit.key : "";
 
         if (key !== "") {
             root.activateSegment(key);
@@ -601,6 +696,7 @@ BarWidget {
     // A pinned tooltip stays open when the pointer leaves, until the pin is
     // clicked again.
     property bool tooltipPinned: false
+    property int panelLoadAttempts: 0
     readonly property bool barHovered: tooltipTracker ? tooltipTracker.containsMouse : false
 
     readonly property int maxProcesses: {
@@ -711,7 +807,7 @@ BarWidget {
         }
 
         const metrics = Yassm.SystemMetrics;
-        const collected = root.dataModules;
+        const collected = root.dataModules || {};
         const segments = [];
 
         if (showUptime && collected["uptime"] !== false) {
@@ -890,7 +986,7 @@ BarWidget {
     }
 
     readonly property var segmentMap: {
-        const map = Object.create(null);
+        const map = {};
         const segments = segmentCache;
 
         for (let i = 0; i < segments.length; i++) {
@@ -1373,12 +1469,13 @@ BarWidget {
             return;
         }
 
-        // proc-snapshot.sh ends with the pid → uid table used by the owner
-        // summary; the per-process stat lines come first.
-        const marker = "--uids--";
-        const separator = content.indexOf(marker);
-        const statText = separator < 0 ? content : content.slice(0, separator);
-        const ownerText = separator < 0 ? "" : content.slice(separator + marker.length);
+        // proc-snapshot.sh emits the owner table between two fixed headers,
+        // then the stat lines. The headers are first/last, so a process name
+        // cannot forge the split.
+        const uidAt = content.indexOf("--uids--");
+        const statsAt = content.indexOf("--stats--");
+        const statText = statsAt >= 0 ? content.slice(statsAt + "--stats--".length) : content;
+        const ownerText = uidAt >= 0 && statsAt > uidAt ? content.slice(uidAt + "--uids--".length, statsAt) : "";
         const owners = Object.create(null);
         const ownerLines = ownerText.split("\n");
 
@@ -1522,7 +1619,7 @@ BarWidget {
     // count is rounded to a multiple of five so the five minutes and the
     // minute ruler divide evenly.
     readonly property int graphWidthPx: 250
-    readonly property int graphWidthChars: Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5)
+    readonly property int graphWidthChars: Math.min(120, Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5))
 
     // Direction of the last third of the window against the third before it:
     // 1 rising, -1 falling, 0 steady. Rates are compared relatively, so a
@@ -1572,7 +1669,7 @@ BarWidget {
     // The GPU block holds the power reading only when the GPU exposes one;
     // without it, "usage" describes the single row it has.
 
-    function segmentHitAt(x, y) {
+    function segmentHitAt(x, y, strict) {
         if (!labelRow || labelRow.width <= 0) {
             return null;
         }
@@ -1615,7 +1712,7 @@ BarWidget {
             }
         }
 
-        if (nearest && nearestDistance <= root.moduleGap) {
+        if (strict !== true && nearest && nearestDistance <= root.moduleGap) {
             return {
                 key: nearest.metricKey,
                 center: nearestCenter
@@ -1694,6 +1791,12 @@ BarWidget {
     }
 
     function refreshTooltip() {
+        // A pinned bubble belongs to its module until it is unpinned: entering
+        // the bar again must not hide it through the empty-gap path.
+        if (root.tooltipPinned) {
+            return;
+        }
+
         root.hoveredSegment = "";
         root.updateTooltip();
     }
@@ -1706,8 +1809,12 @@ BarWidget {
     }
 
     function clearTooltip() {
-        if (root.tooltipPinned) {
+        if (root.tooltipPinned && root.segmentVisible(root.hoveredSegment)) {
             return;
+        }
+
+        if (root.tooltipPinned) {
+            root.tooltipPinned = false;
         }
 
         if (root.hoveredSegment === "cpu") {
@@ -1801,7 +1908,7 @@ BarWidget {
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
         entry.hiddenSensors = root.hiddenSensors.slice();
-        entry.sensorNames = Object.assign({}, root.sensorNames);
+        entry.sensorNames = root.copyMap(root.sensorNames);
 
         return entry;
     }
@@ -1955,9 +2062,11 @@ BarWidget {
         metrics.setMemoryUser(root, root.collects("memory"));
         metrics.setLoadUser(root, root.collects("load"));
         metrics.setNetworkUser(root, root.collects("net"));
+        metrics.setBatteryUser(root, root.collects("battery"));
         metrics.setUptimeUser(root, root.collects("uptime"));
         metrics.setGpuUser(root, root.collects("gpu"));
-        metrics.setGpuMemoryUser(root, root.collects("gpu"));
+        metrics.setGpuActiveUser(root, root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu")));
+        metrics.setGpuMemoryUser(root, root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu")));
         metrics.setPressureUser(root, wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
@@ -1982,8 +2091,10 @@ BarWidget {
         metrics.setMemoryUser(root, false);
         metrics.setLoadUser(root, false);
         metrics.setNetworkUser(root, false);
+        metrics.setBatteryUser(root, false);
         metrics.setUptimeUser(root, false);
         metrics.setGpuUser(root, false);
+        metrics.setGpuActiveUser(root, false);
         metrics.setGpuMemoryUser(root, false);
         metrics.setPressureUser(root, false);
         metrics.setCpuFreqUser(root, false);
@@ -1997,19 +2108,32 @@ BarWidget {
     readonly property bool opened: settingsLoader.item !== null && settingsLoader.item.visible === true
 
     function open() {
-        if (root.opened) {
+        if (root.opened || root.paletteMissing) {
             return;
         }
 
-        root.hideSegmentTooltip();
+        root.tooltipPinned = false;
+        root.clearTooltip();
         settingsLoader.active = true;
 
         const panel = settingsLoader.item;
 
         if (!panel) {
+            // A broken SettingsPanel would otherwise keep scheduling open()
+            // every event-loop turn. Retry a few times, then give up.
+            if (root.panelLoadAttempts >= 20) {
+                console.warn("yassm: settings panel failed to load");
+                settingsLoader.active = false;
+                root.panelLoadAttempts = 0;
+                return;
+            }
+
+            root.panelLoadAttempts += 1;
             Qt.callLater(root.open);
             return;
         }
+
+        root.panelLoadAttempts = 0;
 
         // qmllint disable missing-property
         // Quickshell hands the loaded panel back as a QObject: its members
@@ -2024,12 +2148,26 @@ BarWidget {
 
         const window = root.Window.window;
         if (!window) {
+            settingsLoader.active = false;
             return;
         }
 
         const pos = root.mapToItem(null, 0, 0);
+        const barScreen = barWindow && barWindow.screen ? barWindow.screen : null;
+        const screenWidth = barScreen ? barScreen.width : window.width;
+        const barPosition = root.bar && root.bar.position ? String(root.bar.position) : "top";
+        const barSize = root.bar && root.bar.barSize ? Number(root.bar.barSize) : 0;
+        let panelX;
 
-        panel.panelX = Math.max(8, Math.min(pos.x + (root.width / 2) - (panel.panelWidth / 2), window.width - panel.panelWidth - 8));
+        if (barPosition === "left") {
+            panelX = barSize + 8;
+        } else if (barPosition === "right") {
+            panelX = screenWidth - panel.panelWidth - barSize - 8;
+        } else {
+            panelX = pos.x + (root.width / 2) - (panel.panelWidth / 2);
+        }
+
+        panel.panelX = Math.max(8, Math.min(panelX, screenWidth - panel.panelWidth - 8));
         panel.panelOffsetX = 0;
         panel.panelOffsetY = 0;
 
@@ -2225,7 +2363,15 @@ BarWidget {
         running: root.hoveredSegment !== ""
 
         onTriggered: {
-            if (!tooltipTracker.containsMouse || !root.segmentVisible(root.hoveredSegment)) {
+            const barHidden = root.bar && root.bar.barHidden === true;
+
+            if (!root.visible || barHidden || !root.segmentVisible(root.hoveredSegment)) {
+                root.tooltipPinned = false;
+                root.clearTooltip();
+                return;
+            }
+
+            if (!tooltipTracker.containsMouse) {
                 root.hideSegmentTooltip();
             }
         }
@@ -2543,7 +2689,7 @@ BarWidget {
                     anchors.fill: parent
                     anchors.margins: -Style.space(6)
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.tooltipPinned = !root.tooltipPinned
+                    onClicked: root.togglePin()
                 }
             }
 
@@ -2593,7 +2739,7 @@ BarWidget {
     FileView {
         id: historyFile
 
-        path: root.stateDir + "/history.json"
+        path: root.primaryBar ? root.stateDir + "/history.json" : ""
         printErrors: false
         onLoaded: {
             try {
@@ -2608,7 +2754,7 @@ BarWidget {
 
     Timer {
         interval: 15000
-        running: true
+        running: root.primaryBar
         repeat: true
 
         onTriggered: {
@@ -2619,10 +2765,8 @@ BarWidget {
     }
 
     // One line per alert with what it is about, and at most one line per kind
-    // every ten minutes: a flag that flaps used to fill the log with the same
-    // word over and over.
-    property var alertLoggedAt: ({})
-
+    // every ten minutes. The timestamp lives in the SystemMetrics singleton
+    // so multi-monitor bars cannot log the same alert twice.
     // The log line has to stay readable: the count is singular when there is
     // one, and the oldest zombies are named (the list is already sorted by
     // age), capped at three so one leak cannot fill the line.
@@ -2669,7 +2813,7 @@ BarWidget {
 
     Timer {
         interval: 5000
-        running: true
+        running: root.collects("alerts")
         repeat: true
 
         onTriggered: {
@@ -2683,7 +2827,7 @@ BarWidget {
                 memory: metrics.memoryAlert,
                 battery: metrics.batteryHealthAlert
             };
-            const logged = root.alertLoggedAt || {};
+            const logged = metrics.alertLoggedAt;
 
             for (const key in flags) {
                 if (flags[key] !== true) {
@@ -2698,7 +2842,27 @@ BarWidget {
                 Quickshell.execDetached(["timeout", "5", "bash", root.alertsLogScriptPath, key, messages[key] || key]);
             }
 
-            root.alertLoggedAt = logged;
+            // The singleton object is shared; the keys are already updated.
+        }
+    }
+
+    function focusedScreenName() {
+        return Hyprland.focusedMonitor ? String(Hyprland.focusedMonitor.name) : "";
+    }
+
+    function openOnFocusedScreen() {
+        const focused = root.focusedScreenName();
+
+        if (focused === "" || root.barScreenName === focused) {
+            root.open();
+        }
+    }
+
+    function toggleOnFocusedScreen() {
+        const focused = root.focusedScreenName();
+
+        if (focused === "" || root.barScreenName === focused) {
+            root.togglePanel();
         }
     }
 
@@ -2706,29 +2870,42 @@ BarWidget {
         target: root.moduleName
 
         function open(): void {
-            root.open();
+            root.broadcast("openOnFocusedScreen");
         }
         function close(): void {
-            root.close();
+            root.broadcast("close");
         }
         function toggle(): void {
-            root.togglePanel();
+            root.broadcast("toggleOnFocusedScreen");
         }
         function show(): void {
-            root.open();
+            root.broadcast("openOnFocusedScreen");
         }
         function hide(): void {
-            root.close();
+            root.broadcast("close");
         }
     }
 
     Component.onCompleted: {
+        root.syncDesktopStacks();
         root.syncMetricsSubscriptions();
         btopCheck.running = true;
         htopCheck.running = true;
         pingCheck.running = true;
     }
-    Component.onDestruction: root.releaseMetricsSubscriptions()
+    Component.onDestruction: {
+        if (settingsLoader.item) {
+            settingsLoader.item.visible = false;
+        }
+
+        settingsLoader.active = false;
+
+        if (root.bar && typeof root.bar.releasePopout === "function") {
+            root.bar.releasePopout(root);
+        }
+
+        root.releaseMetricsSubscriptions();
+    }
     onShowGpuChanged: root.syncMetricsSubscriptions()
     onShowCpuChanged: root.syncMetricsSubscriptions()
     onShowMemoryChanged: root.syncMetricsSubscriptions()
@@ -2740,6 +2917,17 @@ BarWidget {
     onShowAlertsChanged: root.syncMetricsSubscriptions()
     onShowUptimeChanged: root.syncMetricsSubscriptions()
     onShowExtendedChanged: root.syncMetricsSubscriptions()
+    onDataModulesChanged: {
+        root.syncMetricsSubscriptions();
+        root.syncDesktopStacks();
+    }
+    onHasPingChanged: root.syncMetricsSubscriptions()
+    onDesktopOrderChanged: root.syncDesktopStacks()
+    onDesktopModulesChanged: root.syncDesktopStacks()
+    onPaletteMissingChanged: root.syncDesktopStacks()
+    onBarScreenNameChanged: root.syncDesktopStacks()
+    onDesktopScreenTargetChanged: root.syncDesktopStacks()
+    onDesktopActiveChanged: root.syncDesktopStacks()
     onDesktopExtendedChanged: {
         root.syncMetricsSubscriptions();
 

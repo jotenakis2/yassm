@@ -8,6 +8,8 @@ set -euo pipefail
 
 id=${1:-}
 [[ -n ${id} ]] || exit 2
+# A desktop id is a filename stem, never a path.
+[[ ${id} =~ ^[A-Za-z0-9_+][A-Za-z0-9._+-]*$ ]] || exit 2
 
 file=""
 IFS=: read -r -a data_dirs <<<"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"

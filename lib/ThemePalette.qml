@@ -20,6 +20,7 @@ Singleton {
     property color orange: "#c17158"
     property color red: "#a55555"
     property color blue: "#7aa2f7"
+    property int retryCount: 0
 
     function apply(raw) {
         const source = String(raw || "");
@@ -52,8 +53,16 @@ Singleton {
         watchChanges: true
         printErrors: false
 
-        onLoaded: root.apply(text())
-        onLoadFailed: retryTimer.restart()
+        onLoaded: {
+            root.retryCount = 0;
+            root.apply(text());
+        }
+        onLoadFailed: {
+            if (root.retryCount < 5) {
+                root.retryCount += 1;
+                retryTimer.restart();
+            }
+        }
         onFileChanged: reload()
     }
 
@@ -63,12 +72,15 @@ Singleton {
         target: Commons.Color
 
         function onForegroundChanged() {
+            root.retryCount = 0;
             colorsFile.reload();
         }
         function onBackgroundChanged() {
+            root.retryCount = 0;
             colorsFile.reload();
         }
         function onAccentChanged() {
+            root.retryCount = 0;
             colorsFile.reload();
         }
     }

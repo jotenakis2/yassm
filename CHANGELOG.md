@@ -5,6 +5,13 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.0.0
 
+- **Stability and audit pass.** Data checkboxes now resynchronise every
+  sampler immediately; sensor hiding survives a restart and can be undone
+  after a hwmon path change; desktop stacks no longer share the bar's mount
+  width; middle-corner stacks stay aligned when scaled; the settings card
+  sits below the bar and its grip is reachable; alert lists, long network
+  values and process owners are bounded; graph trends follow the GPU cadence
+  and stacked series; the battery estimate no longer uses a stale power rail.
 - **Modules can stay on the desktop.** Settings gains a Desktop widgets
   section: add modules and give each a corner (top, centre or bottom in a
   column; left, right or mid-height left/right in a row), and the modules of

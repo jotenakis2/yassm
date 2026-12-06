@@ -13,8 +13,10 @@ QtObject {
     }
 
     function formatKibAsGib(kilobytes) {
-        const value = Number(kilobytes) / 1048576;
-        return (Number.isFinite(value) ? value : 0).toFixed(2) + " GiB";
+        const raw = Number(kilobytes) / 1048576;
+        const value = Number.isFinite(raw) && raw > 0 ? raw : 0;
+
+        return value.toFixed(2) + " GiB";
     }
 
     function formatKibAsSize(kilobytes) {
@@ -40,9 +42,10 @@ QtObject {
     }
 
     function formatKib(kilobytes) {
-        const value = Number(kilobytes);
+        const raw = Number(kilobytes);
+        const value = Number.isFinite(raw) && raw > 0 ? raw : 0;
 
-        if (!Number.isFinite(value) || value <= 0) {
+        if (value <= 0) {
             return "0 MiB";
         }
 
@@ -141,7 +144,8 @@ QtObject {
     }
 
     function formatDuration(seconds) {
-        const totalMinutes = Math.max(0, Math.round(Number(seconds) / 60));
+        const raw = Number(seconds);
+        const totalMinutes = Number.isFinite(raw) ? Math.max(0, Math.round(raw / 60)) : 0;
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
 
@@ -165,7 +169,7 @@ QtObject {
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
 
-        return hours > 0 ? hours + "h " + minutes + "m" : minutes + "m";
+        return hours > 0 ? hours + "h " + String(minutes).padStart(2, "0") + "m" : minutes + "m";
     }
 
     function pad(value) {

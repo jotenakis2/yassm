@@ -25,10 +25,10 @@ if command -v shellcheck >/dev/null 2>&1; then
 	if [[ ${shellcheck_version} == *"shell script analysis tool"* ]]; then
 		shellcheck_bin=shellcheck
 	else
-		printf 'check: shellcheck is not the real ShellCheck (shuck compat), style rules unchecked\n' >&2
+		fail "shellcheck is not the real ShellCheck (shuck compat); refusing to run"
 	fi
 else
-	printf 'check: shellcheck missing\n' >&2
+	fail "shellcheck missing; refusing to run"
 fi
 
 if [[ -n ${shellcheck_bin} ]]; then
@@ -42,22 +42,27 @@ if command -v node >/dev/null 2>&1; then
 	node tests/graph.test.mjs >/dev/null || fail "graph tests failed"
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"
 	node tests/settings-panel.test.mjs >/dev/null || fail "settings panel visibility test failed"
+	node tests/i18n.test.mjs >/dev/null || fail "i18n table test failed"
+	node tests/regressions.test.mjs >/dev/null || fail "regression guards failed"
 else
-	printf 'check: node missing, graph tests skipped\n' >&2
+	fail "node missing; graph tests cannot run"
 fi
 
 # ---------------------------------------------------------------- metadata
+command -v python3 >/dev/null 2>&1 || fail "python3 missing; manifest checks cannot run"
 manifest_version=$(python3 -c 'import json; print(json.load(open("manifest.json"))["version"])')
 manifest_id=$(python3 -c 'import json; print(json.load(open("manifest.json"))["id"])')
 readme_version=$(sed -n 's/^Version //p' README.md | head -n 1)
 readme_fr_version=$(sed -n 's/^Version //p' README-fr.md | head -n 1)
 
+
 [[ ${manifest_version} == "${readme_version}" ]] \
 	|| fail "manifest version (${manifest_version}) != README.md version (${readme_version})"
 [[ ${manifest_version} == "${readme_fr_version}" ]] \
 	|| fail "manifest version (${manifest_version}) != README-fr.md version (${readme_fr_version})"
-[[ ${manifest_id} == "$(basename "${PWD}")" ]] \
-	|| fail "manifest id (${manifest_id}) != directory name ($(basename "${PWD}"))"
+repo_name=$(basename "${PWD}")
+[[ ${manifest_id} == "${repo_name}" || ${manifest_id} == *".${repo_name}" ]] \
+	|| fail "manifest id (${manifest_id}) != directory name or .${repo_name} suffix"
 
 # ------------------------------------------------------- script contracts
 gpu_json=$(./detect-gpu.sh)
@@ -110,7 +115,7 @@ ln -s /usr/share/omarchy/shell/Ui "${qml_root}/qs/Ui"
 # the temporary root above: they must stay completely warning-free.
 lib_log=${qml_root}/lib.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	lib/I18n.qml lib/SystemMetrics.qml lib/ThemePalette.qml >"${lib_log}" 2>&1
+	lib/I18n.qml lib/SystemMetrics.qml lib/ThemePalette.qml lib/Format.qml >"${lib_log}" 2>&1
 
 # Qt 6.12 checks that a `pragma Singleton` file is declared in the qmldir of
 # its directory, but only sees it when the module is imported as a module, not
@@ -130,7 +135,12 @@ fi
 # those categories; anything else is a real issue and fails the check.
 lint_log=${qml_root}/bar-widget.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml ThresholdRow.qml TooltipView.qml DesktopWindow.qml >"${lint_log}" 2>&1 || true
+	BarWidget.qml SettingsPanel.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml DesktopWindow.qml >"${lint_log}" 2>&1 || true
+
+if grep -q '^Error:' "${lint_log}"; then
+	cat "${lint_log}" >&2
+	fail "qmllint reported an error"
+fi
 
 # Qt 6.12 also reports Quickshell's PanelWindow as an uncreatable type (no
 # qmltypes shipped); the widget warnings stay otherwise unchanged.

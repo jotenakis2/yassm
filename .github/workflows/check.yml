@@ -42,6 +42,14 @@ jobs:
             exit 1
           fi
 
+      - name: Node tests
+        run: |
+          node tests/graph.test.mjs
+          node tests/desktop-geometry.test.mjs
+          node tests/settings-panel.test.mjs
+          node tests/i18n.test.mjs
+          node tests/regressions.test.mjs
+
       - name: Manifest and README versions agree
         run: |
           python3 - <<'PY'

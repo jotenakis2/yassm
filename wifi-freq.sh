@@ -18,12 +18,15 @@ if command -v iw >/dev/null 2>&1; then
 	freq=$(awk '/^[[:space:]]*freq:/ { printf "%d\n", $2; exit }' <<<"${link}")
 	ssid=$(sed -n 's/^[[:space:]]*SSID: //p' <<<"${link}" | head -n 1)
 	signal=$(awk '/^[[:space:]]*signal:/ { printf "%d\n", $2; exit }' <<<"${link}")
+	printed=false
 
-	[[ -n ${ssid} ]] && printf 'ssid %s\n' "${ssid}"
-	[[ -n ${freq} ]] && printf 'freq %s\n' "${freq}"
-	[[ -n ${signal} ]] && printf 'signal %s\n' "${signal}"
+	[[ -n ${ssid} ]] && { printf 'ssid %s\n' "${ssid}"; printed=true; }
+	[[ -n ${freq} ]] && { printf 'freq %s\n' "${freq}"; printed=true; }
+	[[ -n ${signal} ]] && { printf 'signal %s\n' "${signal}"; printed=true; }
 
-	exit 0
+	[[ ${printed} == true ]] && exit 0
+	# iw can be installed without the permissions/driver support needed for a
+	# link read; fall through to nmcli instead of silently returning nothing.
 fi
 
 if command -v nmcli >/dev/null 2>&1; then

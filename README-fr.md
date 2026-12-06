@@ -23,7 +23,7 @@ infobulle détaillée.
 
 ![Les infobulles de YASSM qui s'ouvrent module par module](docs/media/yassm-demo.gif)
 
-*Les infobulles s'ouvrant module par module — [démonstration complète, MP4 de 41 s](https://github.com/jotenakis2/yassm/releases/download/1.5.0/yassm-demo.mp4).*
+*Les infobulles s'ouvrant module par module — [démonstration complète, MP4 de 41 s](docs/media/yassm-demo.mp4).*
 
 | Infobulles | |
 | --- | --- |
@@ -93,7 +93,7 @@ dans **Clics** (préréglage, application installée, commande personnalisée
 lancée dans un terminal flottant qui attend Entrée, commande interactive
 lancée dans le même terminal mais qui se ferme avec le programme — `syswatch`,
 `htop` — ou *Rien* pour neutraliser le clic). Un clic dans l'espace entre deux
-modules va au module le plus proche ; en dehors de la rangée, il ne fait rien.
+modules ne fait rien : seul le cadre d'un module déclenche son action.
 
 ## Widgets de bureau
 
@@ -236,7 +236,10 @@ Les graphes peuvent être désactivés, et leur échelle choisie, dans
 widgets de bureau).
 
 Les historiques sont conservés dans `~/.local/state/yassm/history.json` :
-un redémarrage du shell ne les vide plus.
+un redémarrage du shell ne les vide plus. Le même dossier privé contient
+l'historique des alertes (`alerts.log`), les totaux de session réseau
+(`net-session`) et les dates d'état de la batterie (`power`) ; `flock` protège
+le journal des alertes quand deux écrans écrivent en même temps.
 
 | Infobulle | Séries | Échelle | Couleur |
 | --- | --- | --- | --- |
@@ -347,7 +350,7 @@ source dans Données arrête son échantillonnage. Mesures :
 
 Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` et `systemd`. En option :
 `btop` ou `htop` (cible du clic gauche), `curl` et `ip` (adresses réseau et drapeau du pays),
-`nmcli` (fréquence Wi-Fi), `ping` (latence NET), `nvidia-smi` (GPU NVIDIA),
+`iw` ou `nmcli` (détails Wi-Fi), `ping` (latence NET), `nvidia-smi` (GPU NVIDIA),
 `less` (rapports des alertes et des capteurs), `sensors` (rapport des
 capteurs), UPower et NetworkManager (batterie et SSID). Un
 outil optionnel manquant masque simplement le champ correspondant.

@@ -62,6 +62,9 @@ fi
 
 if command -v bat &>/dev/null; then
 	BAT="$(command -v bat 2>/dev/null) -p --paging=always --color=always"
+elif ! command -v less &>/dev/null; then
+	# Neither pager is present: still show the report instead of failing.
+	BAT="cat"
 fi
 
 
@@ -139,7 +142,7 @@ section() {
 	# A link is not the log: never display another file through it.
 	if [[ -f ${history_file} && ! -L ${history_file} && -s ${history_file} ]]; then
 		tail -n 10 "${history_file}" | while IFS=$'\t' read -r epoch key message; do
-			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M')
+			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M' 2>/dev/null) || stamp="?"
 			# Colour by what the key means, not by position: a failed unit
 			# and a leaked zombie are failures, the rest are thresholds.
 			# Unknown keys stay plain.

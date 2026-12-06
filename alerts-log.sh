@@ -40,6 +40,20 @@ if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
 fi
 
 log=${state_dir}/alerts.log
+lock=${state_dir}/alerts.lock
+
+if [[ -L ${lock} ]]; then
+	printf 'refusing linked lock %s\n' "${lock}" >&2
+	exit 1
+fi
+
+# Serialise append+rotation: two bar instances can log at the same time on a
+# multi-monitor setup, and an append that lands between another writer's read
+# and rename would be lost.
+if command -v flock >/dev/null 2>&1; then
+	exec 9>>"${lock}" || exit 1
+	flock -x -w 5 9 || exit 1
+fi
 
 if [[ -L ${log} ]] || { [[ -e ${log} ]] && [[ ! -f ${log} ]]; }; then
 	printf 'refusing non-regular %s\n' "${log}" >&2

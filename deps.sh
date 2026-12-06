@@ -18,6 +18,7 @@ checks=(
 	"optional|sensors|temperature report in a floating terminal"
 	"optional|grc|colours in the sensors report"
 	"optional|ip|LAN address in the NET tooltip"
+	"optional|iw|Wi-Fi details (falls back to nmcli)"
 	"optional|nmcli|Wi-Fi frequency in the NET tooltip"
 )
 

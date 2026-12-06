@@ -24,9 +24,13 @@ fi
 case ${1:-read} in
 read)
 	[[ -f ${state_file} && ! -L ${state_file} ]] || exit 0
-	read -r saved_boot saved_rx saved_tx <"${state_file}"
+	saved_boot=""
+	saved_rx=0
+	saved_tx=0
+	read -r saved_boot saved_rx saved_tx <"${state_file}" || true
 
 	[[ ${saved_boot} == "${boot_id}" ]] || exit 0
+	[[ ${saved_rx} =~ ^[0-9]+$ && ${saved_tx} =~ ^[0-9]+$ ]] || exit 0
 
 	printf '%s %s\n' "${saved_rx}" "${saved_tx}"
 	;;

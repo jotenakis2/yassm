@@ -19,18 +19,14 @@ else
 	# An interactive shell colourises sensors through a grc alias, which a
 	# script never inherits; call grc explicitly so the window looks the same.
 	if command -v grc >/dev/null 2>&1; then
-		sensors_cmd=(grc --colour=on sensors)
+		if ! sensors | grc --colour=on; then
+			# grc itself failed; still show the raw report.
+			sensors || true
+		fi
 	else
-		sensors_cmd=(sensors)
+		sensors || true
 	fi
 
-	if ! "${sensors_cmd[@]}"; then
-		if [[ ${LANG:-} == fr* ]]; then
-			printf '\nsensors ne renvoie aucun capteur.\n' >&2
-		else
-			printf '\nsensors reported no sensors.\n' >&2
-		fi
-	fi
 fi
 
 if [[ ${LANG:-} == fr* ]]; then

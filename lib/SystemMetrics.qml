@@ -50,6 +50,7 @@ Singleton {
     // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
     // power counter. 0 when the platform exposes nothing.
     property real systemPowerW: 0
+    property real systemPowerAt: 0
     property real kernelPercent: 0
     property var previousCpuTimes: null
     property var corePercents: []
@@ -105,12 +106,15 @@ Singleton {
     // GPU: one sampler for the shell. The module and the desktop widget add
     // themselves as users, and the detection is lazy.
     property var gpuUsers: []
+    property var gpuActiveUsers: []
     property var gpuMemoryUsers: []
     readonly property bool gpuEnabled: gpuUsers.length > 0
+    readonly property bool gpuActive: gpuActiveUsers.length > 0
     readonly property bool gpuMemoryEnabled: gpuMemoryUsers.length > 0
     property string gpuKind: "none"
     property string gpuPath: ""
     property string gpuCommand: ""
+    property string gpuCommandActive: ""
     // Asahi and some DRM drivers expose their memory breakdown in sysfs.
     property string gpuMemoryPath: ""
     property real gpuMemUserKb: 0
@@ -150,10 +154,12 @@ Singleton {
     property var diskUsers: []
     property var swapUsers: []
     property var alertsUsers: []
+    property var alertLoggedAt: ({})
     property var cpuUsers: []
     property var memoryUsers: []
     property var loadUsers: []
     property var networkUsers: []
+    property var batteryUsers: []
     property var uptimeUsers: []
     property var pressureUsers: []
     property var cpuFreqUsers: []
@@ -168,6 +174,7 @@ Singleton {
     readonly property bool memoryEnabled: memoryUsers.length > 0
     readonly property bool loadEnabled: loadUsers.length > 0
     readonly property bool networkEnabled: networkUsers.length > 0
+    readonly property bool batteryEnabled: batteryUsers.length > 0
     readonly property bool uptimeEnabled: uptimeUsers.length > 0
     readonly property bool pressureEnabled: pressureUsers.length > 0
     readonly property bool cpuFreqEnabled: cpuFreqUsers.length > 0
@@ -274,6 +281,10 @@ Singleton {
         }
     }
 
+    function setBatteryUser(widget, enabled) {
+        metrics.batteryUsers = withUser(metrics.batteryUsers, widget, enabled);
+    }
+
     function setUptimeUser(widget, enabled) {
         const wasEnabled = metrics.uptimeEnabled;
 
@@ -296,6 +307,10 @@ Singleton {
 
     // The memory breakdown is only read while a GPU tooltip (or the desktop
     // widget) asks for it, not merely because the GPU module is visible.
+    function setGpuActiveUser(widget, enabled) {
+        metrics.gpuActiveUsers = withUser(metrics.gpuActiveUsers, widget, enabled);
+    }
+
     function setGpuMemoryUser(widget, enabled) {
         metrics.gpuMemoryUsers = withUser(metrics.gpuMemoryUsers, widget, enabled);
     }
@@ -324,11 +339,13 @@ Singleton {
         // The rate needs two samples: read now, then once more shortly after
         // so the tooltip is not empty during the first detail tick.
         if (enabled && !wasEnabled) {
-            // Do not average the first rate over the gap since the last
-            // hover: start a fresh baseline, then let the 1 s warm-up give
-            // the first real rate.
-            metrics.diskIoPrevious = null;
-            metrics.diskIoPreviousTime = 0;
+            // When DISK is collected the fast timer already keeps a recent
+            // baseline. Only an otherwise idle disk needs a fresh one.
+            if (!metrics.diskEnabled) {
+                metrics.diskIoPrevious = null;
+                metrics.diskIoPreviousTime = 0;
+            }
+
             procDiskStats.reload();
             diskIoWarmup.restart();
         }
@@ -371,6 +388,7 @@ Singleton {
     // with the boot id, so a reboot starts the counters from zero again.
     property real netSessionSavedRxKb: 0
     property real netSessionSavedTxKb: 0
+    property bool netSessionLoaded: false
     readonly property string netSessionScriptPath: decodeURIComponent(Qt.resolvedUrl("../net-session.sh").toString().replace("file://", ""))
 
     function applyNetSession(content) {
@@ -388,10 +406,15 @@ Singleton {
             metrics.networkTxSessionKb = tx;
             metrics.netSessionSavedRxKb = rx;
             metrics.netSessionSavedTxKb = tx;
+            metrics.netSessionLoaded = true;
         }
     }
 
     function saveNetSession() {
+        if (!metrics.netSessionLoaded) {
+            return;
+        }
+
         if (Math.abs(metrics.networkRxSessionKb - metrics.netSessionSavedRxKb) < 1 && Math.abs(metrics.networkTxSessionKb - metrics.netSessionSavedTxKb) < 1) {
             return;
         }
@@ -560,6 +583,7 @@ Singleton {
     readonly property string cpuFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../cpu-freq.sh").toString().replace("file://", ""))
     property var coreFreqMhz: []
     property real uptimeSeconds: 0
+    property string bootId: ""
 
     readonly property string installDateScriptPath: decodeURIComponent(Qt.resolvedUrl("../system-age.sh").toString().replace("file://", ""))
     property string installDate: ""
@@ -665,7 +689,7 @@ Singleton {
 
     function applyPowerState(content) {
         const lines = String(content || "").split("\n");
-        const values = {};
+        const values = Object.create(null);
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].trim().split(/\s+/);
@@ -678,9 +702,12 @@ Singleton {
         const storedPlugged = values.plugged === "1";
         const pluggedSince = Number(values.plugged_since) || 0;
         const chargingSince = Number(values.charging_since) || 0;
+        const storedBoot = String(values.boot || "");
+        const sameBoot = storedBoot !== "" && storedBoot === metrics.bootId;
 
-        // Only trust the file when it describes the state we are in now.
-        if (!metrics.powerStateKnown && pluggedSince > 0 && storedPlugged === metrics.batteryPlugged) {
+        // Only trust the file when it describes the same boot and the state we
+        // are in now; a timestamp from before a reboot would span the outage.
+        if (!metrics.powerStateKnown && sameBoot && pluggedSince > 0 && storedPlugged === metrics.batteryPlugged) {
             metrics.batteryStateSince = pluggedSince;
             metrics.powerStatePlugged = storedPlugged;
             metrics.powerStateKnown = true;
@@ -688,7 +715,7 @@ Singleton {
             metrics.notePowerState(metrics.batteryPlugged);
         }
 
-        if (!metrics.chargingStateKnown && metrics.batteryCharging && chargingSince > 0) {
+        if (!metrics.chargingStateKnown && sameBoot && metrics.batteryCharging && chargingSince > 0) {
             metrics.batteryChargingSince = chargingSince;
             metrics.chargingStateCharging = true;
             metrics.chargingStateKnown = true;
@@ -797,6 +824,10 @@ Singleton {
     }
 
     function noteGpuSample(value) {
+        if (value === null || value === undefined) {
+            return;
+        }
+
         const entry = Number(value);
 
         if (!Number.isFinite(entry)) {
@@ -900,12 +931,15 @@ Singleton {
     }
 
     function updateGpuFromAgx() {
-        gpuAgxFile.path = metrics.gpuPath;
         gpuAgxFile.reload();
     }
 
     function updateGpuFromCommand() {
-        gpuProcess.command = ["timeout", "5", "bash", "-c", metrics.gpuCommand];
+        if (metrics.gpuCommand !== metrics.gpuCommandActive) {
+            metrics.gpuCommandActive = metrics.gpuCommand;
+            gpuProcess.command = ["timeout", "5", "bash", "-c", metrics.gpuCommand];
+        }
+
         gpuProcess.running = true;
     }
 
@@ -945,6 +979,25 @@ Singleton {
         };
     }
 
+    // Left-pad a saved series to its ring length, then move it to the right
+    // by the outage gap. The newest sample must stay at the right edge even
+    // when the file was written before the window was full.
+    function restoreSeries(values, length, gap) {
+        const target = Math.max(2, Number(length) || 2);
+        const out = new Array(Math.max(0, target - values.length)).fill(0)
+            .concat(values.slice(Math.max(0, values.length - target)));
+
+        if (gap > 0) {
+            out.splice(0, Math.min(gap, out.length));
+
+            for (let i = 0; i < gap; i++) {
+                out.push(0);
+            }
+        }
+
+        return out.slice(Math.max(0, out.length - target));
+    }
+
     function restoreHistories(data) {
         const savedAt = Number(data && data.savedAt);
 
@@ -965,15 +1018,7 @@ Singleton {
             const gpuValues = data.gpu.map(Number).filter(Number.isFinite);
             const gpuGap = Math.round(age / Math.max(250, Number(data.gpuIntervalMs) || fastIntervalMs));
 
-            if (gpuGap > 0) {
-                gpuValues.splice(0, Math.min(gpuGap, gpuValues.length));
-
-                for (let i = 0; i < gpuGap; i++) {
-                    gpuValues.push(0);
-                }
-            }
-
-            metrics.gpuHistory = gpuValues;
+            metrics.gpuHistory = metrics.restoreSeries(gpuValues, metrics.gpuHistoryLength, gpuGap);
         }
 
         if (!data.series) {
@@ -991,21 +1036,7 @@ Singleton {
         for (let i = 0; i < pairs.length; i++) {
             const values = (data.series[pairs[i][0]] || []).map(Number).filter(Number.isFinite);
 
-            // The newest saved sample is `gap` samples old now: drop the oldest
-            // ones and leave the outage empty on the right.
-            if (gap > 0) {
-                values.splice(0, Math.min(gap, values.length));
-
-                for (let j = 0; j < gap; j++) {
-                    values.push(0);
-                }
-            }
-
-            while (values.length < historyLength) {
-                values.push(0);
-            }
-
-            metrics[pairs[i][1]] = values.slice(values.length - historyLength);
+            metrics[pairs[i][1]] = metrics.restoreSeries(values, historyLength, gap);
         }
     }
 
@@ -1359,8 +1390,20 @@ Singleton {
             }
         }
 
+        const previousGateway = metrics.gatewayV4;
+
         metrics.networkRouteV4 = iface;
         metrics.gatewayV4 = iface !== "" ? metrics.gatewayFromHex(gateway) : "";
+
+        // The interface can stay eth0 while the gateway (and therefore the
+        // LAN/WAN addresses) changes after a reconnect.
+        if (metrics.networkInterface === iface && metrics.gatewayV4 !== previousGateway) {
+            metrics.ifaceIpv4 = "";
+            metrics.wanIp = "";
+            metrics.wanCountry = "";
+            metrics.wanIpUpdatedAt = 0;
+        }
+
         applyNetworkRoute();
     }
 
@@ -1460,6 +1503,19 @@ Singleton {
         // resets can rewind counters; both cases restart the baseline.
         if (previous && previous.iface === iface && now > previous.time && now - previous.time <= 30000 && rx >= previous.rx && tx >= previous.tx) {
             const seconds = (now - previous.time) / 1000;
+
+            if (seconds < 0.25) {
+                // Two reloads landed in the same instant; keep the new
+                // baseline but do not turn a tiny delta into a rate spike.
+                metrics.networkPrevious = {
+                    iface: iface,
+                    time: now,
+                    rx: rx,
+                    tx: tx
+                };
+                return;
+            }
+
             const rxDelta = (rx - previous.rx) / 1024;
             const txDelta = (tx - previous.tx) / 1024;
             metrics.networkRxKib = rxDelta / seconds;
@@ -1482,7 +1538,9 @@ Singleton {
     }
 
     function unescapeMount(value) {
-        return value.replace(/\\x20/g, " ").replace(/\\x5c/g, "\\");
+        return String(value).replace(/\\x([0-9A-Fa-f]{2})/g, function (match, hex) {
+            return String.fromCharCode(parseInt(hex, 16));
+        });
     }
 
     function parseMounts(content) {
@@ -1515,7 +1573,7 @@ Singleton {
         };
 
         const lines = content.split("\n");
-        const bySource = {};
+        const bySource = Object.create(null);
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
@@ -1531,19 +1589,19 @@ Singleton {
             }
 
             const target = unescapeMount(fields[0]);
-            const source = fields[1].replace(/\[.*\]$/, "");
+            const source = unescapeMount(fields[1].replace(/\[.*\]$/, ""));
             const fstype = fields[2];
             const totalBytes = Number(fields[3]);
             const usedBytes = Number(fields[4]);
             const availBytes = Number(fields[5]);
 
-            // AppImage/FUSE scratch mounts land in /tmp, and per-user runtime
-            // mounts in /run/user are session-scoped: neither is real storage.
-            if (target === "/tmp" || target.startsWith("/tmp/") || target.startsWith("/run/user/")) {
+            // Per-user runtime mounts are session-scoped; a real filesystem
+            // mounted at /tmp is storage and stays listed.
+            if (target.startsWith("/run/user/")) {
                 continue;
             }
 
-            const percent = usedBytes + availBytes > 0 ? Math.max(0, Math.min(100, Math.ceil(100 * usedBytes / (usedBytes + availBytes)))) : 0;
+            const percent = usedBytes + availBytes > 0 ? Math.max(0, Math.min(100, Math.round(100 * usedBytes / (usedBytes + availBytes)))) : 0;
 
             if (!source || excluded[fstype] || !(totalBytes > 0)) {
                 continue;
@@ -1587,6 +1645,9 @@ Singleton {
         const list = metrics.parseMounts(content);
 
         if (list.length === 0) {
+            // Do not keep rows for a mount table that is now empty.
+            metrics.mounts = [];
+            metrics.diskPercent = 0;
             return;
         }
 
@@ -1640,17 +1701,24 @@ Singleton {
             const tab = line.indexOf("\t");
             const raw = Number((tab >= 0 ? line.slice(0, tab) : line).trim());
 
-            if (!Number.isFinite(raw) || raw <= 0 || raw >= 200000) {
+            // Zero is the "no reading" sentinel on several hwmon drivers, but
+            // negative millidegrees are valid on external sensors.
+            if (!Number.isFinite(raw) || raw === 0 || raw <= -200000 || raw >= 200000) {
                 continue;
             }
 
-            const sensor = String(fields[1] || "").trim() || I18n.t("common.unknown_sensor");
+            const rawName = String(fields[1] || "").trim();
+            const sensor = rawName || I18n.t("common.unknown_sensor");
+            const sensorPath = String(fields[2] || rawName || "unknown");
+
             entries.push({
                 celsius: raw / 1000,
                 sensor: sensor,
                 // The settings panel stores this key, not the index: a sensor
                 // that disappears overnight keeps its toggle when it returns.
-                key: (fields[2] || sensor) + "|" + sensor
+                // Use the driver name, not the translated fallback, so the key
+                // does not change with the UI language.
+                key: sensorPath + "|" + (rawName || "unknown")
             });
         }
 
@@ -1660,7 +1728,7 @@ Singleton {
 
         // Several unlabeled sensors can share one device name; keep the
         // hottest reading per name so the tooltip shows each device once.
-        const seen = {};
+        const seen = Object.create(null);
         const unique = [];
 
         for (let i = 0; i < entries.length; i++) {
@@ -1731,7 +1799,7 @@ Singleton {
 
     function applyDiskIo(content) {
         const now = Date.now();
-        const current = {};
+        const current = Object.create(null);
         const lines = content.split("\n");
         const wholeDisk = /^(nvme\d+n\d+|sd[a-z]+|vd[a-z]+|mmcblk\d+|xvd[a-z]+|dasd[a-z]+)$/;
 
@@ -1758,6 +1826,17 @@ Singleton {
 
         if (previous && previousTime > 0 && now > previousTime) {
             const elapsed = (now - previousTime) / 1000;
+
+            // The fast timer and a tooltip-open reload can land a few ms
+            // apart; dividing by that window turns a few sectors into a
+            // graph-flattening spike. Keep the new baseline and wait for the
+            // next real sample.
+            if (elapsed < 0.25) {
+                metrics.diskIoPrevious = current;
+                metrics.diskIoPreviousTime = now;
+                return;
+            }
+
             let readSectors = 0;
             let writeSectors = 0;
 
@@ -1891,6 +1970,7 @@ Singleton {
 
     function applyWanIp(content) {
         const text = String(content || "").trim();
+        let valid = false;
         let ip = text;
         let country = "";
 
@@ -1911,6 +1991,13 @@ Singleton {
         if (/^[0-9a-fA-F:.]{3,45}$/.test(ip)) {
             metrics.wanIp = ip;
             metrics.wanCountry = country;
+            valid = true;
+        }
+
+        // Only a successful lookup arms the 5-minute cache; a failed request
+        // must retry when the tooltip reopens.
+        if (valid) {
+            metrics.wanIpUpdatedAt = Date.now();
         }
     }
 
@@ -1937,7 +2024,6 @@ Singleton {
         const now = Date.now();
 
         if (now - metrics.wanIpUpdatedAt > 300000) {
-            metrics.wanIpUpdatedAt = now;
             wanIpProcess.running = true;
         }
     }
@@ -1981,7 +2067,7 @@ Singleton {
 
     function applyCpuFreq(content) {
         const lines = String(content || "").split("\n");
-        const frequencies = [];
+        const byIndex = Object.create(null);
         let powerW = 0;
 
         for (let i = 0; i < lines.length; i++) {
@@ -2005,12 +2091,23 @@ Singleton {
             const mhz = Number(fields[1]);
 
             if (Number.isInteger(index) && index >= 0 && index < 1024 && Number.isFinite(mhz) && mhz > 0) {
-                frequencies[index] = mhz;
+                byIndex[index] = mhz;
             }
+        }
+
+        // Dense array, keeping the CPU index: offline cores read as 0 and
+        // render as "--" instead of shifting the labels.
+        const frequencies = [];
+        const indexes = Object.keys(byIndex).map(Number).sort(function (a, b) { return a - b; });
+        const lastIndex = indexes.length > 0 ? indexes[indexes.length - 1] : -1;
+
+        for (let i = 0; i <= lastIndex; i++) {
+            frequencies.push(Number(byIndex[i]) || 0);
         }
 
         metrics.coreFreqMhz = frequencies;
         metrics.systemPowerW = powerW;
+        metrics.systemPowerAt = powerW > 0 ? Date.now() : 0;
     }
 
     function applyUptime(content) {
@@ -2059,7 +2156,7 @@ Singleton {
 
     function applyBatteryCycles(content) {
         const value = Number(String(content).trim());
-        metrics.batteryCycles = Number.isFinite(value) ? value : 0;
+        metrics.batteryCycles = Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
     }
 
     FileView {
@@ -2123,6 +2220,15 @@ Singleton {
     }
 
     FileView {
+        id: bootIdFile
+
+        path: "/proc/sys/kernel/random/boot_id"
+        printErrors: false
+        onLoaded: metrics.bootId = String(text()).trim()
+        onLoadFailed: metrics.bootId = ""
+    }
+
+    FileView {
         id: procUptime
         path: "/proc/uptime"
         onLoaded: metrics.applyUptime(text())
@@ -2145,7 +2251,9 @@ Singleton {
     FileView {
         id: procNetIpv6Route
         path: "/proc/net/ipv6_route"
+        printErrors: false
         onLoaded: metrics.applyNetIpv6Route(text())
+        onLoadFailed: metrics.networkRouteV6 = ""
     }
 
     FileView {
@@ -2297,9 +2405,10 @@ Singleton {
     Timer {
         // Battery flow: the pack rate while discharging, the charge rate while
         // charging, and the machine's draw on mains with a full pack (so the
-        // graph is never empty while plugged).
+        // graph is never empty while plugged). It follows the Battery data
+        // source, not merely the presence of a battery.
         interval: metrics.fastIntervalMs
-        running: metrics.hasBattery
+        running: metrics.batteryEnabled && metrics.hasBattery
         repeat: true
         triggeredOnStart: true
 
@@ -2308,13 +2417,13 @@ Singleton {
                 return;
             }
 
-            const outW = metrics.batteryCharging ? 0 : (metrics.systemPowerW > 0 ? metrics.systemPowerW : Math.abs(metrics.batteryPowerW));
+            const now = Date.now();
+            const freshPower = metrics.systemPowerAt > 0 && now - metrics.systemPowerAt <= 2 * metrics.slowIntervalMs;
+            const outW = metrics.batteryCharging ? 0 : (freshPower && metrics.systemPowerW > 0 ? metrics.systemPowerW : Math.abs(metrics.batteryPowerW));
             const inW = metrics.batteryCharging ? Math.abs(metrics.batteryPowerW) : 0;
 
             metrics.pushRateHistory("powerOutHistory", outW);
             metrics.pushRateHistory("powerInHistory", inW);
-
-            const now = Date.now();
             const elapsed = metrics.powerAverageAt > 0 ? Math.min(60000, now - metrics.powerAverageAt) : 0;
             const total = outW + inW;
 
@@ -2389,6 +2498,13 @@ Singleton {
             waitForEnd: true
             onStreamFinished: metrics.applyNetSession(netSessionOutput.text)
         }
+
+        onExited: function (exitCode, exitStatus) {
+            // A missing file is a valid fresh session, not a failed load.
+            if (exitCode === 0) {
+                metrics.netSessionLoaded = true;
+            }
+        }
     }
 
     Timer {
@@ -2412,7 +2528,14 @@ Singleton {
         }
 
         onExited: function (exitCode, exitStatus) {
-            if (exitCode !== 0 && exitCode !== 124) {
+            // Do not keep rows for a filesystem that findmnt could not
+            // confirm (timeout or hard failure); exit 1 simply means no match.
+            if (exitCode !== 0 && exitCode !== 1) {
+                metrics.mounts = [];
+                metrics.diskPercent = 0;
+            }
+
+            if (exitCode !== 0 && exitCode !== 1 && exitCode !== 124) {
                 console.warn("yassm: findmnt exited with", exitCode);
             }
         }
@@ -2654,7 +2777,7 @@ Singleton {
     Process {
         id: gpuDetector
 
-        command: ["bash", metrics.gpuDetectScriptPath]
+        command: ["timeout", "5", "bash", metrics.gpuDetectScriptPath]
 
         stdout: SplitParser {
             onRead: data => {
@@ -2699,6 +2822,10 @@ Singleton {
         path: metrics.gpuKind === "agx" ? metrics.gpuPath : ""
         printErrors: false
         onLoaded: metrics.applyAgxStats(text())
+        onLoadFailed: {
+            metrics.gpu = null;
+            metrics.gpuPowerMw = 0;
+        }
     }
 
     FileView {
@@ -2740,6 +2867,16 @@ Singleton {
     }
 
     Timer {
+        // A GPU can appear (eGPU, driver load) after the first detection
+        // failed; retry occasionally without polling every tick.
+        interval: 60000
+        running: metrics.gpuEnabled && metrics.gpuKind === "none"
+        repeat: true
+
+        onTriggered: metrics.detectGpuIfNeeded()
+    }
+
+    Timer {
         interval: metrics.gpuSampleInterval
         running: metrics.gpuEnabled && metrics.gpuKind !== "none"
         repeat: true
@@ -2750,7 +2887,9 @@ Singleton {
                 metrics.updateGpuFromSysfs();
             } else if (metrics.gpuKind === "agx") {
                 metrics.updateGpuFromAgx();
-            } else if (metrics.gpuKind === "nvidia") {
+            } else if (metrics.gpuKind === "nvidia" && metrics.gpuActive) {
+                // nvidia-smi wakes a runtime-suspended GPU; only do it while a
+                // bar/desktop consumer is actually visible.
                 metrics.updateGpuFromCommand();
             }
         }
@@ -2771,8 +2910,5 @@ Singleton {
         netSessionProcess.running = true;
         selfUidProcess.running = true;
         passwdProcess.running = true;
-        // Prime the network mounts so the first DISK tooltip already knows how
-        // wide its rows will be (and shows them without waiting).
-        networkMountProcess.running = true;
     }
 }

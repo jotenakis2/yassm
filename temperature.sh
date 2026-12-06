@@ -81,7 +81,7 @@ for path in /sys/class/hwmon/hwmon*/temp*_input; do
 	[[ ${raw} =~ ^-?[0-9]+$ ]] || continue
 	raw=$(normalize_raw "${raw}")
 
-	if (( raw > 0 && raw < 200000 )); then
+	if (( raw != 0 && raw > -200000 && raw < 200000 )); then
 		label=$(sensor_label "${path}")
 		# The third field is the sysfs path relative to /sys/class: the
 		# settings key is that path plus the label, so two devices that share
@@ -121,7 +121,7 @@ for path in /sys/class/thermal/thermal_zone*/temp; do
 	[[ ${raw} =~ ^-?[0-9]+$ ]] || continue
 	raw=$(normalize_raw "${raw}")
 
-	if (( raw > 0 && raw < 200000 )); then
+	if (( raw != 0 && raw > -200000 && raw < 200000 )); then
 		label=$(sensor_label "${path}")
 		if [[ -n ${hwmon_keys[${label}]:-} ]]; then
 			continue

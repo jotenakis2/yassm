@@ -71,7 +71,7 @@ PanelWindow {
         return lines.join("\n");
     }
 
-    readonly property int panelWidth: Math.min(Style.space(440), Math.max(Style.space(280), (root.screen ? root.screen.width : Style.space(440)) - root.panelMargin * 2))
+    readonly property int panelWidth: Math.min(Style.space(440), Math.max(Style.space(320), (root.screen ? root.screen.width : Style.space(440)) - root.panelMargin * 2))
     readonly property int panelPadding: Style.space(16)
     readonly property int toggleRowHeight: Style.space(34)
     readonly property int panelMargin: Style.space(4)
@@ -79,6 +79,9 @@ PanelWindow {
     // to a not-yet-initialised readonly property logged QML warnings on open.
     property QtObject hostBar: null
     property string barPosition: "top"
+    readonly property int barThickness: root.hostBar ? Math.max(0, Number(root.hostBar.barSize) || 0) : 0
+    readonly property int panelEdge: (root.barPosition === "left" || root.barPosition === "right") ? root.barThickness + root.panelMargin : Style.space(8)
+    readonly property int panelTopEdge: root.barPosition === "top" ? root.barThickness + root.panelMargin : Style.space(8)
 
     function refreshHostBar() {
         const widget = root.hostWidget;
@@ -90,6 +93,7 @@ PanelWindow {
 
     onHostWidgetChanged: {
         root.refreshHostBar();
+        root.syncDetectedSensors();
         // Application names are needed by the CLICS labels before that section
         // is opened: a target set to an app would otherwise display its raw
         // "app:<id>" value.
@@ -98,8 +102,10 @@ PanelWindow {
     Component.onCompleted: {
         root.refreshHostBar();
         root.syncTemperatureUser();
+        root.syncDetectedSensors();
+        root.syncMountOptions();
     }
-    readonly property int maxPanelHeight: Math.max(Style.space(160), root.height - root.panelMargin * 2)
+    readonly property int maxPanelHeight: Math.max(Style.space(160), root.height - root.panelMargin * 2 - root.barThickness)
     readonly property int panelHeight: Math.min(settingsColumn.implicitHeight + root.panelPadding * 2, root.maxPanelHeight)
 
     function scrollPanel(deltaY) {
@@ -110,6 +116,27 @@ PanelWindow {
         }
 
         settingsFlick.contentY = Math.max(0, Math.min(max, settingsFlick.contentY - deltaY));
+    }
+
+    // Focused editors can open below the viewport; bring them into view so
+    // typing is not invisible.
+    function revealItem(item) {
+        if (!item || !settingsFlick) {
+            return;
+        }
+
+        const point = item.mapToItem(settingsColumn, 0, 0);
+        const top = point.y;
+        const bottom = top + item.height;
+        const viewTop = settingsFlick.contentY;
+        const viewBottom = viewTop + settingsFlick.height;
+        const max = Math.max(0, settingsFlick.contentHeight - settingsFlick.height);
+
+        if (top < viewTop) {
+            settingsFlick.contentY = Math.max(0, top - Style.space(8));
+        } else if (bottom > viewBottom) {
+            settingsFlick.contentY = Math.min(max, bottom - settingsFlick.height + Style.space(8));
+        }
     }
 
     function clampScroll() {
@@ -195,31 +222,6 @@ PanelWindow {
     property real dragOffsetY: 0
     property string moduleHint: ""
 
-    // The bar widget must keep showing something: the desktop widget draws
-    // its content from that instance, and an empty YASSM slot is useless.
-    readonly property int enabledModuleCount: {
-        let count = 0;
-
-        for (let i = 0; i < root.moduleSettings.length; i++) {
-            const entry = root.moduleSettings[i];
-
-            if (root.hostWidget && root.hostWidget.setting(entry.key, entry.defaultValue !== false)) {
-                count += 1;
-            }
-        }
-
-        return count;
-    }
-
-    Timer {
-        id: moduleHintTimer
-
-        interval: 3000
-        repeat: false
-
-        onTriggered: root.moduleHint = ""
-    }
-
     // Section disclosure state, kept for the session only.
     // Accordion: a single top-level section is expanded at a time (empty =
     // all folded). A submenu is expanded inside its section.
@@ -248,21 +250,24 @@ PanelWindow {
 
     // Sensor toggles list what the Temperature tooltip shows, keyed exactly as
     // BarWidget stores them (sysfs path + label). Fans share the list.
-    readonly property var hiddenSensors: {
-        const stored = root.hostWidget ? root.hostWidget.hiddenSensors : [];
-
-        return Array.isArray(stored) ? stored : [];
-    }
+    readonly property var hiddenSensors: root.hostWidget ? root.hostWidget.hiddenSensors : []
 
     // Custom names, keyed like hiddenSensors: the tooltip and this panel both
     // show them instead of the driver label. Empty entries mean "original".
     readonly property var sensorNames: {
         const stored = root.hostWidget ? root.hostWidget.sensorNames : {};
 
-        return stored && typeof stored === "object" ? stored : {};
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
     }
 
-    readonly property var detectedSensors: {
+    // Stable model: Yassm.SystemMetrics reassigns temperatures/fans on every
+    // slow tick. Rebuilding the Repeater there destroyed an open rename field
+    // and reordered rows under the pointer. Only publish a new array when the
+    // visible content actually changed.
+    property var detectedSensors: []
+    property string detectedSensorsKey: ""
+
+    function syncDetectedSensors() {
         const rows = [];
         const temperatures = Yassm.SystemMetrics.temperatures || [];
         const fans = Yassm.SystemMetrics.fans || [];
@@ -274,8 +279,9 @@ PanelWindow {
             rows.push({
                 key: key,
                 sensorName: String(temperatures[i].sensor),
-                label: root.sensorName(key, label),
-                defaultLabel: label
+                label: root.sensorName(key, label, String(temperatures[i].sensor)),
+                defaultLabel: label,
+                kind: "temp"
             });
         }
 
@@ -286,19 +292,74 @@ PanelWindow {
             rows.push({
                 key: key,
                 sensorName: String(fans[i].name),
-                label: root.sensorName(key, label),
-                defaultLabel: label
+                label: root.sensorName(key, label, String(fans[i].name)),
+                defaultLabel: label,
+                kind: "fan"
             });
         }
 
-        return rows;
+        // Stable display order: hwmon/temperature enumeration can change
+        // between two slow ticks, and reordering rows under the pointer would
+        // close an open rename field.
+        rows.sort(function (left, right) {
+            if (left.kind !== right.kind) {
+                return left.kind === "temp" ? -1 : 1;
+            }
+
+            return left.key < right.key ? -1 : (left.key > right.key ? 1 : 0);
+        });
+
+        const signature = JSON.stringify(rows.map(function (row) {
+            return [row.kind, row.key, row.sensorName, row.label, row.defaultLabel];
+        }));
+
+        if (signature !== root.detectedSensorsKey) {
+            root.detectedSensorsKey = signature;
+            root.detectedSensors = rows;
+        }
     }
 
-    function sensorName(key, fallback) {
-        const stored = root.sensorNames[String(key)];
+    onHiddenSensorsChanged: root.syncDetectedSensors()
+    onSensorNamesChanged: root.syncDetectedSensors()
+
+    Connections {
+        target: Yassm.SystemMetrics
+
+        function onTemperaturesChanged() { root.syncDetectedSensors() }
+        function onFansChanged() { root.syncDetectedSensors() }
+    }
+
+    function sensorName(key, fallback, rawName) {
+        const exact = String(key);
+        let stored = root.sensorNames[exact];
+        const wanted = String(rawName === undefined || rawName === null ? (fallback === undefined || fallback === null ? "" : fallback) : rawName);
+
+        if (stored === undefined || stored === null) {
+            for (const saved in root.sensorNames) {
+                const separator = String(saved).indexOf("|");
+
+                if (separator >= 0 && String(saved).slice(separator + 1) === wanted) {
+                    stored = root.sensorNames[saved];
+                    break;
+                }
+            }
+        }
+
         const value = stored === undefined || stored === null ? "" : String(stored).trim();
 
         return value === "" ? String(fallback) : value;
+    }
+
+    function sensorKeyKnown(key) {
+        const wanted = String(key);
+
+        for (let i = 0; i < root.detectedSensors.length; i++) {
+            if (String(root.detectedSensors[i].key) === wanted) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     function sensorIsHidden(key, name) {
@@ -316,7 +377,10 @@ PanelWindow {
             const saved = String(root.hiddenSensors[i]);
             const separator = saved.indexOf("|");
 
-            if (separator >= 0 && saved.slice(separator + 1) === wanted) {
+            // Name fallback is only for a path that no longer exists. If the
+            // saved key is still a detected sensor, it belongs to that other
+            // row (two fans can share a label) and must not hide this one.
+            if (separator >= 0 && saved.slice(separator + 1) === wanted && !root.sensorKeyKnown(saved)) {
                 return true;
             }
         }
@@ -346,13 +410,31 @@ PanelWindow {
         root.renamingSensor = String(key);
     }
 
-    function setSensorName(key, name) {
+    function setSensorName(key, name, rawName) {
         if (!root.hostWidget) {
             return;
         }
 
-        const next = Object.assign({}, root.sensorNames);
+        const next = {};
+
+        for (const saved in root.sensorNames) {
+            next[saved] = root.sensorNames[saved];
+        }
+
         const value = String(name || "").trim().replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30);
+        const wanted = String(rawName === undefined || rawName === null ? "" : rawName);
+
+        // Drop a stale path key that carried the same driver label, so an
+        // empty field really restores the default after a hwmon renumber.
+        if (wanted !== "") {
+            for (const saved in next) {
+                const separator = String(saved).indexOf("|");
+
+                if (String(saved) !== String(key) && separator >= 0 && String(saved).slice(separator + 1) === wanted) {
+                    delete next[saved];
+                }
+            }
+        }
 
         if (value === "") {
             delete next[String(key)];
@@ -381,24 +463,33 @@ PanelWindow {
         root.hostWidget.updateSetting("hiddenSensors", []);
     }
 
-    function setSensorVisible(key, visible) {
+    function setSensorVisible(key, visible, name) {
         if (!root.hostWidget) {
             return;
         }
 
-        const next = root.hiddenSensors.slice();
-        const index = next.indexOf(String(key));
+        let next = root.hiddenSensors.slice();
+        const wantedKey = String(key);
+        const wantedName = name === undefined || name === null ? "" : String(name);
 
         if (visible) {
-            if (index >= 0) {
-                next.splice(index, 1);
-            }
-        } else {
-            if (index < 0) {
-                next.push(String(key));
-            }
+            next = next.filter(function (entry) {
+                const saved = String(entry);
 
-            if (root.renamingSensor === String(key)) {
+                if (saved === wantedKey) {
+                    return false;
+                }
+
+                const separator = saved.indexOf("|");
+
+                // Remove the stale name key after a hwmon renumber, but keep
+                // the exact key of another detected sensor with the same name.
+                return !(separator >= 0 && saved.slice(separator + 1) === wantedName && !root.sensorKeyKnown(saved));
+            });
+        } else if (next.indexOf(wantedKey) < 0) {
+            next.push(wantedKey);
+
+            if (root.renamingSensor === wantedKey) {
                 root.renamingSensor = "";
             }
         }
@@ -412,8 +503,27 @@ PanelWindow {
         Yassm.SystemMetrics.setTemperatureUser(root, root.visible === true);
     }
 
-    onVisibleChanged: root.syncTemperatureUser()
-    Component.onDestruction: Yassm.SystemMetrics.setTemperatureUser(root, false)
+    // The Mounts checklist must be able to list local and network mounts even
+    // when the bar itself is not hovering DISK. The panel is a legitimate
+    // consumer while its Mounts subsection is open.
+    function syncMountUsers() {
+        const on = root.visible === true && root.openSection === "data" && root.openSubsection === "mounts";
+
+        Yassm.SystemMetrics.setDiskUser(root, on);
+        Yassm.SystemMetrics.setNetworkMountUser(root, on);
+    }
+
+    onVisibleChanged: {
+        root.syncTemperatureUser();
+        root.syncMountUsers();
+    }
+    onOpenSectionChanged: root.syncMountUsers()
+    onOpenSubsectionChanged: root.syncMountUsers()
+    Component.onDestruction: {
+        Yassm.SystemMetrics.setTemperatureUser(root, false);
+        Yassm.SystemMetrics.setDiskUser(root, false);
+        Yassm.SystemMetrics.setNetworkMountUser(root, false);
+    }
 
     // Left-click targets: one row per module.
     readonly property var clickModules: [
@@ -518,8 +628,34 @@ PanelWindow {
         }
     ]).concat(root.hostWidget ? root.hostWidget.clickAppChoices : [])
 
+    function copyMap(source) {
+        const out = {};
+
+        if (source && typeof source === "object") {
+            for (const key in source) {
+                out[key] = source[key];
+            }
+        }
+
+        return out;
+    }
+
     function clickTarget(key) {
         return root.hostWidget ? root.hostWidget.clickTarget(key) : "preset:monitor";
+    }
+
+    function clickOptionsFor(key) {
+        const target = root.clickTarget(key);
+        const options = root.clickOptions;
+
+        if (target.startsWith("app:") && !options.some(function (option) { return option.value === target; })) {
+            // The app disappeared after the target was selected. Keep the
+            // current value selectable instead of silently pressing Enter
+            // selects the first item.
+            return options.concat([{ value: target, label: target.slice(4) }]);
+        }
+
+        return options;
     }
 
     function setClickTarget(key, value) {
@@ -527,7 +663,11 @@ PanelWindow {
             return;
         }
 
-        const next = Object.assign({}, root.hostWidget.clickApps);
+        const next = {};
+
+        for (const key in root.hostWidget.clickApps) {
+            next[key] = root.hostWidget.clickApps[key];
+        }
         next[key] = value;
         root.hostWidget.updateSetting("clickApps", next);
     }
@@ -592,19 +732,20 @@ PanelWindow {
 
     readonly property var desktopWidgetRows: {
         const widgets = root.desktopWidgetsSettings;
-        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
+        const collected = root.hostWidget && root.hostWidget.dataModules ? root.hostWidget.dataModules : ({});
         const rows = [];
 
         for (let i = 0; i < root.desktopOrderedModules.length; i++) {
             const entry = root.desktopOrderedModules[i];
             const key = root.orderKey(entry.key);
 
-            if (widgets[key] && root.hostWidget && collected[key] !== false) {
+            if (widgets[key] && root.hostWidget) {
                 rows.push({
                     module: key,
                     label: entry.label,
                     icon: entry.icon,
-                    corner: String(widgets[key].corner || "top-right")
+                    corner: String(widgets[key].corner || "top-right"),
+                    collected: collected[key] !== false
                 });
             }
         }
@@ -614,7 +755,7 @@ PanelWindow {
 
     readonly property var desktopAddOptions: {
         const widgets = root.desktopWidgetsSettings;
-        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
+        const collected = root.hostWidget && root.hostWidget.dataModules ? root.hostWidget.dataModules : ({});
         const options = [
             {
                 value: "",
@@ -648,7 +789,11 @@ PanelWindow {
             return;
         }
 
-        const next = Object.assign({}, root.desktopWidgetsSettings);
+        const next = {};
+
+        for (const key in root.desktopWidgetsSettings) {
+            next[key] = root.desktopWidgetsSettings[key];
+        }
 
         next[module] = {
             corner: "top-right"
@@ -672,7 +817,7 @@ PanelWindow {
             return;
         }
 
-        const next = Object.assign({}, root.desktopWidgetsSettings);
+        const next = root.copyMap(root.desktopWidgetsSettings);
 
         delete next[module];
         root.setDesktopWidgets(next);
@@ -683,23 +828,28 @@ PanelWindow {
             return;
         }
 
-        const next = Object.assign({}, root.desktopWidgetsSettings);
+        const next = root.copyMap(root.desktopWidgetsSettings);
 
-        next[module] = Object.assign({}, next[module], {
-            corner: corner
-        });
+        const entry = root.copyMap(next[module]);
+
+        entry.corner = corner;
+        next[module] = entry;
         root.setDesktopWidgets(next);
     }
 
     // The bar shows a chosen subset, on the same model as the desktop: drag to
     // order, cross to remove, + to add.
-    // Every mount the sampler sees; "/" is always listed and forced.
-    readonly property var mountOptions: {
+    // Every mount the sampler sees; "/" is always listed and forced. Cached
+    // so a slow-tick refresh does not recreate every row while the user is
+    // interacting with the checklist.
+    property var mountOptions: []
+    property string mountOptionsKey: ""
+
+    function syncMountOptions() {
         const local = Yassm.SystemMetrics.mounts || [];
         const network = Yassm.SystemMetrics.networkMounts || [];
         const seen = Object.create(null);
         const rows = [];
-
         const all = local.concat(network);
 
         for (let i = 0; i < all.length; i++) {
@@ -710,21 +860,30 @@ PanelWindow {
             }
 
             seen[target] = true;
-            rows.push({
-                target: target
-            });
+            rows.push({ target: target });
         }
 
         rows.sort(function (left, right) {
             return left.target < right.target ? -1 : (left.target > right.target ? 1 : 0);
         });
 
-        return rows;
+        const signature = JSON.stringify(rows.map(function (row) { return row.target; }));
+
+        if (signature !== root.mountOptionsKey) {
+            root.mountOptionsKey = signature;
+            root.mountOptions = rows;
+        }
     }
 
+    Connections {
+        target: Yassm.SystemMetrics
+
+        function onMountsChanged() { root.syncMountOptions() }
+        function onNetworkMountsChanged() { root.syncMountOptions() }
+    }
 
     readonly property var barWidgetRows: {
-        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
+        const collected = root.hostWidget && root.hostWidget.dataModules ? root.hostWidget.dataModules : ({});
         const rows = [];
 
         for (let i = 0; i < root.orderedModules.length; i++) {
@@ -744,7 +903,7 @@ PanelWindow {
     }
 
     readonly property var barAddOptions: {
-        const collected = root.hostWidget ? root.hostWidget.dataModules : ({});
+        const collected = root.hostWidget && root.hostWidget.dataModules ? root.hostWidget.dataModules : ({});
         const options = [
             {
                 value: "",
@@ -805,7 +964,7 @@ PanelWindow {
             return;
         }
 
-        if (root.enabledModuleCount <= 1) {
+        if (root.barWidgetRows.length <= 1) {
             root.moduleHint = Yassm.I18n.t("settings.keep_one_module");
             moduleHintTimer.restart();
             return;
@@ -831,6 +990,11 @@ PanelWindow {
             return;
         }
 
+        // Freeze the desktop order before the bar order changes, so the two
+        // lists stay independent even for a config that never reordered the
+        // desktop widgets.
+        root.hostWidget.updateSetting("desktopOrder", root.hostWidget.desktopOrder.slice());
+
         const moved = shown.splice(from, 1)[0];
 
         shown.splice(to, 0, moved);
@@ -850,6 +1014,17 @@ PanelWindow {
         }
 
         root.hostWidget.updateSetting("moduleOrder", order);
+    }
+
+    function desktopScreenOptionsFor(current) {
+        const options = root.desktopScreenOptions;
+        const value = String(current || "");
+
+        if (value !== "" && !options.some(function (option) { return option.value === value; })) {
+            return options.concat([{ value: value, label: value + " (?)" }]);
+        }
+
+        return options;
     }
 
     readonly property var desktopScreenOptions: {
@@ -938,9 +1113,7 @@ PanelWindow {
         if (value !== "" && order.indexOf(value) < 0) {
             const kept = root.desktopCornerOption(value);
 
-            if (kept) {
-                options.push(kept);
-            }
+            options.push(kept || { value: value, label: value });
         }
 
         return options;
@@ -956,27 +1129,6 @@ PanelWindow {
             label: Yassm.I18n.t("settings.desktop_horizontal")
         }
     ]
-
-    function moveModule(from, to) {
-        if (!root.hostWidget || from === to) {
-            return;
-        }
-
-        const order = root.hostWidget.moduleOrder.slice();
-
-        if (from < 0 || from >= order.length || to < 0 || to >= order.length) {
-            return;
-        }
-
-        // Freeze the desktop order before the bar order changes, so the two
-        // lists stay independent even for a config that never reordered the
-        // desktop widgets.
-        root.hostWidget.updateSetting("desktopOrder", root.hostWidget.desktopOrder.slice());
-
-        const moved = order.splice(from, 1)[0];
-        order.splice(to, 0, moved);
-        root.hostWidget.updateSetting("moduleOrder", order);
-    }
 
     function moveDesktopModule(from, to) {
         if (!root.hostWidget || from === to) {
@@ -1002,7 +1154,10 @@ PanelWindow {
         let next = 0;
 
         for (let i = 0; i < order.length; i++) {
-            if (widgets[order[i]]) {
+            // Only move modules that are actually shown: a widget whose Data
+            // source is unchecked keeps its slot and must not consume a
+            // visible entry (that wrote undefined into desktopOrder).
+            if (shown.indexOf(order[i]) >= 0) {
                 order[i] = shown[next];
                 next += 1;
             }
@@ -1049,11 +1204,11 @@ PanelWindow {
         antialiasing: true
         smooth: true
 
-        readonly property real baseY: root.barPosition === "bottom" ? Math.max(root.panelMargin, root.height - root.panelHeight - root.panelMargin) : (root.barPosition === "left" || root.barPosition === "right") ? Math.max(root.panelMargin, Math.round((root.height - root.panelHeight) / 2)) : root.panelMargin + Style.space(4)
-        x: Math.max(Style.space(8), Math.min(root.panelX + root.panelOffsetX, root.width - width - Style.space(8)))
-        // The top panel sits a few pixels lower than the bare margin: flush
-        // against the bar it looked cramped.
-        y: Math.max(Style.space(8), Math.min(settingsPanel.baseY + root.panelOffsetY, root.height - height - Style.space(8)))
+        readonly property real baseY: root.barPosition === "bottom" ? Math.max(root.panelMargin, root.height - root.panelHeight - root.panelMargin - root.barThickness) : (root.barPosition === "left" || root.barPosition === "right") ? Math.max(root.panelMargin, Math.round((root.height - root.panelHeight) / 2)) : root.barThickness + root.panelMargin + Style.space(4)
+        x: Math.max(root.panelEdge, Math.min(root.panelX + root.panelOffsetX, root.width - width - root.panelEdge))
+        // The top panel sits below the bar: the grip and the top border must
+        // stay clickable and visible.
+        y: Math.max(root.panelTopEdge, Math.min(settingsPanel.baseY + root.panelOffsetY, root.height - height - Style.space(8)))
 
         MouseArea {
             anchors.fill: parent
@@ -1061,6 +1216,16 @@ PanelWindow {
             onPressed: {
                 // Consume clicks inside the panel.
             }
+        }
+
+        // A focused dropdown/field consumes Escape before the sibling
+        // PanelKeyCatcher sees it; keep the close shortcut on the card itself.
+        Keys.onEscapePressed: function (event) {
+            if (root.hostWidget) {
+                root.hostWidget.close();
+            }
+
+            event.accepted = true;
         }
 
         // A small grip and a wide invisible handle at the top edge: drag the
@@ -1105,8 +1270,8 @@ PanelWindow {
                         return;
                     }
 
-                    const wantedX = Math.max(Style.space(8), Math.min(root.panelX + panelDragHandle.baseOffsetX + translation.x, root.width - settingsPanel.width - Style.space(8)));
-                    const wantedY = Math.max(Style.space(8), Math.min(settingsPanel.baseY + panelDragHandle.baseOffsetY + translation.y, root.height - settingsPanel.height - Style.space(8)));
+                    const wantedX = Math.max(root.panelEdge, Math.min(root.panelX + panelDragHandle.baseOffsetX + translation.x, root.width - settingsPanel.width - root.panelEdge));
+                    const wantedY = Math.max(root.panelTopEdge, Math.min(settingsPanel.baseY + panelDragHandle.baseOffsetY + translation.y, root.height - settingsPanel.height - Style.space(8)));
 
                     root.panelOffsetX = wantedX - root.panelX;
                     root.panelOffsetY = wantedY - settingsPanel.baseY;
@@ -1252,7 +1417,7 @@ PanelWindow {
 
                         PanelToolTip {
                             visible: modulesHeaderHover.hovered
-                            text: Yassm.I18n.t("settings.drag_hint")
+                            text: Yassm.I18n.t("settings.data_tip")
                         }
                     }
 
@@ -1391,7 +1556,7 @@ PanelWindow {
                         fontFamily: Style.font.family
                         titleSize: Style.font.body
                         foreground: Commons.Color.popups.text
-                        checked: root.hostWidget ? root.hostWidget.desktopExtended : true
+                        checked: root.hostWidget ? root.hostWidget.desktopExtended : false
 
                         onClicked: {
                             if (root.hostWidget) {
@@ -1443,7 +1608,7 @@ PanelWindow {
                         }
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -1534,7 +1699,7 @@ PanelWindow {
                         }
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -1688,7 +1853,7 @@ PanelWindow {
                                     checked: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
 
                                     onClicked: {
-                                        root.setSensorVisible(sensorRow.modelData.key, !checked);
+                                        root.setSensorVisible(sensorRow.modelData.key, !checked, sensorRow.modelData.sensorName);
                                     }
                                 }
 
@@ -1741,19 +1906,25 @@ PanelWindow {
                                         return;
                                     }
 
-                                    text = root.sensorName(sensorRow.modelData.key, "");
+                                    text = root.sensorName(sensorRow.modelData.key, "", sensorRow.modelData.sensorName);
                                     Qt.callLater(function () {
                                         sensorNameField.forceActiveFocus();
                                     });
                                 }
-                                onActiveFocusChanged: root.commandEditing = activeFocus
+                                onActiveFocusChanged: {
+                                    root.commandEditing = activeFocus;
+
+                                    if (activeFocus) {
+                                        root.revealItem(sensorNameField);
+                                    }
+                                }
                                 // Enter and clicking away both commit; Esc
                                 // clears the key first, so editingFinished sees
                                 // no open field and leaves the name alone.
                                 onAccepted: sensorNameField.focus = false
                                 onEditingFinished: {
                                     if (root.renamingSensor === sensorRow.modelData.key) {
-                                        root.setSensorName(sensorRow.modelData.key, sensorNameField.text);
+                                        root.setSensorName(sensorRow.modelData.key, sensorNameField.text, sensorRow.modelData.sensorName);
                                     }
                                 }
                                 Keys.onEscapePressed: function (event) {
@@ -1948,7 +2119,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -2010,7 +2181,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -2271,7 +2442,7 @@ PanelWindow {
 
                             Layout.alignment: Qt.AlignVCenter
                             iconText: "+"
-                            tooltipText: Yassm.I18n.t("settings.desktop_add")
+                            tooltipText: Yassm.I18n.t("settings.bar_add")
                             foreground: Commons.Color.popups.text
                             hoverColor: Commons.Color.accent
                             bordered: true
@@ -2318,6 +2489,17 @@ PanelWindow {
                             Layout.fillWidth: true
                         }
                     }
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Style.space(4)
+                        visible: root.moduleHint !== "" && root.openSection === "bar"
+                        text: root.moduleHint
+                        color: Commons.Color.accent
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                        wrapMode: Text.WordWrap
+                    }
                 }
 
                 ColumnLayout {
@@ -2338,7 +2520,7 @@ PanelWindow {
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("showBoxes", true) : false
+                            checked: root.hostWidget ? root.hostWidget.setting("showBoxes", true) : true
 
                             onClicked: {
                                 if (root.hostWidget) {
@@ -2360,7 +2542,7 @@ PanelWindow {
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : false
+                            checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : true
 
                             onClicked: {
                                 if (root.hostWidget) {
@@ -2378,7 +2560,7 @@ PanelWindow {
                         visible: root.hostWidget ? root.hostWidget.showBoxes : true
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -2443,7 +2625,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -2507,7 +2689,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -2569,7 +2751,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -2631,7 +2813,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -2819,20 +3001,26 @@ PanelWindow {
                             Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.pinButton : "middle"
-                            options: [
-                                {
-                                    value: "middle",
-                                    label: Yassm.I18n.t("click.button_middle")
-                                },
-                                {
-                                    value: "right",
-                                    label: Yassm.I18n.t("click.button_right")
-                                },
-                                {
-                                    value: "left",
-                                    label: Yassm.I18n.t("click.button_left")
-                                }
-                            ]
+                            options: {
+                                const settingsButton = root.hostWidget ? root.hostWidget.settingsButton : "right";
+                                const all = [
+                                    { value: "middle", label: Yassm.I18n.t("click.button_middle") },
+                                    { value: "right", label: Yassm.I18n.t("click.button_right") },
+                                    { value: "left", label: Yassm.I18n.t("click.button_left") }
+                                ];
+
+                                return all.filter(function (option) {
+                                    if (option.value === "left" && (settingsButton === "left" || settingsButton === "double")) {
+                                        return false;
+                                    }
+
+                                    if (option.value === "right" && settingsButton === "right") {
+                                        return false;
+                                    }
+
+                                    return true;
+                                });
+                            }
                             foreground: Commons.Color.popups.text
                             background: Commons.Color.popups.background
                             fontFamily: Style.font.family
@@ -2875,6 +3063,7 @@ PanelWindow {
 
                                     if (commandField.visible) {
                                         commandField.forceActiveFocus();
+                                        root.revealItem(commandField);
                                     }
 
                                     if (commandField.activeFocus || clickRow.focusAttempts >= 12) {
@@ -2922,7 +3111,7 @@ PanelWindow {
 
                                         return target.startsWith("cmd:") ? "custom" : target;
                                     }
-                                    options: root.clickOptions
+                                    options: root.clickOptionsFor(clickRow.modelData.key)
                                     foreground: Commons.Color.popups.text
                                     background: Commons.Color.popups.background
                                     fontFamily: Style.font.family
@@ -2971,7 +3160,13 @@ PanelWindow {
                                 }
                                 verticalPadding: Style.space(1)
                                 opacity: activeFocus ? 1.0 : 0.45
-                                onActiveFocusChanged: root.commandEditing = activeFocus
+                                onActiveFocusChanged: {
+                                    root.commandEditing = activeFocus;
+
+                                    if (activeFocus) {
+                                        root.revealItem(commandField);
+                                    }
+                                }
                                 // Enter commits and hands the keyboard back: the
                                 // field loses the cursor and dims again.
                                 onAccepted: commandField.focus = false
@@ -2992,6 +3187,15 @@ PanelWindow {
                                 onEditingFinished: {
                                     const key = clickRow.modelData.key;
                                     const current = root.clickTarget(key);
+
+                                    // The dropdown may have moved away from a
+                                    // custom target while the field was losing
+                                    // focus; in that case the stale text must
+                                    // not put the row back into custom mode.
+                                    if (!current.startsWith("cmd:") && !current.startsWith("cmd2:")) {
+                                        return;
+                                    }
+
                                     const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
                                     const command = text.trim();
 
@@ -3292,7 +3496,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -3359,7 +3563,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -3422,7 +3626,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -3485,7 +3689,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -3623,7 +3827,7 @@ PanelWindow {
                             Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.setting("desktopScreen", "") : ""
-                            options: root.desktopScreenOptions
+                            options: root.desktopScreenOptionsFor(root.hostWidget ? root.hostWidget.setting("desktopScreen", "") : "")
                             foreground: Commons.Color.popups.text
                             background: Commons.Color.popups.background
                             fontFamily: Style.font.family
@@ -3682,7 +3886,7 @@ PanelWindow {
                             model: root.desktopWidgetRows
 
                             RowLayout {
-                                opacity: root.dragActive && root.dragList === "desktop" && root.dragFrom === desktopRow.index ? 0.4 : 1
+                                opacity: root.dragActive && root.dragList === "desktop" && root.dragFrom === desktopRow.index ? 0.4 : (desktopRow.modelData.collected === false ? 0.55 : 1)
                                 id: desktopRow
 
                                 required property var modelData
@@ -3784,7 +3988,7 @@ PanelWindow {
                                             }
 
                                             const point = mapToItem(desktopModuleList, mouse.x, mouse.y);
-                                            const pitch = root.toggleRowHeight + desktopModuleList.spacing;
+                                            const pitch = Style.space(32) + desktopModuleList.spacing;
                                             const target = Math.floor((point.y + desktopModuleList.spacing / 2) / pitch);
 
                                             root.dragTo = Math.max(0, Math.min(root.desktopWidgetRows.length - 1, target));
@@ -3912,6 +4116,15 @@ PanelWindow {
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
 
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
@@ -3956,6 +4169,15 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
 
                         Label {
                             Layout.fillWidth: true
@@ -4025,7 +4247,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -4091,6 +4313,15 @@ PanelWindow {
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
 
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
                         Label {
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
@@ -4137,7 +4368,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
                             onWheel: function (event) {
                                 root.scrollPanel(event.angleDelta.y);
@@ -4195,6 +4426,8 @@ PanelWindow {
                     }
                 }
             }
+        }
+
         Rectangle {
             visible: root.dragActive
             z: 100
@@ -4232,8 +4465,6 @@ PanelWindow {
                     font.pixelSize: Style.font.body
                 }
             }
-        }
-
         }
 
         Rectangle {

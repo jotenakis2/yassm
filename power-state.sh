@@ -17,6 +17,8 @@ shopt -s inherit_errexit
 
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 state_file=${state_dir}/power
+boot_id=""
+IFS= read -r boot_id </proc/sys/kernel/random/boot_id || true
 
 if [[ -L ${state_dir} ]]; then
 	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
@@ -32,6 +34,14 @@ write)
 	plugged=${2:-0}
 	plugged_since=${3:-0}
 	charging_since=${4:-0}
+
+	case ${plugged} in
+	0 | 1) ;;
+	*)
+		printf 'usage: %s [read|write <0|1> <plugged_ms> <charging_ms>]\n' "$0" >&2
+		exit 2
+		;;
+	esac
 
 	umask 077
 	mkdir -p -- "${state_dir}"
@@ -49,8 +59,8 @@ write)
 	tmp=$(mktemp "${state_dir}/.power.XXXXXX")
 	trap 'rm -f -- "${tmp}"' EXIT
 
-	printf 'plugged %s\nplugged_since %s\ncharging_since %s\n' \
-		"${plugged}" "${plugged_since}" "${charging_since}" >"${tmp}"
+	printf 'boot %s\nplugged %s\nplugged_since %s\ncharging_since %s\n' \
+		"${boot_id}" "${plugged}" "${plugged_since}" "${charging_since}" >"${tmp}"
 	chmod 600 -- "${tmp}"
 	mv -f -- "${tmp}" "${state_file}"
 	trap - EXIT

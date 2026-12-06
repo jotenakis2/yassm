@@ -20,7 +20,8 @@ for pid in /proc/[0-9]*; do
 		esac
 	done 2>/dev/null <"${pid}/io" || continue
 
-	name=$(<"${pid}/comm") || continue
+	name=""
+	IFS= read -r name <"${pid}/comm" || continue
 
 	printf '%s\t%s\t%s\t%s\n' "${pid##*/}" "${name}" "${r}" "${w}"
 done

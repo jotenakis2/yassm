@@ -22,7 +22,7 @@ sensors, battery, uptime and alerts, each with a detailed tooltip.
 
 ![YASSM tooltips opening across the modules](docs/media/yassm-demo.gif)
 
-*Tooltips opening across the modules — [full tour, 41 s MP4](https://github.com/jotenakis2/yassm/releases/download/1.5.0/yassm-demo.mp4).*
+*Tooltips opening across the modules — [full tour, 41 s MP4](docs/media/yassm-demo.mp4).*
 
 | Tooltips | |
 | --- | --- |
@@ -90,7 +90,7 @@ be changed per module in **Clicks** (preset, installed app, custom command that
 runs in a floating terminal and waits for Enter, interactive command that runs
 in the same floating terminal but closes with the program — `syswatch`, `htop`
 — or *Nothing* to make the click inert). A click in the gap between modules
-goes to the nearest module; outside the module row nothing happens.
+does nothing; only a module's own box triggers its action.
 
 ## Desktop widgets
 
@@ -321,7 +321,7 @@ its sampling. Measurements: [performance.md](performance.md).
 
 Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` and `systemd`. Optional:
 `btop` or `htop` (left-click target), `curl` and `ip` (network addresses and country flag),
-`nmcli` (Wi-Fi frequency), `ping` (NET latency), `nvidia-smi` (NVIDIA GPU),
+`iw` or `nmcli` (Wi-Fi detail), `ping` (NET latency), `nvidia-smi` (NVIDIA GPU),
 `less` (alerts and sensors reports), `sensors` (sensors report), UPower and
 NetworkManager (battery and SSID). A missing
 optional tool simply hides the corresponding field.

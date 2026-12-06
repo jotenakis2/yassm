@@ -35,15 +35,30 @@ QtObject {
         return parseContent(moduleTooltip(segment, withProcesses));
     }
 
+    function sensorKeyKnown(key) {
+        const wanted = String(key);
+        const metrics = Yassm.SystemMetrics;
+        const lists = [metrics.temperatures || [], metrics.fans || []];
+
+        for (let l = 0; l < lists.length; l++) {
+            for (let i = 0; i < lists[l].length; i++) {
+                if (String(lists[l][i].key) === wanted) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     function sensorIsHidden(key, name) {
         if (ctx.hiddenSensors.indexOf(String(key)) >= 0) {
             return true;
         }
 
         // A sensor whose sysfs path changed (hwmon renumbering, a resumed
-        // device) keeps the same display name; the saved key then no longer
-        // matches. Treat the name part of the saved key as authoritative, the
-        // same way the list already deduplicates sensors by name.
+        // device) keeps the same display name; fall back to the name only
+        // when the saved path is no longer one of the detected sensors.
         if (name === undefined || name === null) {
             return false;
         }
@@ -54,21 +69,41 @@ QtObject {
             const saved = String(ctx.hiddenSensors[i]);
             const separator = saved.indexOf("|");
 
-            if (separator >= 0 && saved.slice(separator + 1) === wanted) {
+            if (separator >= 0 && saved.slice(separator + 1) === wanted && !sensorKeyKnown(saved)) {
                 return true;
             }
         }
 
         return false;
     }
-    function sensorDisplayName(key, fallback) {
-        const stored = ctx.sensorNames[String(key)];
+    function sensorDisplayName(key, fallback, rawName) {
+        const exact = String(key);
+        let stored = ctx.sensorNames[exact];
+        const wanted = String(rawName === undefined || rawName === null ? (fallback === undefined || fallback === null ? "" : fallback) : rawName);
+
+        // A custom name keyed on an old hwmon path still applies when the
+        // sensor keeps its driver label.
+        if (stored === undefined || stored === null) {
+            for (const saved in ctx.sensorNames) {
+                const separator = String(saved).indexOf("|");
+
+                if (separator >= 0 && String(saved).slice(separator + 1) === wanted) {
+                    stored = ctx.sensorNames[saved];
+                    break;
+                }
+            }
+        }
+
         const value = stored === undefined || stored === null ? "" : String(stored).trim();
 
         // Control characters drive the tooltip formatting: a name must never
         // smuggle one in, and 30 characters keep the column reasonable.
-        return value === "" ? String(fallback) : value.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30);
+        return value === "" ? safeText(fallback).replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30) : value.replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, 30);
     }
+    function safeText(value) {
+        return String(value === undefined || value === null ? "" : value).replace(/[\u0000-\u001F\u007F]/g, " ");
+    }
+
     function masked(text, all) {
         const value = String(text);
 
@@ -130,8 +165,16 @@ QtObject {
         return parts.join("  ");
     }
 
-    function historyTrend(history) {
-        return Graph.historyTrend(history, Math.max(2, Math.round(60000 / Math.max(250, Yassm.SystemMetrics.fastIntervalMs))));
+    function historyTrend(history, minuteSamples, secondHistory) {
+        const values = (history || []).slice();
+
+        if (secondHistory !== undefined) {
+            for (let i = 0; i < values.length; i++) {
+                values[i] = (Number(values[i]) || 0) + (Number(secondHistory[i]) || 0);
+            }
+        }
+
+        return Graph.historyTrend(values, minuteSamples);
     }
 
     function graphScaleText(value, unit) {
@@ -162,7 +205,11 @@ QtObject {
 
         // Section title like the other blocks: a glyph, a label and the trend
         // of the window.
-        const trend = historyTrend(history);
+        // One minute is a fifth of the graph window; deriving the sample count
+        // from the window keeps GPU (Slow) and Fast histories on the same
+        // time basis, and the merged series makes a stacked graph's arrow
+        // agree with the plot.
+        const trend = historyTrend(history, Math.max(2, Math.round(window / 5)), secondHistory);
         const arrow = trend > 0 ? "↗" : (trend < 0 ? "↘" : "→");
 
         lines.splice(index, 0, centeredMark + ctx.iconGraph + " " + (trendLabel || Yassm.I18n.t("head.trend")) + " " + arrow);
@@ -240,7 +287,7 @@ QtObject {
 
         for (let i = 0; i < values.length; i++) {
             if (split) {
-                values[i] += other[i];
+                values[i] += Number(other[i]) || 0;
             }
         }
 
@@ -364,25 +411,32 @@ QtObject {
     function processTable(entries, memory) {
         let nameWidth = 0;
         let valueWidth = 0;
+        let ownerWidth = 0;
         const rows = [];
 
         for (let i = 0; i < entries.length; i++) {
-            const name = entries[i].name;
+            const name = safeText(entries[i].name);
             const value = memory ? Yassm.Format.formatKib(entries[i].value) : entries[i].value.toFixed(1) + "%";
+            const owner = entries[i].uid === undefined ? "" : safeText(Yassm.SystemMetrics.userName(entries[i].uid));
 
             nameWidth = Math.max(nameWidth, name.length);
             valueWidth = Math.max(valueWidth, value.length);
+            ownerWidth = Math.max(ownerWidth, owner.length);
             rows.push({
                 name: name,
                 value: value,
-                owner: entries[i].uid === undefined ? "" : Yassm.SystemMetrics.userName(entries[i].uid)
+                owner: owner
             });
         }
 
         return {
             rows: rows,
             nameWidth: nameWidth,
-            valueWidth: valueWidth
+            valueWidth: valueWidth,
+            ownerWidth: ownerWidth,
+            // Name + gap + value + optional gap and owner, exactly as
+            // appendTableRows renders it.
+            rowWidth: nameWidth + 2 + valueWidth + (ownerWidth > 0 ? 2 + ownerWidth : 0)
         };
     }
 
@@ -449,6 +503,8 @@ QtObject {
             return Yassm.I18n.t("battery.pending_charge");
         case "Pending discharge":
             return Yassm.I18n.t("battery.pending_discharge");
+        case "Unknown":
+            return Yassm.I18n.t("battery.unknown");
         default:
             return status || Yassm.I18n.t("battery.unknown");
         }
@@ -540,9 +596,9 @@ QtObject {
         });
         const labelWidth = 4;
         // Fixed columns: PSI values never shift when a digit appears.
-        const valueWidth = 6;
+        const valueWidth = 7;
 
-        const lines = ["".padEnd(labelWidth) + "  " + "some".padStart(valueWidth) + "  " + "full".padStart(valueWidth)];
+        const lines = ["".padEnd(labelWidth) + "  " + Yassm.I18n.t("psi.some").padStart(valueWidth) + "  " + Yassm.I18n.t("psi.full").padStart(valueWidth)];
 
         for (let i = 0; i < labels.length; i++) {
             const line = labels[i].padStart(labelWidth) + "  " + some[i].padStart(valueWidth) + "  " + full[i].padStart(valueWidth);
@@ -639,7 +695,7 @@ QtObject {
         const rows = [];
 
         for (let i = 0; i < mounts.length; i++) {
-            const target = mounts[i].target;
+            const target = safeText(mounts[i].target);
             const used = Yassm.Format.formatBytesAsGib(mounts[i].usedBytes, 0);
             const total = Yassm.Format.formatBytesAsGib(mounts[i].totalBytes, 0);
             const percent = "(" + mounts[i].percent + "%)";
@@ -707,7 +763,8 @@ QtObject {
                 } else {
                     for (let i = 0; i < ctx.diskProcesses.length; i++) {
                         const entry = ctx.diskProcesses[i];
-                        const name = entry.name.length > nameWidth ? entry.name.slice(0, nameWidth - 1) + "…" : entry.name;
+                        const safeName = safeText(entry.name);
+                        const name = safeName.length > nameWidth ? safeName.slice(0, nameWidth - 1) + "…" : safeName;
 
                         // Trailing NBSP: Qt drops trailing spaces when measuring a
                         // line, so without it a short rate narrowed the whole bubble
@@ -733,9 +790,19 @@ QtObject {
             width = Math.max(width, visible(lines[i]));
         }
 
+        // Reserve a network row before it can be listed: a selected NAS that
+        // is currently down must not make the bubble grow when it comes back.
+        const selectedMounts = ctx.mounts || ({});
+
+        for (const target in selectedMounts) {
+            if (target !== "/" && selectedMounts[target] === true) {
+                width = Math.max(width, visible(safeText(target)) + 30);
+            }
+        }
+
         // Written outside the tooltip evaluation: assigning it here made Qt
         // report a binding loop on tooltipContent (one warning per start).
-        if (network.length > 0 && ctx.mountsWidth !== width) {
+        if (ctx.desktop !== true && ctx.mountsWidth !== width) {
             Qt.callLater(function () {
                 ctx.setMountsWidth(width);
             });
@@ -888,7 +955,9 @@ QtObject {
 
             insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"), 0, false, undefined, undefined, undefined, "%");
 
-            return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), userSummaryLine(0, 0, 0, true).length);
+            const ramMinWidth = Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0);
+
+            return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), ramMinWidth);
         }
 
         if (key === "swap") {
@@ -1099,7 +1168,9 @@ QtObject {
 
             insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"), 0, false, undefined, undefined, undefined, "%");
 
-            return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), userSummaryLine(0, 0, 0, false).length);
+            const cpuMinWidth = Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0);
+
+            return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), cpuMinWidth);
         }
 
         if (key === "gpu") {
@@ -1111,7 +1182,7 @@ QtObject {
                 }
             ];
 
-            if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx") {
+            if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx" && Yassm.SystemMetrics.gpuPowerMw > 0) {
                 headRows.push({
                     label: Yassm.I18n.t("gpu.power"),
                     value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--",
@@ -1271,7 +1342,7 @@ QtObject {
             // moment after the tooltip opens (ip, route files, WAN lookup,
             // `iw`), and a 15-character IPv4 replacing a two-character "--"
             // used to widen the whole bubble a second later.
-            const ifaceValueWidth = 18;
+            const ifaceValueWidth = 39;
 
             for (let i = 0; i < ifaceRows.length; i++) {
                 const text = ifaceRows[i].label.padEnd(ifaceLabelWidth) + " : " + String(ifaceRows[i].value).padEnd(ifaceValueWidth);
@@ -1456,23 +1527,36 @@ QtObject {
                 }
             }
 
-            if (systemUnits.length > 0) {
-                lines.push(centeredMark + ctx.iconServer + " " + Yassm.I18n.t("head.systemd"));
-                for (let i = 0; i < systemUnits.length; i++) {
-                    lines.push(systemUnits[i]);
+            const unitRows = 15;
+            const unitName = function (value) {
+                const text = safeText(value);
+                return text.length > 60 ? text.slice(0, 59) + "…" : text;
+            };
+            const appendUnits = function (units, icon, title) {
+                if (units.length === 0) {
+                    return;
                 }
-            }
 
-            if (userUnits.length > 0) {
                 if (lines.length > 0) {
                     lines.push("");
                 }
 
-                lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.systemd_user"));
-                for (let i = 0; i < userUnits.length; i++) {
-                    lines.push(userUnits[i]);
+                lines.push(centeredMark + icon + " " + title);
+
+                const shown = units.slice(0, unitRows);
+
+                for (let i = 0; i < shown.length; i++) {
+                    lines.push(unitName(shown[i]));
                 }
-            }
+
+                if (units.length > shown.length) {
+                    const remaining = units.length - shown.length;
+                    lines.push(dimMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_units", remaining) + dimEndMark);
+                }
+            };
+
+            appendUnits(systemUnits, ctx.iconServer, Yassm.I18n.t("head.systemd"));
+            appendUnits(userUnits, ctx.iconUser, Yassm.I18n.t("head.systemd_user"));
 
             if (zombies.length > 0) {
                 if (lines.length > 0) {
@@ -1499,18 +1583,19 @@ QtObject {
 
                 for (let i = 0; i < shown.length; i++) {
                     zombiePidWidth = Math.max(zombiePidWidth, String(shown[i].pid).length);
-                    zombieNameWidth = Math.max(zombieNameWidth, String(shown[i].name).length);
+                    zombieNameWidth = Math.max(zombieNameWidth, safeText(shown[i].name).length);
                     zombieAgeWidth = Math.max(zombieAgeWidth, Yassm.Format.formatDuration(shown[i].age).length);
                 }
 
                 for (let i = 0; i < shown.length; i++) {
                     const zombie = shown[i];
 
-                    lines.push(String(zombie.pid).padStart(zombiePidWidth) + "  " + String(zombie.name).padEnd(zombieNameWidth) + "  " + Yassm.Format.formatDuration(zombie.age).padStart(zombieAgeWidth) + "  ← " + zombie.parentPid + " " + zombie.parentName);
+                    lines.push(String(zombie.pid).padStart(zombiePidWidth) + "  " + safeText(zombie.name).padEnd(zombieNameWidth) + "  " + Yassm.Format.formatDuration(zombie.age).padStart(zombieAgeWidth) + "  ← " + zombie.parentPid + " " + safeText(zombie.parentName));
                 }
 
                 if (sorted.length > shown.length) {
-                    lines.push(dimMark + "… " + String(sorted.length - shown.length) + " " + Yassm.I18n.t("alert.more_zombies") + dimEndMark);
+                    const remaining = sorted.length - shown.length;
+                    lines.push(dimMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_zombies", remaining) + dimEndMark);
                 }
             }
 
@@ -1550,7 +1635,7 @@ QtObject {
 
         if (key === "uptime") {
             const bootLabel = Yassm.I18n.t("uptime.boot");
-            const install = ctx.showExtended ? installRows(bootLabel) : [];
+            const install = ctx.showExtended ? installRows(bootLabel) : { width: 0, lines: [] };
 
             if (install.length === 0) {
                 return tooltipBlock(Yassm.I18n.t("title.uptime"), bootLabel + " : " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds));
@@ -1581,7 +1666,7 @@ QtObject {
                     continue;
                 }
 
-                const name = sensorDisplayName(temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor));
+                const name = sensorDisplayName(temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor);
                 const value = temperatures[i].celsius.toFixed(1);
 
                 nameWidth = Math.max(nameWidth, name.length);
@@ -1598,7 +1683,7 @@ QtObject {
                     continue;
                 }
 
-                const name = sensorDisplayName(fans[i].key, String(fans[i].name));
+                const name = sensorDisplayName(fans[i].key, String(fans[i].name), fans[i].name);
                 const value = String(Math.round(fans[i].rpm));
 
                 nameWidth = Math.max(nameWidth, name.length);

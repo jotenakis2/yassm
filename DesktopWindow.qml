@@ -42,8 +42,13 @@ PanelWindow {
     readonly property var bubbleWidths: {
         const widths = [];
 
-        for (const module in root.bubbleSizes) {
-            widths.push(Number(root.bubbleSizes[module].w) || 0);
+        // Derive the extent from the live modules, not from every key ever
+        // stored in bubbleSizes: a delegate that is reused or destroyed late
+        // must not leave a stale size in the layout.
+        for (let i = 0; i < root.modules.length; i++) {
+            const size = root.bubbleSizes[root.modules[i]];
+
+            widths.push(Number(size && size.w) || 0);
         }
 
         return widths;
@@ -60,8 +65,10 @@ PanelWindow {
     readonly property var bubbleHeights: {
         const heights = [];
 
-        for (const module in root.bubbleSizes) {
-            heights.push(Number(root.bubbleSizes[module].h) || 0);
+        for (let i = 0; i < root.modules.length; i++) {
+            const size = root.bubbleSizes[root.modules[i]];
+
+            heights.push(Number(size && size.h) || 0);
         }
 
         return heights;
@@ -110,22 +117,24 @@ PanelWindow {
     readonly property int availableWidth: {
         const screen = root.screen;
         const ipc = root.monitor ? root.monitor.lastIpcObject : null;
-        const width = screen ? screen.width : (ipc ? ipc.width : 0);
+        const width = screen ? screen.width : (ipc ? ipc.width / Math.max(1, Number(ipc.scale) || 1) : 0);
         const left = Number(root.reserved[0] || 0);
         const right = Number(root.reserved[2] || 0);
-        // A centre stack ignores the margin, so it keeps that space.
-        const margins = root.centered ? 0 : 2 * root.inset;
+        // A left/right anchored stack uses one margin, not two; a centre stack
+        // ignores it entirely.
+        const margins = root.centered ? 0 : root.inset;
 
         return Math.max(120, Number(width) - left - right - margins);
     }
     readonly property int availableHeight: {
         const screen = root.screen;
         const ipc = root.monitor ? root.monitor.lastIpcObject : null;
-        const height = screen ? screen.height : (ipc ? ipc.height : 0);
+        const height = screen ? screen.height : (ipc ? ipc.height / Math.max(1, Number(ipc.scale) || 1) : 0);
         const top = Number(root.reserved[1] || 0);
         const bottom = Number(root.reserved[3] || 0);
-        // A middle stack ignores the margin, so it keeps that space.
-        const margins = root.middle ? 0 : 2 * root.inset;
+        // A top/bottom anchored stack uses one margin, not two; a middle stack
+        // ignores it entirely.
+        const margins = root.middle ? 0 : root.inset;
 
         return Math.max(120, Number(height) - top - bottom - margins);
     }
@@ -315,6 +324,28 @@ PanelWindow {
     Component.onCompleted: root.refresh()
     onExposedChanged: root.refresh()
     onModulesChanged: {
+        const next = {};
+        let changed = false;
+
+        for (let i = 0; i < root.modules.length; i++) {
+            const module = root.modules[i];
+
+            if (root.bubbleSizes[module]) {
+                next[module] = root.bubbleSizes[module];
+            }
+        }
+
+        for (const module in root.bubbleSizes) {
+            if (!(module in next)) {
+                changed = true;
+                break;
+            }
+        }
+
+        if (changed) {
+            root.bubbleSizes = next;
+        }
+
         root.refresh();
     }
 
@@ -352,7 +383,7 @@ PanelWindow {
         // edge with the window edge first, or the scaled frame sits outside
         // the surface and its border is clipped.
         x: root.centered ? Math.round((root.width - root.localWidth) / 2) : (root.corner.indexOf("right") >= 0 ? root.width - root.localWidth : 0)
-        y: root.corner.indexOf("bottom") === 0 ? root.height - root.localHeight : 0
+        y: root.middle ? Math.round((root.height - root.localHeight) / 2) : (root.corner.indexOf("bottom") === 0 ? root.height - root.localHeight : 0)
         spacing: root.gap
         scale: root.localScale
         transformOrigin: root.corner === "top-left" ? Item.TopLeft : root.corner === "top-center" ? Item.Top : root.corner === "top-right" ? Item.TopRight : root.corner === "middle-left" ? Item.Left : root.corner === "middle-right" ? Item.Right : root.corner === "bottom-left" ? Item.BottomLeft : root.corner === "bottom-center" ? Item.Bottom : Item.BottomRight
@@ -381,7 +412,14 @@ PanelWindow {
                     bubble.refresh();
                     root.noteBubbleSize(bubble.modelData, bubble.implicitWidth, bubble.implicitHeight);
                 }
-                Component.onDestruction: root.forgetBubbleSize(bubble.modelData)
+                Component.onDestruction: {
+                    // A model reset may create the replacement delegate before
+                    // destroying this one; only forget a key that really left
+                    // the stack.
+                    if (root.modules.indexOf(bubble.modelData) < 0) {
+                        root.forgetBubbleSize(bubble.modelData);
+                    }
+                }
                 onImplicitWidthChanged: root.noteBubbleSize(bubble.modelData, bubble.implicitWidth, bubble.implicitHeight)
                 onImplicitHeightChanged: root.noteBubbleSize(bubble.modelData, bubble.implicitWidth, bubble.implicitHeight)
 
@@ -400,6 +438,7 @@ PanelWindow {
                 implicitWidth: Math.ceil(view.implicitWidth + Style.space(20)) + 2
                 implicitHeight: Math.ceil(view.implicitHeight + Style.space(14)) + 2
                 opacity: root.contentOpacity / 100
+                clip: true
                 color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a)
                 borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
                 radius: Style.cornerRadius

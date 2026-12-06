@@ -25,7 +25,7 @@ print_update_date() {
 	local value
 	local stamp
 
-	last=$(grep -E '^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[^]]+\] \[ALPM\] (starting full system upgrade|upgraded )' /var/log/pacman.log 2>/dev/null | tail -n 1 || true)
+	last=$(tail -n 5000 /var/log/pacman.log 2>/dev/null | grep -E '^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[^]]+\] \[ALPM\] (starting full system upgrade|upgraded )' | tail -n 1 || true)
 
 	if [[ ${last} =~ ^\[([0-9]{4}-[0-9]{2}-[0-9]{2})T ]]; then
 		value=${BASH_REMATCH[1]}
