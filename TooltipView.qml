@@ -19,6 +19,9 @@ Item {
     // with the bubble's left edge, while the content block stays centred in
     // the extra space. The bar tooltips keep their natural width.
     property bool alignTitleLeft: false
+    // The bar value repeated at the right end of the title row, in the
+    // desktop stacks only.
+    property string titleValue: ""
     // Opacity of the dimmed runs. The bar popup follows the global theme
     // value; the desktop stacks pass their own setting.
     property real dimOpacity: Yassm.ThemePalette.dimOpacity
@@ -128,6 +131,23 @@ Item {
 
     onLinesChanged: root.sync()
     Component.onCompleted: root.sync()
+
+    Text {
+        id: tooltipValue
+
+        anchors.top: parent.top
+        anchors.right: parent.right
+        visible: root.alignTitleLeft && root.titleValue !== ""
+        textFormat: Text.PlainText
+        text: root.titleValue
+        color: Commons.Color.tooltip.text
+        opacity: 0.9
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        font.weight: Font.Bold
+        renderType: Text.NativeRendering
+        bottomPadding: Style.space(2)
+    }
 
     Text {
         id: tooltipTitle

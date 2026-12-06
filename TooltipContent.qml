@@ -1075,7 +1075,7 @@ QtObject {
                 }
             ];
 
-            if (Yassm.SystemMetrics.gpuKind === "agx") {
+            if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx") {
                 headRows.push({
                     label: Yassm.I18n.t("gpu.power"),
                     value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--",
@@ -1093,11 +1093,13 @@ QtObject {
                     value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--",
                     dim: !(Yassm.SystemMetrics.gpuMemUserKb > 0)
                 });
-                memoryRows.push({
-                    label: Yassm.I18n.t("gpu.driver"),
-                    value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--",
-                    dim: true
-                });
+                if (ctx.showExtended) {
+                    memoryRows.push({
+                        label: Yassm.I18n.t("gpu.driver"),
+                        value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--",
+                        dim: true
+                    });
+                }
             }
 
             // One label column for both blocks, so every colon lines up.

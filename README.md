@@ -119,7 +119,9 @@ separators, so what the stacks show can differ from the bar tooltip.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
-content without the process tables. Each stack follows the fast interval while
+content without the process tables. Each bubble repeats the module's bar value
+at the right end of its title (`21%`, `7.3 GiB`, `61 °C`); a module the bar
+does not show has no value there. Each stack follows the fast interval while
 it is visible; once a mapped window covers it entirely, it pulls its content
 once a minute. The sampler keeps running, so the five-minute graphs stay
 complete and the stacks are current as soon as they are revealed. A partial
@@ -178,9 +180,9 @@ rows marked below.
 - **Uptime**: time since boot; installation age and date, date of the last
   package update (extended);
 - **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
-  derived from the AGX busy counter on Apple Silicon), power draw, and the GPU
-  memory breakdown
-  (objects and driver) when the kernel exposes `gpu_memory`;
+  derived from the AGX busy counter on Apple Silicon), power draw (extended),
+  and the GPU memory breakdown: objects, plus driver (extended) when the
+  kernel exposes `gpu_memory`;
 - **Load**: a five-minute braille graph of the live reading; **Alerts**: a short
   summary, or the alert list (failed units,
   zombies with their parent, disk/RAM, battery health under 20 %).

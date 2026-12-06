@@ -124,7 +124,9 @@ l'infobulle de la barre.
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
 Elles affichent le contenu de l'infobulle du module, sans les tables de
-processus. Chaque pile suit l'intervalle rapide tant qu'elle est visible ; dès
+processus. Chaque bulle répète la valeur du module dans la barre à droite de
+son titre (`21 %`, `7,3 Gio`, `61 °C`) ; un module absent de la barre n'a pas
+de valeur. Chaque pile suit l'intervalle rapide tant qu'elle est visible ; dès
 qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
 par minute. L'échantillonneur continue, donc les graphes de cinq minutes
 restent complets et les piles sont à jour dès qu'elles sont révélées. Un
@@ -188,8 +190,8 @@ marquées ci-dessous.
   de la dernière mise à jour des paquets (étendu) ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
-  puissance, et détail de la mémoire GPU
-  (objets et pilote) quand le noyau expose `gpu_memory` ;
+  puissance (étendu), et détail de la mémoire GPU : objets, plus pilote
+  (étendu) quand le noyau expose `gpu_memory` ;
 - **Charge** : un graphe braille des cinq dernières minutes ; **Alertes** : résumé
   court, ou liste des alertes (unités en échec, zombies avec leur parent,
   disque/RAM, santé de la batterie sous 20 %).

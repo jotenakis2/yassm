@@ -903,6 +903,30 @@ BarWidget {
         return segmentMap[key] ? segmentMap[key].valueText : "";
     }
 
+    // The value a desktop widget repeats from the bar. A module the bar does
+    // not show has no bar value.
+    function moduleValue(key) {
+        const segment = root.segmentMap[String(key)];
+
+        if (segment) {
+            return String(segment.valueText).trim();
+        }
+
+        if (key === "net") {
+            const down = root.segmentMap.netDown;
+
+            if (down) {
+                return String(down.valueText).trim();
+            }
+
+            const offline = root.segmentMap.netOffline;
+
+            return offline ? "--" : "";
+        }
+
+        return "";
+    }
+
     function segmentVisible(key) {
         return segmentMap[key] !== undefined;
     }
