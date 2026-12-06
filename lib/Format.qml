@@ -53,8 +53,12 @@ QtObject {
         return (value / 1024).toFixed(1) + " MiB";
     }
 
-    function formatBytesAsGib(bytes) {
-        return formatKibAsGib(Number(bytes) / 1024);
+    // Mount rows can ask for whole GiB; the memory rows keep two decimals.
+    function formatBytesAsGib(bytes, decimals) {
+        const value = Number(bytes) / 1073741824;
+        const places = decimals === undefined ? 2 : Math.max(0, Math.min(2, Math.round(Number(decimals) || 0)));
+
+        return (Number.isFinite(value) ? value : 0).toFixed(places) + " GiB";
     }
 
     function formatRate(kib) {

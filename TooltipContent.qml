@@ -640,8 +640,8 @@ QtObject {
 
         for (let i = 0; i < mounts.length; i++) {
             const target = mounts[i].target;
-            const used = Yassm.Format.formatBytesAsGib(mounts[i].usedBytes);
-            const total = Yassm.Format.formatBytesAsGib(mounts[i].totalBytes);
+            const used = Yassm.Format.formatBytesAsGib(mounts[i].usedBytes, 0);
+            const total = Yassm.Format.formatBytesAsGib(mounts[i].totalBytes, 0);
             const percent = "(" + mounts[i].percent + "%)";
 
             targetWidth = Math.max(targetWidth, target.length);
