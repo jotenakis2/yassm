@@ -1031,9 +1031,10 @@ QtObject {
                     }
                 }
 
-                // Two columns fit up to 20 cores; beyond that, add columns so
-                // the tooltip never grows past 10 rows.
-                const columns = Math.max(2, Math.ceil(cores.length / 10));
+                // Without the MHz column there is room for three columns, even
+                // with four rows of cores. The extended view keeps the wider
+                // two-column cells with a frequency per core.
+                const columns = ctx.showExtended ? Math.max(2, Math.ceil(cores.length / 10)) : Math.min(3, cores.length);
                 const rows = Math.ceil(cores.length / columns);
                 const labelWidth = cores.length >= 100 ? 3 : 2;
 
