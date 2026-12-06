@@ -120,8 +120,8 @@ separators, so what the stacks show can differ from the bar tooltip.
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
 content without the process tables. Each bubble repeats the module's bar value
-at the right end of its title (`21%`, `7.3 GiB`, `61 °C`); a module the bar
-does not show has no value there. Each stack follows the fast interval while
+at the right end of its title (`21%`, `7.3 GiB`, `61 °C`). It follows the
+collected sample, whether or not the module is shown in the bar. Each stack follows the fast interval while
 it is visible; once a mapped window covers it entirely, it pulls its content
 once a minute. The sampler keeps running, so the five-minute graphs stay
 complete and the stacks are current as soon as they are revealed. A partial

@@ -36,9 +36,9 @@ the current HEAD; pick a tag to stay on a version.
   other surface.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
-  cannot drift apart. Each desktop bubble repeats its module's bar value at
-  the right end of the title, and the GPU driver/power rows join the extended
-  data.
+  cannot drift apart. Each desktop bubble repeats its module's current value at
+  the right end of the title (from the sample, whether or not the bar shows
+  it), and the GPU driver/power rows join the extended data.
 - Each desktop stack pulls its content at the bar's fast interval while it is
   visible, and once a minute when a window covers it. The sampler keeps
   running, so the graphs stay full, and the stack refreshes as soon as it is

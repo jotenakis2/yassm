@@ -906,25 +906,39 @@ BarWidget {
     // The value a desktop widget repeats from the bar. A module the bar does
     // not show has no bar value.
     function moduleValue(key) {
-        const segment = root.segmentMap[String(key)];
-
-        if (segment) {
-            return String(segment.valueText).trim();
+        if (!root.collects(key)) {
+            return "";
         }
 
-        if (key === "net") {
-            const down = root.segmentMap.netDown;
+        const metrics = Yassm.SystemMetrics;
+        const pad = function (value, suffix) {
+            return String(Yassm.Format.pad(value) + suffix).trim();
+        };
 
-            if (down) {
-                return String(down.valueText).trim();
-            }
-
-            const offline = root.segmentMap.netOffline;
-
-            return offline ? "--" : "";
+        switch (key) {
+        case "uptime":
+            return Yassm.Format.formatUptime(metrics.uptimeSeconds);
+        case "cpu":
+            return pad(Math.round(metrics.cpuPercent), "%");
+        case "load":
+            return pad(Math.round(metrics.loadPercent), "%");
+        case "gpu":
+            return pad(metrics.gpu === null ? null : Math.round(metrics.gpu), "%");
+        case "memory":
+            return pad(Math.round(metrics.memoryPercent), "%");
+        case "swap":
+            return metrics.hasSwap ? pad(Math.round(metrics.swapPercent), "%") : "";
+        case "disk":
+            return pad(Math.round(metrics.diskPercent), "%");
+        case "net":
+            return metrics.hasNetwork ? Yassm.Format.formatRate(metrics.networkRxKib).trim() : "--";
+        case "battery":
+            return metrics.hasBattery ? pad(Math.round(metrics.batteryPercent), "%") : "";
+        case "temp":
+            return metrics.hasTemperature ? pad(Math.round(metrics.temperatureC), "°C") : "--°C";
+        default:
+            return "";
         }
-
-        return "";
     }
 
     function segmentVisible(key) {

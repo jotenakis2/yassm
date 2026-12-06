@@ -125,8 +125,8 @@ Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
 Elles affichent le contenu de l'infobulle du module, sans les tables de
 processus. Chaque bulle répète la valeur du module dans la barre à droite de
-son titre (`21 %`, `7,3 Gio`, `61 °C`) ; un module absent de la barre n'a pas
-de valeur. Chaque pile suit l'intervalle rapide tant qu'elle est visible ; dès
+son titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté,
+que le module soit affiché ou non dans la barre. Chaque pile suit l'intervalle rapide tant qu'elle est visible ; dès
 qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
 par minute. L'échantillonneur continue, donc les graphes de cinq minutes
 restent complets et les piles sont à jour dès qu'elles sont révélées. Un
