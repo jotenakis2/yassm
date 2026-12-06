@@ -241,7 +241,7 @@ BarWidget {
 
     // Extended data for the desktop widgets, independent from the bar popup.
     // The content model and the extra samplers read this, not `showExtended`.
-    readonly property bool desktopExtended: root.setting("desktopExtended", true) === true
+    readonly property bool desktopExtended: root.setting("desktopExtended", false) === true
     // The stacks have their own privacy mask and section rules: what is on
     // the wallpaper need not match what the bar tooltip shows.
     readonly property bool desktopMaskAddresses: root.setting("desktopMaskAddresses", true) === true
