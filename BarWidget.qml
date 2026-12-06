@@ -431,7 +431,13 @@ BarWidget {
 
     // Which mouse button opens the settings panel; the other one triggers the
     // module action.
-    readonly property string settingsButton: setting("settingsButton", "right") === "left" ? "left" : "right"
+    readonly property string settingsButton: {
+        const value = String(setting("settingsButton", "right"));
+
+        return value === "left" || value === "double" ? value : "right";
+    }
+    // Left press held while the double-click window runs.
+    property string pendingClickKey: ""
 
     // NET is drawn as two segments (down and up) plus a third one when the
     // link is down; all three share the single "net" row in CLICS.
@@ -2112,6 +2118,25 @@ BarWidget {
         restoreMode: Binding.RestoreNone
     }
 
+    // Double-click mode delays the single-click action by one double-click
+    // window; a second press opens the settings instead.
+    Timer {
+        id: settingsClickTimer
+
+        interval: 400
+        repeat: false
+
+        onTriggered: {
+            const key = root.pendingClickKey;
+
+            root.pendingClickKey = "";
+
+            if (key !== "") {
+                root.activateSegment(key);
+            }
+        }
+    }
+
     WidgetButton {
         id: button
 
@@ -2138,6 +2163,30 @@ BarWidget {
             }
 
             const isRight = buttonCode === Qt.RightButton;
+
+            if (root.settingsButton === "double") {
+                if (isRight) {
+                    root.togglePanel();
+                    return;
+                }
+
+                if (buttonCode !== Qt.LeftButton) {
+                    return;
+                }
+
+                if (settingsClickTimer.running) {
+                    settingsClickTimer.stop();
+                    root.pendingClickKey = "";
+                    root.togglePanel();
+                    return;
+                }
+
+                const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+
+                root.pendingClickKey = hit ? hit.key : root.hoveredSegment;
+                settingsClickTimer.restart();
+                return;
+            }
 
             if (buttonCode !== Qt.LeftButton && !isRight) {
                 return;

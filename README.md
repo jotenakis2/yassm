@@ -82,7 +82,8 @@ The order and visibility of every module are configurable.
 | alerts | the last hour of warnings/errors, the failed systemd units and the zombies with their parent |
 
 The button that opens **Settings** is configurable in **Clicks** (right by
-default); the other button triggers the module action. Every target can be
+default, left, or a left double-click); the other button triggers the module
+action. Every target can be
 changed per module in **Clicks** (preset, installed app, custom command that
 runs in a floating terminal and waits for Enter, interactive command that runs
 in the same floating terminal but closes with the program — `syswatch`, `htop`

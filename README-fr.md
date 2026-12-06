@@ -84,7 +84,8 @@ L'ordre et la visibilité de chaque module sont configurables.
 | alertes | la dernière heure de warnings/erreurs, les unités systemd en échec et les zombies avec leur parent |
 
 Le bouton qui ouvre les **Réglages** se choisit dans **Clics** (clic droit
-par défaut) ; l'autre déclenche l'action du module. Chaque cible se règle par
+par défaut, clic gauche, ou double-clic gauche) ; l'autre déclenche l'action
+du module. Chaque cible se règle par
 module dans **Clics** (préréglage, application installée, commande
 personnalisée lancée dans un terminal flottant qui attend Entrée, commande
 interactive lancée dans le même terminal mais qui se ferme avec le programme —

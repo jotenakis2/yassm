@@ -2549,6 +2549,10 @@ PanelWindow {
                                 {
                                     value: "left",
                                     label: Yassm.I18n.t("click.button_left")
+                                },
+                                {
+                                    value: "double",
+                                    label: Yassm.I18n.t("click.button_double")
                                 }
                             ]
                             foreground: Commons.Color.popups.text
