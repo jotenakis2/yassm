@@ -188,6 +188,8 @@ PanelWindow {
     property int dragIcon: 0
     property real dragX: 0
     property real dragY: 0
+    property real dragOffsetX: 0
+    property real dragOffsetY: 0
     property string moduleHint: ""
 
     // The bar widget must keep showing something: the desktop widget draws
@@ -628,6 +630,17 @@ PanelWindow {
             corner: "top-right"
         };
         root.setDesktopWidgets(next);
+
+        // A new widget goes last, not wherever desktopOrder already held it.
+        const order = root.hostWidget.desktopOrder.slice();
+        const at = order.indexOf(module);
+
+        if (at >= 0) {
+            order.splice(at, 1);
+        }
+
+        order.push(module);
+        root.hostWidget.updateSetting("desktopOrder", order);
     }
 
     function removeDesktopWidget(module) {
@@ -713,9 +726,24 @@ PanelWindow {
     function addBarWidget(module) {
         const entry = root.barModuleEntry(module);
 
-        if (entry) {
-            root.hostWidget.updateSetting(entry.key, true);
+        if (!entry) {
+            return;
         }
+
+        // Freeze the desktop order before moduleOrder moves, then add the
+        // widget at the end of the bar order.
+        root.hostWidget.updateSetting("desktopOrder", root.hostWidget.desktopOrder.slice());
+        root.hostWidget.updateSetting(entry.key, true);
+
+        const order = root.hostWidget.moduleOrder.slice();
+        const at = order.indexOf(module);
+
+        if (at >= 0) {
+            order.splice(at, 1);
+        }
+
+        order.push(module);
+        root.hostWidget.updateSetting("moduleOrder", order);
     }
 
     function removeBarWidget(module) {
@@ -1938,6 +1966,7 @@ PanelWindow {
 
                                     onPressed: function (mouse) {
                                         const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
+                                        const origin = barWidgetRow.mapToItem(settingsPanel, 0, 0);
 
                                         root.dragFrom = barWidgetRow.index;
                                         root.dragTo = barWidgetRow.index;
@@ -1945,8 +1974,10 @@ PanelWindow {
                                         root.dragList = "bar";
                                         root.dragLabel = barWidgetRow.modelData.label;
                                         root.dragIcon = barWidgetRow.modelData.icon;
-                                        root.dragX = pointer.x;
-                                        root.dragY = pointer.y;
+                                        root.dragOffsetX = pointer.x - origin.x;
+                                        root.dragOffsetY = pointer.y - origin.y;
+                                        root.dragX = origin.x;
+                                        root.dragY = origin.y;
                                         pressY = mouse.y;
                                         moved = false;
                                     }
@@ -1958,8 +1989,8 @@ PanelWindow {
 
                                         const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
 
-                                        root.dragX = pointer.x;
-                                        root.dragY = pointer.y;
+                                        root.dragX = pointer.x - root.dragOffsetX;
+                                        root.dragY = pointer.y - root.dragOffsetY;
 
                                         if (Math.abs(mouse.y - pressY) > 3) {
                                             moved = true;
@@ -3435,6 +3466,7 @@ PanelWindow {
 
                                         onPressed: function (mouse) {
                                             const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
+                                            const origin = desktopRow.mapToItem(settingsPanel, 0, 0);
 
                                             root.dragFrom = desktopRow.index;
                                             root.dragTo = desktopRow.index;
@@ -3442,8 +3474,10 @@ PanelWindow {
                                             root.dragList = "desktop";
                                             root.dragLabel = desktopRow.modelData.label;
                                             root.dragIcon = desktopRow.modelData.icon;
-                                            root.dragX = pointer.x;
-                                            root.dragY = pointer.y;
+                                            root.dragOffsetX = pointer.x - origin.x;
+                                            root.dragOffsetY = pointer.y - origin.y;
+                                            root.dragX = origin.x;
+                                            root.dragY = origin.y;
                                             pressY = mouse.y;
                                             moved = false;
                                         }
@@ -3455,8 +3489,8 @@ PanelWindow {
 
                                             const pointer = mapToItem(settingsPanel, mouse.x, mouse.y);
 
-                                            root.dragX = pointer.x;
-                                            root.dragY = pointer.y;
+                                            root.dragX = pointer.x - root.dragOffsetX;
+                                            root.dragY = pointer.y - root.dragOffsetY;
 
                                             if (Math.abs(mouse.y - pressY) > 3) {
                                                 moved = true;
@@ -3881,8 +3915,8 @@ PanelWindow {
         Rectangle {
             visible: root.dragActive
             z: 100
-            x: Math.min(settingsPanel.width - width - Style.space(8), Math.max(Style.space(8), root.dragX + Style.space(10)))
-            y: Math.min(settingsPanel.height - height - Style.space(8), Math.max(Style.space(8), root.dragY - height / 2))
+            x: Math.min(settingsPanel.width - width - Style.space(8), Math.max(Style.space(8), root.dragX))
+            y: Math.min(settingsPanel.height - height - Style.space(8), Math.max(Style.space(8), root.dragY))
             width: Style.space(220)
             height: Style.space(34)
             radius: Style.cornerRadius
