@@ -281,7 +281,7 @@ QtObject {
             "title.sensors": "Capteurs",
             "head.usage": "utilisation",
             "head.trend": "tendance",
-            "head.trend_io": "tendance IO",
+            "head.trend_io": "tendance e/s",
             "head.io": "e/s",
             "head.pressure": "pression",
             "head.cores": "cœurs",
