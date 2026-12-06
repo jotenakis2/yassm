@@ -12,6 +12,29 @@ the current HEAD; pick a tag to stay on a version.
   sits below the bar and its grip is reachable; alert lists, long network
   values and process owners are bounded; graph trends follow the GPU cadence
   and stacked series; the battery estimate no longer uses a stale power rail.
+- **Graphs no longer inherit a previous boot.** `history.json` now records the
+  boot id: a file saved before a reboot is ignored, so the five-minute window
+  starts empty instead of drawing minutes the machine was not running. A shell
+  restart within the same boot still restores it, as before.
+- **Desktop bubbles keep their static rows.** The run model that draws the
+  dim rules, scales and section titles was filled from a handler of the line
+  text that read a binding QML had not re-evaluated yet: the model stayed
+  empty, the row drew at height 0, and every line whose text never changed
+  again stayed invisible on the bar tooltips and desktop widgets (graph
+  scales, `-5m … 0m` rules, `données`/`cœurs`/`mémoire`/`utilisation`/
+  `températures` titles, GPU `mémoire`, swap `périphériques`). The runs now
+  follow a binding, so the row is filled on the first pass.
+- **The mirrored thermal zones stay out of the list.** On Apple Silicon the
+  thermal framework exposes the macsmc die sensors a second time as
+  `cpu-pXX-thermal`; the duplicate check compared readings within 0.2 °C, so a
+  busy machine listed them as extra sensors for a scan and they vanished
+  again. The family is now recognised by name whenever the hwmon clusters are
+  present.
+- **Hidden sensors stay hidden across re-enumeration.** The hide rule matched
+  a sysfs path, so a device that reappeared under another hwmon (the tas2764
+  audio codec, a renumbered chip) came back as a visible, unchecked row. The
+  label is now the unit: hiding it hides every path that carries it, in the
+  tooltips and in the settings list.
 - **Modules can stay on the desktop.** Settings gains a Desktop widgets
   section: add modules and give each a corner (top, centre or bottom in a
   column; left, right or mid-height left/right in a row), and the modules of

@@ -236,7 +236,9 @@ Les graphes peuvent être désactivés, et leur échelle choisie, dans
 widgets de bureau).
 
 Les historiques sont conservés dans `~/.local/state/yassm/history.json` :
-un redémarrage du shell ne les vide plus. Le même dossier privé contient
+un redémarrage du shell ne les vide plus. Le fichier note le démarrage auquel
+il appartient, donc un redémarrage de la machine repart sur des graphes vides
+au lieu de dessiner des minutes où la machine était éteinte. Le même dossier privé contient
 l'historique des alertes (`alerts.log`), les totaux de session réseau
 (`net-session`) et les dates d'état de la batterie (`power`) ; `flock` protège
 le journal des alertes quand deux écrans écrivent en même temps.
@@ -308,7 +310,8 @@ quand c'est utile :
   bureau ; une paire Graphiques / Échelle par surface ; plus **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
-  renommer), **Montages** (les lignes listées dans l'infobulle Disque ; `/`
+  renommer ; c'est le libellé qui compte, donc un périphérique qui revient sous
+  un autre chemin hwmon reste masqué), **Montages** (les lignes listées dans l'infobulle Disque ; `/`
   est toujours actif et le seul coché par défaut) et **Intervalles**
   (échantillonnage rapide 1–5 s, lent 5–30 s) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour

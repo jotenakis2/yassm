@@ -35,42 +35,28 @@ QtObject {
         return parseContent(moduleTooltip(segment, withProcesses));
     }
 
-    function sensorKeyKnown(key) {
-        const wanted = String(key);
-        const metrics = Yassm.SystemMetrics;
-        const lists = [metrics.temperatures || [], metrics.fans || []];
-
-        for (let l = 0; l < lists.length; l++) {
-            for (let i = 0; i < lists[l].length; i++) {
-                if (String(lists[l][i].key) === wanted) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
+    // The label is the unit of hiding, not the sysfs path: the panel lists
+    // sensors by label, and a driver can expose the same label at several
+    // paths (the tas2764 codec comes and goes with the audio stack, an hwmon
+    // renumbers on resume). Hiding one path only let the next one appear as a
+    // new, visible row, which read as "excluded sensors coming back".
     function sensorIsHidden(key, name) {
-        if (ctx.hiddenSensors.indexOf(String(key)) >= 0) {
-            return true;
-        }
-
-        // A sensor whose sysfs path changed (hwmon renumbering, a resumed
-        // device) keeps the same display name; fall back to the name only
-        // when the saved path is no longer one of the detected sensors.
-        if (name === undefined || name === null) {
-            return false;
-        }
-
-        const wanted = String(name);
+        const exact = String(key);
+        const wanted = name === undefined || name === null ? "" : String(name);
 
         for (let i = 0; i < ctx.hiddenSensors.length; i++) {
             const saved = String(ctx.hiddenSensors[i]);
-            const separator = saved.indexOf("|");
 
-            if (separator >= 0 && saved.slice(separator + 1) === wanted && !sensorKeyKnown(saved)) {
+            if (saved === exact) {
                 return true;
+            }
+
+            if (wanted !== "") {
+                const separator = saved.indexOf("|");
+
+                if (separator >= 0 && saved.slice(separator + 1) === wanted) {
+                    return true;
+                }
             }
         }
 

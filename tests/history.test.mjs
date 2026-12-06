@@ -1,0 +1,160 @@
+// Tests for the graph-history restore in lib/SystemMetrics.qml, run by check.sh
+// with node (no dependency).
+//
+// SystemMetrics is a QML singleton, so node cannot import it: the three restore
+// functions are sliced out of the source and evaluated against a stub `metrics`
+// object shaped like the singleton properties they touch.
+
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const source = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
+const start = source.indexOf("    function restoreSeries(values, length, gap) {");
+const end = source.indexOf("    function applyCpuTimes(content) {");
+
+if (start < 0 || end < start) {
+    console.error("FAIL cannot slice the restore functions out of SystemMetrics.qml");
+    process.exit(1);
+}
+
+const functions = source.slice(start, end);
+let failures = 0;
+
+function check(label, actual, expected) {
+    const ok = String(actual) === String(expected);
+
+    if (!ok) {
+        failures += 1;
+    }
+
+    console.log(`  ${ok ? "ok  " : "FAIL"} ${label}${ok ? "" : ` (got ${actual}, want ${expected})`}`);
+}
+
+function freshMetrics(bootId) {
+    return {
+        bootId: bootId,
+        pendingHistory: null,
+        historySeconds: 300,
+        historyLength: 300,
+        fastIntervalMs: 1000,
+        gpuSampleInterval: 10000,
+        gpuHistoryLength: 30,
+        gpuHistory: [],
+        cpuHistory: [],
+        memoryHistory: [],
+        loadHistory: [],
+        diskReadHistory: [],
+        diskWriteHistory: [],
+        netRxHistory: [],
+        netTxHistory: [],
+        tempHistory: [],
+        powerOutHistory: [],
+        powerInHistory: [],
+        swapHistory: []
+    };
+}
+
+function load(metrics) {
+    const context = vm.createContext({
+        metrics: metrics,
+        Date: Date,
+        historySeconds: metrics.historySeconds,
+        historyLength: metrics.historyLength,
+        fastIntervalMs: metrics.fastIntervalMs,
+        gpuSampleInterval: metrics.gpuSampleInterval,
+        gpuHistoryLength: metrics.gpuHistoryLength
+    });
+
+    vm.runInContext(`${functions}\nthis.api = { restoreSeries, restoreHistories, applyPendingHistory };`, context);
+
+    // The QML singleton calls its own functions through `metrics`, so the stub
+    // needs them too.
+    metrics.restoreSeries = context.api.restoreSeries;
+    metrics.restoreHistories = context.api.restoreHistories;
+    metrics.applyPendingHistory = context.api.applyPendingHistory;
+
+    return context.api;
+}
+
+const series = (value) => ({ cpu: [value], memory: [value], load: [value] });
+
+console.log("same boot");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", series: series(42) });
+
+    check("series restored", metrics.cpuHistory.length, 300);
+    check("newest sample on the right", metrics.cpuHistory[299], 42);
+    check("history consumed", metrics.pendingHistory, null);
+}
+
+console.log("other boot");
+{
+    const metrics = freshMetrics("boot-b");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", series: series(42) });
+
+    check("series ignored", metrics.cpuHistory.length, 0);
+    check("nothing left pending", metrics.pendingHistory, null);
+}
+
+console.log("file without a boot id");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now(), series: series(42) });
+
+    check("series ignored", metrics.cpuHistory.length, 0);
+}
+
+console.log("boot id not loaded yet");
+{
+    const metrics = freshMetrics("");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", series: series(42) });
+
+    check("series left empty", metrics.cpuHistory.length, 0);
+    check("file held aside", metrics.pendingHistory !== null, true);
+
+    api.applyPendingHistory();
+
+    check("still empty while the id is unknown", metrics.cpuHistory.length, 0);
+
+    metrics.bootId = "boot-a";
+    api.applyPendingHistory();
+
+    check("restored once the id matches", metrics.cpuHistory[299], 42);
+}
+
+console.log("stale file");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now() - 301000, boot: "boot-a", series: series(42) });
+
+    check("series ignored", metrics.cpuHistory.length, 0);
+}
+
+console.log("gpu");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", gpu: [71], gpuIntervalMs: 10000 });
+
+    check("gpu restored", metrics.gpuHistory.length, metrics.gpuHistoryLength);
+    check("gpu newest sample on the right", metrics.gpuHistory[metrics.gpuHistoryLength - 1], 71);
+}
+
+if (failures > 0) {
+    console.error(`\n${failures} failure(s)`);
+    process.exit(1);
+}
+
+console.log("\n0 failure");

@@ -40,6 +40,8 @@ fi
 # file the tooltip imports, so the tests cover the shipped code.
 if command -v node >/dev/null 2>&1; then
 	node tests/graph.test.mjs >/dev/null || fail "graph tests failed"
+	node tests/history.test.mjs >/dev/null || fail "history restore tests failed"
+	node tests/sensor-hide.test.mjs >/dev/null || fail "sensor hide tests failed"
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"
 	node tests/settings-panel.test.mjs >/dev/null || fail "settings panel visibility test failed"
 	node tests/i18n.test.mjs >/dev/null || fail "i18n table test failed"
@@ -85,6 +87,17 @@ fi
 	}
 	NF != 3 || $2 == "" || $3 == "" { exit 1 }
 ' || fail "temperature.sh must print value<TAB>label<TAB>path or fan<TAB>rpm<TAB>label<TAB>path"
+
+# Apple Silicon: the thermal framework mirrors the macsmc die sensors as
+# cpu-pXX-thermal zones. Listing both makes the sensor list flicker, and the
+# settings then hide the hwmon rows: fail when a mirror slips in beside them.
+if ./temperature.sh | awk -F'\t' '
+	$2 ~ /^P[0-9]+-cluster Tp/ { die = 1 }
+	$2 ~ /^cpu-p[0-9]+-thermal$/ { mirror = 1 }
+	END { exit (die && mirror) ? 0 : 1 }
+'; then
+	fail "temperature.sh lists mirrored cpu-pXX-thermal zones next to the macsmc die sensors"
+fi
 
 # ---------------------------------------------------------------- qmllint
 QML_LINT=/usr/lib/qt6/bin/qmllint

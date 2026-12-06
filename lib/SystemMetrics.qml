@@ -584,6 +584,9 @@ Singleton {
     property var coreFreqMhz: []
     property real uptimeSeconds: 0
     property string bootId: ""
+    // A history file can be read before the boot id is known: keep it aside
+    // until the id arrives, then judge the samples against it.
+    property var pendingHistory: null
 
     readonly property string installDateScriptPath: decodeURIComponent(Qt.resolvedUrl("../system-age.sh").toString().replace("file://", ""))
     property string installDate: ""
@@ -957,10 +960,12 @@ Singleton {
 
     // The graph histories, for the file BarWidget writes: a shell restart
     // should not empty the five-minute window. Samples are shifted by the time
-    // the shell was down, so the axis stays honest.
+    // the shell was down, so the axis stays honest. The boot id rides along:
+    // samples taken before a reboot cannot describe the running machine.
     function historySnapshot() {
         return {
             savedAt: Date.now(),
+            boot: metrics.bootId,
             gpu: gpuHistory,
             gpuIntervalMs: gpuSampleInterval,
             series: {
@@ -999,9 +1004,29 @@ Singleton {
     }
 
     function restoreHistories(data) {
-        const savedAt = Number(data && data.savedAt);
+        if (!data) {
+            return;
+        }
 
-        if (!data || !Number.isFinite(savedAt)) {
+        // Without the boot id the file cannot be judged yet: hold it until the
+        // id is known instead of dropping samples on a startup race.
+        if (metrics.bootId === "") {
+            metrics.pendingHistory = data;
+            return;
+        }
+
+        metrics.pendingHistory = null;
+
+        // Histories only describe the boot that took them. A file written
+        // before a reboot would draw minutes the machine was not running, and
+        // the gap shift would place that data where live samples belong.
+        if (String(data.boot || "") !== metrics.bootId) {
+            return;
+        }
+
+        const savedAt = Number(data.savedAt);
+
+        if (!Number.isFinite(savedAt)) {
             return;
         }
 
@@ -1038,6 +1063,19 @@ Singleton {
 
             metrics[pairs[i][1]] = metrics.restoreSeries(values, historyLength, gap);
         }
+    }
+
+    // Called once the boot id is known, so a history file read during startup
+    // is applied then, not ignored.
+    function applyPendingHistory() {
+        if (!metrics.pendingHistory || metrics.bootId === "") {
+            return;
+        }
+
+        const data = metrics.pendingHistory;
+
+        metrics.pendingHistory = null;
+        metrics.restoreHistories(data);
     }
 
     function applyCpuTimes(content) {
@@ -2227,9 +2265,11 @@ Singleton {
         onLoaded: {
             metrics.bootId = String(text()).trim();
             powerStateProcess.running = true;
+            metrics.applyPendingHistory();
         }
         onLoadFailed: {
             metrics.bootId = "";
+            metrics.pendingHistory = null;
             powerStateProcess.running = true;
         }
     }

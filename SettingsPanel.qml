@@ -363,25 +363,26 @@ PanelWindow {
     }
 
     function sensorIsHidden(key, name) {
-        if (root.hiddenSensors.indexOf(String(key)) >= 0) {
-            return true;
-        }
-
-        if (name === undefined || name === null) {
-            return false;
-        }
-
-        const wanted = String(name);
+        const exact = String(key);
+        const wanted = name === undefined || name === null ? "" : String(name);
 
         for (let i = 0; i < root.hiddenSensors.length; i++) {
             const saved = String(root.hiddenSensors[i]);
-            const separator = saved.indexOf("|");
 
-            // Name fallback is only for a path that no longer exists. If the
-            // saved key is still a detected sensor, it belongs to that other
-            // row (two fans can share a label) and must not hide this one.
-            if (separator >= 0 && saved.slice(separator + 1) === wanted && !root.sensorKeyKnown(saved)) {
+            if (saved === exact) {
                 return true;
+            }
+
+            // The label is what the row shows, and one label can sit at several
+            // paths (a codec that reappears, a renumbered hwmon): hiding the
+            // label hides every path that carries it, or a later one shows up
+            // unchecked-but-visible.
+            if (wanted !== "") {
+                const separator = saved.indexOf("|");
+
+                if (separator >= 0 && saved.slice(separator + 1) === wanted) {
+                    return true;
+                }
             }
         }
 
@@ -473,6 +474,8 @@ PanelWindow {
         const wantedName = name === undefined || name === null ? "" : String(name);
 
         if (visible) {
+            // Unhiding works on the label too: every entry carrying it goes,
+            // otherwise a sibling path would keep the whole label hidden.
             next = next.filter(function (entry) {
                 const saved = String(entry);
 
@@ -482,11 +485,27 @@ PanelWindow {
 
                 const separator = saved.indexOf("|");
 
-                // Remove the stale name key after a hwmon renumber, but keep
-                // the exact key of another detected sensor with the same name.
-                return !(separator >= 0 && saved.slice(separator + 1) === wantedName && !root.sensorKeyKnown(saved));
+                return !(separator >= 0 && saved.slice(separator + 1) === wantedName);
             });
         } else if (next.indexOf(wantedKey) < 0) {
+            // Keep the list from growing with dead paths: the label hides
+            // them anyway, so drop the entries of the same label whose path
+            // no longer exists (an old codec, a renumbered hwmon) and keep the
+            // one that is on screen.
+            if (wantedName !== "") {
+                next = next.filter(function (entry) {
+                    const saved = String(entry);
+
+                    if (saved === wantedKey) {
+                        return true;
+                    }
+
+                    const separator = saved.indexOf("|");
+
+                    return !(separator >= 0 && saved.slice(separator + 1) === wantedName && !root.sensorKeyKnown(saved));
+                });
+            }
+
             next.push(wantedKey);
 
             if (root.renamingSensor === wantedKey) {

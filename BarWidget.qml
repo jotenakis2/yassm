@@ -2735,7 +2735,7 @@ BarWidget {
 
     // The graph histories survive a shell restart: a timer stores them, and
     // the file is read back at startup (restoreHistories shifts the samples by
-    // the time the shell was down).
+    // the time the shell was down, and ignores a file from another boot).
     FileView {
         id: historyFile
 

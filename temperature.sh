@@ -73,6 +73,9 @@ declare -A hwmon_keys=()
 declare -a hwmon_raws=()
 declare -A seen_links=()
 device_links=()
+# The hwmon side carries the macsmc die clusters: their thermal_zone mirrors
+# are recognised by name below, not only by value.
+macsmc_die=false
 
 for path in /sys/class/hwmon/hwmon*/temp*_input; do
 	[[ -r ${path} ]] || continue
@@ -88,6 +91,10 @@ for path in /sys/class/hwmon/hwmon*/temp*_input; do
 		# a label (and would otherwise collide) stay distinct.
 		printf '%d\t%s\t%s\n' "${raw}" "${label}" "${path#/sys/class/}"
 		hwmon_raws+=("${raw}")
+
+		if [[ ${label} =~ ^P[0-9]+-cluster[[:space:]]Tp ]]; then
+			macsmc_die=true
+		fi
 
 		dir=${path%/*}
 		if [[ -r ${dir}/name ]]; then
@@ -124,6 +131,16 @@ for path in /sys/class/thermal/thermal_zone*/temp; do
 	if (( raw != 0 && raw > -200000 && raw < 200000 )); then
 		label=$(sensor_label "${path}")
 		if [[ -n ${hwmon_keys[${label}]:-} ]]; then
+			continue
+		fi
+
+		# Apple Silicon exposes the macsmc die sensors a second time as
+		# cpu-pXX-thermal zones, a subset of the P?-cluster hwmon labels. The
+		# two interfaces sample asynchronously, so the value check below only
+		# dedupes them while they happen to read within one step, and the zone
+		# came back as a new sensor whenever the machine was busy. Match the
+		# family by name when the hwmon clusters are there.
+		if [[ ${macsmc_die} == true && ${label} =~ ^cpu-p[0-9]+-thermal$ ]]; then
 			continue
 		fi
 

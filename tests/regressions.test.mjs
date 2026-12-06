@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 const bar = readFileSync(new URL("../BarWidget.qml", import.meta.url), "utf8");
 const panel = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
 const tooltip = readFileSync(new URL("../TooltipContent.qml", import.meta.url), "utf8");
+const metrics = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
+const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 let failures = 0;
 
@@ -21,10 +23,17 @@ checkFor("Panel freezes desktop order before bar reorder", panel, 'root.hostWidg
 checkFor("Missing app choices stay selectable", panel, "clickOptionsFor");
 checkFor("Desktop rows include unchecked sources", panel, "collected: collected[key] !== false");
 checkFor("Sensor hide is reversible by name", panel, "sensorKeyKnown");
+checkFor("Sensor hiding follows the label", tooltip, 'saved.slice(separator + 1) === wanted');
+checkFor("Unhiding clears the label", panel, 'saved.slice(separator + 1) === wantedName');
 checkFor("Desktop DISK never writes the bar width", tooltip, "ctx.desktop !== true");
 checkFor("Stacked trends merge both series", tooltip, "Number(secondHistory[i]) || 0");
 checkFor("Gate lints the tooltip builder", check, "TooltipContent.qml");
 checkFor("Gate lints the formatting singleton", check, "lib/Format.qml");
+checkFor("History snapshot records the boot id", metrics, "boot: metrics.bootId,");
+checkFor("History restore is bound to the boot id", metrics, 'String(data.boot || "") !== metrics.bootId');
+checkFor("History waits for the boot id", metrics, "metrics.applyPendingHistory();");
+checkFor("Runs follow the text binding", view, "readonly property var runs: split ? root.splitRuns(lineText) : []");
+checkFor("Run model follows the runs binding", view, "onRunsChanged: syncRuns()");
 
 if (failures > 0) {
     process.exit(1);

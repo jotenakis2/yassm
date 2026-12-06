@@ -202,6 +202,13 @@ Item {
                 // so a changing percentage does not recreate every Text
                 // delegate on each tick.
                 readonly property bool split: root.hasRuns(lineText)
+                // The runs follow the text through a binding, never through a
+                // handler of `lineText`: such a handler runs before `split` is
+                // re-evaluated, so reading it there returned false, the run
+                // model stayed empty, and the row drew at height 0. A line
+                // whose text never changed again never came back, which hid
+                // every static rule, scale and section title.
+                readonly property var runs: split ? root.splitRuns(lineText) : []
                 readonly property color textColor: lineHeading ? Commons.Color.tooltip.text : Commons.Color.muted
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
@@ -212,7 +219,7 @@ Item {
                 }
 
                 function syncRuns() {
-                    const next = split ? root.splitRuns(lineText) : [];
+                    const next = runs;
 
                     while (runModel.count > next.length) {
                         runModel.remove(runModel.count - 1);
@@ -235,7 +242,7 @@ Item {
                     }
                 }
 
-                onLineTextChanged: syncRuns()
+                onRunsChanged: syncRuns()
                 Component.onCompleted: syncRuns()
 
                 Text {

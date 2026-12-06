@@ -178,7 +178,8 @@ stacks by default.
   the peak of the window — then every sensor kept in the settings and fan
   speed, hottest first; a thermal zone that mirrors an hwmon reading is the
   same physical sensor and is listed once, under the hwmon name `sensors`
-  shows. The hottest detected sensor still drives the graph when it is
+  shows; the Apple Silicon `cpu-pXX-thermal` family is recognised by name, so
+  it cannot flicker in when the two interfaces sample a moment apart. The hottest detected sensor still drives the graph when it is
   hidden;
 - **Battery**: a five-minute graph of the flow in watts — normal while
   discharging, dimmed while charging, the machine's draw on mains — plus
@@ -216,7 +217,8 @@ the default font, 35 characters), centred in its tooltip, so the same five
 minutes look the same everywhere. A ruler under each graph marks the minutes,
 from `-5m` to `0m`, dimmed like the secondary text. The histories are stored in
 `~/.local/state/yassm/history.json`, so restarting the shell does not empty
-them. The arrow in the graph title compares the last minute with the minute before.
+them; the file records the boot it belongs to, so a reboot starts with empty
+graphs instead of drawing minutes the machine was not running. The arrow in the graph title compares the last minute with the minute before.
 The graphs can be switched off, and their scale chosen, in
 **Settings → Data** (one pair for the bar tooltips, one for the desktop
 widgets).
@@ -284,7 +286,9 @@ groups, one open at a time, with collapsible sub-sections where useful:
   keeping their order and corner. Then extended data for the bar tooltips and
   for the desktop widgets; one Graphs / Scale pair per surface; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
-  **Hide all / Show all**, and a pencil to rename a sensor), **Mounts** (the
+  **Hide all / Show all**, and a pencil to rename a sensor; the label is the
+  unit, so hiding it also covers a device that comes back under a new hwmon
+  path), **Mounts** (the
   rows listed in the DISK tooltip; `/` is always on and the only one on by
   default) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
