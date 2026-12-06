@@ -2028,6 +2028,8 @@ BarWidget {
         const pos = root.mapToItem(null, 0, 0);
 
         panel.panelX = Math.max(8, Math.min(pos.x + (root.width / 2) - (panel.panelWidth / 2), window.width - panel.panelWidth - 8));
+        panel.panelOffsetX = 0;
+        panel.panelOffsetY = 0;
 
         if (root.bar && typeof root.bar.requestPopout === "function") {
             root.bar.requestPopout(root);

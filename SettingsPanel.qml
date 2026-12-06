@@ -16,6 +16,9 @@ PanelWindow {
 
     property var hostWidget: null
     property real panelX: 0
+    // Session-only drag offset for the settings card.
+    property real panelOffsetX: 0
+    property real panelOffsetY: 0
 
     // The manifest is the source of truth for the version: the gear tooltip
     // shows it without a second place to bump.
@@ -1046,16 +1049,72 @@ PanelWindow {
         antialiasing: true
         smooth: true
 
-        x: root.panelX
+        readonly property real baseY: root.barPosition === "bottom" ? Math.max(root.panelMargin, root.height - root.panelHeight - root.panelMargin) : (root.barPosition === "left" || root.barPosition === "right") ? Math.max(root.panelMargin, Math.round((root.height - root.panelHeight) / 2)) : root.panelMargin + Style.space(4)
+        x: Math.max(Style.space(8), Math.min(root.panelX + root.panelOffsetX, root.width - width - Style.space(8)))
         // The top panel sits a few pixels lower than the bare margin: flush
         // against the bar it looked cramped.
-        y: root.barPosition === "bottom" ? Math.max(root.panelMargin, root.height - root.panelHeight - root.panelMargin) : (root.barPosition === "left" || root.barPosition === "right") ? Math.max(root.panelMargin, Math.round((root.height - root.panelHeight) / 2)) : root.panelMargin + Style.space(4)
+        y: Math.max(Style.space(8), Math.min(settingsPanel.baseY + root.panelOffsetY, root.height - height - Style.space(8)))
 
         MouseArea {
             anchors.fill: parent
 
             onPressed: {
                 // Consume clicks inside the panel.
+            }
+        }
+
+        // A small grip and a wide invisible handle at the top edge: drag the
+        // card anywhere on the screen. Session-only, reset when it reopens.
+        Rectangle {
+            width: Style.space(36)
+            height: Style.space(3)
+            radius: height / 2
+            anchors.top: parent.top
+            anchors.topMargin: Style.space(3)
+            anchors.horizontalCenter: parent.horizontalCenter
+            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.28)
+            z: 4
+        }
+
+        MouseArea {
+            id: panelDragArea
+
+            property real startX: 0
+            property real startY: 0
+            property real offsetX: 0
+            property real offsetY: 0
+
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.max(Style.space(120), Math.round(parent.width * 0.5))
+            height: Style.space(16)
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            z: 5
+
+            function scenePoint(mouse) {
+                return mapToItem(root, mouse.x, mouse.y);
+            }
+
+            onPressed: function (mouse) {
+                const point = scenePoint(mouse);
+
+                startX = point.x;
+                startY = point.y;
+                offsetX = root.panelOffsetX;
+                offsetY = root.panelOffsetY;
+            }
+
+            onPositionChanged: function (mouse) {
+                if (!pressed) {
+                    return;
+                }
+
+                const point = scenePoint(mouse);
+                const wantedX = Math.max(Style.space(8), Math.min(root.panelX + offsetX + point.x - startX, root.width - parent.width - Style.space(8)));
+                const wantedY = Math.max(Style.space(8), Math.min(settingsPanel.baseY + offsetY + point.y - startY, root.height - parent.height - Style.space(8)));
+
+                root.panelOffsetX = wantedX - root.panelX;
+                root.panelOffsetY = wantedY - settingsPanel.baseY;
             }
         }
 
