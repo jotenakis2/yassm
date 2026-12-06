@@ -2224,8 +2224,14 @@ Singleton {
 
         path: "/proc/sys/kernel/random/boot_id"
         printErrors: false
-        onLoaded: metrics.bootId = String(text()).trim()
-        onLoadFailed: metrics.bootId = ""
+        onLoaded: {
+            metrics.bootId = String(text()).trim();
+            powerStateProcess.running = true;
+        }
+        onLoadFailed: {
+            metrics.bootId = "";
+            powerStateProcess.running = true;
+        }
     }
 
     FileView {
@@ -2906,7 +2912,6 @@ Singleton {
     Component.onCompleted: {
         installDateProcess.running = true;
         depsProcess.running = true;
-        powerStateProcess.running = true;
         netSessionProcess.running = true;
         selfUidProcess.running = true;
         passwdProcess.running = true;
