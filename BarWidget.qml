@@ -438,6 +438,70 @@ BarWidget {
     }
     // Left press held while the double-click window runs.
     property string pendingClickKey: ""
+    property real lastPressHandledAt: 0
+
+    // One press handler for both the overlay and the bar's click dispatch, so
+    // the two paths cannot run the action twice.
+    function handlePress(buttonCode) {
+        const now = Date.now();
+
+        if (now - root.lastPressHandledAt < 50) {
+            return;
+        }
+
+        root.lastPressHandledAt = now;
+
+        if (buttonCode === Qt.MiddleButton) {
+            root.tooltipPinned = !root.tooltipPinned;
+
+            if (!root.tooltipPinned && !root.barHovered) {
+                root.clearTooltip();
+            }
+
+            return;
+        }
+
+        const isRight = buttonCode === Qt.RightButton;
+
+        if (root.settingsButton === "double") {
+            if (isRight) {
+                root.togglePanel();
+                return;
+            }
+
+            if (buttonCode !== Qt.LeftButton) {
+                return;
+            }
+
+            if (settingsClickTimer.running) {
+                settingsClickTimer.stop();
+                root.pendingClickKey = "";
+                root.togglePanel();
+                return;
+            }
+
+            const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+
+            root.pendingClickKey = hit ? hit.key : root.hoveredSegment;
+            settingsClickTimer.restart();
+            return;
+        }
+
+        if (buttonCode !== Qt.LeftButton && !isRight) {
+            return;
+        }
+
+        if (isRight === (root.settingsButton === "right")) {
+            root.togglePanel();
+        } else {
+            const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+            const key = hit ? hit.key : root.hoveredSegment;
+
+            if (key !== "") {
+                root.activateSegment(key);
+            }
+        }
+    }
 
     // NET is drawn as two segments (down and up) plus a third one when the
     // link is down; all three share the single "net" row in CLICS.
@@ -2123,7 +2187,7 @@ BarWidget {
     Timer {
         id: settingsClickTimer
 
-        interval: 400
+        interval: 600
         repeat: false
 
         onTriggered: {
@@ -2150,62 +2214,40 @@ BarWidget {
         // press), so the segment under the cursor is taken from the hover
         // tracker rather than from a MouseArea of ours.
         onPressed: function (buttonCode) {
-            if (buttonCode === Qt.MiddleButton) {
-                // Middle click keeps the tooltip open; a second one releases
-                // it and the next tick closes it.
-                root.tooltipPinned = !root.tooltipPinned;
+            root.handlePress(buttonCode);
+        }
 
-                if (!root.tooltipPinned && !root.barHovered) {
-                    root.clearTooltip();
-                }
+        // The bar's own MouseArea sends the second click of a double-click to
+        // onDoubleClicked, not to onClicked. This overlay is the click owner:
+        // it accepts presses, forwards single clicks to handlePress() and
+        // catches the double-click itself. Its 50 ms debounce keeps the bar's
+        // parallel dispatch from running the action twice. Hover stays on the
+        // widget's own MouseArea (hoverEnabled is off here).
+        MouseArea {
+            id: clickOverlay
 
-                return;
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            hoverEnabled: false
+
+            onClicked: function (mouse) {
+                root.handlePress(mouse.button);
             }
 
-            const isRight = buttonCode === Qt.RightButton;
+            onDoubleClicked: function (mouse) {
+                if (mouse.button !== Qt.LeftButton || root.settingsButton !== "double") {
+                    return;
+                }
 
-            if (root.settingsButton === "double") {
-                if (isRight) {
+                settingsClickTimer.stop();
+                root.pendingClickKey = "";
+                root.lastPressHandledAt = Date.now();
+
+                if (!root.opened) {
                     root.togglePanel();
-                    return;
                 }
 
-                if (buttonCode !== Qt.LeftButton) {
-                    return;
-                }
-
-                if (settingsClickTimer.running) {
-                    settingsClickTimer.stop();
-                    root.pendingClickKey = "";
-                    root.togglePanel();
-                    return;
-                }
-
-                const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
-
-                root.pendingClickKey = hit ? hit.key : root.hoveredSegment;
-                settingsClickTimer.restart();
-                return;
-            }
-
-            if (buttonCode !== Qt.LeftButton && !isRight) {
-                return;
-            }
-
-            if (isRight === (root.settingsButton === "right")) {
-                root.togglePanel();
-            } else {
-                // The hovered segment is cleared while the settings panel is
-                // open (hovering the bar must not reopen a tooltip), so resolve
-                // the module under the pointer from the click position. With no
-                // module there, do nothing: an empty key used to fall back to
-                // the monitor preset.
-                const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
-                const key = hit ? hit.key : root.hoveredSegment;
-
-                if (key !== "") {
-                    root.activateSegment(key);
-                }
+                mouse.accepted = true;
             }
         }
 
