@@ -88,6 +88,27 @@ PanelWindow {
     readonly property int sharedWidth: Math.min(root.maxWidth, root.bubbleWidth)
     // A row is even when every bubble of this stack uses its tallest height.
     readonly property int sharedHeight: root.bubbleHeight
+    // A column also shares the bubble width with its content: the section
+    // rules are drawn in characters, so the shared width has to be converted.
+    // The two view margins and the 1 px border on each side are what the
+    // bubble's implicit width adds around the view. Below 120 px the bubble is
+    // still measuring (its rows are not laid out yet), and its width would only
+    // be replaced a pass later: the same floor availableWidth already uses.
+    readonly property int blockWidthChars: {
+        if (root.horizontal || !root.host || root.sharedWidth < 120) {
+            return 0;
+        }
+
+        const advance = Number(root.host.tooltipAdvanceWidth) || 0;
+
+        if (!(advance > 0)) {
+            return 0;
+        }
+
+        const inner = root.sharedWidth - 2 * Style.space(10) - 2;
+
+        return Math.max(0, Math.floor(inner / advance));
+    }
     readonly property bool centered: root.corner.indexOf("center") >= 0
     // A middle stack is centred vertically, on the left or right edge.
     readonly property bool middle: root.corner.indexOf("middle") >= 0
@@ -349,6 +370,24 @@ PanelWindow {
         root.refresh();
     }
 
+    // A bubble measures its content before the rows exist, so the shared width
+    // goes through a few values while a stack settles (and again when the
+    // modules change). Rebuilding every bubble for each of those values is the
+    // churn the audit removed elsewhere: wait for the value to hold, then
+    // rebuild once. The write is deferred for the same reason as the mounts
+    // width — refreshing inside a width evaluation reports a binding loop on
+    // the view's title.
+    Timer {
+        id: widthSettle
+
+        interval: 120
+        repeat: false
+
+        onTriggered: root.refresh()
+    }
+
+    onBlockWidthCharsChanged: widthSettle.restart()
+
     // Covered: one pull a minute, so a frozen surface costs almost nothing.
     // Visible: follow the bar's fast interval.
     readonly property int pullInterval: root.exposed ? Math.max(250, Number(root.host ? root.host.refreshInterval : 1) * 1000) : 60000
@@ -402,6 +441,9 @@ PanelWindow {
                     id: itemModel
 
                     ctx: root.host ? (root.host.desktopTooltipContext || root.host.tooltipContext) : ({})
+                    // A column draws every bubble at the shared width; a row
+                    // keeps the natural widths, so the block stays its own size.
+                    blockWidthChars: root.blockWidthChars
                 }
 
                 function refresh() {
@@ -454,7 +496,7 @@ PanelWindow {
                     anchors.topMargin: Style.space(7)
                     title: bubble.content.title
                     lines: bubble.content.lines
-                    titleValue: root.host ? root.host.moduleValue(bubble.modelData) : ""
+                    titleValue: root.host ? root.host.desktopModuleValue(bubble.modelData) : ""
                     fontFamily: Style.font.family
                     alignTitleLeft: true
                     dimOpacity: root.host ? Math.max(10, Math.min(100, Number(root.host.desktopSecondaryOpacity) || 45)) / 100 : 0.45

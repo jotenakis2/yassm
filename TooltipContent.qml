@@ -14,6 +14,12 @@ QtObject {
     // settings it honours, the process tables, the GPU reading and the icons.
     property var ctx: ({})
 
+    // The desktop columns give every bubble of a stack the same width. The
+    // block is measured on its own lines, so a narrow module (GPU, swap) kept
+    // a short section rule while its bubble was widened to the stack: set the
+    // shared width here, in characters, and the rules fill the bubble.
+    property int blockWidthChars: 0
+
     readonly property string sectionMark: "\u0001"
     readonly property string centeredMark: "\u0002"
     readonly property string boldMark: "\u0003"
@@ -442,7 +448,7 @@ QtObject {
 
     function coreEntry(label, value, labelWidth, frequency, frequencyWidth) {
         const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-        let entry = String(label).padStart(labelWidth || 2, " ") + " " + String(percent).padStart(3, " ") + "%";
+        let entry = String(label).padStart(labelWidth || 2, "0") + " " + String(percent).padStart(3, " ") + "%";
 
         if (frequencyWidth > 0) {
             const mhz = Number(frequency);
@@ -608,7 +614,7 @@ QtObject {
             return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         }
 
-        let width = Math.max(visibleLength(title), Number(minWidth) || 0);
+        let width = Math.max(visibleLength(title), Number(minWidth) || 0, Number(model.blockWidthChars) || 0);
 
         for (let i = 0; i < lines.length; i++) {
             width = Math.max(width, visibleLength(lines[i]));
@@ -1655,13 +1661,25 @@ QtObject {
                 const name = sensorDisplayName(temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor);
                 const value = temperatures[i].celsius.toFixed(1);
 
-                nameWidth = Math.max(nameWidth, name.length);
-                valueWidth = Math.max(valueWidth, value.length);
                 tempRows.push({
                     name: name,
                     value: value,
                     celsius: temperatures[i].celsius
                 });
+            }
+
+            // A desktop bubble can keep only the hottest few. The rows arrive
+            // sorted by temperature, and the bar tooltip context carries no
+            // limit, so it keeps listing every selected sensor.
+            const sensorLimit = ctx.desktop === true ? Math.max(0, Number(ctx.sensorLimit) || 0) : 0;
+
+            if (sensorLimit > 0 && tempRows.length > sensorLimit) {
+                tempRows.length = sensorLimit;
+            }
+
+            for (let i = 0; i < tempRows.length; i++) {
+                nameWidth = Math.max(nameWidth, tempRows[i].name.length);
+                valueWidth = Math.max(valueWidth, tempRows[i].value.length);
             }
 
             for (let i = 0; i < fans.length; i++) {

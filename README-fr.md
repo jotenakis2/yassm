@@ -108,7 +108,11 @@ dispose en colonne (vertical) ou en ligne (horizontal). L'écran, l'opacité, la
 marge et l'espacement sont partagés par les piles. En colonne, chaque bulle
 d'une pile prend sa largeur la plus large, plafonnée à 450 px ; en ligne,
 chaque bulle d'une pile prend sa hauteur la plus haute. Chaque pile est
-réduite d'un bloc quand elle ne tient pas, indépendamment des autres.
+réduite d'un bloc quand elle ne tient pas, indépendamment des autres. En
+colonne, les séparateurs de section remplissent cette largeur partagée : une
+bulle dont les lignes sont étroites (GPU, swap) trace quand même ses filets
+d'un bord à l'autre, avec le graphe centré dedans, au lieu de garder un filet
+court à sa largeur naturelle.
 
 **Données étendues sur le bureau**, dans la section Données, ajoute les lignes
 étendues aux piles. Elle est indépendante du réglage **Données étendues** de
@@ -121,7 +125,10 @@ de barre** et **Graphes des widgets de bureau** — ont chacune leur
 
 Les lignes d'affichage des widgets de bureau ont aussi leur propre masquage
 des adresses, leurs propres séparateurs de sections et leur propre opacité du
-texte secondaire, indépendants de ceux de l'infobulle de la barre.
+texte secondaire, indépendants de ceux de l'infobulle de la barre. Un curseur
+limite une bulle **Capteurs** aux X capteurs sélectionnés les plus chauds
+(0 = tous, plafonné au nombre sélectionné) ; l'infobulle de barre, elle, liste
+toujours tous les capteurs sélectionnés.
 
 Les piles laissent la place réservée par la barre : une pile en haut à droite
 commence sous une barre haute, et une barre verticale la décale sur le côté.
@@ -129,7 +136,9 @@ Elles affichent le contenu de l'infobulle du module, sans les tables de
 processus. Chaque bulle répète la valeur courante du module à droite de son
 titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le
 module soit affiché ou non dans la barre. Pour le réseau, le titre affiche la
-direction la plus active des deux. Chaque pile suit l'intervalle
+direction la plus active des deux, avec une flèche et l'unité de débit
+(`↓ 32M/s`, `↑ 4,1M/s`). Chaque
+pile suit l'intervalle
 rapide tant qu'elle est visible ; dès
 qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
 par minute. L'échantillonneur continue, donc les graphes de cinq minutes
@@ -325,7 +334,8 @@ quand c'est utile :
   et processus affichés ;
 - **Widgets de bureau** : écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
-  séparateurs de sections, opacité et opacité du texte secondaire.
+  séparateurs de sections, opacité, opacité du texte secondaire et nombre de
+  capteurs affichés.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Une
 poignée en haut du panneau permet de le déplacer ; la position revient à sa

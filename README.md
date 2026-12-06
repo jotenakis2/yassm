@@ -105,7 +105,9 @@ share one surface. **Stacking** lays them out in a column (vertical) or a row
 In a column every bubble of a stack uses its widest width, capped at 450 px;
 in a row every bubble of a stack uses its tallest height. Each stack is
 scaled down as one block when it does not fit, independently of the other
-stacks.
+stacks. In a column the section rules fill that shared width: a bubble whose
+own lines are narrow (GPU, swap) still draws its rules edge to edge, with the
+plot centred inside, instead of keeping a short rule from its natural width.
 
 **Extended data on the desktop**, in the Data section, adds the extended rows
 to the stacks. It is independent from the bar tooltip's **Extended data**
@@ -117,15 +119,18 @@ The two graph rows in the Data section — **Bar tooltip graphs** and
 removes that surface's history only.
 
 The desktop widgets' display rows also have their own address mask, section
-separators and secondary-text opacity, so what the stacks show can differ
-from the bar tooltip.
+separators and secondary-text opacity, and a slider keeps only the X hottest
+selected sensors in a **Capteurs** bubble (0 = all, capped by how many are
+selected), so what the stacks show can differ from the bar tooltip. The bar
+tooltip always lists every selected sensor.
 
 The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
 content without the process tables. Each bubble repeats the module's current
 value at the right end of its title (`21%`, `7.3 GiB`, `61 °C`); it follows the
 collected sample, whether or not the module is shown in the bar. For Network,
-the title shows the busier of the two directions. Each stack
+the title shows the busier of the two directions, with an arrow and the
+rate unit (`↓ 32M/s`, `↑ 4.1M/s`). Each stack
 follows the fast interval while it is visible; once a mapped window covers it
 entirely, it pulls its content once a minute. The sampler keeps running, so the five-minute graphs stay
 complete and the stacks are current as soon as they are revealed. A partial
@@ -299,8 +304,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
 - **Bar tooltips**: mask addresses, section separators (none, solid, dashed
   or dots), opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the widgets with their drag handle
-  and corner, then margin, spacing, address mask, section separators, opacity
-  and secondary text opacity.
+  and corner, then margin, spacing, address mask, section separators, opacity,
+  secondary text opacity and how many sensors the Capteurs bubble lists.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.

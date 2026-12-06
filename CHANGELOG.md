@@ -24,6 +24,14 @@ the current HEAD; pick a tag to stay on a version.
   scales, `-5m … 0m` rules, `données`/`cœurs`/`mémoire`/`utilisation`/
   `températures` titles, GPU `mémoire`, swap `périphériques`). The runs now
   follow a binding, so the row is filled on the first pass.
+- **Desktop stacks share the section rules.** In a column the bubbles already
+  used the widest width; the section separators kept the width of each
+  module's own lines, so GPU and swap showed a short rule floating in a wide
+  bubble. The block now takes the shared width, with the plot still centred.
+- **A desktop Capteurs bubble can keep only the hottest sensors.** A slider in
+  the desktop widgets settings (0 = all, capped at ten) trims the temperature
+  rows to the X hottest selected ones. The bar tooltip and the graph are
+  unchanged.
 - **The mirrored thermal zones stay out of the list.** On Apple Silicon the
   thermal framework exposes the macsmc die sensors a second time as
   `cpu-pXX-thermal`; the duplicate check compared readings within 0.2 °C, so a
@@ -35,6 +43,10 @@ the current HEAD; pick a tag to stay on a version.
   audio codec, a renumbered chip) came back as a visible, unchecked row. The
   label is now the unit: hiding it hides every path that carries it, in the
   tooltips and in the settings list.
+- **The desktop network title carries its direction and unit.** The stacks'
+  Network bubble showed the busier direction as a bare number (`32M`); it now
+  reads as an oriented rate (`↓ 32M/s`, `↑ 4.1M/s`), like the tooltip rows. The
+  bar segment is unchanged.
 - **Modules can stay on the desktop.** Settings gains a Desktop widgets
   section: add modules and give each a corner (top, centre or bottom in a
   column; left, right or mid-height left/right in a row), and the modules of

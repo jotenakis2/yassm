@@ -4455,6 +4455,69 @@ PanelWindow {
                             }
                         }
                     }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopSensorsHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopSensorsHover.hovered
+                            text: Yassm.I18n.t("settings.desktop_sensors_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_sensors")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: Math.round(desktopSensorsSlider.liveValue) === 0 ? Yassm.I18n.t("settings.desktop_sensors_all") : String(Math.round(desktopSensorsSlider.liveValue))
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: desktopSensorsSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 10
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.desktopSensorCount : 0
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("desktopSensorCount", Math.round(value));
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

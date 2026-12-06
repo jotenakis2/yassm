@@ -1,0 +1,112 @@
+// Tests for the section-rule width of TooltipContent.tooltipBlock().
+//
+// The desktop columns give every bubble of a stack one width; the block is
+// measured on its own lines, so a narrow block (GPU, swap) kept a short rule
+// inside a wide bubble. `blockWidthChars` widens it. The functions are plain
+// JavaScript inside a QtObject, so they are sliced out of the QML source and
+// evaluated with the markers and the model stubbed.
+
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const source = readFileSync(new URL("../TooltipContent.qml", import.meta.url), "utf8");
+const marksStart = source.indexOf("    function sectionRuleChar() {");
+const marksEnd = source.indexOf("    function userSummaryLine(");
+const blockStart = source.indexOf("    function tooltipBlock(title, body, minWidth) {");
+const blockEnd = source.indexOf("    function mountsTooltip(");
+
+if (marksStart < 0 || marksEnd < marksStart || blockStart < 0 || blockEnd < blockStart) {
+    console.error("FAIL cannot slice tooltipBlock out of TooltipContent.qml");
+    process.exit(1);
+}
+
+const functions = source.slice(marksStart, marksEnd) + source.slice(blockStart, blockEnd);
+let failures = 0;
+
+function check(label, actual, expected) {
+    const ok = String(actual) === String(expected);
+
+    if (!ok) {
+        failures += 1;
+    }
+
+    console.log(`  ${ok ? "ok  " : "FAIL"} ${label}${ok ? "" : ` (got ${actual}, want ${expected})`}`);
+}
+
+const centeredMark = "\u0002";
+const faintMark = "\u0008";
+const faintEndMark = "\u0009";
+const dimMark = "\u0004";
+const dimEndMark = "\u0005";
+const plain = (line) => line.replace(/[\u0001-\u0009]/g, "");
+const visible = (line) => plain(line).length;
+
+function build(blockWidthChars, ruleStyle) {
+    const context = vm.createContext({
+        ctx: { sectionRuleStyle: ruleStyle || "dashed" },
+        model: { blockWidthChars: blockWidthChars },
+        centeredMark: centeredMark,
+        faintMark: faintMark,
+        faintEndMark: faintEndMark,
+        dimMark: dimMark,
+        dimEndMark: dimEndMark
+    });
+
+    vm.runInContext(`${functions}\nthis.api = { tooltipBlock };`, context);
+
+    return context.api.tooltipBlock;
+}
+
+// A narrow block as the GPU bubble builds it on the desktop: a graph section
+// title (not a braille glyph, or the line reads as the plot) over the plot.
+const graphLine = "⣿".repeat(30);
+const narrowBody = `${centeredMark}\uF0A1 tendance ↘\n${graphLine}`;
+
+console.log("natural width");
+{
+    const lines = build(0)("GPU", narrowBody).split("\n");
+
+    check("keeps the block width", visible(lines[1]), 30);
+    check("draws a rule", lines[1].indexOf("╌") >= 0, true);
+    check("rule leaves the label whole", plain(lines[1]).indexOf("\uF0A1 tendance ↘"), 9);
+}
+
+console.log("shared desktop width");
+{
+    const lines = build(40)("GPU", narrowBody).split("\n");
+
+    check("rule fills the shared width", visible(lines[1]), 40);
+    check("label stays centred", plain(lines[1]).indexOf("\uF0A1 tendance ↘"), 14);
+    check("left rule is drawn", lines[1].startsWith(centeredMark + faintMark + "╌"), true);
+    check("right rule is drawn", lines[1].endsWith(faintEndMark), true);
+}
+
+console.log("narrower than the block");
+{
+    const lines = build(5)("GPU", narrowBody).split("\n");
+
+    check("natural width wins", visible(lines[1]), 30);
+}
+
+console.log("rules disabled");
+{
+    const lines = build(40, "none")("GPU", narrowBody).split("\n");
+
+    check("no rule character", plain(lines[1]).indexOf("╌"), -1);
+    check("still padded to the width", visible(lines[1]), 40);
+}
+
+console.log("plain lines");
+{
+    const lines = build(40)("GPU", `${centeredMark}\uF0A1 tendance ↘\nshort`).split("\n");
+
+    check("body line padded with NBSP", visible(lines[2]), 40);
+    check("trailing NBSP stripped by parseContent, not here", lines[2].trimEnd().length, 5);
+}
+
+if (failures > 0) {
+    console.error(`\n${failures} failure(s)`);
+    process.exit(1);
+}
+
+console.log("\n0 failure");

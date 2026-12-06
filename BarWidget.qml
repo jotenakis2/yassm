@@ -280,6 +280,13 @@ BarWidget {
     // Graphs are a per-surface choice too: the stacks can show them, and use
     // their own scale, without touching the bar tooltip.
     readonly property bool desktopShowGraphs: root.setting("desktopShowGraphs", true) === true
+    // How many of the hottest selected sensors a desktop Capteurs bubble
+    // lists: 0 keeps them all. The bar tooltip lists every selected sensor.
+    readonly property int desktopSensorCount: {
+        const stored = Number(root.setting("desktopSensorCount", 0));
+
+        return Number.isFinite(stored) ? Math.max(0, Math.min(10, Math.round(stored))) : 0;
+    }
     readonly property string desktopGraphScale: root.setting("desktopGraphScale", "absolute") === "auto" ? "auto" : "absolute"
 
     // Same content settings, but deliberately without the bar-only process
@@ -299,6 +306,7 @@ BarWidget {
         sensorNames: root.sensorNames,
         temperatureWarm: root.temperatureWarm,
         temperatureCritical: root.temperatureCritical,
+        sensorLimit: root.desktopSensorCount,
         hasPing: root.hasPing,
         mountsWidth: 0,
         setMountsWidth: function () {},
@@ -1063,6 +1071,23 @@ BarWidget {
         }
     }
 
+    // The desktop bubbles have room for the unit and the direction the bar
+    // segment drops: the network title reads as an oriented rate ("↓ 32M/s"),
+    // with the arrow of the busier direction (↓ download, ↑ upload). A
+    // placeholder ("--") stays a placeholder.
+    function desktopModuleValue(key) {
+        const value = root.moduleValue(key);
+
+        if (String(key) !== "net" || value === "" || value === "--") {
+            return value;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const arrow = metrics.networkRxKib >= metrics.networkTxKib ? "↓" : "↑";
+
+        return arrow + " " + value + "/s";
+    }
+
     function segmentVisible(key) {
         return segmentMap[key] !== undefined;
     }
@@ -1620,6 +1645,10 @@ BarWidget {
     // minute ruler divide evenly.
     readonly property int graphWidthPx: 250
     readonly property int graphWidthChars: Math.min(120, Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5))
+    // One character of the tooltip font, in logical pixels. The desktop
+    // columns pass the bubble width in characters to the content model; this
+    // is the conversion, so a section rule can span the shared bubble width.
+    readonly property real tooltipAdvanceWidth: Math.max(1, Number(tooltipMetrics.advanceWidth) || 0)
 
     // Direction of the last third of the window against the third before it:
     // 1 rising, -1 falling, 0 steady. Rates are compared relatively, so a
