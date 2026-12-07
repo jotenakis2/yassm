@@ -1736,9 +1736,19 @@ QtObject {
                 }
             } else {
                 // Desktop extended: one row per entry, the label at the left
-                // edge and the value against the bubble's right edge.
+                // edge and the value against the bubble's right edge. The
+                // target includes the widest row: a longer WAN address must not
+                // leave the LAN and gateway values short of the same edge.
+                let ifaceRowWidth = 0;
+
                 for (let i = 0; i < ifaceRows.length; i++) {
-                    const text = spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), netFloor());
+                    ifaceRowWidth = Math.max(ifaceRowWidth, ifaceRows[i].label.length + 3 + netWidth(String(ifaceRows[i].value)));
+                }
+
+                const ifaceFloor = Math.max(netFloor(), ifaceRowWidth);
+
+                for (let i = 0; i < ifaceRows.length; i++) {
+                    const text = spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), ifaceFloor);
 
                     // "--" means the value is not available on this link (no
                     // gateway, WAN lookup pending, radio details off): dim the
