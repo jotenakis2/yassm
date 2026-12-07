@@ -19,6 +19,10 @@ the current HEAD; pick a tag to stay on a version.
   graphs on, or in a desktop bubble with graphs on; an empty snapshot is not
   written. Disabling a source clears its histories, so a restored graph never
   shows stale samples.
+- **Desktop extended bubbles line up on the right edge.** GPU usage and power
+  share one line, the SWAP device groups, NET interface values, DISK
+  I/O/usage/pressure rows, POWER and UPTIME values reach the bubble edge, and
+  the sensor and fan sections keep their two-column (four-field) grid.
 - `docs/scripts.md` and `docs/scripts-fr.md` document every script.
 
 ## 2.0.6

@@ -106,7 +106,7 @@ checkFor("The battery block shows its full energy", tooltip, 'Yassm.I18n.t("batt
 const batteryRemainingAt = tooltip.indexOf('Yassm.I18n.t("battery.remaining_time")');
 const batteryExtendedAt = tooltip.indexOf("if (ctx.showExtended) {", batteryRemainingAt);
 checkFor("The desktop battery line carries the runtime", tooltip, 'Yassm.I18n.t("battery.runtime")');
-checkFor("The uptime date is not behind extended", tooltip, "installRows(bootLabel, ctx.showExtended)");
+checkFor("The uptime date is not behind extended", tooltip, "label: dateLabel,");
 checkFor("The bar uptime rows right-align their values", tooltip, "spreadCells(rows[i].label, rows[i].value, width)");
 checkFor("The desktop stacks can be limited to a workspace", desktop, "workspaceFilter");
 checkFor("The workspace filter follows the bar's slot numbers", desktop, "workspaceSlot");
@@ -159,6 +159,11 @@ checkFor("The snapshot filters on the history scope", metrics, "const scope = me
 checkFor("The snapshot skips an unused GPU", metrics, 'metrics.gpuKind !== "none"');
 checkFor("A disabled source clears its history", metrics, "if (!metrics.cpuEnabled) {");
 checkFor("An empty snapshot is not written", bar, "Object.keys(snapshot.series).length === 0");
+checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
+checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), netFloor())");
+checkFor("Desktop disk rows share one width", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");
+checkFor("Desktop sensors keep the four-column grid", tooltip, "const desktopGrid = ctx.desktop === true;");
+checkFor("Desktop power rows reach the right edge", tooltip, "const text = spreadCells(rows[i].label, rows[i].value, barFloor);");
 checkNotFor("The snapshot no longer serialises every series", metrics, "gpu: gpuHistory,");
 checkFor("Net session totals are length-bounded", netSession, "^[0-9]{1,18}$");
 checkFor("The power state writer validates its numbers", powerState, 'for value in "${plugged_since}" "${charging_since}"');
@@ -201,11 +206,11 @@ checkFor("Section rules take the shared width", tooltip, "Number(model.blockWidt
 checkFor("Desktop dims the CPU core number", tooltip, "ctx.desktop === true ? dimMark + name + dimEndMark : name");
 checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + String(percent).padStart(3, " ") + "%"');
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor)");
-checkFor("The bar GPU consumption pairs two rows", tooltip, "ctx.desktop !== true && headRows.length === 2");
+checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");
 checkFor("GPU memory pairs on both surfaces", tooltip, "memoryRows.length === 2");
-checkFor("Swap bar rows use two columns", tooltip, "spreadCells(rows[i].name, valueGroup(rows[i]), swapTable)");
+checkFor("Swap rows use two columns", tooltip, "spreadCells(left, valueGroup(rows[i]), swapTable)");
 checkFor("Swap zeros have no unit", tooltip, 'device.usedKb > 0 ? Yassm.Format.formatKibAsGib(device.usedKb) : "0"');
-checkFor("The desktop swap rows keep their colon", tooltip, 'row.name.padEnd(nameWidth) + " : "');
+checkFor("The desktop swap rows keep their colon", tooltip, 'rows[i].name.padEnd(nameWidth) + " :"');
 checkNotFor("GPU driver row is not gated on extended data", tooltip, "ctx.showExtended || ctx.desktop === true");
 checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")]');
 checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(left, gridCell(i + 1))");
@@ -229,10 +234,10 @@ checkFor("Cum totals follow the unit", format, "return roundSize(amount, unit) +
 checkFor("Sizes keep a decimal below ten", format, "Math.round(number * 10) / 10");
 checkFor("RAM and swap follow the GiB rule", format, "roundSize(value, \"GiB\") + \" GiB\"");
 checkFor("CPU pressure reads left, centre, right", tooltip, "pressureLine(metrics.cpuPressure10");
-checkFor("DISK pressure reads three columns", tooltip, "metrics.ioPressureFull300, true, usageFloor)");
+checkFor("DISK pressure reads three columns", tooltip, "metrics.ioPressureFull300, true, diskFloor)");
 checkFor("Process owners are right-aligned", tooltip, "row.owner.padStart(ow)");
 checkFor("Process owners sit on the block edge", tooltip, "spreadCells(left, owner, floor)");
-checkFor("The bar disk rows right-align their values", tooltip, "spreadCells(rows[i].target, valueGroup, usageFloor)");
+checkFor("The bar disk rows right-align their values", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");
 checkFor("The disk segment rounds its usage", bar, "roundToTen(metrics.diskPercent)");
 checkFor("The disk colour keeps the raw usage", bar, "diskColor(metrics.diskPercent)");
 checkFor("The bar cum cell is right-aligned", tooltip, "formatSessionCell");

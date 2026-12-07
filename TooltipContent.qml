@@ -537,42 +537,6 @@ QtObject {
         return days + " " + Yassm.I18n.plural("uptime.days", days);
     }
 
-    // Installation age and date belong to the extended data: they are static
-    // facts about the machine, not part of the live uptime reading.
-    function installRows(bootLabel, extended) {
-        const metrics = Yassm.SystemMetrics;
-        const ageDays = installAgeDays();
-        const ageLabel = Yassm.I18n.t("uptime.age");
-        const dateLabel = Yassm.I18n.t("uptime.date");
-        const updateLabel = Yassm.I18n.t("uptime.update");
-        // The installation date is a default row now; the age and the package
-        // update stay extended, so they only widen the label column there.
-        let width = Math.max(bootLabel.length, dateLabel.length);
-
-        if (extended) {
-            width = Math.max(width, ageLabel.length, updateLabel.length);
-        }
-
-        const lines = [];
-
-        if (extended && ageDays >= 0) {
-            lines.push(ageLabel.padEnd(width) + " : " + formatInstallAge(ageDays));
-        }
-
-        // Dates are reference data, not a live reading: dimmed like the other
-        // secondary rows.
-        lines.push(dimWhen(dateLabel.padEnd(width) + " : " + (metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown")), true));
-
-        if (extended) {
-            lines.push(dimWhen(updateLabel.padEnd(width) + " : " + (metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown")), true));
-        }
-
-        return {
-            width: width,
-            lines: lines
-        };
-    }
-
     // Wrap a finished tooltip line in the dim markers when it carries no
     // usable reading (zeros, a "--" placeholder): the row should recede
     // instead of looking like a measurement.
@@ -781,6 +745,19 @@ QtObject {
         const processWidth = nameWidth + rateWidth * 2 + 6;
         const usageNatural = targetWidth + 2 + usedWidth + 3 + totalWidth + 1 + percentWidth;
         const usageFloor = Math.max(usageNatural, Number(ctx.graphWidthChars) || 0, ctx.showExtended && withProcesses ? processWidth : 0, Number(ctx.mountsWidth) || 0);
+        // One target for the IO row, the mount rows and the pressure table:
+        // the bubble's shared width, or the widest row when it is larger.
+        const diskFloor = Math.max(
+            usageFloor,
+            Number(blockWidthChars) || 0,
+            ctx.showExtended ? ("R" + Yassm.Format.formatRateField(metrics.diskReadKib)).length + 3 + ("W" + Yassm.Format.formatRateField(metrics.diskWriteKib)).length : 0
+        );
+        const mountValueGroup = function (row) {
+            const used = row.usedValue + " " + row.unit;
+            const total = row.totalValue + " " + row.unit;
+
+            return used.padStart(usedWidth) + " / " + total.padStart(totalWidth) + " " + row.percent.padStart(percentWidth);
+        };
 
         if (ctx.desktop === true && !ctx.showExtended) {
             // Two columns on the desktop bubble, as many rows as the mounts
@@ -829,22 +806,11 @@ QtObject {
                 // from 47 to 45 with that one cell per side.
                 usage.push(i + 1 < mounts.length ? spreadCells(left, cell(i + 1), 0, 1) : left);
             }
-        } else if (ctx.desktop !== true) {
-            // Bar tooltip: the mount at the left edge, the used/total/percent
-            // group right-aligned on the same column as the IO rates.
-            for (let i = 0; i < rows.length; i++) {
-                const used = rows[i].usedValue + " " + rows[i].unit;
-                const total = rows[i].totalValue + " " + rows[i].unit;
-                const valueGroup = used.padStart(usedWidth) + " / " + total.padStart(totalWidth) + " " + rows[i].percent.padStart(percentWidth);
-
-                usage.push(spreadCells(rows[i].target, valueGroup, usageFloor));
-            }
         } else {
+            // Both surfaces: the mount at the left edge, the group on the same
+            // column as the IO rates and the pressure table.
             for (let i = 0; i < rows.length; i++) {
-                const used = rows[i].usedValue + " " + rows[i].unit;
-                const total = rows[i].totalValue + " " + rows[i].unit;
-
-                usage.push(rows[i].target.padEnd(targetWidth) + "  " + used.padStart(usedWidth) + " / " + total.padStart(totalWidth) + " " + rows[i].percent.padStart(percentWidth));
+                usage.push(spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor));
             }
         }
 
@@ -854,9 +820,7 @@ QtObject {
 
         if (ctx.showExtended) {
             lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io"));
-            lines.push(ctx.desktop !== true
-                ? spreadCells("R" + Yassm.Format.formatRateField(metrics.diskReadKib), "W" + Yassm.Format.formatRateField(metrics.diskWriteKib), usageFloor)
-                : "R" + Yassm.Format.formatRateField(metrics.diskReadKib) + "  W" + Yassm.Format.formatRateField(metrics.diskWriteKib));
+            lines.push(spreadCells("R" + Yassm.Format.formatRateField(metrics.diskReadKib), "W" + Yassm.Format.formatRateField(metrics.diskWriteKib), diskFloor));
             lines.push("");
         }
 
@@ -868,7 +832,7 @@ QtObject {
             lines.push("");
             lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
 
-            const pressure = pressureRows(metrics.ioPressure10, metrics.ioPressure60, metrics.ioPressure300, metrics.ioPressureFull10, metrics.ioPressureFull60, metrics.ioPressureFull300, true, usageFloor);
+            const pressure = pressureRows(metrics.ioPressure10, metrics.ioPressure60, metrics.ioPressure300, metrics.ioPressureFull10, metrics.ioPressureFull60, metrics.ioPressureFull300, true, diskFloor);
 
             for (let i = 0; i < pressure.length; i++) {
                 lines.push(pressure[i]);
@@ -1188,29 +1152,21 @@ QtObject {
 
                 lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.devices"));
 
-                if (ctx.desktop !== true) {
-                    // Bar tooltip: two columns, no colon. Every value group ends
-                    // on one table width, even when a long device name is the
-                    // one that sets it.
-                    const valueGroup = function (row) {
-                        return row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent.padStart(percentWidth) + "%)";
-                    };
-                    let swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+                // Both surfaces justify the value group on the right edge;
+                // the desktop keeps its colon after the name column.
+                const valueGroup = function (row) {
+                    return row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent.padStart(percentWidth) + "%)";
+                };
+                let swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
 
-                    for (let i = 0; i < rows.length; i++) {
-                        swapTable = Math.max(swapTable, rows[i].name.length + 3 + valueGroup(rows[i]).length);
-                    }
+                for (let i = 0; i < rows.length; i++) {
+                    swapTable = Math.max(swapTable, nameWidth + 3 + valueGroup(rows[i]).length);
+                }
 
-                    for (let i = 0; i < rows.length; i++) {
-                        lines.push(spreadCells(rows[i].name, valueGroup(rows[i]), swapTable));
-                    }
-                } else {
-                    // Desktop extended view keeps the historical colon rows.
-                    for (let i = 0; i < rows.length; i++) {
-                        const row = rows[i];
+                for (let i = 0; i < rows.length; i++) {
+                    const left = ctx.desktop !== true ? rows[i].name : rows[i].name.padEnd(nameWidth) + " :";
 
-                        lines.push(row.name.padEnd(nameWidth) + " : " + row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent + "%)");
-                    }
+                    lines.push(spreadCells(left, valueGroup(rows[i]), swapTable));
                 }
             } else {
                 const usedText = metrics.swapUsedKb > 0 ? Yassm.Format.formatKibAsGib(metrics.swapUsedKb) : "0";
@@ -1521,9 +1477,10 @@ QtObject {
             if (!skipUsage) {
                 lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(headRows.length));
 
-                if (ctx.desktop !== true && headRows.length === 2) {
-                    // Bar tooltip, extended: usage and power as one two-column
-                    // line, spanning the graph width like the machine pair.
+                if (headRows.length === 2) {
+                    // Both surfaces, extended: usage and power as one
+                    // two-column line, the label at the left edge and the
+                    // power at the right one.
                     const gpuFloor = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
 
                     lines.push(spreadCells(gpuCell(headRows[0]), gpuCell(headRows[1]), gpuFloor));
@@ -1727,19 +1684,8 @@ QtObject {
             lines.push("");
             lines.push(centeredMark + ifaceIcon + " " + Yassm.I18n.t("head.interface"));
 
-            // Keep the label column stable when extended data is toggled.
-            const ifaceLabels = [Yassm.I18n.t("net.lan"), Yassm.I18n.t("net.gateway"), Yassm.I18n.t("net.wan"), Yassm.I18n.t("net.iface"), Yassm.I18n.t("net.ssid"), Yassm.I18n.t("net.signal"), Yassm.I18n.t("net.band")];
-            let ifaceLabelWidth = 0;
-
-            for (let i = 0; i < ifaceLabels.length; i++) {
-                ifaceLabelWidth = Math.max(ifaceLabelWidth, ifaceLabels[i].length);
-            }
-
-            // Fixed value column: the addresses and the radio details land a
-            // moment after the tooltip opens (ip, route files, WAN lookup,
-            // `iw`), and a 15-character IPv4 replacing a two-character "--"
-            // used to widen the whole bubble a second later.
-            const ifaceValueWidth = 39;
+            // The bubble width is shared and fixed, so a value landing late
+            // (ip, route files, WAN lookup, `iw`) cannot resize it.
 
             if (ctx.desktop === true && !ctx.showExtended) {
                 // The desktop default view pairs the addresses: LAN at the left
@@ -1791,8 +1737,10 @@ QtObject {
                     lines.push(dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
                 }
             } else {
+                // Desktop extended: one row per entry, the label at the left
+                // edge and the value against the bubble's right edge.
                 for (let i = 0; i < ifaceRows.length; i++) {
-                    const text = ifaceRows[i].label.padEnd(ifaceLabelWidth) + "  " + String(ifaceRows[i].value).padEnd(ifaceValueWidth);
+                    const text = spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), netFloor());
 
                     // "--" means the value is not available on this link (no
                     // gateway, WAN lookup pending, radio details off): dim the
@@ -1873,24 +1821,18 @@ QtObject {
                 return ctx.desktop !== true ? Number(ctx.powerWidth) || 0 : 0;
             };
             const appendRows = function (rows) {
-                let labelWidth = 0;
                 let valueWidth = 0;
 
                 for (let i = 0; i < rows.length; i++) {
-                    labelWidth = Math.max(labelWidth, rows[i].label.length);
                     valueWidth = Math.max(valueWidth, rows[i].label.length + 3 + rows[i].value.length);
                 }
 
-                // The bar tooltip right-aligns every value on the block edge,
-                // like UPTIME: the labels stay at the left, the values end on
-                // the same column. The desktop extended view keeps its label
-                // column and lets the values follow it.
+                // Every value ends on the block edge, on both surfaces: the
+                // labels stay at the left, the readings on the same column.
                 const barFloor = Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve());
 
                 for (let i = 0; i < rows.length; i++) {
-                    const text = ctx.desktop !== true
-                        ? spreadCells(rows[i].label, rows[i].value, barFloor)
-                        : rows[i].label.padEnd(labelWidth) + "  " + rows[i].value;
+                    const text = spreadCells(rows[i].label, rows[i].value, barFloor);
 
                     // A "--" placeholder means "not available right now": dim
                     // the whole row instead of letting it read as a real value.
@@ -2266,64 +2208,55 @@ QtObject {
                 return tooltipBlock(Yassm.I18n.t("title.uptime"), spreadCells(left, right));
             }
 
-            if (ctx.desktop !== true) {
-                // Bar tooltip: one row per reading, no colon — the label at the
-                // left edge and the value right-aligned at the right edge.
-                const rows = [
-                    {
-                        label: bootLabel,
-                        value: Yassm.Format.formatUptimeLong(metrics.uptimeSeconds),
-                        dim: false
-                    }
-                ];
-
-                if (ctx.showExtended) {
-                    const ageDays = installAgeDays();
-
-                    if (ageDays >= 0) {
-                        rows.push({
-                            label: Yassm.I18n.t("uptime.age"),
-                            value: formatInstallAge(ageDays),
-                            dim: false
-                        });
-                    }
+            // One row per reading on both surfaces: the label at the left
+            // edge and the value right-aligned at the right edge.
+            const rows = [
+                {
+                    label: bootLabel,
+                    value: Yassm.Format.formatUptimeLong(metrics.uptimeSeconds),
+                    dim: false
                 }
+            ];
 
-                rows.push({
-                    label: dateLabel,
-                    value: dateText,
-                    dim: true
-                });
+            if (ctx.showExtended) {
+                const ageDays = installAgeDays();
 
-                if (ctx.showExtended) {
+                if (ageDays >= 0) {
                     rows.push({
-                        label: Yassm.I18n.t("uptime.update"),
-                        value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown"),
-                        dim: true
+                        label: Yassm.I18n.t("uptime.age"),
+                        value: formatInstallAge(ageDays),
+                        dim: false
                     });
                 }
-
-                let width = 0;
-
-                for (let i = 0; i < rows.length; i++) {
-                    width = Math.max(width, rows[i].label.length + 3 + rows[i].value.length);
-                }
-
-                const lines = [];
-
-                for (let i = 0; i < rows.length; i++) {
-                    const text = spreadCells(rows[i].label, rows[i].value, width);
-
-                    lines.push(dimWhen(text, rows[i].dim === true));
-                }
-
-                return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
             }
 
-            // Desktop extended view: the stacked rows keep their historical
-            // label/value shape.
-            const install = installRows(bootLabel, ctx.showExtended);
-            const lines = [bootLabel.padEnd(install.width) + " : " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds)].concat(install.lines);
+            rows.push({
+                label: dateLabel,
+                value: dateText,
+                dim: true
+            });
+
+            if (ctx.showExtended) {
+                rows.push({
+                    label: Yassm.I18n.t("uptime.update"),
+                    value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown"),
+                    dim: true
+                });
+            }
+
+            let width = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                width = Math.max(width, rows[i].label.length + 3 + rows[i].value.length);
+            }
+
+            const lines = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const text = spreadCells(rows[i].label, rows[i].value, width);
+
+                lines.push(dimWhen(text, rows[i].dim === true));
+            }
 
             return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
         }
@@ -2394,12 +2327,13 @@ QtObject {
 
 
             const lines = [];
-            // The desktop default view pairs two sensors per line, like the
-            // mounts. A long driver label is truncated with an ellipsis: the
-            // panel lets the user rename the sensor, and one label must not
-            // stretch the bubble. The bar keeps two columns instead: the label
-            // at the left edge, the reading on the graph's right edge.
-            const desktopGrid = ctx.desktop === true && !ctx.showExtended;
+            // The desktop pairs two sensors per line, extended or not, like
+            // the mounts: name/value, then the next name/value. A long driver
+            // label is truncated with an ellipsis: the panel lets the user
+            // rename the sensor, and one label must not stretch the bubble.
+            // The bar keeps one row per sensor: the label at the left edge,
+            // the reading on the right edge.
+            const desktopGrid = ctx.desktop === true;
             const barFloor = function () {
                 return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
             };
@@ -2442,18 +2376,12 @@ QtObject {
                     appendGrid(tempRows, "°C", linesFloor(lines), function (row) {
                         return row.celsius <= 35;
                     });
-                } else if (ctx.desktop !== true) {
+                } else {
                     const floor = barFloor();
 
                     for (let i = 0; i < tempRows.length; i++) {
                         const right = tempRows[i].value.padStart(valueWidth) + " " + "°C";
                         const text = spreadCells(tempRows[i].name, right, floor);
-
-                        lines.push(dimWhen(text, tempRows[i].celsius <= 35));
-                    }
-                } else {
-                    for (let i = 0; i < tempRows.length; i++) {
-                        const text = tempRows[i].name.padEnd(nameWidth) + "  " + tempRows[i].value.padStart(valueWidth) + " " + "°C";
 
                         lines.push(dimWhen(text, tempRows[i].celsius <= 35));
                     }
@@ -2471,18 +2399,12 @@ QtObject {
                     appendGrid(fanRows, "rpm", linesFloor(lines), function (row) {
                         return row.dim === true;
                     });
-                } else if (ctx.desktop !== true) {
+                } else {
                     const floor = barFloor();
 
                     for (let i = 0; i < fanRows.length; i++) {
                         const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
                         const text = spreadCells(fanRows[i].name, right, floor);
-
-                        lines.push(fanRows[i].dim ? dimMark + text + dimEndMark : text);
-                    }
-                } else {
-                    for (let i = 0; i < fanRows.length; i++) {
-                        const text = fanRows[i].name.padEnd(nameWidth) + "  " + fanRows[i].value.padStart(valueWidth) + " " + "rpm";
 
                         lines.push(fanRows[i].dim ? dimMark + text + dimEndMark : text);
                     }
