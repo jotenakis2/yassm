@@ -86,6 +86,9 @@ BarWidget {
     // "vertical" stacks the modules in a column; "horizontal" lines them up
     // in a row. A column shares one width, a row one height.
     readonly property string desktopDirection: String(root.setting("desktopDirection", "vertical")) === "horizontal" ? "horizontal" : "vertical"
+    // What a desktop bubble's title shows: the module text, its logo, or both.
+    readonly property bool desktopTitleText: root.setting("desktopTitleText", true) === true
+    readonly property bool desktopTitleLogo: root.setting("desktopTitleLogo", true) === true
     // "all" keeps the stacks on every workspace; a slot number (the one the
     // bar shows, 1-10) limits them to the monitor that currently shows that
     // workspace. Hyprland numbers each monitor's ten in a block (the second
@@ -747,6 +750,9 @@ BarWidget {
     readonly property string iconGpu: String.fromCodePoint(0xF08AE)
     readonly property string iconBatteryFull: String.fromCodePoint(0xF0079)
     readonly property string iconPower: String.fromCodePoint(0xF06A5)
+    // Font Awesome "bolt": the desktop Power title's logo, where the bar segment
+    // carries the pack's battery/plug glyph instead.
+    readonly property string iconElectric: String.fromCodePoint(0xF0E7)
     readonly property string iconBatteryEmpty: String.fromCodePoint(0xF008E)
     readonly property string iconBatteryPlug: String.fromCodePoint(0xF06A5)
     readonly property string iconNetDown: String.fromCodePoint(0xF01DA)
@@ -1265,6 +1271,40 @@ BarWidget {
         }
 
         return iconLoadHigh;
+    }
+
+    // The logo a desktop bubble can show instead of, or beside, its title.
+    // The bar segment icons, except Power: its battery/plug glyphs describe the
+    // pack, while the title stands for the machine's power.
+    function desktopTitleIcon(key) {
+        const metrics = Yassm.SystemMetrics;
+
+        switch (String(key)) {
+        case "uptime":
+            return root.iconUptime;
+        case "cpu":
+            return root.iconCpu;
+        case "load":
+            return root.loadIcon(metrics.loadPercent);
+        case "gpu":
+            return root.iconGpu;
+        case "memory":
+            return root.iconMemory;
+        case "swap":
+            return root.iconSwap;
+        case "disk":
+            return root.iconDisk;
+        case "net":
+            return metrics.hasNetwork ? (metrics.activeWifi ? root.iconWifi : root.iconEthernet) : root.iconNetOff;
+        case "temp":
+            return root.iconTemp;
+        case "power":
+            return root.iconElectric;
+        case "alerts":
+            return root.iconAlert;
+        default:
+            return "";
+        }
     }
 
     function loadColor(value) {

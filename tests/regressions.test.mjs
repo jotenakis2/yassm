@@ -84,6 +84,16 @@ checkFor("The desktop stacks can be limited to a workspace", desktop, "workspace
 checkFor("The workspace filter follows the bar's slot numbers", desktop, "workspaceSlot");
 checkFor("All workspaces is the desktop default", bar, 'setting("desktopWorkspace", "all")');
 checkFor("The workspace selector is in the desktop settings", panel, 'settings.desktop_workspace"');
+checkFor("Clicks lists only the bar modules", panel, "root.clickModulesVisible");
+checkFor("Clicks keeps the target of a hidden module", panel, "byKey[root.barWidgetRows[i].module]");
+checkFor("The Clicks command field shares the dropdown line", panel, "Layout.fillWidth: !clickRow.commandVisible");
+checkFor("The sensor pencil keeps its column", panel, "readonly property bool renamable");
+checkFor("The address mask waits for a NET bubble", panel, "visible: root.barNetBubble");
+checkFor("The desktop title can show the module logo", bar, "desktopTitleLogo");
+checkFor("The desktop power title uses the bolt", bar, "iconElectric");
+checkFor("The desktop title composes text and logo", desktop, "desktopTitleIcon");
+checkFor("The core grid centres in a shared column", tooltip, "const gridIndent = Math.max(0, Math.floor((Number(blockWidthChars) - gridWidth) / 2))");
+checkFor("The desktop address mask waits for a NET bubble", panel, "visible: root.desktopNetBubble");
 checkFor("The desktop uptime line pairs boot and date", tooltip, 'dateLabel + "  " + dateText');
 checkFor("The desktop battery line spans both edges", tooltip, "spreadCells(left, right)");
 checkTrue("The smoothed rate and runtime are extended data",
@@ -93,7 +103,7 @@ checkTrue("The smoothed rate and runtime are extended data",
 checkFor("A no-battery machine still gets a segment", bar, "metrics.hasBattery || metrics.hasPowerRail");
 checkFor("Section rules take the shared width", tooltip, "Number(model.blockWidthChars) || 0");
 checkFor("Desktop dims the CPU core number", tooltip, "ctx.desktop === true ? dimMark + name + dimEndMark : name");
-checkFor("CPU cores read number → value", tooltip, 'nameText + " → " + String(percent).padStart(3, " ") + "%"');
+checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + String(percent).padStart(3, " ") + "%"');
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(cell(memoryRows[0]), cell(memoryRows[1]))");
 checkNotFor("GPU driver row is not gated on extended data", tooltip, "ctx.showExtended || ctx.desktop === true");
 checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")]');
@@ -105,7 +115,7 @@ checkFor("Swap column belongs to the default view", tooltip, "ctx.desktop === tr
 checkFor("Desktop network pairs the two directions", tooltip, 'ioCell("↓", metrics.networkRxKib');
 checkFor("WAN IP is in the default interface rows", tooltip, "// The WAN address belongs to the default view on both surfaces");
 checkFor("Desktop interface pairs LAN and WAN", tooltip, "i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), gridFloor)");
-checkFor("Desktop network cells keep a fixed width", tooltip, 'Yassm.Format.formatRate(rate) + "/s  ("');
+checkFor("Desktop network cells keep a fixed width", tooltip, 'Yassm.Format.formatRate(rate) + "/s ("');
 checkFor("Desktop latency is justified", tooltip, 'spreadCells("omarchy.org", latency, linesFloor(lines))');
 checkFor("Desktop mounts pair two per line", tooltip, 'i + 1 < mounts.length ? spreadCells(left, cell(i + 1)) : left');
 checkFor("Mount cells pick a unit from the mount size", tooltip, "totalBytes < 10 * 1073741824");

@@ -88,12 +88,18 @@ Le bouton qui ouvre les **Réglages** se choisit dans **Clics** (clic droit
 par défaut, clic gauche, ou double-clic gauche), tout comme le bouton
 d'épinglage de l'infobulle (clic du milieu par défaut, ou droit/gauche) ; le
 bouton des Réglages est prioritaire si les deux utilisent le même clic. Le
-bouton restant déclenche l'action du module. Chaque cible se règle par module
-dans **Clics** (préréglage, application installée, commande personnalisée
+bouton restant déclenche l'action du module. **Clics** ne liste que les modules
+présents dans la barre : en masquer un laisse sa cible en place, et la ligne
+revient avec le module. Chaque cible se règle par module dans **Clics**
+(préréglage, application installée, commande personnalisée
 lancée dans un terminal flottant qui attend Entrée, commande interactive
 lancée dans le même terminal mais qui se ferme avec le programme — `syswatch`,
-`htop` — ou *Rien* pour neutraliser le clic). Un clic dans l'espace entre deux
-modules ne fait rien : seul le cadre d'un module déclenche son action.
+`htop` — ou *Rien* pour neutraliser le clic). Une commande personnalisée ou
+interactive ouvre son champ sur la ligne du menu déroulant, à sa gauche, pour
+que le menu et sa liste gardent la même place quel que soit le choix ; la
+carte des réglages est 50 px plus large pour lui faire de la place. Un clic
+dans l'espace entre deux modules ne fait rien : seul le cadre d'un module
+déclenche son action.
 
 ## Widgets de bureau
 
@@ -124,8 +130,12 @@ de barre** et **Graphes des widgets de bureau** — ont chacune leur
 **Échelle** : en désactiver une ne retire l'historique que de cette surface.
 
 Les lignes d'affichage des widgets de bureau ont aussi leur propre masquage
-des adresses, leurs propres séparateurs de sections et leur propre opacité du
-texte secondaire, indépendants de ceux de l'infobulle de la barre. Un curseur
+des adresses (affiché seulement tant qu'une bulle NET est sur le bureau ; la
+valeur est conservée quand elle part), leurs propres séparateurs de sections
+et leur propre opacité du texte secondaire, indépendants de ceux de
+l'infobulle de la barre ; **Titre texte** et **Titre logo** choisissent si le
+titre d'une bulle montre le nom du module, l'icône du segment de barre (un
+éclair pour Puissance), ou les deux. Un curseur
 limite une bulle **Capteurs** aux X capteurs sélectionnés les plus chauds
 (0 = tous, plafonné au nombre sélectionné) ; l'infobulle de barre, elle, liste
 toujours tous les capteurs sélectionnés.
@@ -368,7 +378,9 @@ quand c'est utile :
   bureau ; une paire Graphiques / Échelle par surface ; plus **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
-  renommer ; c'est le libellé qui compte, donc un périphérique qui revient sous
+  renommer ; le crayon garde sa colonne sur chaque ligne, donc toutes les
+  boîtes ont la même largeur ; c'est le libellé qui compte, donc un
+  périphérique qui revient sous
   un autre chemin hwmon reste masqué), **Montages** (les lignes listées dans l'infobulle Disque ; `/`
   est toujours actif et le seul coché par défaut) et **Intervalles**
   (échantillonnage rapide 1–5 s, lent 5–30 s) ;
@@ -378,9 +390,9 @@ quand c'est utile :
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
   disque, charge, réseau, la batterie et température ; il est masqué tant que
   **Couleurs** est désactivé) ;
-- **Infobulles de barre** : masquer les adresses, séparateurs de sections
-  (aucun, plein, pointillés ou points), opacité, opacité du texte secondaire
-  et processus affichés ;
+- **Infobulles de barre** : masquer les adresses (seulement tant que la barre
+  a NET), séparateurs de sections (aucun, plein, pointillés ou points),
+  opacité, opacité du texte secondaire et processus affichés ;
 - **Widgets de bureau** : écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
   séparateurs de sections, opacité, opacité du texte secondaire et nombre de

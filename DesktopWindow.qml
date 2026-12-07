@@ -508,7 +508,16 @@ PanelWindow {
                     anchors.leftMargin: Style.space(10)
                     anchors.rightMargin: Style.space(10)
                     anchors.topMargin: Style.space(7)
-                    title: bubble.content.title
+                    title: {
+                        const text = root.host && !root.host.desktopTitleText ? "" : String(bubble.content.title);
+                        const icon = root.host && root.host.desktopTitleLogo ? String(root.host.desktopTitleIcon(bubble.modelData)) : "";
+
+                        if (icon !== "" && text !== "") {
+                            return icon + " " + text;
+                        }
+
+                        return icon !== "" ? icon : text;
+                    }
                     lines: bubble.content.lines
                     titleValue: root.host ? root.host.desktopModuleValue(bubble.modelData) : ""
                     fontFamily: Style.font.family

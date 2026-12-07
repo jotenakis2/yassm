@@ -86,12 +86,17 @@ the Data checklist chooses which sources are sampled.
 The button that opens **Settings** is configurable in **Clicks** (right by
 default, left, or a left double-click), and so is the tooltip pin button
 (middle by default, or right/left); the Settings button wins if both use the
-same click. The remaining button triggers the module action. Every target can
-be changed per module in **Clicks** (preset, installed app, custom command that
+same click. The remaining button triggers the module action. **Clicks** lists
+only the modules on the bar: hiding one leaves its target in place and the row
+returns with the module. Every target can be changed per module in **Clicks**
+(preset, installed app, custom command that
 runs in a floating terminal and waits for Enter, interactive command that runs
 in the same floating terminal but closes with the program — `syswatch`, `htop`
-— or *Nothing* to make the click inert). A click in the gap between modules
-does nothing; only a module's own box triggers its action.
+— or *Nothing* to make the click inert). A custom or interactive command
+opens its field on the dropdown's line, to its left, so the dropdown and its
+list keep the same place whichever target is chosen; the settings card is
+50 px wider to give it room. A click in the gap between modules does nothing;
+only a module's own box triggers its action.
 
 ## Desktop widgets
 
@@ -124,8 +129,11 @@ The two graph rows in the Data section — **Bar tooltip graphs** and
 **Desktop widget graphs** — each carry their own **Scale**: turning one off
 removes that surface's history only.
 
-The desktop widgets' display rows also have their own address mask, section
-separators and secondary-text opacity, and a slider keeps only the X hottest
+The desktop widgets' display rows also have their own address mask (shown only
+while a NET bubble is on the desktop; the value is kept when it leaves),
+section separators and secondary-text opacity; **Text title** and **Logo
+title** choose whether a bubble's title shows the module name, the bar
+segment's icon (a bolt for Power), or both; and a slider keeps only the X hottest
 selected sensors in a **Capteurs** bubble (0 = all, capped by how many are
 selected), so what the stacks show can differ from the bar tooltip. The bar
 tooltip always lists every selected sensor.
@@ -340,7 +348,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
   keeping their order and corner. Then extended data for the bar tooltips and
   for the desktop widgets; one Graphs / Scale pair per surface; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
-  **Hide all / Show all**, and a pencil to rename a sensor; the label is the
+  **Hide all / Show all**, and a pencil to rename a sensor; the pencil keeps
+  its column on every row, so the boxes stay the same width; the label is the
   unit, so hiding it also covers a device that comes back under a new hwmon
   path), **Mounts** (the
   rows listed in the DISK tooltip; `/` is always on and the only one on by
@@ -350,8 +359,9 @@ groups, one open at a time, with collapsible sub-sections where useful:
   radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and is hidden while **Colors** is off);
-- **Bar tooltips**: mask addresses, section separators (none, solid, dashed
-  or dots), opacity, secondary text opacity and processes shown;
+- **Bar tooltips**: mask addresses (only while the bar has NET), section
+  separators (none, solid, dashed or dots), opacity, secondary text opacity
+  and processes shown;
 - **Desktop widgets**: screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, section separators, opacity,
   secondary text opacity and how many sensors the Capteurs bubble lists.

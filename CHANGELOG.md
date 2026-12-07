@@ -95,6 +95,21 @@ the current HEAD; pick a tag to stay on a version.
   bubble's default view the battery collapses to one line — `Sur batterie
   depuis 8m (77%)` at the left, `Autonomie  9h` at the right (`Pleine dans …`
   while charging, nothing on mains).
+- **Desktop titles can carry the module logo.** A bubble's title shows the
+  module text, the bar segment's icon, or both, through the **Text title** and
+  **Logo title** toggles in Settings → Desktop widgets. Power is the exception:
+  its title uses a bolt, not the pack's battery/plug glyph.
+- **The address mask follows the NET bubble.** Both the bar tooltip's and the
+  desktop's "Mask network addresses" toggle appear only while that surface has
+  a NET bubble; the stored value is kept when the bubble leaves, ready for its
+  return.
+- **Clicks only lists the modules on the bar.** Hiding a module from the bar
+  takes its row out of the Clicks list; its target stays in `clickApps`, so
+  showing the module again brings the row and its setting back. A command
+  target's field now sits on the dropdown's line, to its left so the dropdown
+  and its list keep their place, with the settings card 50 px wider to make
+  room. The Sensors list reserves the rename pencil's column on every row, so
+  hidden and shown sensors get the same box width.
 - **The desktop stacks can follow one workspace.** A new Workspace selector in
   Settings → Desktop widgets keeps them on all workspaces (the default) or only
   on the chosen one, per monitor. The choices are the slot numbers the bar

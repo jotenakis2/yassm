@@ -72,7 +72,7 @@ PanelWindow {
         return lines.join("\n");
     }
 
-    readonly property int panelWidth: Math.min(Style.space(440), Math.max(Style.space(320), (root.screen ? root.screen.width : Style.space(440)) - root.panelMargin * 2))
+    readonly property int panelWidth: Math.min(Style.space(490), Math.max(Style.space(320), (root.screen ? root.screen.width : Style.space(490)) - root.panelMargin * 2))
     readonly property int panelPadding: Style.space(16)
     readonly property int toggleRowHeight: Style.space(34)
     readonly property int panelMargin: Style.space(4)
@@ -879,6 +879,38 @@ PanelWindow {
 
         return rows;
     }
+
+    // The Clicks list follows the bar: a module that is not on the bar has no
+    // segment to click, so its row is hidden. Its target stays in `clickApps`
+    // (removing a widget only clears its show flag), and the row comes back
+    // with the module.
+    readonly property var clickModulesVisible: {
+        const byKey = Object.create(null);
+        const rows = [];
+
+        for (let i = 0; i < root.clickModules.length; i++) {
+            byKey[root.clickModules[i].key] = root.clickModules[i];
+        }
+
+        for (let i = 0; i < root.barWidgetRows.length; i++) {
+            const entry = byKey[root.barWidgetRows[i].module];
+
+            if (entry) {
+                rows.push(entry);
+            }
+        }
+
+        return rows;
+    }
+
+    // The address mask only matters while the surface has a NET bubble. The
+    // stored value stays when the bubble leaves, ready for its return.
+    readonly property bool barNetBubble: root.barWidgetRows.some(function (row) {
+        return row.module === "net";
+    })
+    readonly property bool desktopNetBubble: root.desktopWidgetRows.some(function (row) {
+        return row.module === "net" && row.collected !== false;
+    })
 
     readonly property var barAddOptions: {
         const collected = root.hostWidget && root.hostWidget.dataModules ? root.hostWidget.dataModules : ({});
@@ -1872,12 +1904,18 @@ PanelWindow {
 
                                 // Only a shown sensor can be renamed: a hidden
                                 // row has no tooltip entry to carry the name.
+                                // The pencil keeps its column even then, so every
+                                // sensor box has the same width whether it shows
+                                // the pencil or not.
                                 Text {
                                     id: renameIcon
 
+                                    readonly property bool renamable: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
+
                                     Layout.preferredWidth: Style.space(16)
                                     Layout.alignment: Qt.AlignVCenter
-                                    visible: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
+                                    opacity: renamable ? 1 : 0
+                                    enabled: renamable
                                     text: String.fromCodePoint(0xF03EB)
                                     color: renameArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                                     font.family: Style.font.family
@@ -1888,6 +1926,7 @@ PanelWindow {
 
                                         anchors.fill: parent
                                         anchors.margins: -Style.space(4)
+                                        enabled: renameIcon.renamable
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.startSensorRename(sensorRow.modelData.key)
@@ -3048,7 +3087,7 @@ PanelWindow {
 
 
                     Repeater {
-                        model: root.clickModules
+                        model: root.clickModulesVisible
 
                         ColumnLayout {
                             id: clickRow
@@ -3059,6 +3098,13 @@ PanelWindow {
                             // dropdown popup keeps the focus for a moment and
                             // the field only shows once the setting lands.
                             property int focusAttempts: 0
+                            // Whether this row's target carries a command: the
+                            // field then shares the dropdown's line.
+                            readonly property bool commandVisible: {
+                                const target = root.clickTarget(clickRow.modelData.key);
+
+                                return target.startsWith("cmd:") || target.startsWith("cmd2:");
+                            }
 
                             function focusCommand() {
                                 focusAttempts = 0;
@@ -3103,13 +3149,73 @@ PanelWindow {
                                 }
 
                                 Label {
-                                    Layout.fillWidth: true
+                                    // The command field shares the line: the
+                                    // label keeps a short fixed column and
+                                    // elides, instead of pushing it out.
+                                    Layout.fillWidth: !clickRow.commandVisible
+                                    Layout.preferredWidth: Style.space(60)
                                     Layout.alignment: Qt.AlignVCenter
                                     text: clickRow.modelData.label
                                     elide: Text.ElideRight
                                     palette.windowText: Commons.Color.popups.text
                                     font.family: Style.font.family
                                     font.pixelSize: Style.font.body
+                                }
+
+                                // The command refines the dropdown on the same
+                                // line: the field takes what the label leaves.
+                                // Dimmed until it takes the keyboard.
+                                TextField {
+                                    id: commandField
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: Style.space(28)
+                                    visible: clickRow.commandVisible
+                                    verticalPadding: Style.space(1)
+                                    opacity: activeFocus ? 1.0 : 0.45
+                                    onActiveFocusChanged: {
+                                        root.commandEditing = activeFocus;
+
+                                        if (activeFocus) {
+                                            root.revealItem(commandField);
+                                        }
+                                    }
+                                    // Enter commits and hands the keyboard back: the
+                                    // field loses the cursor and dims again.
+                                    onAccepted: commandField.focus = false
+                                    text: {
+                                        const target = root.clickTarget(clickRow.modelData.key);
+
+                                        if (target.startsWith("cmd2:")) {
+                                            return target.slice(5);
+                                        }
+
+                                        return target.startsWith("cmd:") ? target.slice(4) : "";
+                                    }
+                                    placeholderText: Yassm.I18n.t("click.custom_placeholder")
+                                    foreground: Commons.Color.popups.text
+                                    accent: Commons.Color.accent
+                                    font.family: Style.font.family
+
+                                    onEditingFinished: {
+                                        const key = clickRow.modelData.key;
+                                        const current = root.clickTarget(key);
+
+                                        // The dropdown may have moved away from a
+                                        // custom target while the field was losing
+                                        // focus; in that case the stale text must
+                                        // not put the row back into custom mode.
+                                        if (!current.startsWith("cmd:") && !current.startsWith("cmd2:")) {
+                                            return;
+                                        }
+
+                                        const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
+                                        const command = text.trim();
+
+                                        if (command !== "" && command !== current.slice(prefix.length)) {
+                                            root.setClickTarget(key, prefix + command);
+                                        }
+                                    }
                                 }
 
                                 Dropdown {
@@ -3156,66 +3262,8 @@ PanelWindow {
                                         }
                                     }
                                 }
-                            }
 
-                            // Indented to the dropdown's left edge and kept to
-                            // its width: the command refines the choice above.
-                            // Dimmed until it takes the keyboard.
-                            TextField {
-                                id: commandField
 
-                                Layout.fillWidth: true
-                                Layout.leftMargin: Math.max(0, clickRow.width - Style.space(260))
-                                visible: {
-                                    const target = root.clickTarget(clickRow.modelData.key);
-
-                                    return target.startsWith("cmd:") || target.startsWith("cmd2:");
-                                }
-                                verticalPadding: Style.space(1)
-                                opacity: activeFocus ? 1.0 : 0.45
-                                onActiveFocusChanged: {
-                                    root.commandEditing = activeFocus;
-
-                                    if (activeFocus) {
-                                        root.revealItem(commandField);
-                                    }
-                                }
-                                // Enter commits and hands the keyboard back: the
-                                // field loses the cursor and dims again.
-                                onAccepted: commandField.focus = false
-                                text: {
-                                    const target = root.clickTarget(clickRow.modelData.key);
-
-                                    if (target.startsWith("cmd2:")) {
-                                        return target.slice(5);
-                                    }
-
-                                    return target.startsWith("cmd:") ? target.slice(4) : "";
-                                }
-                                placeholderText: Yassm.I18n.t("click.custom_placeholder")
-                                foreground: Commons.Color.popups.text
-                                accent: Commons.Color.accent
-                                font.family: Style.font.family
-
-                                onEditingFinished: {
-                                    const key = clickRow.modelData.key;
-                                    const current = root.clickTarget(key);
-
-                                    // The dropdown may have moved away from a
-                                    // custom target while the field was losing
-                                    // focus; in that case the stale text must
-                                    // not put the row back into custom mode.
-                                    if (!current.startsWith("cmd:") && !current.startsWith("cmd2:")) {
-                                        return;
-                                    }
-
-                                    const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
-                                    const command = text.trim();
-
-                                    if (command !== "" && command !== current.slice(prefix.length)) {
-                                        root.setClickTarget(key, prefix + command);
-                                    }
-                                }
                             }
                         }
                     }
@@ -3485,6 +3533,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
+                        visible: root.barNetBubble
 
                         Toggle {
                             Layout.fillWidth: true
@@ -4272,6 +4321,51 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.desktop_title_text")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("desktopTitleText", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopTitleText", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.desktop_title_logo")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("desktopTitleLogo", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopTitleLogo", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+                        visible: root.desktopNetBubble
 
                         Toggle {
                             Layout.fillWidth: true

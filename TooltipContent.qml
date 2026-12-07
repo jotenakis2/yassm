@@ -434,7 +434,7 @@ QtObject {
         // The desktop bubble dims the core number: the reading is what matters,
         // the number only marks the column. The bar keeps its plain grid.
         const nameText = ctx.desktop === true ? dimMark + name + dimEndMark : name;
-        let entry = nameText + " → " + String(percent).padStart(3, " ") + "%";
+        let entry = nameText + " →" + String(percent).padStart(3, " ") + "%";
 
         if (frequencyWidth > 0) {
             const mhz = Number(frequency);
@@ -1198,6 +1198,9 @@ QtObject {
                 const rows = Math.ceil(cores.length / columns);
                 const labelWidth = cores.length >= 100 ? 3 : 2;
 
+                const coreLines = [];
+                let gridWidth = 0;
+
                 for (let row = 0; row < rows; row++) {
                     const cells = [];
 
@@ -1209,7 +1212,23 @@ QtObject {
                         }
                     }
 
-                    lines.push(cells.join("     "));
+                    // A pipe separates the core columns: it costs one cell
+                    // instead of the four-space gap, and the extended view keeps
+                    // breathing room around it.
+                    const text = cells.join(ctx.showExtended ? " │ " : " │");
+
+                    coreLines.push(text);
+                    gridWidth = Math.max(gridWidth, text.length);
+                }
+
+                // A shared desktop column can be wider than the grid (another
+                // bubble drives it): centre the grid in that width instead of
+                // leaving all the slack on the right. The bar tooltip has no
+                // shared width, so the indent is 0 there.
+                const gridIndent = Math.max(0, Math.floor((Number(blockWidthChars) - gridWidth) / 2));
+
+                for (let i = 0; i < coreLines.length; i++) {
+                    lines.push(" ".repeat(gridIndent) + coreLines[i]);
                 }
             }
 
@@ -1373,7 +1392,7 @@ QtObject {
                 // whole desktop stack once a second; formatRate is always
                 // three digits plus a unit, formatSessionField a fixed 11.
                 const ioCell = function (arrow, rate, total) {
-                    return arrow + " " + Yassm.Format.formatRate(rate) + "/s  (" + Yassm.I18n.t("common.cum") + " " + Yassm.Format.formatSessionField(total) + ")";
+                    return arrow + " " + Yassm.Format.formatRate(rate) + "/s (" + Yassm.I18n.t("common.cum") + " " + Yassm.Format.formatSessionField(total) + ")";
                 };
 
                 lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell("↑", metrics.networkTxKib, metrics.networkTxSessionKb)));
