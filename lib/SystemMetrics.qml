@@ -2132,7 +2132,7 @@ Singleton {
         }
     }
 
-    function refreshNetworkDetails() {
+    function refreshNetworkDetails(allowWan) {
         if (metrics.networkInterface === "") {
             return;
         }
@@ -2151,7 +2151,9 @@ Singleton {
 
         const now = Date.now();
 
-        if (metrics.wanLookupEnabled && now - metrics.wanIpUpdatedAt > 300000) {
+        // The request belongs to the widget that opened the tooltip, not to
+        // whichever instance happened to enable the lookup elsewhere.
+        if (allowWan === true && metrics.wanLookupEnabled && now - metrics.wanIpUpdatedAt > 300000) {
             wanIpProcess.running = true;
         }
     }

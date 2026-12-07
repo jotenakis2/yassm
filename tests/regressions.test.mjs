@@ -115,6 +115,9 @@ checkNotFor("Sensor fan speeds take one space", tooltip, '" " + "rpm".padStart')
 checkFor("Graph titles use the five-level trend", tooltip, "const arrow = Graph.trendArrow(trend);");
 checkFor("Rate graphs read steady below 1000 KiB/s", tooltip, 'unit === "rate" ? 1000 : 0');
 checkFor("Public address lookup is opt-in", bar, 'setting("wanLookup", false)');
+checkFor("The WAN refresh belongs to the requesting widget", bar, "refreshNetworkDetails(root.wanLookup)");
+checkFor("The WAN row follows the widget opt-in", tooltip, "ctx.wanLookup === true");
+checkFor("The tooltip context carries the WAN opt-in", bar, "wanLookup: root.wanLookup,");
 checkFor("WAN lookup is gated", metrics, "if (!metrics.wanLookupEnabled)");
 checkFor("WAN lookup users are released", metrics, "setWanLookupUser(widget, enabled)");
 checkFor("The lookup setting names ipinfo.io", i18n, "Public address lookup (ipinfo.io)");
@@ -196,8 +199,8 @@ checkFor("Desktop sensor names are elided", tooltip, 'slice(0, nameCap - 1) + "â
 checkFor("Latency needs no extended data", tooltip, "if (ctx.hasPing) {");
 checkFor("Band follows the SSID in the default rows", tooltip, "// The band follows the SSID");
 checkFor("Desktop grid cells share a width", tooltip, 'String(row.value).padStart(gridValueWidth)');
-checkFor("Desktop grid drops the flag glyph", tooltip, 'const wanPlain = ctx.desktop === true && !ctx.showExtended ? "" : wanFlag;');
-checkFor("Network details need no extended toggle", metrics, "function refreshNetworkDetails()");
+checkFor("Desktop grid drops the flag glyph", tooltip, 'const wanPlain = wanEnabled && !(ctx.desktop === true && !ctx.showExtended) ? wanFlag : "";');
+checkFor("Network details need no extended toggle", metrics, "function refreshNetworkDetails(allowWan)");
 checkFor("Desktop keeps the Wi-Fi details fresh", metrics, "// A desktop NET bubble stays open");
 checkFor("Desktop NET registers the ping sampler", bar, 'const netReads = root.collects("net")');
 checkFor("The htop column stays bar-only", tooltip, "ctx.showExtended && ctx.desktop !== true");

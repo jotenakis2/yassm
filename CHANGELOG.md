@@ -3,6 +3,13 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.0.2
+
+- **The WAN lookup belongs to the requesting widget.** A second bar or desktop
+  instance with the lookup off no longer triggers the shared refresh or shows
+  another instance's WAN address; the request and the WAN row both follow the
+  requesting widget's opt-in.
+
 ## 2.0.1
 
 - **The public-address lookup is opt-in.** Nothing is sent to `ipinfo.io`

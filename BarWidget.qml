@@ -178,7 +178,7 @@ BarWidget {
 
         if ((root.desktopModules || []).indexOf("net") >= 0) {
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails();
+            Yassm.SystemMetrics.refreshNetworkDetails(root.wanLookup);
         }
 
         if ((root.desktopModules || []).indexOf("gpu") >= 0) {
@@ -238,6 +238,7 @@ BarWidget {
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
         rateScale: root.rateScale,
+        wanLookup: root.wanLookup,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -325,6 +326,7 @@ BarWidget {
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
         rateScale: root.desktopRateScale,
+        wanLookup: root.wanLookup,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -1924,7 +1926,7 @@ BarWidget {
             // The routes are no longer polled every second: take a fresh copy
             // before showing the gateway and the WAN address.
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails();
+            Yassm.SystemMetrics.refreshNetworkDetails(root.wanLookup);
         }
 
         if (hit.key === "gpu") {
@@ -3122,7 +3124,7 @@ BarWidget {
 
         if ((root.desktopModules || []).indexOf("net") >= 0) {
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails();
+            Yassm.SystemMetrics.refreshNetworkDetails(root.wanLookup);
         }
     }
     Connections {
@@ -3132,13 +3134,13 @@ BarWidget {
             // A tooltip left open across a link change must fetch the new
             // LAN/WAN addresses instead of keeping the previous link's.
             if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
-                Yassm.SystemMetrics.refreshNetworkDetails();
+                Yassm.SystemMetrics.refreshNetworkDetails(root.wanLookup);
             }
         }
 
         function onNetworkDetailsInvalidated() {
             if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
-                Yassm.SystemMetrics.refreshNetworkDetails();
+                Yassm.SystemMetrics.refreshNetworkDetails(root.wanLookup);
             }
         }
     }

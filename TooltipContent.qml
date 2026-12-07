@@ -1594,11 +1594,15 @@ QtObject {
             // drops it; the bar tooltip keeps it. The flag goes before the
             // address: trailing, it pushed the WAN IP a couple of cells off the
             // right-aligned address column.
-            const wanPlain = ctx.desktop === true && !ctx.showExtended ? "" : wanFlag;
+            // The WAN value is shared in SystemMetrics but belongs to the
+            // widget that requested the lookup: an opted-out instance never
+            // shows another instance's address.
+            const wanEnabled = ctx.wanLookup === true;
+            const wanPlain = wanEnabled && !(ctx.desktop === true && !ctx.showExtended) ? wanFlag : "";
 
             ifaceRows.push({
                 label: Yassm.I18n.t("net.wan"),
-                value: metrics.wanIp !== "" ? (wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp) : "--"
+                value: wanEnabled && metrics.wanIp !== "" ? (wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp) : "--"
             });
 
             if (ctx.showExtended) {

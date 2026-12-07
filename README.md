@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.1
+Version 2.0.2
 
 **English** | [Français](README-fr.md)
 
@@ -210,7 +210,9 @@ stacks by default.
   tens in MiB, whole GiB, one decimal below ten), LAN and WAN addresses and
   SSID. The WAN address and its country flag are opt-in: until **Public
   address lookup (ipinfo.io)** is enabled in Settings → Data, the WAN row
-  reads `--` and everything else stays local. On the desktop bubble's default view the two directions
+  reads `--` and everything else stays local. The choice belongs to the
+  widget that opened the tooltip: another bar or desktop instance with the
+  lookup off neither starts the request nor shows a shared WAN address. On the desktop bubble's default view the two directions
   share one line — `↓ 0 KiB/s cum 20 MiB` at the left, the upload at the
   right — and so do LAN and WAN. In the bar tooltip the interface is a
   two-column table in both views: one entry per row, the label at the left edge

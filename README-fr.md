@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.1
+Version 2.0.2
 
 [English](README.md) | **Français**
 
@@ -236,7 +236,10 @@ pour les piles de bureau par défaut.
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte). L'adresse WAN et son drapeau sont optionnels :
   tant que **Adresse publique (ipinfo.io)** n'est pas activé dans Réglages →
-  Données, la ligne WAN affiche `--` et tout le reste reste local ;
+  Données, la ligne WAN affiche `--` et tout le reste reste local. Le choix
+  appartient au widget qui ouvre l'infobulle : une autre instance de barre ou
+  de bureau avec la recherche coupée ne lance pas la requête et n'affiche pas
+  une adresse WAN partagée ;
 - **Capteurs** : un graphe braille du **capteur le plus chaud** sur les cinq
   dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
