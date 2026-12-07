@@ -426,6 +426,21 @@ BarWidget {
     // NET and DISK are rates: logarithmic by default, linear on request.
     readonly property string rateScale: setting("rateScale", "log") === "linear" ? "linear" : "log"
 
+    // Which histories a graph surface can use: a module on the bar with its
+    // tooltip graphs on, or in a desktop bubble with its graphs on. The
+    // snapshot only persists these, so unused series never reach the disk.
+    readonly property var historyScope: ({
+        cpu: (root.showGraphs && root.showCpu) || (root.desktopShowGraphs && root.desktopModules.indexOf("cpu") >= 0),
+        memory: (root.showGraphs && root.showMemory) || (root.desktopShowGraphs && root.desktopModules.indexOf("memory") >= 0),
+        swap: (root.showGraphs && root.showSwap) || (root.desktopShowGraphs && root.desktopModules.indexOf("swap") >= 0),
+        load: (root.showGraphs && root.showLoad) || (root.desktopShowGraphs && root.desktopModules.indexOf("load") >= 0),
+        gpu: (root.showGraphs && root.showGpu) || (root.desktopShowGraphs && root.desktopModules.indexOf("gpu") >= 0),
+        disk: (root.showGraphs && root.showDisk) || (root.desktopShowGraphs && root.desktopModules.indexOf("disk") >= 0),
+        net: (root.showGraphs && root.showNet) || (root.desktopShowGraphs && root.desktopModules.indexOf("net") >= 0),
+        temp: (root.showGraphs && root.showTemp) || (root.desktopShowGraphs && root.desktopModules.indexOf("temp") >= 0),
+        power: (root.showGraphs && root.showPower) || (root.desktopShowGraphs && root.desktopModules.indexOf("power") >= 0)
+    })
+
     // Which data sources are collected. This is independent from what the bar
     // or the desktop widgets display: Data turns sampling on, each widget list
     // picks its consumers.
@@ -2968,7 +2983,15 @@ BarWidget {
                 return;
             }
 
-            historySave.payload = JSON.stringify(Yassm.SystemMetrics.historySnapshot());
+            const snapshot = Yassm.SystemMetrics.historySnapshot();
+
+            // No graph surface uses any series: keep the last written file
+            // rather than replacing it with an empty snapshot.
+            if (Object.keys(snapshot.series).length === 0 && snapshot.gpu === undefined) {
+                return;
+            }
+
+            historySave.payload = JSON.stringify(snapshot);
             historySave.running = true;
         }
     }
@@ -3096,6 +3119,7 @@ BarWidget {
     }
 
     Component.onCompleted: {
+        Yassm.SystemMetrics.setHistoryModules(root.historyScope);
         root.syncDesktopStacks();
         root.syncMetricsSubscriptions();
         btopCheck.running = true;
@@ -3121,6 +3145,7 @@ BarWidget {
     onShowSwapChanged: root.syncMetricsSubscriptions()
     onShowLoadChanged: root.syncMetricsSubscriptions()
     onShowNetChanged: root.syncMetricsSubscriptions()
+    onHistoryScopeChanged: Yassm.SystemMetrics.setHistoryModules(root.historyScope)
     onWanLookupChanged: root.syncMetricsSubscriptions()
     onExternalPingChanged: root.syncMetricsSubscriptions()
     onShowTempChanged: root.syncMetricsSubscriptions()

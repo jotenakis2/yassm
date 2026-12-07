@@ -422,7 +422,11 @@ other users are skipped (unreadable files).
 
 **Purpose**: write the graph snapshot every 15 s.
 
-**Input**: JSON on **stdin** (the older argument form is still accepted).
+**Input**: JSON on **stdin** (the older argument form is still accepted). The
+snapshot only carries the series a graph surface can use: the data source is
+collected, its module is on the bar with `showGraphs` or in a desktop bubble
+with `desktopShowGraphs`, and the data exists (swap, sensors, battery, GPU).
+When no series qualifies, `BarWidget` skips the write entirely.
 
 **Limit**: 1 MiB. Beyond that the script refuses and reads at most one byte
 past the limit (no full load).

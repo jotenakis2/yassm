@@ -220,10 +220,19 @@ Singleton {
 
     function setTemperatureUser(widget, enabled) {
         metrics.temperatureUsers = withUser(metrics.temperatureUsers, widget, enabled);
+
+        if (!metrics.temperatureEnabled) {
+            metrics.tempHistory = [];
+        }
     }
 
     function setDiskUser(widget, enabled) {
         metrics.diskUsers = withUser(metrics.diskUsers, widget, enabled);
+
+        if (!metrics.diskEnabled) {
+            metrics.diskReadHistory = [];
+            metrics.diskWriteHistory = [];
+        }
     }
 
     function setPingUser(widget, enabled) {
@@ -295,6 +304,10 @@ Singleton {
 
     function setSwapUser(widget, enabled) {
         metrics.swapUsers = withUser(metrics.swapUsers, widget, enabled);
+
+        if (!metrics.swapEnabled) {
+            metrics.swapHistory = [];
+        }
     }
 
     function setAlertsUser(widget, enabled) {
@@ -303,20 +316,37 @@ Singleton {
 
     function setCpuUser(widget, enabled) {
         metrics.cpuUsers = withUser(metrics.cpuUsers, widget, enabled);
+
+        if (!metrics.cpuEnabled) {
+            metrics.cpuHistory = [];
+        }
     }
 
     function setMemoryUser(widget, enabled) {
         metrics.memoryUsers = withUser(metrics.memoryUsers, widget, enabled);
+
+        if (!metrics.memoryEnabled) {
+            metrics.memoryHistory = [];
+        }
     }
 
     function setLoadUser(widget, enabled) {
         metrics.loadUsers = withUser(metrics.loadUsers, widget, enabled);
+
+        if (!metrics.loadEnabled) {
+            metrics.loadHistory = [];
+        }
     }
 
     function setNetworkUser(widget, enabled) {
         const wasEnabled = metrics.networkEnabled;
 
         metrics.networkUsers = withUser(metrics.networkUsers, widget, enabled);
+
+        if (!metrics.networkEnabled) {
+            metrics.netRxHistory = [];
+            metrics.netTxHistory = [];
+        }
 
         // Do not make the bar wait for the next 5 s tick when NET comes back.
         if (enabled && !wasEnabled) {
@@ -327,6 +357,12 @@ Singleton {
 
     function setBatteryUser(widget, enabled) {
         metrics.batteryUsers = withUser(metrics.batteryUsers, widget, enabled);
+
+        if (!metrics.batteryEnabled) {
+            metrics.powerOutHistory = [];
+            metrics.powerInHistory = [];
+            metrics.systemPowerHistory = [];
+        }
     }
 
     function setUptimeUser(widget, enabled) {
@@ -343,6 +379,10 @@ Singleton {
         const wasEnabled = metrics.gpuEnabled;
 
         metrics.gpuUsers = withUser(metrics.gpuUsers, widget, enabled);
+
+        if (!metrics.gpuEnabled) {
+            metrics.gpuHistory = [];
+        }
 
         if (enabled && !wasEnabled) {
             metrics.detectGpuIfNeeded();
@@ -882,7 +922,16 @@ Singleton {
     readonly property int historySeconds: 300
     readonly property int historyLength: Math.max(2, Math.round(historySeconds * 1000 / Math.max(250, fastIntervalMs)))
 
+    // Which module histories a graph surface can use: filled by BarWidget from
+    // the visible modules and the bar/desktop graph toggles. Empty means no
+    // graph is shown anywhere, so nothing is persisted.
+    property var historyModules: ({})
+
     // One sample per fast tick: the tooltips draw it in braille.
+    function setHistoryModules(modules) {
+        metrics.historyModules = modules || {};
+    }
+
     function pushHistory(name, value) {
         const entry = Number(value);
 
@@ -1057,26 +1106,41 @@ Singleton {
     // the shell was down, so the axis stays honest. The boot id rides along:
     // samples taken before a reboot cannot describe the running machine.
     function historySnapshot() {
-        return {
-            savedAt: Date.now(),
-            boot: metrics.bootId,
-            gpu: gpuHistory,
-            gpuIntervalMs: gpuSampleInterval,
-            series: {
-                cpu: cpuHistory,
-                memory: memoryHistory,
-                load: loadHistory,
-                diskRead: diskReadHistory,
-                diskWrite: diskWriteHistory,
-                netRx: netRxHistory,
-                netTx: netTxHistory,
-                temp: tempHistory,
-                powerOut: powerOutHistory,
-                powerIn: powerInHistory,
-                systemPower: systemPowerHistory,
-                swap: swapHistory
+        const scope = metrics.historyModules || {};
+        const series = {};
+        const take = function (module, key, present, values) {
+            if (scope[module] === true && present === true) {
+                series[key] = values;
             }
         };
+
+        // Only what a graph surface can use: an unused series would be written
+        // every fifteen seconds for nothing.
+        take("cpu", "cpu", metrics.cpuEnabled, metrics.cpuHistory);
+        take("memory", "memory", metrics.memoryEnabled, metrics.memoryHistory);
+        take("swap", "swap", metrics.swapEnabled && metrics.swapTotalKb > 0, metrics.swapHistory);
+        take("load", "load", metrics.loadEnabled, metrics.loadHistory);
+        take("disk", "diskRead", metrics.diskEnabled, metrics.diskReadHistory);
+        take("disk", "diskWrite", metrics.diskEnabled, metrics.diskWriteHistory);
+        take("net", "netRx", metrics.networkEnabled, metrics.netRxHistory);
+        take("net", "netTx", metrics.networkEnabled, metrics.netTxHistory);
+        take("temp", "temp", metrics.temperatureEnabled && metrics.hasTemperature, metrics.tempHistory);
+        take("power", "powerOut", metrics.batteryEnabled && metrics.hasBattery, metrics.powerOutHistory);
+        take("power", "powerIn", metrics.batteryEnabled && metrics.hasBattery, metrics.powerInHistory);
+        take("power", "systemPower", metrics.batteryEnabled && metrics.hasBattery, metrics.systemPowerHistory);
+
+        const snapshot = {
+            savedAt: Date.now(),
+            boot: metrics.bootId,
+            gpuIntervalMs: gpuSampleInterval,
+            series: series
+        };
+
+        if (scope.gpu === true && metrics.gpuEnabled && metrics.gpuKind !== "none") {
+            snapshot.gpu = metrics.gpuHistory;
+        }
+
+        return snapshot;
     }
 
     // Left-pad a saved series to its ring length, then move it to the right
