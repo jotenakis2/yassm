@@ -293,14 +293,26 @@ Adresse publique (ipinfo.io)** ; cache de 5 minutes ou changement de lien.
 
 **Déroulé**
 
-1. Première ligne de `/var/log/pacman.log` (première transaction = installation).
-2. Sinon, date de naissance de `/` (`stat -c %W`).
-3. Dernière ligne `[ALPM] starting full system upgrade` ou `[ALPM] upgraded`
-   dans les 5000 dernières lignes des **2 Mio** finaux du journal.
-4. Sinon, champs vides.
+La date d'installation est la **plus ancienne** de trois sources plausibles :
+un journal tronqué ou rotationné ne peut donc plus la faire reculer vers la
+dernière mise à jour.
+
+1. Première ligne de `/var/log/pacman.log` (première transaction =
+   installation, tant que le journal commence bien là) ;
+2. date de naissance de `/` (`stat -c %W`, survit à une purge du journal) ;
+3. `%INSTALLDATE%` du paquet `base`, quand `%W` vaut 0 (overlayfs, ext4
+   ancien).
+
+Un candidat vide, nul, antérieur à 2000 ou dans le futur est ignoré, et un
+journal plus vieux que le système de fichiers de plus de 30 jours est traité
+comme étranger et écarté. La date de mise à jour reste la dernière ligne
+`[ALPM] starting full system upgrade` ou `[ALPM] upgraded` des 5000 dernières
+lignes des **2 Mio** finaux du journal.
 
 **Garanties** : lecture bornée (2 Mio / 64 Kio), aucune dépendance à un
-format de locale pour QML (les timestamps accompagnent les dates).
+format de locale pour QML (les timestamps accompagnent les dates). Les hooks
+de test (`YASSM_PACMAN_LOG`, `YASSM_BASE_DESC`, `YASSM_FS_BIRTH`) ne sont lus
+que s'ils sont définis.
 
 ### 3.9 `deps.sh`
 

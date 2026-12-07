@@ -292,14 +292,24 @@ lookup (ipinfo.io)**; 5-minute cache or an uplink change.
 
 **Flow**
 
-1. First line of `/var/log/pacman.log` (the first transaction is the install).
-2. Otherwise, the birth time of `/` (`stat -c %W`).
-3. Last `[ALPM] starting full system upgrade` or `[ALPM] upgraded` line within
-   the last 5000 lines of the **last 2 MiB** of the log.
-4. Otherwise, empty fields.
+The installation date is the **oldest plausible** of three candidates, so a
+truncated or rotated log cannot move it forward:
+
+1. the first line of `/var/log/pacman.log` (the first transaction is the
+   install, but only while the log still starts there);
+2. `/proc`-free: the birth time of `/` (`stat -c %W`, survives a purged log);
+3. `%INSTALLDATE%` of the `base` package, for filesystems where `%W` is 0
+   (overlayfs, old ext4).
+
+A candidate that is empty, zero, before 2000 or in the future is ignored, and
+a log more than 30 days older than the filesystem is treated as foreign and
+dropped. The last `[ALPM] starting full system upgrade` or `[ALPM] upgraded`
+line within the last 5000 lines of the **last 2 MiB** gives the update date.
 
 **Guarantees**: bounded reads (2 MiB / 64 KiB), and QML never depends on a
-locale date format (timestamps travel with the dates).
+locale date format (timestamps travel with the dates). Test hooks
+(`YASSM_PACMAN_LOG`, `YASSM_BASE_DESC`, `YASSM_FS_BIRTH`) are only read when
+set.
 
 ### 3.9 `deps.sh`
 

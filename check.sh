@@ -116,6 +116,28 @@ grep -q '"probe":false' "${history_tmp}/yassm/history.json" \
 
 rm -rf -- "${history_tmp}"
 
+# Installation date: a truncated log must not become the install fingerprint,
+# while an intact log keeps its first transaction.
+age_tmp=$(mktemp -d "${TMPDIR:-/tmp}/yassm-age.XXXXXX")
+
+printf '%s\n' '[2026-12-01T10:00:00+0000] [ALPM] upgraded foo' >"${age_tmp}/truncated.log"
+birth=$(date -d '2026-11-02 06:50:40' +%s)
+
+age_stamp=$(YASSM_PACMAN_LOG="${age_tmp}/truncated.log" YASSM_FS_BIRTH="${birth}" YASSM_BASE_DESC="${age_tmp}/missing" \
+	bash scripts/system-age.sh | sed -n 2p)
+
+[[ ${age_stamp} == "${birth}" ]] || fail "system-age.sh kept a truncated log as the install date"
+
+printf '%s\n' '[2026-11-02T05:48:27+0000] [PACMAN] install' >"${age_tmp}/intact.log"
+intact_stamp=$(date -d '2026-11-02' +%s)
+
+age_stamp=$(YASSM_PACMAN_LOG="${age_tmp}/intact.log" YASSM_FS_BIRTH="${birth}" YASSM_BASE_DESC="${age_tmp}/missing" \
+	bash scripts/system-age.sh | sed -n 2p)
+
+[[ ${age_stamp} == "${intact_stamp}" ]] || fail "system-age.sh did not keep the intact log date"
+
+rm -rf -- "${age_tmp}"
+
 # ---------------------------------------------------------------- qmllint
 QML_LINT=/usr/lib/qt6/bin/qmllint
 

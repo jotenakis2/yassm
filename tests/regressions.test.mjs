@@ -161,6 +161,10 @@ checkFor("The alert label cannot forge a row", alertsLog, "label=${label//$'\\t'
 checkFor("The alert log rotates from a capped read", alertsLog, "tail -c 262144");
 checkFor("The alert report reads a capped tail", alertsView, "tail -c 262144");
 checkFor("The pacman log reads are capped", systemAge, "tail -c 2097152");
+checkFor("The install date falls back to the filesystem", systemAge, "YASSM_FS_BIRTH");
+checkFor("The install date reads base INSTALLDATE", systemAge, "%INSTALLDATE%");
+checkFor("The install date drops a foreign log", systemAge, "2592000");
+checkFor("The install date is the oldest candidate", systemAge, 'for candidate in "${log_stamp}" "${fs_stamp}" "${base_stamp}"');
 checkFor("The desktop entry line is capped", launchApp, "cut -c -4096");
 checkFor("The tooltip context carries the WAN opt-in", bar, "wanLookup: root.wanLookup,");
 checkFor("WAN lookup is gated", metrics, "if (!metrics.wanLookupEnabled)");
