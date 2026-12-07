@@ -1160,13 +1160,11 @@ QtObject {
                 let swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
 
                 for (let i = 0; i < rows.length; i++) {
-                    swapTable = Math.max(swapTable, nameWidth + 3 + valueGroup(rows[i]).length);
+                    swapTable = Math.max(swapTable, rows[i].name.length + 3 + valueGroup(rows[i]).length);
                 }
 
                 for (let i = 0; i < rows.length; i++) {
-                    const left = ctx.desktop !== true ? rows[i].name : rows[i].name.padEnd(nameWidth) + " :";
-
-                    lines.push(spreadCells(left, valueGroup(rows[i]), swapTable));
+                    lines.push(spreadCells(rows[i].name, valueGroup(rows[i]), swapTable));
                 }
             } else {
                 const usedText = metrics.swapUsedKb > 0 ? Yassm.Format.formatKibAsGib(metrics.swapUsedKb) : "0";
@@ -1251,7 +1249,7 @@ QtObject {
                 for (let i = 0; i < zramEntries.length; i++) {
                     // With a single zram the name adds nothing; keep it only
                     // when several devices need to be told apart.
-                    const prefix = zramEntries.length > 1 ? zramEntries[i].name + ": " : "";
+                    const prefix = zramEntries.length > 1 ? zramEntries[i].name + "  " : "";
 
                     lines.push(prefix + zramEntries[i].text);
                 }

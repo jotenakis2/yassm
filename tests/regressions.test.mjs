@@ -208,9 +208,9 @@ checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + String
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor)");
 checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");
 checkFor("GPU memory pairs on both surfaces", tooltip, "memoryRows.length === 2");
-checkFor("Swap rows use two columns", tooltip, "spreadCells(left, valueGroup(rows[i]), swapTable)");
+checkFor("Swap rows use two columns", tooltip, "spreadCells(rows[i].name, valueGroup(rows[i]), swapTable)");
 checkFor("Swap zeros have no unit", tooltip, 'device.usedKb > 0 ? Yassm.Format.formatKibAsGib(device.usedKb) : "0"');
-checkFor("The desktop swap rows keep their colon", tooltip, 'rows[i].name.padEnd(nameWidth) + " :"');
+checkNotFor("Swap rows have no colon", tooltip, 'rows[i].name.padEnd(nameWidth) + " :"');
 checkNotFor("GPU driver row is not gated on extended data", tooltip, "ctx.showExtended || ctx.desktop === true");
 checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")]');
 checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(left, gridCell(i + 1))");
