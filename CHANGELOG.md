@@ -5,6 +5,28 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.0.0
 
+- **Readings lead, labels follow.** CPU cores read `01 → 4%`, with the number
+  dimmed on the desktop bubbles. The GPU driver share no longer needs extended
+  data, on either surface, and the desktop bubble puts objects and driver on
+  one line at the bubble edges (the bar tooltip stacks them). RAM keeps the
+  cache in the default view and lays its figures out in two columns, flush
+  left and flush right, on the desktop bubbles; the load readings pair the
+  same way, and the swap bubble's default view names the compression pools in
+  use (`zram`, `zswap`, or both) in a second column, while its extended view
+  lists them like the bar tooltip. The network's default view now carries the
+  WAN IP, the latency and the Wi-Fi frequency on both surfaces. The desktop
+  bubble pairs the two directions on one line (`↓ … (cum …)` / `↑ … (cum …)`),
+  as it does IP LAN / IP WAN and SSID / frequency; a wired link drops the
+  SSID/frequency line. The two-direction cells use fixed-width fields: a rate
+  crossing K/M/G or a cumulative gaining a digit no longer resizes the whole
+  desktop stack every tick. The grid uses fixed-width cells with the values
+  right-aligned, like the RAM figures, so the right column starts on one line
+  and every value ends on the bubble edge; it also drops the country-flag
+  glyph, which is narrower than two monospace cells. The latency line is
+  justified the same way (`omarchy.org` left, the reading right). The latency and the Wi-Fi details now sample while a
+  NET desktop bubble exists, not only while the bar tooltip is hovered.
+  Extended views stay identical on the bar and on the desktop. The htop comparison stays in
+  the bar tooltip, where its column fits.
 - **Sensor rules live in one place.** Hiding, display names and path
   bookkeeping moved to `lib/Sensors.js`, shared by the tooltip builder and the
   settings panel: the panel copy did not neutralise control characters in a
@@ -41,6 +63,73 @@ the current HEAD; pick a tag to stay on a version.
   the desktop widgets settings (0 = all, capped at ten) trims the temperature
   rows to the X hottest selected ones. The bar tooltip and the graph are
   unchanged.
+- **The Battery module is now Power.** Its id is `power` (the old `battery`
+  settings, order, desktop corner and click are read as aliases, so nothing is
+  lost), and the tooltip has two independent blocks: **battery** (pack flow,
+  state, remaining, smoothed rate, pack power, temperature, cycles, health)
+  and **machine** (the SMC rails: total draw and charger input), each with its
+  own five-minute graph. A machine with no battery now gets a Power segment
+  showing its draw; a laptop without SMC rails keeps the battery block. The
+  rails are read through FileViews on paths discovered once, so a one-second
+  graph costs no process, and the pack's power now comes from its own
+  `power_now` instead of upowerd's slow `changeRate`. Rail labels are matched
+  loosely, and a machine that exposes only `AC Input Power` keeps its machine
+  block (titled `machine (AC)`, total `--`) and its power segment instead of
+  losing them. When the pack rests on mains (plugged but not charging), the
+  flow rows — time remaining, smoothed rate, estimated runtime and
+  instantaneous power — and the battery graph are omitted: they would only
+  print `--` and a flat line. State, time on AC, temperature, cycles and
+  health still show. On the desktop bubble the machine block pairs its total
+  and charger figures on one line, flush left and flush right. Its title value
+  now reads the machine's draw in watts (one decimal), falling back to the
+  battery level when no rail measures it. While the pack discharges or charges,
+  the desktop bubble drops the machine plot (its heading and paired rows stay)
+  so only one graph shows at a time; the plot returns when the pack rests on
+  mains, and a machine with no battery always keeps it. The extended battery block no longer
+  repeats the instantaneous power: that is the graph's newest sample, and
+  UPower's slower `changeRate` disagreed with the plot at every transition.
+  The extended view adds the pack's max energy (UPower `EnergyFull`, one
+  decimal in Wh), next to the health it explains, and now also carries the
+  smoothed 15-minute rate and the runtime it implies: the default battery view
+  keeps state, time remaining and the time on battery or AC. On the desktop
+  bubble's default view the battery collapses to one line — `Sur batterie
+  depuis 8m (77%)` at the left, `Autonomie  9h` at the right (`Pleine dans …`
+  while charging, nothing on mains).
+- **The desktop stacks can follow one workspace.** A new Workspace selector in
+  Settings → Desktop widgets keeps them on all workspaces (the default) or only
+  on the chosen one, per monitor. The choices are the slot numbers the bar
+  shows, ten per monitor: Hyprland numbers each monitor's ten in a block, so
+  the second workspace of a monitor has the id 12 while the bar reads `2`, and
+  comparing raw ids hid the stacks on the workspace the user had just chosen.
+  Hyprland binds no layer surface to a workspace, so the surface is unmapped
+  elsewhere; it refreshes at once when it comes back.
+- **Uptime shows the installation date by default.** The bar tooltip adds it
+  under the boot time, and the desktop bubble's default view pairs the boot
+  time at the left with the installation date at the right, without a colon so
+  the line stays inside the shared width. Installation age and the last
+  package update remain extended.
+- **No colons in the Sensors, Network, GPU and Battery rows.** They read
+  `SoC Die  63.9 °C`, `IP LAN  192.0.2.148`, `Objets  903.2 MiB`,
+  `État  En attente de charge`: the name field already separates the columns.
+  RAM, swap and the alerts report keep their `label : value` shape; uptime
+  keeps it on the bar tooltip and drops the colon on the paired desktop line.
+- **The desktop CAPTEURS block is two columns.** Sensor and fan rows pair two
+  per line like the mounts; a name longer than twelve characters is elided with
+  an ellipsis (the panel lets the reader rename it), so one long driver label
+  cannot stretch the bubble. The bar tooltip keeps its one-row-per-sensor
+  table with the full names.
+- **The desktop DISK usage block is two columns.** The mounts pair two per
+  line, as many rows as they need, without the percentage and with the unit
+  once per cell (`277/830 GiB`), which is what keeps two mounts under the
+  450 px cap. The unit follows the mount's size, so `/boot` reads
+  `201/1024 MiB` instead of the useless `0/1 GiB`; the bar rows get the same
+  unit choice and keep their percentage.
+- **The disk graph section is just "trend".** The title now carries the I/O
+  rate, so the section label no longer needs the `IO` qualifier.
+- **The desktop DISK title reads the I/O rate.** Like Network, it carries an
+  instantaneous rate with a direction arrow instead of the root usage: `↓` for
+  writes, `↑` for reads, the busier of the two. The bar segment keeps its
+  percentage.
 - **The mirrored thermal zones stay out of the list.** On Apple Silicon the
   thermal framework exposes the macsmc die sensors a second time as
   `cpu-pXX-thermal`; the duplicate check compared readings within 0.2 °C, so a

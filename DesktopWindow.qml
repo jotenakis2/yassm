@@ -27,6 +27,8 @@ PanelWindow {
     property int gap: 8
     // "vertical": a column of bubbles; "horizontal": a row of them.
     property string direction: "vertical"
+    // "all", or the numeric id of the only workspace that shows this stack.
+    property string workspaceFilter: "all"
 
     // Each bubble pulls its content on this tick: fast while visible, once a
     // minute while a window covers the stack.
@@ -203,6 +205,13 @@ PanelWindow {
     readonly property var reserved: root.monitor && root.monitor.lastIpcObject && root.monitor.lastIpcObject.reserved ? root.monitor.lastIpcObject.reserved : [0, 0, 0, 0]
     readonly property var workspace: root.monitor ? root.monitor.activeWorkspace : null
     readonly property int workspaceId: root.workspace ? root.workspace.id : -1
+    // The bar numbers workspaces in slots of ten per monitor (the second
+    // monitor's first workspace has id 11 but reads "1"), so the filter is a
+    // slot number, not the raw id. A layer surface cannot be bound to a
+    // workspace by Hyprland: the stack follows the monitor's active workspace
+    // and unmaps itself elsewhere.
+    readonly property int workspaceSlot: root.workspaceId > 0 ? ((root.workspaceId - 1) % 10) + 1 : -1
+    readonly property bool workspaceVisible: root.workspaceFilter === "all" || String(root.workspaceSlot) === String(root.workspaceFilter)
     readonly property string specialWorkspace: {
         const ipc = root.monitor ? root.monitor.lastIpcObject : null;
 
@@ -307,7 +316,7 @@ PanelWindow {
     }
 
     screen: root.screenForName(root.screenName)
-    visible: true
+    visible: root.workspaceVisible
     color: "transparent"
     surfaceFormat.opaque: false
     exclusionMode: ExclusionMode.Ignore
@@ -387,6 +396,11 @@ PanelWindow {
     }
 
     onBlockWidthCharsChanged: widthSettle.restart()
+    onWorkspaceVisibleChanged: {
+        if (root.workspaceVisible) {
+            root.refresh();
+        }
+    }
 
     // Covered: one pull a minute, so a frozen surface costs almost nothing.
     // Visible: follow the bar's fast interval.

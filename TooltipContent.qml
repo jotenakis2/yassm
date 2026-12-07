@@ -396,9 +396,45 @@ QtObject {
         }
     }
 
+    // Widest line the block already holds, in cells: a justified line has to
+    // land on the same edge as the widest of them, which is not always the
+    // shared bubble width.
+    function linesFloor(lines) {
+        let floor = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u0009]/g, "").length);
+        }
+
+        return floor;
+    }
+
+    // Two cells on one line, the left one flush left and the right one flush
+    // right: a desktop bubble shares its width with the stack, so the data
+    // columns follow the bubble edges instead of hugging the text. The bar
+    // tooltip has no shared width (blockWidthChars 0) and keeps its compact
+    // separator.
+    function spreadCells(left, right, floorWidth) {
+        const plain = function (text) {
+            // A surrogate pair (a flag) is one cell, as in the text renderer.
+            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+        };
+        // The block is as wide as its widest line, not always as wide as the
+        // shared bubble width: another line (the IO row) can be wider, and the
+        // grid has to land on the same edge.
+        const target = Math.max(plain(left) + 3 + plain(right), Number(model.blockWidthChars) || 0, Number(floorWidth) || 0);
+        const gap = Math.max(3, target - plain(left) - plain(right));
+
+        return left + " ".repeat(gap) + right;
+    }
+
     function coreEntry(label, value, labelWidth, frequency, frequencyWidth) {
         const percent = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-        let entry = String(label).padStart(labelWidth || 2, "0") + " " + String(percent).padStart(3, " ") + "%";
+        const name = String(label).padStart(labelWidth || 2, "0");
+        // The desktop bubble dims the core number: the reading is what matters,
+        // the number only marks the column. The bar keeps its plain grid.
+        const nameText = ctx.desktop === true ? dimMark + name + dimEndMark : name;
+        let entry = nameText + " → " + String(percent).padStart(3, " ") + "%";
 
         if (frequencyWidth > 0) {
             const mhz = Number(frequency);
@@ -452,20 +488,6 @@ QtObject {
         }
     }
 
-    function batteryPowerArrow() {
-        const status = Yassm.SystemMetrics.batteryStatus;
-
-        if (status === "Discharging") {
-            return "↓";
-        }
-
-        if (status === "Charging") {
-            return "↑";
-        }
-
-        return "";
-    }
-
     function installAgeDays() {
         const epoch = Yassm.SystemMetrics.installEpoch;
 
@@ -482,23 +504,33 @@ QtObject {
 
     // Installation age and date belong to the extended data: they are static
     // facts about the machine, not part of the live uptime reading.
-    function installRows(bootLabel) {
+    function installRows(bootLabel, extended) {
         const metrics = Yassm.SystemMetrics;
         const ageDays = installAgeDays();
         const ageLabel = Yassm.I18n.t("uptime.age");
         const dateLabel = Yassm.I18n.t("uptime.date");
         const updateLabel = Yassm.I18n.t("uptime.update");
-        const width = Math.max(bootLabel.length, ageLabel.length, dateLabel.length, updateLabel.length);
+        // The installation date is a default row now; the age and the package
+        // update stay extended, so they only widen the label column there.
+        let width = Math.max(bootLabel.length, dateLabel.length);
+
+        if (extended) {
+            width = Math.max(width, ageLabel.length, updateLabel.length);
+        }
+
         const lines = [];
 
-        if (ageDays >= 0) {
+        if (extended && ageDays >= 0) {
             lines.push(ageLabel.padEnd(width) + " : " + formatInstallAge(ageDays));
         }
 
         // Dates are reference data, not a live reading: dimmed like the other
         // secondary rows.
         lines.push(dimWhen(dateLabel.padEnd(width) + " : " + (metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown")), true));
-        lines.push(dimWhen(updateLabel.padEnd(width) + " : " + (metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown")), true));
+
+        if (extended) {
+            lines.push(dimWhen(updateLabel.padEnd(width) + " : " + (metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown")), true));
+        }
 
         return {
             width: width,
@@ -638,18 +670,27 @@ QtObject {
 
         for (let i = 0; i < mounts.length; i++) {
             const target = safeText(mounts[i].target);
-            const used = Yassm.Format.formatBytesAsGib(mounts[i].usedBytes, 0);
-            const total = Yassm.Format.formatBytesAsGib(mounts[i].totalBytes, 0);
+            const totalBytes = Number(mounts[i].totalBytes) || 0;
+            // The unit follows the mount, not a fixed GiB scale: /boot is one
+            // GiB, and "0/1 GiB" said nothing. Small filesystems keep their
+            // detail in MiB (or KiB), large ones stay in integers.
+            const useKib = totalBytes > 0 && totalBytes < 1048576;
+            const useMib = totalBytes >= 1048576 && totalBytes < 10 * 1073741824;
+            const divisor = useKib ? 1024 : (useMib ? 1048576 : 1073741824);
+            const unit = useKib ? "KiB" : (useMib ? "MiB" : "GiB");
+            const usedValue = String(Math.round((Number(mounts[i].usedBytes) || 0) / divisor));
+            const totalValue = String(Math.round(totalBytes / divisor));
             const percent = "(" + mounts[i].percent + "%)";
 
             targetWidth = Math.max(targetWidth, target.length);
-            usedWidth = Math.max(usedWidth, used.length);
-            totalWidth = Math.max(totalWidth, total.length);
+            usedWidth = Math.max(usedWidth, usedValue.length + 1 + unit.length);
+            totalWidth = Math.max(totalWidth, totalValue.length + 1 + unit.length);
             percentWidth = Math.max(percentWidth, percent.length);
             rows.push({
                 target: target,
-                used: used,
-                total: total,
+                usedValue: usedValue,
+                totalValue: totalValue,
+                unit: unit,
                 percent: percent
             });
         }
@@ -657,8 +698,38 @@ QtObject {
         const metrics = Yassm.SystemMetrics;
         const usage = [centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.usage")];
 
-        for (let i = 0; i < rows.length; i++) {
-            usage.push(rows[i].target.padEnd(targetWidth) + "  " + rows[i].used.padStart(usedWidth) + " / " + rows[i].total.padStart(totalWidth) + " " + rows[i].percent.padStart(percentWidth));
+        if (ctx.desktop === true && !ctx.showExtended) {
+            // Two columns on the desktop bubble, as many rows as the mounts
+            // need. The percentage and the repeated unit go: the cell carries
+            // "used/total GiB", which is what lets two mounts share a line
+            // under the 450 px cap.
+            const pair = function (index) {
+                return rows[index].usedValue + "/" + rows[index].totalValue;
+            };
+            // The pair is one field, measured on the values alone: the widths
+            // above hold the " unit" suffix each cell carries once.
+            let pairWidth = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                pairWidth = Math.max(pairWidth, pair(i).length);
+            }
+
+            const cell = function (index) {
+                return rows[index].target.padEnd(targetWidth) + "  " + pair(index).padStart(pairWidth) + " " + rows[index].unit;
+            };
+
+            for (let i = 0; i < mounts.length; i += 2) {
+                const left = cell(i);
+
+                usage.push(i + 1 < mounts.length ? spreadCells(left, cell(i + 1)) : left);
+            }
+        } else {
+            for (let i = 0; i < rows.length; i++) {
+                const used = rows[i].usedValue + " " + rows[i].unit;
+                const total = rows[i].totalValue + " " + rows[i].unit;
+
+                usage.push(rows[i].target.padEnd(targetWidth) + "  " + used.padStart(usedWidth) + " / " + total.padStart(totalWidth) + " " + rows[i].percent.padStart(percentWidth));
+            }
         }
 
         // Rates first: they are the live reading, the mount table is the slow
@@ -719,7 +790,9 @@ QtObject {
 
         // Throughput graph: a rate has no 0-100 % meaning and is bursty, so it
         // is drawn on a logarithmic scale (see brailleGraph).
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", Yassm.I18n.t("head.trend_io"));
+        // The plain "trend" label: the title already says this is I/O, and the
+        // section arrow sits next to the plot it describes.
+        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate");
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
@@ -785,7 +858,24 @@ QtObject {
                 return label + Yassm.Format.formatLoad(value) + " → " + String(percent).padStart(3, " ") + "%";
             };
 
-            if (ctx.showExtended) {
+            if (ctx.desktop === true) {
+                // The 15-minute average is extended, here as everywhere: only
+                // the two short windows belong to the default view.
+                const count = ctx.showExtended ? loads.length : 2;
+                const cell = function (index) {
+                    const text = loadCell(labels[index], loads[index]);
+
+                    // The one-minute value is the live reading; the averages
+                    // are context and stay in the background.
+                    return index > 0 ? dimMark + text + dimEndMark : text;
+                };
+
+                for (let i = 0; i < count; i += 2) {
+                    const left = cell(i);
+
+                    lines.push(i + 1 < count ? spreadCells(left, cell(i + 1)) : left);
+                }
+            } else if (ctx.showExtended) {
                 for (let i = 0; i < loads.length; i++) {
                     // The one-minute value is the live reading; the averages
                     // are context and stay in the background.
@@ -803,14 +893,13 @@ QtObject {
         }
 
         if (key === "memory") {
-            const labels = [Yassm.I18n.t("row.total"), Yassm.I18n.t("row.used"), Yassm.I18n.t("row.available")];
-            const values = [Yassm.Format.formatKibAsGib(metrics.memoryTotalKb), Yassm.Format.formatKibAsGib(metrics.memoryUsedKb), Yassm.Format.formatKibAsGib(metrics.memoryAvailableKb)];
-            const dims = [false, false, false];
+            // The cache is part of the reading, not of the extended detail: it
+            // is the memory the kernel is holding for reuse.
+            const labels = [Yassm.I18n.t("row.total"), Yassm.I18n.t("row.used"), Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")];
+            const values = [Yassm.Format.formatKibAsGib(metrics.memoryTotalKb), Yassm.Format.formatKibAsGib(metrics.memoryUsedKb), Yassm.Format.formatKibAsGib(metrics.memoryAvailableKb), Yassm.Format.formatKibAsGib(metrics.memoryCacheKb)];
+            const dims = [false, false, false, false];
 
             if (ctx.showExtended) {
-                labels.push(Yassm.I18n.t("row.cache"));
-                values.push(Yassm.Format.formatKibAsGib(metrics.memoryCacheKb));
-                dims.push(false);
                 // Buffer and Shared close the block, dimmed: both are parts of
                 // the cache pool, not totals of their own.
                 labels.push(Yassm.I18n.t("row.buffer"));
@@ -848,7 +937,9 @@ QtObject {
 
             const htopText = Yassm.Format.formatKibAsGib(htopUsedKb);
 
-            if (ctx.showExtended) {
+            // The htop figure rides in a second value column: it fits the bar
+            // tooltip, not the desktop bubble's two-column grid.
+            if (ctx.showExtended && ctx.desktop !== true) {
                 // Tiny caption centred over the extra column's value: the
                 // padding stays in the body font, only "htop" is small, so the
                 // position is exact.
@@ -858,14 +949,38 @@ QtObject {
                 lines.push("".padEnd(captionPad) + dimMark + smallMark + "htop" + smallEndMark + dimEndMark);
             }
 
-            for (let i = 0; i < labels.length; i++) {
-                const base = labels[i].padEnd(nameWidth) + "  " + values[i].padStart(valueWidth);
+            if (ctx.desktop === true) {
+                // The desktop bubble reads the same four figures in two
+                // columns, paired left to right; the extended rows (buffer,
+                // shared) follow in the same grid.
+                let gridName = 0;
+                let gridValue = 0;
 
-                if (ctx.showExtended && i === 1) {
-                    // Only the htop number is dim on the "used" row.
-                    lines.push(base + dimMark + "  " + htopText.padStart(valueWidth) + dimEndMark);
-                } else {
-                    lines.push(dimWhen(base, dims[i]));
+                for (let i = 0; i < labels.length; i++) {
+                    gridName = Math.max(gridName, labels[i].length);
+                    gridValue = Math.max(gridValue, values[i].length);
+                }
+
+                const gridCell = function (index) {
+                    const text = labels[index].padEnd(gridName) + "  " + values[index].padStart(gridValue);
+
+                    return dims[index] === true ? dimMark + text + dimEndMark : text;
+                };
+                for (let i = 0; i < labels.length; i += 2) {
+                    const left = gridCell(i);
+
+                    lines.push(i + 1 < labels.length ? spreadCells(left, gridCell(i + 1)) : left);
+                }
+            } else {
+                for (let i = 0; i < labels.length; i++) {
+                    const base = labels[i].padEnd(nameWidth) + "  " + values[i].padStart(valueWidth);
+
+                    if (ctx.showExtended && i === 1) {
+                        // Only the htop number is dim on the "used" row.
+                        lines.push(base + dimMark + "  " + htopText.padStart(valueWidth) + dimEndMark);
+                    } else {
+                        lines.push(dimWhen(base, dims[i]));
+                    }
                 }
             }
 
@@ -944,7 +1059,29 @@ QtObject {
                     lines.push(row.name.padEnd(nameWidth) + " : " + row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent + "%)");
                 }
             } else {
-                lines.push(Yassm.Format.formatKibAsGib(metrics.swapUsedKb) + " / " + Yassm.Format.formatKibAsGib(metrics.swapTotalKb) + " (" + totalPercent + "%)");
+                const usage = Yassm.Format.formatKibAsGib(metrics.swapUsedKb) + " / " + Yassm.Format.formatKibAsGib(metrics.swapTotalKb) + " (" + totalPercent + "%)";
+                const cells = [];
+
+                // The desktop bubble has a second column: it reports the
+                // compression pools, which otherwise only the extended view
+                // shows. Only a pool that holds something earns the column,
+                // and zram and zswap can both be in use.
+                // Only the default view takes the column: with extended data
+                // the bubble lists the pools the same way the bar tooltip does.
+                if (ctx.desktop === true && !ctx.showExtended) {
+                    for (let i = 0; i < devices.length; i++) {
+                        if (devices[i].zram) {
+                            cells.push(Yassm.I18n.t("head.zram"));
+                            break;
+                        }
+                    }
+
+                    if (metrics.hasZswap) {
+                        cells.push(Yassm.I18n.t("head.zswap"));
+                    }
+                }
+
+                lines.push(cells.length > 0 ? spreadCells(usage, dimMark + cells.join("  ") + dimEndMark) : usage);
             }
 
             if (!ctx.showExtended) {
@@ -1145,13 +1282,13 @@ QtObject {
                     value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--",
                     dim: !(Yassm.SystemMetrics.gpuMemUserKb > 0)
                 });
-                if (ctx.showExtended) {
-                    memoryRows.push({
-                        label: Yassm.I18n.t("gpu.driver"),
-                        value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--",
-                        dim: true
-                    });
-                }
+                // Both shares are one reading, in both views: the bar tooltip
+                // stacks them, the desktop bubble keeps them on one line.
+                memoryRows.push({
+                    label: Yassm.I18n.t("gpu.driver"),
+                    value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--",
+                    dim: true
+                });
             }
 
             // On the desktop bubble, the usage value is already in the title.
@@ -1159,7 +1296,7 @@ QtObject {
             // so drop that section there only.
             const skipUsage = ctx.desktop === true && !ctx.showExtended;
 
-            // One label column for both blocks, so every colon lines up.
+            // One label column for both blocks, so the values line up.
             let gpuLabelWidth = 0;
 
             if (!skipUsage) {
@@ -1179,7 +1316,7 @@ QtObject {
                 lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(headRows.length));
 
                 for (let i = 0; i < headRows.length; i++) {
-                    lines.push(dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + " : " + headRows[i].value, headRows[i].dim === true));
+                    lines.push(dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + "  " + headRows[i].value, headRows[i].dim === true));
                 }
             }
 
@@ -1193,8 +1330,20 @@ QtObject {
 
                 lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("gpu.memory"));
 
-                for (let i = 0; i < memoryRows.length; i++) {
-                    lines.push(dimWhen(memoryRows[i].label.padEnd(gpuLabelWidth) + " : " + memoryRows[i].value, memoryRows[i].dim === true));
+                if (ctx.desktop === true && memoryRows.length === 2) {
+                    // The two figures are one reading: the desktop bubble keeps
+                    // them on a single line, where the bar tooltip stacks them.
+                    const cell = function (row) {
+                        const text = row.label.padEnd(gpuLabelWidth) + "  " + row.value;
+
+                        return row.dim === true ? dimMark + text + dimEndMark : text;
+                    };
+
+                    lines.push(spreadCells(cell(memoryRows[0]), cell(memoryRows[1])));
+                } else {
+                    for (let i = 0; i < memoryRows.length; i++) {
+                        lines.push(dimWhen(memoryRows[i].label.padEnd(gpuLabelWidth) + "  " + memoryRows[i].value, memoryRows[i].dim === true));
+                    }
                 }
             }
 
@@ -1211,14 +1360,38 @@ QtObject {
             }
 
             const ifaceIcon = metrics.activeWifi ? ctx.iconWifi : ctx.iconEthernet;
-            const lines = [centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io"), "↓ " + Yassm.Format.formatRateField(metrics.networkRxKib) + "  (" + Yassm.I18n.t("common.session") + " " + Yassm.Format.formatSessionField(metrics.networkRxSessionKb) + ")", "↑ " + Yassm.Format.formatRateField(metrics.networkTxKib) + "  (" + Yassm.I18n.t("common.session") + " " + Yassm.Format.formatSessionField(metrics.networkTxSessionKb) + ")"];
+            const lines = [centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io")];
 
-            if (ctx.showExtended && ctx.hasPing) {
+            if (ctx.desktop === true && !ctx.showExtended) {
+                // Two columns in the desktop bubble's default view: download at
+                // the left edge, upload at the right one. "cum" instead of
+                // "session" there: the line is already the widest thing in the
+                // bubble. The extended view keeps the bar's two rows, so both
+                // surfaces read the same.
+                // Fixed fields: the rate switches K/M/G every few ticks and a
+                // cumulative gains a digit. A varying width would resize the
+                // whole desktop stack once a second; formatRate is always
+                // three digits plus a unit, formatSessionField a fixed 11.
+                const ioCell = function (arrow, rate, total) {
+                    return arrow + " " + Yassm.Format.formatRate(rate) + "/s  (" + Yassm.I18n.t("common.cum") + " " + Yassm.Format.formatSessionField(total) + ")";
+                };
+
+                lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell("↑", metrics.networkTxKib, metrics.networkTxSessionKb)));
+            } else {
+                lines.push("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib) + "  (" + Yassm.I18n.t("common.session") + " " + Yassm.Format.formatSessionField(metrics.networkRxSessionKb) + ")");
+                lines.push("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib) + "  (" + Yassm.I18n.t("common.session") + " " + Yassm.Format.formatSessionField(metrics.networkTxSessionKb) + ")");
+            }
+
+            // The latency is a default reading, like the addresses: it needs
+            // the ping capability, not extended data.
+            if (ctx.hasPing) {
                 const latency = metrics.pingMeasured ? (metrics.pingMs > 0 ? Math.round(metrics.pingMs) + " ms" : "KO") : "--";
 
                 lines.push("");
                 lines.push(centeredMark + ctx.iconUptime + " " + Yassm.I18n.t("head.latency"));
-                lines.push("omarchy.org · " + latency);
+                // Desktop default view: host at the left edge, reading at the
+                // right one, like the other data blocks.
+                lines.push(ctx.desktop === true && !ctx.showExtended ? spreadCells("omarchy.org", latency, linesFloor(lines)) : "omarchy.org · " + latency);
             }
 
             lines.push("");
@@ -1232,23 +1405,32 @@ QtObject {
                 dim: true
             });
 
+            // The WAN address belongs to the default view on both surfaces:
+            // it is the address the machine is seen as from outside, not an
+            // extended detail.
+            const wanFlag = Yassm.Format.countryFlag(metrics.wanCountry);
+
+            // A flag glyph is narrower than two monospace cells (1.77 measured),
+            // which leaves a justified cell a pixel short. The desktop grid
+            // drops it; the bar tooltip, which does not justify, keeps it.
+            const wanPlain = ctx.desktop === true && !ctx.showExtended ? "" : wanFlag;
+
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.wan_ip"),
+                value: metrics.wanIp !== "" ? masked(metrics.wanIp) + (wanPlain !== "" ? " " + wanPlain : "") : "--"
+            });
+
             if (ctx.showExtended) {
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.gateway"),
                     value: metrics.gatewayV4 !== "" ? masked(metrics.gatewayV4) : "--",
                     dim: true
                 });
-                const wanFlag = Yassm.Format.countryFlag(metrics.wanCountry);
-
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.wan_ip"),
-                    value: metrics.wanIp !== "" ? masked(metrics.wanIp) + (wanFlag !== "" ? " " + wanFlag : "") : "--"
-                });
             }
 
             // The interface name only earns its row next to the extended data
-            // (gateway, WAN, radio details); with IP LAN and SSID alone it just
-            // repeats "wlan0" or "eth0".
+            // (gateway, radio details); with IP LAN, IP WAN and SSID alone it
+            // just repeats "wlan0" or "eth0".
             if (ctx.showExtended) {
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.iface"),
@@ -1264,18 +1446,23 @@ QtObject {
                 });
             }
 
-            if (ctx.showExtended && metrics.activeWifi) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.signal"),
-                    value: metrics.wifiLevel < 0 ? Math.round(metrics.wifiLevel) + " dBm" : "--"
-                });
+            if (metrics.activeWifi) {
+                // The frequency follows the SSID: on the desktop the two share
+                // one line, and on a wired link neither row exists.
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.frequency"),
                     value: metrics.wifiFreqMhz > 0 ? Math.round(metrics.wifiFreqMhz) + " MHz" : "--"
                 });
             }
 
-            // Keep the colon column stable when extended data is toggled.
+            if (ctx.showExtended && metrics.activeWifi) {
+                ifaceRows.push({
+                    label: Yassm.I18n.t("net.signal"),
+                    value: metrics.wifiLevel < 0 ? Math.round(metrics.wifiLevel) + " dBm" : "--"
+                });
+            }
+
+            // Keep the label column stable when extended data is toggled.
             const ifaceLabels = [Yassm.I18n.t("net.lan_ip"), Yassm.I18n.t("net.gateway"), Yassm.I18n.t("net.wan_ip"), Yassm.I18n.t("net.iface"), Yassm.I18n.t("net.ssid"), Yassm.I18n.t("net.signal"), Yassm.I18n.t("net.frequency")];
             let ifaceLabelWidth = 0;
 
@@ -1289,13 +1476,44 @@ QtObject {
             // used to widen the whole bubble a second later.
             const ifaceValueWidth = 39;
 
-            for (let i = 0; i < ifaceRows.length; i++) {
-                const text = ifaceRows[i].label.padEnd(ifaceLabelWidth) + " : " + String(ifaceRows[i].value).padEnd(ifaceValueWidth);
+            if (ctx.desktop === true && !ctx.showExtended) {
+                // The desktop default view pairs the addresses: LAN at the left
+                // edge, WAN at the right one, then a lone row (SSID) if any.
+                // The label field follows the rows shown, not the extended set.
+                let gridLabelWidth = 0;
+                let gridValueWidth = 0;
 
-                // "--" means the value is not available on this link (no
-                // gateway, WAN lookup pending, radio details off): dim the row
-                // instead of letting it read like a real address.
-                lines.push(dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
+                for (let i = 0; i < ifaceRows.length; i++) {
+                    gridLabelWidth = Math.max(gridLabelWidth, ifaceRows[i].label.length);
+                    gridValueWidth = Math.max(gridValueWidth, String(ifaceRows[i].value).length);
+                }
+
+                // Fixed-width cells with the value right-aligned, like the RAM
+                // grid: both pairs share the same left edge for the right
+                // column, and every value ends on the bubble edge.
+                const cell = function (index) {
+                    const row = ifaceRows[index];
+                    const text = row.label.padEnd(gridLabelWidth) + "  " + String(row.value).padStart(gridValueWidth);
+
+                    return row.dim === true || row.value === "--" ? dimMark + text + dimEndMark : text;
+                };
+
+                const gridFloor = linesFloor(lines);
+
+                for (let i = 0; i < ifaceRows.length; i += 2) {
+                    const left = cell(i);
+
+                    lines.push(i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), gridFloor) : left);
+                }
+            } else {
+                for (let i = 0; i < ifaceRows.length; i++) {
+                    const text = ifaceRows[i].label.padEnd(ifaceLabelWidth) + "  " + String(ifaceRows[i].value).padEnd(ifaceValueWidth);
+
+                    // "--" means the value is not available on this link (no
+                    // gateway, WAN lookup pending, radio details off): dim the
+                    // row instead of letting it read like a real address.
+                    lines.push(dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
+                }
             }
 
             insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, true, Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate");
@@ -1303,157 +1521,274 @@ QtObject {
             return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
         }
 
-        if (key === "battery") {
-            if (!metrics.hasBattery) {
-                return tooltipBlock(Yassm.I18n.t("title.battery"), Yassm.I18n.t("common.unavailable"));
-            }
+        if (key === "power") {
+            const metrics = Yassm.SystemMetrics;
 
-            const rows = [];
-            const state = batteryStateLabel(metrics.batteryStatus) + " (" + Math.round(metrics.batteryPercent) + "%)";
-
-            rows.push({
-                label: Yassm.I18n.t("battery.state"),
-                value: state
-            });
-
-            let remaining = "--";
-
-            if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
-                remaining = Yassm.Format.formatDuration(metrics.batteryTimeToFull);
-            } else if (metrics.batteryTimeToEmpty > 0) {
-                remaining = Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
-            }
-
-            rows.push({
-                label: Yassm.I18n.t("battery.remaining_time"),
-                value: remaining,
-                dim: remaining === "--"
-            });
-
-            // Smoothed rate and the runtime it implies: UPower's own estimate
-            // is a running average too, and the two rarely agree.
-            const averageText = metrics.powerAverageW > 0 ? metrics.powerAverageW.toFixed(1) + " W" : "--";
-
-            rows.push({
-                label: Yassm.I18n.t("battery.average"),
-                value: averageText,
-                dim: averageText === "--"
-            });
-
-            const estimateText = metrics.batteryEstimateHours > 0 ? Yassm.Format.formatDuration(metrics.batteryEstimateHours * 3600) : "--";
-
-            rows.push({
-                label: Yassm.I18n.t("battery.estimate"),
-                value: estimateText,
-                dim: estimateText === "--"
-            });
-
-            // How long the current state has lasted: charging, on mains, or on
-            // battery. The sampler stamps each change, UPower exposes none.
-            let since = 0;
-            let sinceLabel = "";
-
-            if (metrics.batteryCharging && metrics.batteryChargingSince > 0) {
-                since = metrics.batteryChargingSince;
-                sinceLabel = Yassm.I18n.t("battery.charging_since");
-            } else if (metrics.batteryStateSince > 0) {
-                since = metrics.batteryStateSince;
-                sinceLabel = Yassm.I18n.t(metrics.batteryPlugged ? "battery.on_mains_since" : "battery.on_battery_since");
-            }
-
-            if (since > 0) {
-                rows.push({
-                    label: sinceLabel,
-                    value: Yassm.Format.formatDuration((Date.now() - since) / 1000)
-                });
-            }
-
-            if (ctx.showExtended) {
-                let power = "--";
-
-                if (Number.isFinite(metrics.batteryPowerW) && Math.abs(metrics.batteryPowerW) >= 0.05) {
-                    const arrow = batteryPowerArrow();
-                    power = Math.abs(metrics.batteryPowerW).toFixed(1) + " W" + (arrow !== "" ? " " + arrow : "");
-                }
-
-                rows.push({
-                    label: Yassm.I18n.t("battery.power"),
-                    value: power,
-                    dim: true
-                });
-                // The SMC rail covers the whole machine, not just the pack.
-                rows.push({
-                    label: Yassm.I18n.t("battery.system_power"),
-                    value: metrics.systemPowerW > 0 ? metrics.systemPowerW.toFixed(1) + " W" : "--",
-                    dim: true
-                });
-
-                // Asahi exposes the pack temperature as macsmc_battery; other
-                // machines may name the sensor BAT0/battery. Use the hottest
-                // sensor whose name mentions "batt".
-                let batteryTemperature = null;
-
-                for (let i = 0; i < metrics.temperatures.length; i++) {
-                    if (metrics.temperatures[i].sensor.toLowerCase().indexOf("batt") >= 0) {
-                        batteryTemperature = metrics.temperatures[i];
-                        break;
-                    }
-                }
-
-                if (batteryTemperature !== null) {
-                    rows.push({
-                        label: Yassm.I18n.t("battery.temperature"),
-                        value: Math.round(batteryTemperature.celsius) + "°C"
-                    });
-                }
-
-                rows.push({
-                    label: Yassm.I18n.t("battery.cycles"),
-                    value: metrics.batteryCycles > 0 ? String(metrics.batteryCycles) : "--",
-                    dim: true
-                });
-                rows.push({
-                    label: Yassm.I18n.t("battery.health"),
-                    value: metrics.batteryHealth > 0 ? Math.round(metrics.batteryHealth) + "%" : "--",
-                    dim: true
-                });
-            }
-
-            let labelWidth = 0;
-
-            for (let i = 0; i < rows.length; i++) {
-                labelWidth = Math.max(labelWidth, rows[i].label.length);
+            if (!metrics.hasBattery && !metrics.hasPowerRail) {
+                return tooltipBlock(Yassm.I18n.t("title.power"), Yassm.I18n.t("common.unavailable"));
             }
 
             const lines = [];
 
-            lines.push(centeredMark + ctx.iconBatteryFull + " " + Yassm.I18n.t("head.data"));
+            // Each block opens with its plot; the heading doubles as the graph
+            // The pack rests on mains (threshold reached, or full) when it is
+            // plugged and not charging: no flow in either direction.
+            const packIdle = metrics.hasBattery && metrics.batteryPlugged && !metrics.batteryCharging;
 
-            for (let i = 0; i < rows.length; i++) {
-                const text = rows[i].label.padEnd(labelWidth) + " : " + rows[i].value;
+            // title, and is written plainly when no plot can be drawn (graphs
+            // off, or fewer than two samples).
+            const appendSection = function (icon, label, history, scale, secondHistory) {
+                const before = lines.length;
 
-                // A "--" placeholder means "not available right now"; dim the
-                // whole row instead of letting it read as a real value.
-                lines.push(rows[i].dim ? dimMark + text + dimEndMark : text);
+                insertGraph(lines, lines.length, history, label, scale, false, secondHistory, undefined, undefined, "W", label);
+
+                if (lines.length === before) {
+                    lines.push(centeredMark + icon + " " + label);
+                }
+            };
+            const appendRows = function (rows) {
+                let labelWidth = 0;
+
+                for (let i = 0; i < rows.length; i++) {
+                    labelWidth = Math.max(labelWidth, rows[i].label.length);
+                }
+
+                for (let i = 0; i < rows.length; i++) {
+                    const text = rows[i].label.padEnd(labelWidth) + "  " + rows[i].value;
+
+                    // A "--" placeholder means "not available right now": dim
+                    // the whole row instead of letting it read as a real value.
+                    lines.push(rows[i].dim ? dimMark + text + dimEndMark : text);
+                }
+            };
+
+            if (metrics.hasBattery) {
+                const rows = [];
+                // While the pack is idle on mains, anything derived from its
+                // flow — a runtime, a smoothed rate — would only print "--",
+                // and the graph would be a flat line. Keep the readings that
+                // still describe the pack.
+                const state = batteryStateLabel(metrics.batteryStatus) + " (" + Math.round(metrics.batteryPercent) + "%)";
+
+                rows.push({
+                    label: Yassm.I18n.t("battery.state"),
+                    value: state
+                });
+
+                if (!packIdle) {
+                    let remaining = "--";
+
+                    if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
+                        remaining = Yassm.Format.formatDuration(metrics.batteryTimeToFull);
+                    } else if (metrics.batteryTimeToEmpty > 0) {
+                        remaining = Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
+                    }
+
+                    rows.push({
+                        label: Yassm.I18n.t("battery.remaining_time"),
+                        value: remaining,
+                        dim: remaining === "--"
+                    });
+                }
+
+                // How long the current state has lasted: charging, on mains, or
+                // on battery. The sampler stamps each change, UPower exposes none.
+                let since = 0;
+                let sinceLabel = "";
+
+                if (metrics.batteryCharging && metrics.batteryChargingSince > 0) {
+                    since = metrics.batteryChargingSince;
+                    sinceLabel = Yassm.I18n.t("battery.charging_since");
+                } else if (metrics.batteryStateSince > 0) {
+                    since = metrics.batteryStateSince;
+                    sinceLabel = Yassm.I18n.t(metrics.batteryPlugged ? "battery.on_mains_since" : "battery.on_battery_since");
+                }
+
+                if (since > 0) {
+                    rows.push({
+                        label: sinceLabel,
+                        value: Yassm.Format.formatDuration((Date.now() - since) / 1000)
+                    });
+                }
+
+                if (ctx.showExtended) {
+                    // The instant power is the graph's newest sample: no row
+                    // repeats it (and UPower's slower changeRate would disagree
+                    // with the plot at every transition).
+                    if (!packIdle) {
+                        // Smoothed rate and the runtime it implies: UPower's own
+                        // estimate is a running average too, and the two rarely
+                        // agree.
+                        const averageText = metrics.powerAverageW > 0 ? metrics.powerAverageW.toFixed(1) + " W" : "--";
+
+                        rows.push({
+                            label: Yassm.I18n.t("battery.average"),
+                            value: averageText,
+                            dim: averageText === "--"
+                        });
+
+                        const estimateText = metrics.batteryEstimateHours > 0 ? Yassm.Format.formatDuration(metrics.batteryEstimateHours * 3600) : "--";
+
+                        rows.push({
+                            label: Yassm.I18n.t("battery.estimate"),
+                            value: estimateText,
+                            dim: estimateText === "--"
+                        });
+                    }
+
+                    // The battery's own sysfs `temp`, the same file upowerd reads
+                    // for `Temperature`; it needs no sensor scan. A hwmon sensor
+                    // whose name mentions "batt" is only a fallback for packs
+                    // that expose no temp file.
+                    let batteryCelsius = Number(metrics.batteryTemperatureC) || 0;
+
+                    if (!(batteryCelsius > 0)) {
+                        for (let i = 0; i < metrics.temperatures.length; i++) {
+                            if (metrics.temperatures[i].sensor.toLowerCase().indexOf("batt") >= 0) {
+                                batteryCelsius = metrics.temperatures[i].celsius;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (batteryCelsius > 0) {
+                        rows.push({
+                            label: Yassm.I18n.t("battery.temperature"),
+                            value: Math.round(batteryCelsius) + "°C"
+                        });
+                    }
+
+                    const capacityText = metrics.batteryEnergyCapacityWh > 0 ? metrics.batteryEnergyCapacityWh.toFixed(1) + " Wh" : "--";
+
+                    rows.push({
+                        label: Yassm.I18n.t("battery.energy_max"),
+                        value: capacityText,
+                        dim: capacityText === "--"
+                    });
+                    rows.push({
+                        label: Yassm.I18n.t("battery.cycles"),
+                        value: metrics.batteryCycles > 0 ? String(metrics.batteryCycles) : "--",
+                        dim: true
+                    });
+                    rows.push({
+                        label: Yassm.I18n.t("battery.health"),
+                        value: metrics.batteryHealth > 0 ? Math.round(metrics.batteryHealth) + "%" : "--",
+                        dim: true
+                    });
+                }
+
+                const outHistory = metrics.powerOutHistory || [];
+                const inHistory = metrics.powerInHistory || [];
+                let powerPeak = 0;
+
+                for (let i = 0; i < outHistory.length; i++) {
+                    powerPeak = Math.max(powerPeak, outHistory[i]);
+                }
+
+                for (let i = 0; i < inHistory.length; i++) {
+                    powerPeak = Math.max(powerPeak, inHistory[i]);
+                }
+
+                if (packIdle) {
+                    // Nothing flows: a plain heading keeps the block's name
+                    // without drawing a dead graph.
+                    lines.push(centeredMark + ctx.iconBatteryFull + " " + Yassm.I18n.t("head.battery"));
+                } else {
+                    appendSection(ctx.iconBatteryFull, Yassm.I18n.t("head.battery"), outHistory, Math.max(5, Math.ceil(powerPeak / 5) * 5), inHistory);
+                }
+
+                if (ctx.desktop === true && !ctx.showExtended) {
+                    // One line on the desktop bubble: how long the current
+                    // source has lasted, with the level, then the runtime at
+                    // the right edge. The extended view keeps the full rows.
+                    const sinceText = since > 0 ? sinceLabel + " " + Yassm.Format.formatDuration((Date.now() - since) / 1000) : "";
+                    const left = sinceText !== "" ? sinceText + " (" + Math.round(metrics.batteryPercent) + "%)" : state;
+                    let right = "";
+
+                    if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
+                        right = Yassm.I18n.t("battery.full_in") + "  " + Yassm.Format.formatDuration(metrics.batteryTimeToFull);
+                    } else if (!metrics.batteryPlugged && metrics.batteryTimeToEmpty > 0) {
+                        right = Yassm.I18n.t("battery.runtime") + "  " + Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
+                    }
+
+                    lines.push(right !== "" ? spreadCells(left, right) : left);
+                } else {
+                    appendRows(rows);
+                }
             }
 
-            const outHistory = Yassm.SystemMetrics.powerOutHistory || [];
-            const inHistory = Yassm.SystemMetrics.powerInHistory || [];
-            let powerPeak = 0;
+            if (metrics.hasPowerRail) {
+                if (lines.length > 0) {
+                    lines.push("");
+                }
 
-            for (let i = 0; i < outHistory.length; i++) {
-                powerPeak = Math.max(powerPeak, outHistory[i]);
+                const history = metrics.systemPowerHistory || [];
+                let peak = 0;
+
+                for (let i = 0; i < history.length; i++) {
+                    peak = Math.max(peak, history[i]);
+                }
+
+                // A rail can read a few microwatts of noise while it is idle:
+                // below 0.05 W that is not a reading, so it prints "--" and
+                // dims, as the old instantaneous row did.
+                const totalText = metrics.hasSystemRail && metrics.systemPowerW >= 0.05 ? metrics.systemPowerW.toFixed(1) + " W" : "--";
+                const acText = metrics.acInputPowerW >= 0.05 ? metrics.acInputPowerW.toFixed(1) + " W" : "--";
+                const rows = [
+                    {
+                        label: Yassm.I18n.t("power.system"),
+                        value: totalText,
+                        dim: totalText === "--"
+                    },
+                    {
+                        label: Yassm.I18n.t("power.ac_input"),
+                        value: acText,
+                        dim: acText === "--"
+                    }
+                ];
+
+                // With no total rail the plot is the charger input: say so
+                // instead of letting it pass for the machine's own draw.
+                const machineLabel = Yassm.I18n.t(metrics.hasSystemRail ? "head.machine" : "head.machine_ac");
+
+                // One plot at a time on the desktop bubble: while the pack is
+                // active (discharging or charging), its graph is the story, so
+                // the machine plot yields and the heading stays plain. The
+                // machine plot returns when the pack rests on mains, and it is
+                // always there on a machine with no battery. The bar tooltip
+                // keeps both plots.
+                if (ctx.desktop === true && metrics.hasBattery && !packIdle) {
+                    lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
+                } else {
+                    appendSection(ctx.iconServer, machineLabel, history, Math.max(5, Math.ceil(peak / 5) * 5));
+                }
+
+                if (ctx.desktop === true) {
+                    // The two rails are one reading: on the desktop bubble the
+                    // total sits at the left edge, the charger at the right.
+                    // The block gains no extended row, so the pair holds in
+                    // both views instead of reflowing for the toggle.
+                    let labelWidth = 0;
+                    let valueWidth = 0;
+
+                    for (let i = 0; i < rows.length; i++) {
+                        labelWidth = Math.max(labelWidth, rows[i].label.length);
+                        valueWidth = Math.max(valueWidth, rows[i].value.length);
+                    }
+
+                    const cell = function (index) {
+                        const text = rows[index].label.padEnd(labelWidth) + "  " + rows[index].value.padStart(valueWidth);
+
+                        return rows[index].dim ? dimMark + text + dimEndMark : text;
+                    };
+
+                    lines.push(spreadCells(cell(0), cell(1)));
+                } else {
+                    appendRows(rows);
+                }
             }
 
-            for (let i = 0; i < inHistory.length; i++) {
-                powerPeak = Math.max(powerPeak, inHistory[i]);
-            }
-
-            const powerScale = Math.max(5, Math.ceil(powerPeak / 5) * 5);
-
-            insertGraph(lines, 0, outHistory, Yassm.I18n.t("title.battery"), powerScale, false, inHistory, undefined, undefined, "W");
-
-            return tooltipBlock(Yassm.I18n.t("title.battery"), lines.join("\n"));
+            return tooltipBlock(Yassm.I18n.t("title.power"), lines.join("\n"));
         }
 
         if (key === "alerts") {
@@ -1580,10 +1915,18 @@ QtObject {
 
         if (key === "uptime") {
             const bootLabel = Yassm.I18n.t("uptime.boot");
-            const install = ctx.showExtended ? installRows(bootLabel) : { width: 0, lines: [] };
+            const install = installRows(bootLabel, ctx.showExtended);
 
-            if (install.length === 0) {
-                return tooltipBlock(Yassm.I18n.t("title.uptime"), bootLabel + " : " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds));
+            if (ctx.desktop === true && !ctx.showExtended) {
+                // One line on the desktop bubble: the boot time at the left
+                // edge, the installation date at the right. No colon, so the
+                // pair stays inside the bubble width.
+                const dateLabel = Yassm.I18n.t("uptime.date");
+                const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
+                const left = bootLabel + "  " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds);
+                const right = dimMark + dateLabel + "  " + dateText + dimEndMark;
+
+                return tooltipBlock(Yassm.I18n.t("title.uptime"), spreadCells(left, right));
             }
 
             const lines = [bootLabel.padEnd(install.width) + " : " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds)].concat(install.lines);
@@ -1599,7 +1942,7 @@ QtObject {
                 return tooltipBlock(Yassm.I18n.t("title.sensors"), Yassm.I18n.t("common.unavailable"));
             }
 
-            // One "name : value unit" grid shared by both sections: the colon
+            // One "name value unit" grid shared by both sections: the names
             // and the numbers line up from the first sensor to the last fan.
             const tempRows = [];
             const fanRows = [];
@@ -1661,6 +2004,36 @@ QtObject {
             // character wider than "°C", so the °C pair slides under it and
             // the "C" and the "m" share a column.
             const unitWidth = Math.max("°C".length, "rpm".length);
+            const desktopGrid = ctx.desktop === true && !ctx.showExtended;
+
+            // Two sensors per line on the desktop default view, like the
+            // mounts. A long driver label is truncated with an ellipsis: the
+            // panel lets the user rename the sensor, and one label must not
+            // stretch the bubble.
+            const appendGrid = function (rows, unit, floor, isDim) {
+                const nameCap = 12;
+                let field = 0;
+                let valueField = 0;
+
+                for (let i = 0; i < rows.length; i++) {
+                    field = Math.max(field, Math.min(rows[i].name.length, nameCap));
+                    valueField = Math.max(valueField, rows[i].value.length);
+                }
+
+                const cell = function (index) {
+                    const row = rows[index];
+                    const name = row.name.length > nameCap ? row.name.slice(0, nameCap - 1) + "…" : row.name;
+                    const text = name.padEnd(field) + "  " + row.value.padStart(valueField) + " " + unit.padStart(unitWidth);
+
+                    return isDim(row) ? dimMark + text + dimEndMark : text;
+                };
+
+                for (let i = 0; i < rows.length; i += 2) {
+                    const left = cell(i);
+
+                    lines.push(i + 1 < rows.length ? spreadCells(left, cell(i + 1), floor) : left);
+                }
+            };
 
             // Every row was hidden in the panel: say so instead of an empty
             // grid, and keep the graph (it still covers all sensors).
@@ -1671,11 +2044,17 @@ QtObject {
             if (tempRows.length > 0) {
                 lines.push(centeredMark + ctx.iconTemp + " " + Yassm.I18n.t("head.temperatures"));
 
-                for (let i = 0; i < tempRows.length; i++) {
-                    const text = tempRows[i].name.padEnd(nameWidth) + " : " + tempRows[i].value.padStart(valueWidth) + " " + "°C".padStart(unitWidth);
-
+                if (desktopGrid) {
                     // Cool sensors are context: anything at or below 35 C.
-                    lines.push(dimWhen(text, tempRows[i].celsius <= 35));
+                    appendGrid(tempRows, "°C", linesFloor(lines), function (row) {
+                        return row.celsius <= 35;
+                    });
+                } else {
+                    for (let i = 0; i < tempRows.length; i++) {
+                        const text = tempRows[i].name.padEnd(nameWidth) + "  " + tempRows[i].value.padStart(valueWidth) + " " + "°C".padStart(unitWidth);
+
+                        lines.push(dimWhen(text, tempRows[i].celsius <= 35));
+                    }
                 }
             }
 
@@ -1686,10 +2065,16 @@ QtObject {
 
                 lines.push(centeredMark + ctx.iconFan + " " + Yassm.I18n.t("head.fans"));
 
-                for (let i = 0; i < fanRows.length; i++) {
-                    const text = fanRows[i].name.padEnd(nameWidth) + " : " + fanRows[i].value.padStart(valueWidth) + " " + "rpm".padStart(unitWidth);
+                if (desktopGrid) {
+                    appendGrid(fanRows, "rpm", linesFloor(lines), function (row) {
+                        return row.dim === true;
+                    });
+                } else {
+                    for (let i = 0; i < fanRows.length; i++) {
+                        const text = fanRows[i].name.padEnd(nameWidth) + "  " + fanRows[i].value.padStart(valueWidth) + " " + "rpm".padStart(unitWidth);
 
-                    lines.push(fanRows[i].dim ? dimMark + text + dimEndMark : text);
+                        lines.push(fanRows[i].dim ? dimMark + text + dimEndMark : text);
+                    }
                 }
             }
 

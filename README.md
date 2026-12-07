@@ -14,7 +14,8 @@ Version 2.0.0
 **English** | [Français](README-fr.md)
 
 A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
-sensors, battery, uptime and alerts, each with a detailed tooltip.
+sensors, power (battery and machine rails), uptime and alerts, each with a
+detailed tooltip.
 
 ## Screenshots
 
@@ -64,7 +65,7 @@ vertical bar's slot width, and the tooltips open on the side of the bar.
 | Disk | root filesystem usage % |
 | Network | ↓ and ↑ rates, or a crossed icon when offline |
 | Sensors | hottest sensor °C |
-| Battery | level %, with a state icon |
+| Power | the battery level with its state icon; the machine's draw when there is no battery |
 | Uptime | minutes below one hour, then `hMM` |
 | Alerts | icon only, when an alert is active |
 
@@ -79,7 +80,7 @@ the Data checklist chooses which sources are sampled.
 | disk | the default file manager (home folder) |
 | sensors | the full `sensors` report in a floating terminal |
 | network | the Omarchy **Network Speed Test** |
-| battery, uptime | the Omarchy **System** menu (power actions) |
+| power, uptime | the Omarchy **System** menu (power actions) |
 | alerts | the last hour of warnings/errors, the failed systemd units and the zombies with their parent |
 
 The button that opens **Settings** is configurable in **Clicks** (right by
@@ -102,6 +103,11 @@ vertical stack, left, centre or right, at the top or bottom; with a horizontal
 stack, left or right, at the top, middle or bottom. The modules of a corner
 share one surface. **Stacking** lays them out in a column (vertical) or a row
 (horizontal). Screen, opacity, margin and spacing are shared by the stacks.
+**Workspace** keeps the stacks on every workspace (the default) or on one
+chosen number only: the numbers are the slots the bar shows, ten per monitor,
+so `2` is the second workspace of the screen even when Hyprland gives it the
+id 12. Since Hyprland binds no layer surface to a workspace, the surface is
+unmapped elsewhere rather than moved, and it comes back with fresh content.
 In a column every bubble of a stack uses its widest width, capped at 450 px;
 in a row every bubble of a stack uses its tallest height. Each stack is
 scaled down as one block when it does not fit, independently of the other
@@ -128,9 +134,10 @@ The stacks leave the space the bar reserves, so a top-right stack starts under
 a top bar, and a vertical bar pushes it sideways. They show the module tooltip
 content without the process tables. Each bubble repeats the module's current
 value at the right end of its title (`21%`, `7.3 GiB`, `61 °C`); it follows the
-collected sample, whether or not the module is shown in the bar. For Network,
-the title shows the busier of the two directions, with an arrow and the
-rate unit (`↓ 32M/s`, `↑ 4.1M/s`). Each stack
+collected sample, whether or not the module is shown in the bar. For Network
+and Disk the title carries an oriented rate instead: Network shows the busier
+of the two directions (`↓ 32M/s`, `↑ 4.1M/s`), Disk the instantaneous I/O rate
+with its direction (`↓` write, `↑` read). Each stack
 follows the fast interval while it is visible; once a mapped window covers it
 entirely, it pulls its content once a minute. The sampler keeps running, so the five-minute graphs stay
 complete and the stacks are current as soon as they are revealed. A partial
@@ -154,61 +161,99 @@ stacks by default.
 
 - **CPU**: a five-minute braille graph, per-core usage in four columns (two
   wide columns with frequencies when extended, more only past 20 cores), cores
-  numbered `01`, `02`, …; top
+  read `01 → 4%`, the number dimmed on the desktop bubbles; top
   userland processes,
   split between you, root and
   other accounts, each row showing its owner; PSI and per-core
   frequencies (extended);
-- **RAM**: a five-minute braille graph, total, used, available; top userland
-  processes, split between you,
-  root and other accounts, each row showing its owner; buffers, cache,
-  the htop-style used figure and PSI (extended);
+- **RAM**: a five-minute braille graph, total, used, available and cache (two
+  columns, flush left and flush right, on the desktop bubbles); top userland processes, split between you,
+  root and other accounts, each row showing its owner; buffers, shared, the
+  htop-style used figure and PSI (extended);
 - **Swap**: a five-minute braille graph, per-device usage, zram and zswap
-  details (extended; they read *Empty* until something is compressed);
+  details (extended; they read *Empty* until something is compressed). On the
+  desktop bubble the default view names the pools in use — `zram`, `zswap` or
+  both — in a second column, while the extended view lists them the same way
+  the bar tooltip does;
 - **Disk**: a five-minute throughput graph on a logarithmic scale, labelled
-  **IO trend** — one row is a constant factor — with reads in the normal
+  **trend** — one row is a constant factor — with reads in the normal
   colour and writes stacked on top in dim, so background traffic stays visible
   under a burst; usage for only the mounts checked in Settings → Data →
   Mounts (`/` is always on and is the only one checked by default; network
   mounts are queried when the tooltip opens, a mount that does not answer
-  within 2 s is omitted); I/O rates, PSI and per-process I/O (extended);
+  within 2 s is omitted). On the desktop bubble's default view the mounts sit
+  two per line as `used/total`, without the percentage, and the unit follows
+  the mount's size: `/boot` reads `201/1024 MiB`, not `0/1 GiB`; I/O rates, PSI
+  and per-process I/O (extended);
 - **Network**: a five-minute throughput graph (down + up, logarithmic; the
   upload part is stacked on top and dimmed), rates and session totals (kept
-  across shell restarts, reset on reboot), LAN IP and SSID; extended data
-  adds
-  the gateway IP, WAN IP (with its country flag), the interface name, Wi-Fi
-  power and frequency, and a latency ping to omarchy.org (at open then every
-  Slow interval while the tooltip stays open);
+  across shell restarts, reset on reboot), LAN IP, WAN IP (with its country
+  flag) and SSID. On the desktop bubble's default view the two directions
+  share one line — `↓ 0 KiB/s (cum 19.69 MiB)` at the left, the upload at the
+  right — and so do IP LAN and IP WAN. Extended data adds the gateway IP, the interface name, Wi-Fi power and
+  frequency, and a latency ping to omarchy.org (at open then every Slow
+  interval while the tooltip stays open);
 - **Sensors**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
   the peak of the window — then every sensor kept in the settings and fan
   speed, hottest first (a desktop bubble can keep only the hottest X, see
-  Desktop widgets); a thermal zone that mirrors an hwmon reading is the
+  Desktop widgets, and pairs the rows two per line with long labels elided —
+  rename the sensor in Settings to keep it short); a thermal zone that mirrors
+  an hwmon reading is the
   same physical sensor and is listed once, under the hwmon name `sensors`
   shows; the Apple Silicon `cpu-pXX-thermal` family is recognised by name, so
   it cannot flicker in when the two interfaces sample a moment apart. The hottest detected sensor still drives the graph when it is
   hidden;
-- **Battery**: a five-minute graph of the flow in watts — normal while
-  discharging, dimmed while charging, the machine's draw on mains — plus
-  state, time remaining, the rate smoothed over 15 minutes and the runtime it
-  implies; battery and system power, pack temperature, cycles and health
-  (extended);
-- **Uptime**: time since boot; installation age and date, date of the last
-  package update (extended);
+- **Power**: two blocks, each with its own five-minute graph in watts. The
+  **battery** block (only when a battery is detected) plots the pack's flow —
+  normal while discharging, dimmed while charging — then state, time
+  remaining and the time on battery or AC; the rate smoothed over 15 minutes,
+  the runtime it implies, temperature, max energy (the most the pack holds at
+  its present health), cycles and health are extended. When the pack rests on
+  mains (plugged and not charging: charge threshold reached, or full), the
+  flow rows — time remaining, smoothed rate, estimated runtime — and the graph
+  are left out, since they would only print `--` and a flat line; the state,
+  the time on AC and the static readings remain. On the desktop bubble's
+  default view the battery rows collapse to one line: `Sur batterie depuis 8m
+  (77%)` at the left edge, `Autonomie  9h` at the right (or `Pleine dans …`
+  while charging, nothing on mains). The
+  **machine**
+  block (only where the SMC exposes its rails) plots the whole-machine draw
+  and lists the total and the charger input. Neither block exists alone: a
+  desktop with no battery keeps the machine block, a laptop without SMC rails
+  keeps the battery block. Rail labels are matched loosely (`System Power`,
+  `Total Power`), so an SMC whose wording differs is still read; if only the
+  charger input is exposed, the machine block survives — its title says
+  `machine (AC)`, the total stays `--`, and the segment shows the charger
+  input rather than nothing. On the desktop bubble the machine block pairs its
+  two figures on one line — total at the left edge, charger at the right —
+  in both the default and extended views, since it gains no extended row. The
+  bubble's title value is then the machine's draw (one decimal), falling back
+  to the battery level only when no rail measures it, since the level already
+  reads in the battery block. While the pack discharges or charges, the desktop
+  bubble keeps only the battery plot: the machine heading stays, its rows stay
+  paired, but its graph yields until the pack rests on mains (a machine with no
+  battery always keeps it);
+- **Uptime**: time since boot and the installation date; installation age and
+  the date of the last package update (extended). On the desktop bubble the
+  default view pairs the boot time and the installation date on one line;
 - **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw (extended;
-  when the GPU exposes it), and the GPU memory breakdown: objects, plus driver
-  (extended) when the kernel exposes `gpu_memory`. On the desktop bubble the usage section is
-  omitted when extended data is off, since the title already shows it;
+  when the GPU exposes it), and the GPU memory breakdown when the kernel
+  exposes `gpu_memory`: objects and the driver share, in both views. On the
+  desktop bubble the usage section is omitted when extended data is off, since
+  the title already shows it, and objects and driver share one line at the
+  bubble edges;
 - **Load**: a five-minute braille graph; the 1-minute and 5-minute values sit
-  side by side, and the 15-minute average is extended; **Alerts**: a short
+  side by side (flush left and right on the desktop bubbles), and the
+  15-minute average is extended; **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).
 
 Extended data adds per-core frequencies and PSI, the 15-minute load average,
 disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and frequency,
 the gateway and WAN IPs (with their country flag), the NET latency ping, GPU
-power and driver, the installation and last update dates, and battery power,
+power and driver, the installation and last update dates, and the pack power,
 temperature, cycles and health.
 
 The small "htop" value in the RAM tooltip applies htop's definition of used
@@ -236,7 +281,8 @@ widgets).
 | Sensors | hottest sensor | warm − 10 to critical + 10 °C, or the peak | normal |
 | Disk | reads + writes | logarithmic, 64 KiB/s to the next power of two | reads normal, writes stacked on top and dimmed |
 | Network | download + upload | logarithmic | download normal, upload stacked on top and dimmed |
-| Battery | flow in watts | peak of the window | discharge normal, charge dimmed; on mains, the machine's draw |
+| Power (battery) | flow in watts | peak of the window | discharge normal, charge dimmed |
+| Power (machine) | draw in watts (charger input when there is no total rail) | peak of the window | normal |
 
 The two logarithmic scales exist because a rate has no 0-100 % meaning: with a
 linear scale, one burst flattens the rest of the window into a line.
@@ -267,10 +313,11 @@ normal bar colour. Thresholds apply to the rounded value shown in the bar:
 | Disk | < 20 % | 20–32 % | 33–89 % | ≥ 90 % |
 | Load | < 10 % | 10–49 % | 50–89 % | ≥ 90 % |
 | Network | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
-| Battery | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
+| Power (battery) | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
 | Sensors | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
 
-Battery uses an inverted scale: the lower the value, the more alarming.
+The power segment uses an inverted scale: the lower the battery, the more
+alarming.
 Thresholds are editable per family in Settings. With Colors on, the battery
 icon turns green on mains power while the value keeps the normal bar colour.
 
@@ -301,7 +348,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
   + to add; then boxes, colors, widget background, border width, corner
   radius, spacing and icon gap, and the **Clicks** and **Thresholds**
-  sub-sections (Thresholds covers usage, disk, load, network, battery and
+  sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and is hidden while **Colors** is off);
 - **Bar tooltips**: mask addresses, section separators (none, solid, dashed
   or dots), opacity, secondary text opacity and processes shown;

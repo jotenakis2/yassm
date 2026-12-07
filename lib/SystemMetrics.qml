@@ -36,21 +36,38 @@ Singleton {
     // Hottest sensor, in °C: the SENSORS tooltip draws it from 0 to 100 °C.
     property var tempHistory: []
     // Battery flow in W, split by direction like the network graph: the power
-    // leaving the pack (or the machine's draw on mains) and the power going in
-    // while charging.
+    // leaving the pack and the power going into it while charging. The machine
+    // has its own series (systemPowerHistory) and is not mixed in here.
     property var powerOutHistory: []
     property var powerInHistory: []
     // 15-minute smoothed average of that power, and when it was last updated.
     property real powerAverageW: 0
     property real powerAverageAt: 0
     readonly property real batteryEnergyWh: hasBattery ? (Number(batteryDevice.energy) || 0) : 0
+    // UPower `EnergyFull`: the most the pack holds at its present health, in Wh
+    // (the design figure, energy-full-design, is not exposed by Quickshell).
+    readonly property real batteryEnergyCapacityWh: hasBattery ? (Number(batteryDevice.energyCapacity) || 0) : 0
     // Estimated runtime at the smoothed rate; 0 when unknown or plugged.
     readonly property real batteryEstimateHours: !batteryPlugged && batteryEnergyWh > 0 && powerAverageW > 0.5 ? batteryEnergyWh / powerAverageW : 0
     property var swapHistory: []
-    // Whole-machine power rail from the SMC: Apple Silicon has no per-CPU
-    // power counter. 0 when the platform exposes nothing.
+    // Whole-machine power rails from the SMC: Apple Silicon has no per-CPU
+    // power counter. 0 when the platform exposes nothing. The paths come from
+    // power-rails.sh and are then read by FileViews, so a rail costs no
+    // process per tick.
     property real systemPowerW: 0
     property real systemPowerAt: 0
+    property real acInputPowerW: 0
+    property var powerRailPaths: ({})
+    readonly property bool hasSystemRail: String(metrics.powerRailPaths.total || "") !== ""
+    // The charger input is a machine-wide figure too: when the SMC exposes no
+    // total rail, it keeps the segment and the plot alive (never the "Total"
+    // row, which stays unavailable).
+    readonly property bool hasPowerRail: metrics.hasSystemRail || String(metrics.powerRailPaths.ac || "") !== ""
+    property var systemPowerHistory: []
+    // The pack's instantaneous power, read from its own sysfs: upowerd refreshes
+    // changeRate on its own cadence, which is too slow for a per-tick graph.
+    property real batteryPowerNowW: 0
+    readonly property string batteryPowerNowPath: batteryDetailDevice && batteryDetailDevice.nativePath ? "/sys/class/power_supply/" + batteryDetailDevice.nativePath + "/power_now" : ""
     property real kernelPercent: 0
     property var previousCpuTimes: null
     property var corePercents: []
@@ -581,6 +598,7 @@ Singleton {
     property var fans: []
 
     readonly property string cpuFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../cpu-freq.sh").toString().replace("file://", ""))
+    readonly property string powerRailsScriptPath: decodeURIComponent(Qt.resolvedUrl("../power-rails.sh").toString().replace("file://", ""))
     property var coreFreqMhz: []
     property real uptimeSeconds: 0
     property string bootId: ""
@@ -762,6 +780,11 @@ Singleton {
     readonly property real batteryHealth: batteryDetailDevice ? (Number(batteryDetailDevice.healthPercentage) || 0) : 0
     readonly property string batteryCyclePath: batteryDetailDevice && batteryDetailDevice.nativePath ? "/sys/class/power_supply/" + batteryDetailDevice.nativePath + "/cycle_count" : ""
     property int batteryCycles: 0
+    // The pack temperature is the same file upowerd reads for the device's
+    // `Temperature`: tenths of a degree Celsius. A FileView gets it for free,
+    // where the Quickshell UPower model exposes neither it nor the cycles.
+    readonly property string batteryTempPath: batteryDetailDevice && batteryDetailDevice.nativePath ? "/sys/class/power_supply/" + batteryDetailDevice.nativePath + "/temp" : ""
+    property real batteryTemperatureC: 0
 
     function batteryStateName(state) {
         switch (state) {
@@ -979,6 +1002,7 @@ Singleton {
                 temp: tempHistory,
                 powerOut: powerOutHistory,
                 powerIn: powerInHistory,
+                systemPower: systemPowerHistory,
                 swap: swapHistory
             }
         };
@@ -1057,7 +1081,8 @@ Singleton {
             ["cpu", "cpuHistory"], ["memory", "memoryHistory"], ["load", "loadHistory"],
             ["diskRead", "diskReadHistory"], ["diskWrite", "diskWriteHistory"],
             ["netRx", "netRxHistory"], ["netTx", "netTxHistory"], ["temp", "tempHistory"],
-            ["powerOut", "powerOutHistory"], ["powerIn", "powerInHistory"], ["swap", "swapHistory"]
+            ["powerOut", "powerOutHistory"], ["powerIn", "powerInHistory"],
+            ["systemPower", "systemPowerHistory"], ["swap", "swapHistory"]
         ];
 
         for (let i = 0; i < pairs.length; i++) {
@@ -2042,21 +2067,18 @@ Singleton {
         }
     }
 
-    function refreshNetworkDetails(extended) {
+    function refreshNetworkDetails() {
         if (metrics.networkInterface === "") {
             return;
         }
 
-        // The LAN address is part of the base interface section.
+        // The LAN address, the WAN address, the SSID and the frequency are
+        // default rows, so they are refreshed whatever the extended toggle
+        // says. Opening the tooltip should not show a level up to 5 s old or a
+        // frequency up to 30 s old: read both at once, then let the periodic
+        // timers keep them current while the tooltip stays open.
         ifaceIpProcess.running = true;
 
-        if (!extended) {
-            return;
-        }
-
-        // Opening the tooltip should not show a level up to 5 s old or a
-        // frequency up to 30 s old: refresh both immediately, then let the
-        // periodic timers keep them current while the tooltip stays open.
         if (metrics.activeWifi) {
             procWireless.reload();
             wifiFreqProcess.running = true;
@@ -2106,25 +2128,62 @@ Singleton {
         }
     }
 
+    function applyPowerRails(content) {
+        const lines = String(content || "").split("\n");
+        const next = {};
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].trim().split("\t");
+
+            if (fields.length === 2 && (fields[0] === "total" || fields[0] === "ac") && fields[1] !== "") {
+                next[fields[0]] = fields[1];
+            }
+        }
+
+        // Only publish when the paths change: the FileViews bind to this map.
+        if (JSON.stringify(next) !== JSON.stringify(metrics.powerRailPaths)) {
+            metrics.powerRailPaths = next;
+        }
+    }
+
+    function refreshPowerRails() {
+        if (!powerRailProcess.running) {
+            powerRailProcess.running = true;
+        }
+    }
+
+    function applySystemPower(content) {
+        const value = Number(String(content || "").trim());
+
+        metrics.systemPowerW = Number.isFinite(value) && value > 0 ? value / 1000000 : 0;
+        metrics.systemPowerAt = metrics.systemPowerW > 0 ? Date.now() : 0;
+    }
+
+    function applyAcInputPower(content) {
+        const value = Number(String(content || "").trim());
+
+        metrics.acInputPowerW = Number.isFinite(value) && value > 0 ? value / 1000000 : 0;
+
+        if (!metrics.hasSystemRail) {
+            metrics.systemPowerW = metrics.acInputPowerW;
+            metrics.systemPowerAt = metrics.systemPowerW > 0 ? Date.now() : 0;
+        }
+    }
+
+    function applyBatteryPowerNow(content) {
+        const value = Number(String(content || "").trim());
+
+        metrics.batteryPowerNowW = Number.isFinite(value) ? value / 1000000 : 0;
+    }
+
     function applyCpuFreq(content) {
         const lines = String(content || "").split("\n");
         const byIndex = Object.create(null);
-        let powerW = 0;
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].trim().split(/\s+/);
 
             if (fields.length < 2) {
-                continue;
-            }
-
-            if (fields[0] === "power") {
-                const microwatts = Number(fields[1]);
-
-                if (Number.isFinite(microwatts) && microwatts > 0) {
-                    powerW = microwatts / 1000000;
-                }
-
                 continue;
             }
 
@@ -2147,8 +2206,6 @@ Singleton {
         }
 
         metrics.coreFreqMhz = frequencies;
-        metrics.systemPowerW = powerW;
-        metrics.systemPowerAt = powerW > 0 ? Date.now() : 0;
     }
 
     function applyUptime(content) {
@@ -2193,6 +2250,12 @@ Singleton {
         metrics.installDate = value !== "" && value.length <= 24 ? value : "";
         metrics.installEpoch = Number.isFinite(stamp) && stamp > 0 ? stamp : 0;
         metrics.updateDate = update !== "" && update.length <= 24 ? update : "";
+    }
+
+    function applyBatteryTemperature(content) {
+        const value = Number(String(content || "").trim());
+
+        metrics.batteryTemperatureC = Number.isFinite(value) && value > 0 ? value / 10 : 0;
     }
 
     function applyBatteryCycles(content) {
@@ -2281,6 +2344,23 @@ Singleton {
         id: procUptime
         path: "/proc/uptime"
         onLoaded: metrics.applyUptime(text())
+    }
+
+    FileView {
+        id: batteryTempFile
+        path: metrics.batteryTempPath
+        printErrors: false
+        onLoaded: metrics.applyBatteryTemperature(text())
+    }
+
+    Timer {
+        // The pack temperature moves slowly; a minute is plenty and costs one
+        // sysfs read, no process.
+        interval: 60000
+        running: metrics.batteryTempPath !== "" && metrics.batteryEnabled
+        repeat: true
+
+        onTriggered: batteryTempFile.reload()
     }
 
     FileView {
@@ -2411,6 +2491,12 @@ Singleton {
                 procNetIpv6Route.reload();
             }
 
+            // A desktop NET bubble stays open: keep the frequency and the
+            // SSID as fresh as the signal, on the slow cadence.
+            if (metrics.wifiDetailEnabled && metrics.activeWifi) {
+                wifiFreqProcess.running = true;
+            }
+
             if (metrics.uptimeEnabled) {
                 procUptime.reload();
             }
@@ -2452,10 +2538,11 @@ Singleton {
     }
 
     Timer {
-        // Battery flow: the pack rate while discharging, the charge rate while
-        // charging, and the machine's draw on mains with a full pack (so the
-        // graph is never empty while plugged). It follows the Battery data
-        // source, not merely the presence of a battery.
+        // Battery flow: the pack rate while it supplies the machine, the charge
+        // rate while it charges. Pack only: the machine's draw has its own
+        // series (systemPowerHistory), so a pack at rest on mains plots a flat
+        // line rather than borrowing the machine's watts. It follows the
+        // Battery data source, not merely the presence of a battery.
         interval: metrics.fastIntervalMs
         running: metrics.batteryEnabled && metrics.hasBattery
         repeat: true
@@ -2467,9 +2554,11 @@ Singleton {
             }
 
             const now = Date.now();
-            const freshPower = metrics.systemPowerAt > 0 && now - metrics.systemPowerAt <= 2 * metrics.slowIntervalMs;
-            const outW = metrics.batteryCharging ? 0 : (freshPower && metrics.systemPowerW > 0 ? metrics.systemPowerW : Math.abs(metrics.batteryPowerW));
-            const inW = metrics.batteryCharging ? Math.abs(metrics.batteryPowerW) : 0;
+            // The pack only. The machine's draw is its own series now
+            // (systemPowerHistory), read from the SMC rail.
+            const packW = metrics.batteryPowerNowW !== 0 ? Math.abs(metrics.batteryPowerNowW) : Math.abs(metrics.batteryPowerW);
+            const outW = metrics.batteryCharging ? 0 : packW;
+            const inW = metrics.batteryCharging ? packW : 0;
 
             metrics.pushRateHistory("powerOutHistory", outW);
             metrics.pushRateHistory("powerInHistory", inW);
@@ -2507,6 +2596,72 @@ Singleton {
         repeat: true
 
         onTriggered: batteryCyclesFile.reload()
+    }
+
+    Process {
+        id: powerRailProcess
+
+        command: ["timeout", "5", "bash", metrics.powerRailsScriptPath]
+
+        stdout: StdioCollector {
+            id: powerRailOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyPowerRails(powerRailOutput.text)
+        }
+    }
+
+    FileView {
+        id: systemPowerFile
+        path: metrics.powerRailPaths.total || ""
+        printErrors: false
+        onLoaded: metrics.applySystemPower(text())
+        // A renumbered hwmon leaves a dead path behind: discover again.
+        onLoadFailed: {
+            if (metrics.hasSystemRail) {
+                metrics.refreshPowerRails();
+            }
+        }
+    }
+
+    FileView {
+        id: acPowerFile
+        path: metrics.powerRailPaths.ac || ""
+        printErrors: false
+        onLoaded: metrics.applyAcInputPower(text())
+        onLoadFailed: {
+            if (String(metrics.powerRailPaths.ac || "") !== "") {
+                metrics.refreshPowerRails();
+            }
+        }
+    }
+
+    FileView {
+        id: batteryPowerNowFile
+        path: metrics.batteryPowerNowPath
+        printErrors: false
+        onLoaded: metrics.applyBatteryPowerNow(text())
+    }
+
+    Timer {
+        // Rails and pack power at the fast cadence while the Power data source
+        // is collected: the graphs need one sample per tick, and a sysfs read
+        // costs nothing (no process).
+        interval: metrics.fastIntervalMs
+        running: metrics.batteryEnabled
+        repeat: true
+
+        onTriggered: {
+            if (metrics.hasPowerRail) {
+                if (metrics.hasSystemRail) {
+                    systemPowerFile.reload();
+                }
+
+                acPowerFile.reload();
+                metrics.pushRateHistory("systemPowerHistory", metrics.systemPowerW);
+            }
+
+            batteryPowerNowFile.reload();
+        }
     }
 
     Timer {
@@ -2953,6 +3108,7 @@ Singleton {
     }
 
     Component.onCompleted: {
+        metrics.refreshPowerRails();
         installDateProcess.running = true;
         depsProcess.running = true;
         netSessionProcess.running = true;

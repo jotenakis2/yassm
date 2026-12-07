@@ -14,8 +14,8 @@ Version 2.0.0
 [English](README.md) | **Français**
 
 Un widget compact pour la barre d'Omarchy : CPU, RAM, swap, charge, GPU,
-disque, réseau, capteurs, batterie, uptime et alertes, chacun avec une
-infobulle détaillée.
+disque, réseau, capteurs, puissance (batterie et rails machine), uptime et
+alertes, chacun avec une infobulle détaillée.
 
 ## Captures
 
@@ -66,7 +66,7 @@ s'ouvrent sur le côté de la barre.
 | Disque | utilisation de la racine % |
 | Réseau | débits ↓ et ↑, ou icône barrée hors ligne |
 | Capteurs | capteur le plus chaud en °C |
-| Batterie | niveau %, avec une icône d'état |
+| Puissance | le niveau de batterie avec son icône d'état ; la consommation machine quand il n'y a pas de batterie |
 | Uptime | minutes sous une heure, puis `hMM` |
 | Alertes | icône seule, quand une alerte est active |
 
@@ -81,7 +81,7 @@ son ordre ; la section Données choisit les sources échantillonnées.
 | disque | le gestionnaire de fichiers par défaut (dossier personnel) |
 | capteurs | le rapport `sensors` complet dans un terminal flottant |
 | réseau | le **Test de débit** d'Omarchy |
-| batterie, uptime | le menu **Système** d'Omarchy (actions d'alimentation) |
+| puissance, uptime | le menu **Système** d'Omarchy (actions d'alimentation) |
 | alertes | la dernière heure de warnings/erreurs, les unités systemd en échec et les zombies avec leur parent |
 
 Le bouton qui ouvre les **Réglages** se choisit dans **Clics** (clic droit
@@ -105,7 +105,7 @@ d'**Empilement** courant : en colonne, à gauche, au milieu ou à droite, en
 haut ou en bas ; en ligne, à gauche ou à droite, en haut, au milieu ou en bas.
 Les modules d'un même coin partagent une seule surface. **Empilement** les
 dispose en colonne (vertical) ou en ligne (horizontal). L'écran, l'opacité, la
-marge et l'espacement sont partagés par les piles. En colonne, chaque bulle
+marge et l'espacement sont partagés par les piles. **Espace de travail** garde les piles sur tous les espaces (par défaut) ou sur un seul numéro ; ce sont les numéros que la barre affiche, dix par écran, donc « 2 » désigne le deuxième espace de l'écran même si Hyprland lui donne l'id 12. Hyprland ne liant aucune surface layer à un espace, la surface est démontée ailleurs plutôt que déplacée, et elle revient avec un contenu à jour. En colonne, chaque bulle
 d'une pile prend sa largeur la plus large, plafonnée à 450 px ; en ligne,
 chaque bulle d'une pile prend sa hauteur la plus haute. Chaque pile est
 réduite d'un bloc quand elle ne tient pas, indépendamment des autres. En
@@ -135,9 +135,10 @@ commence sous une barre haute, et une barre verticale la décale sur le côté.
 Elles affichent le contenu de l'infobulle du module, sans les tables de
 processus. Chaque bulle répète la valeur courante du module à droite de son
 titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le
-module soit affiché ou non dans la barre. Pour le réseau, le titre affiche la
-direction la plus active des deux, avec une flèche et l'unité de débit
-(`↓ 32M/s`, `↑ 4,1M/s`). Chaque
+module soit affiché ou non dans la barre. Pour le réseau et le disque, le
+titre affiche un débit orienté : le réseau la direction la plus active des
+deux (`↓ 32M/s`, `↑ 4,1M/s`), le disque le débit instantané d'E/S avec sa
+direction (`↓` écriture, `↑` lecture). Chaque
 pile suit l'intervalle
 rapide tant qu'elle est visible ; dès
 qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
@@ -164,34 +165,46 @@ pour les piles de bureau par défaut.
 
 - **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur
   sur quatre colonnes (deux colonnes larges avec les fréquences en mode
-  étendu, davantage seulement au-delà de 20 cœurs), cœurs numérotés `01`,
-  `02`, … ; top des processus
+  étendu, davantage seulement au-delà de 20 cœurs), cœurs lus `01 → 4 %`, le
+  numéro atténué sur les bulles de bureau ; top des processus
   utilisateur, réparti entre
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
   PSI et
   fréquences par cœur (étendu) ;
 - **RAM** : un graphe braille des cinq dernières minutes, total, utilisée,
-  disponible ; top des processus utilisateur, réparti
-  entre vous, root et les autres comptes, chaque ligne indiquant son
-  propriétaire ;
-  tampon, cache, la valeur « utilisée » façon htop et PSI (étendu) ;
-- **Swap** : un graphe braille des cinq dernières minutes, usage par périphérique,
-  détails zram et zswap (étendu ; ils affichent *Vide* tant que rien n'est
-  compressé) ;
+  disponible et cache (deux colonnes, à gauche et à droite, sur les bulles de
+  bureau) ; top des
+  processus utilisateur, réparti entre vous, root et les autres comptes,
+  chaque ligne indiquant son propriétaire ; tampon, partagée, la valeur
+  « utilisée » façon htop et PSI (étendu) ;
+- **Swap** : un graphe braille des cinq dernières minutes, usage par
+  périphérique, détails zram et zswap (étendu ; ils affichent *Vide* tant que
+  rien n'est compressé). Sur la bulle de bureau, la vue par défaut nomme les
+  pools utilisés — `zram`, `zswap` ou les deux — dans une seconde colonne,
+  tandis que la vue étendue les liste comme l'infobulle de barre ;
 - **Disque** : un graphe braille du débit des cinq dernières minutes en échelle
-  logarithmique, intitulé **tendance e/s** — une rangée = un facteur constant ;
+  logarithmique, intitulé **tendance** — une rangée = un facteur constant ;
   les lectures en couleur normale et les écritures empilées au-dessus en
   atténué, pour que le trafic de fond reste visible sous une rafale ; usage
   uniquement pour les montages cochés dans Réglages → Données → Montages
   (`/` est toujours actif et le seul coché par défaut ; les montages réseau
   sont interrogés à l'ouverture de l'infobulle, un montage qui ne répond pas
-  en 2 s est omis) ; débits d'E/S, PSI et E/S par processus (étendu) ;
+  en 2 s est omis). Sur la vue par défaut de la bulle de bureau, les montages
+  tiennent deux par ligne en `utilisé/total`, sans le pourcentage, et l'unité
+  suit la taille du montage : `/boot` affiche `201/1024 MiB`, pas `0/1 GiB` ;
+  débits d'E/S, PSI et E/S par processus (étendu) ;
 - **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
   logarithmique, la part montante empilée au-dessus et atténuée), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
-  zéro au reboot), IP LAN et SSID ; les données
-  étendues ajoutent l'IP Gateway, l'IP WAN (avec le drapeau du pays), le nom de
-  l'interface, la puissance et la fréquence Wi-Fi, ainsi qu'un ping de latence
+  zéro au reboot), IP LAN, IP WAN (avec le drapeau du pays), SSID, fréquence
+  Wi-Fi et la latence vers omarchy.org (à l'ouverture puis à chaque intervalle
+  lent, dans l'infobulle de barre comme sur une bulle de bureau ; la vue par
+  défaut du bureau la justifie — `omarchy.org` à gauche, la valeur à droite). Sur la vue par défaut de la bulle
+  de bureau, les deux directions partagent une ligne — `↓ 1,5M/s (cum 19,69
+  MiB)` à gauche, le montant à droite, en champs de largeur fixe pour qu'un
+  débit qui passe en K/M/G ne redimensionne pas la pile — comme IP LAN / IP
+  WAN et SSID / fréquence. Les données étendues ajoutent l'IP Gateway, le nom de l'interface
+  et la puissance Wi-Fi, ainsi qu'un ping de latence
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte) ;
 - **Capteurs** : un graphe braille du **capteur le plus chaud** sur les cinq
@@ -199,24 +212,57 @@ pour les piles de bureau par défaut.
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
   froid (une bulle de bureau peut ne garder que les X plus chauds, voir
-  Widgets de bureau) ; une zone thermique qui recopie une lecture hwmon est le même capteur
+  Widgets de bureau, et apparie les lignes deux par ligne en tronquant les
+  libellés longs — renommer le capteur dans les Réglages le raccourcit) ; une
+  zone thermique qui recopie une lecture hwmon est le même capteur
   physique et n'apparaît qu'une fois, sous le nom hwmon que `sensors` affiche.
   Le capteur le plus chaud détecté alimente toujours le graphe même masqué ;
-- **Batterie** : un graphe braille du flux en watts — normal en décharge,
-  atténué en charge, consommation de la machine sur secteur — état, temps
-  restant, débit lissé sur 15 minutes et l'autonomie qu'il implique ;
-  puissance batterie et système,
-  température du pack, cycles et santé (étendu) ;
-- **Uptime** : temps depuis le démarrage ; âge et date d'installation, date
-  de la dernière mise à jour des paquets (étendu) ;
+- **Puissance** : deux blocs, chacun avec son graphe braille des cinq
+  dernières minutes en watts. Le bloc **batterie** (seulement si une batterie
+  est détectée) trace le flux du pack — normal en décharge, atténué en charge
+  — puis l'état, le temps restant et le temps sur batterie ou secteur ; le
+  débit lissé sur 15 minutes, l'autonomie qu'il implique, la température,
+  l'énergie max (le maximum que le pack contient à sa santé actuelle), les
+  cycles et la santé sont étendus (le flux instantané est le dernier
+  échantillon du graphe, pas une ligne à part). Quand le pack est au repos sur
+  secteur (branché et pas en charge : seuil atteint, ou plein), les lignes
+  dérivées du flux — temps restant, débit lissé, autonomie estimée — et le
+  graphe sont omis, puisqu'ils n'afficheraient que `--` et une ligne plate ;
+  restent l'état, le temps sur secteur et les mesures statiques. Sur la bulle
+  de bureau, la vue par défaut replie les lignes batterie en une seule :
+  `Sur batterie depuis 8m (77%)` au bord gauche, `Autonomie  9h` au bord droit
+  (ou `Pleine dans …` en charge, rien sur secteur). Le bloc **machine** (seulement là où la SMC
+  expose ses rails) trace la consommation totale et liste le total et
+  l'entrée chargeur. Aucun bloc n'est indispensable seul : un bureau sans
+  batterie garde le bloc machine, un portable sans rail SMC garde le bloc
+  batterie. Les libellés des rails sont comparés souplement (`System Power`,
+  `Total Power`) : une SMC qui les nomme autrement est quand même lue ; si
+  seule l'entrée chargeur existe, le bloc machine survit — son titre indique
+  `machine (secteur)`, le total reste `--` et le segment affiche l'entrée
+  chargeur plutôt que rien. Sur la bulle de bureau, les deux chiffres du bloc
+  machine partagent une ligne — le total au bord gauche, le chargeur au bord
+  droit — dans la vue par défaut comme dans la vue étendue, puisqu'il n'ajoute
+  aucune ligne étendue. La valeur du titre de la bulle est alors la
+  consommation machine (une décimale), avec repli sur le niveau de batterie
+  seulement si aucun rail ne la mesure, puisque le niveau figure déjà dans le
+  bloc batterie. Pendant que le pack se décharge ou se charge, la bulle de
+  bureau ne garde que le graphe batterie : l'en-tête machine reste, ses lignes
+  restent appariées, mais son graphe s'efface jusqu'à ce que le pack soit au
+  repos sur secteur (une machine sans batterie le garde toujours) ;
+- **Uptime** : temps depuis le démarrage et date d'installation ; âge
+  d'installation et date de la dernière mise à jour des paquets (étendu). Sur
+  la bulle de bureau, la vue par défaut place le temps depuis le démarrage et
+  la date d'installation sur une même ligne ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
-  puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU :
-  objets, plus pilote (étendu) quand le noyau expose `gpu_memory`. Sur la bulle de bureau, la
-  section utilisation est masquée quand les données étendues sont coupées,
-  puisque le titre l'affiche déjà ;
+  puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU
+  quand le noyau expose `gpu_memory` : objets et part du pilote, dans les deux
+  vues. Sur la bulle de bureau, la section utilisation est masquée quand les
+  données étendues sont coupées, puisque le titre l'affiche déjà, et objets et
+  pilote partagent une seule ligne ;
 - **Charge** : un graphe braille des cinq dernières minutes ; les valeurs 1 min
-  et 5 min sont côte à côte, la moyenne 15 min est étendue ; **Alertes** :
+  et 5 min sont côte à côte (à gauche et à droite sur les bulles de bureau),
+  la moyenne 15 min est étendue ; **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM, santé de la batterie sous 20 %).
 
@@ -224,8 +270,8 @@ Données étendues ajoute les fréquences et PSI CPU, la moyenne de charge 15 mi
 les E/S disque et par processus, les détails swap/zram/zswap, la puissance et
 la fréquence Wi-Fi, les IP Gateway et WAN (avec leur drapeau), le ping de
 latence NET, la puissance et le pilote GPU, les dates d'installation et de
-dernière mise à jour, et la puissance, la température, les cycles et la santé
-de la batterie.
+dernière mise à jour, et la puissance du pack, sa température, ses cycles et sa
+santé.
 
 La petite valeur « htop » de l'infobulle RAM applique la définition d'htop
 pour estimer la mémoire utilisée (MemTotal - MemFree - Buffers - Cache +
@@ -260,7 +306,8 @@ le journal des alertes quand deux écrans écrivent en même temps.
 | Capteurs | capteur le plus chaud | chaud − 10 à critique + 10 °C, ou le pic | normale |
 | Disque | lectures + écritures | logarithmique, 64 Kio/s à la puissance de deux suivante | lectures normales, écritures empilées au-dessus, atténuées |
 | Réseau | descendant + montant | logarithmique | descendant normal, montant empilé au-dessus, atténué |
-| Batterie | flux en watts | pic de la fenêtre | décharge normale, charge atténuée ; sur secteur, la consommation de la machine |
+| Puissance (batterie) | flux en watts | pic de la fenêtre | décharge normale, charge atténuée |
+| Puissance (machine) | consommation en watts (entrée chargeur à défaut de rail total) | pic de la fenêtre | normale |
 
 Les deux échelles logarithmiques existent parce qu'un débit n'a pas de sens en
 0-100 % : en linéaire, une seule rafale écrase le reste de la fenêtre de trafic de fond en
@@ -292,10 +339,10 @@ normale de la barre. Les seuils s'appliquent à la valeur arrondie affichée :
 | Disque | < 20 % | 20–32 % | 33–89 % | ≥ 90 % |
 | Charge | < 10 % | 10–49 % | 50–89 % | ≥ 90 % |
 | Réseau | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
-| Batterie | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
+| Puissance (batterie) | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
 | Capteurs | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
 
-La batterie suit une logique inversée : plus la valeur baisse, plus la couleur
+Le segment puissance suit une logique inversée : plus la batterie baisse, plus la couleur
 est alarmante. Les seuils sont modifiables par famille dans les Réglages. Avec
 Couleurs, l'icône de batterie passe au vert sur secteur ; la valeur garde la
 couleur normale de la barre.
@@ -329,7 +376,7 @@ quand c'est utile :
   l'ordre, croix pour retirer et + pour ajouter ; puis cadres, couleurs, fond
   des widgets, bordure, rayon des coins, espacements et écart icône/valeur,
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
-  disque, charge, réseau, batterie et température ; il est masqué tant que
+  disque, charge, réseau, la batterie et température ; il est masqué tant que
   **Couleurs** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses, séparateurs de sections
   (aucun, plein, pointillés ou points), opacité, opacité du texte secondaire

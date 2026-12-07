@@ -50,11 +50,17 @@ BarWidget {
         const stored = root.setting("desktopWidgets", null);
 
         if (stored && typeof stored === "object" && !Array.isArray(stored)) {
-            return stored;
+            const result = {};
+
+            for (const key in stored) {
+                result[key === "battery" ? "power" : key] = stored[key];
+            }
+
+            return result;
         }
 
         if (root.setting("desktopWidget", false) === true) {
-            const module = String(root.setting("desktopModule", "cpu") || "cpu");
+            const module = String(root.setting("desktopModule", "cpu") || "cpu") === "battery" ? "power" : String(root.setting("desktopModule", "cpu") || "cpu");
             const corner = String(root.setting("desktopCorner", "top-right") || "top-right");
             const migrated = {};
 
@@ -80,6 +86,17 @@ BarWidget {
     // "vertical" stacks the modules in a column; "horizontal" lines them up
     // in a row. A column shares one width, a row one height.
     readonly property string desktopDirection: String(root.setting("desktopDirection", "vertical")) === "horizontal" ? "horizontal" : "vertical"
+    // "all" keeps the stacks on every workspace; a slot number (the one the
+    // bar shows, 1-10) limits them to the monitor that currently shows that
+    // workspace. Hyprland numbers each monitor's ten in a block (the second
+    // workspace of a block starting at 11 has id 12 but reads "2"), so the raw
+    // id is never what the setting stores. A layer surface cannot be bound to
+    // a workspace, so the stack hides its surface instead.
+    readonly property string desktopWorkspace: {
+        const value = String(root.setting("desktopWorkspace", "all") || "all");
+
+        return value === "all" || /^([1-9]|10)$/.test(value) ? value : "all";
+    }
     // Cap for a bubble's width; a very long mount path must not push a
     // column off the screen. Each stack computes its own shared width or
     // height, per screen.
@@ -158,7 +175,7 @@ BarWidget {
 
         if ((root.desktopModules || []).indexOf("net") >= 0) {
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
+            Yassm.SystemMetrics.refreshNetworkDetails();
         }
 
         if ((root.desktopModules || []).indexOf("gpu") >= 0) {
@@ -369,7 +386,7 @@ BarWidget {
     property bool showMemory: setting("showMemory", true)
     property bool showSwap: setting("showSwap", true)
     property bool showGpu: setting("showGpu", true)
-    property bool showBattery: setting("showBattery", true)
+    property bool showPower: setting("showPower", setting("showBattery", true))
     property bool showAlerts: setting("showAlerts", true)
     property bool showUptime: setting("showUptime", true)
     property bool showExtended: setting("extendedTooltips", true)
@@ -394,13 +411,13 @@ BarWidget {
             const result = {};
 
             for (const key in stored) {
-                result[key] = stored[key];
+                result[key === "battery" ? "power" : key] = stored[key];
             }
 
             return result;
         }
 
-        const all = ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "battery", "alerts"];
+        const all = ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"];
         const migrated = {};
 
         for (let i = 0; i < all.length; i++) {
@@ -527,12 +544,18 @@ BarWidget {
     // Left-click target per module: preset:<id>, app:<desktop-id> or cmd:<command>.
     readonly property var clickApps: {
         const stored = setting("clickApps", {});
+        const source = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+        const result = {};
 
-        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+        for (const key in source) {
+            result[key === "battery" ? "power" : key] = source[key];
+        }
+
+        return result;
     }
     readonly property var clickDefaultTargets: ({
             alerts: "preset:alerts",
-            battery: "preset:power",
+            power: "preset:power",
             cpu: "preset:monitor",
             disk: "preset:files",
             gpu: "preset:monitor",
@@ -723,6 +746,7 @@ BarWidget {
     readonly property string iconSwap: String.fromCodePoint(0xF04E2)
     readonly property string iconGpu: String.fromCodePoint(0xF08AE)
     readonly property string iconBatteryFull: String.fromCodePoint(0xF0079)
+    readonly property string iconPower: String.fromCodePoint(0xF06A5)
     readonly property string iconBatteryEmpty: String.fromCodePoint(0xF008E)
     readonly property string iconBatteryPlug: String.fromCodePoint(0xF06A5)
     readonly property string iconNetDown: String.fromCodePoint(0xF01DA)
@@ -891,8 +915,14 @@ BarWidget {
             }
         }
 
-        if (showBattery && collected["battery"] !== false && metrics.hasBattery) {
-            segments.push(makeSegment("battery", root.batteryIcon(metrics.batteryPercent, metrics.batteryStatus, metrics.batteryPlugged), Math.round(metrics.batteryPercent), "%", "battery"));
+        // One module, two readings: the pack when a battery exists, the
+        // machine's draw from the SMC rail when it does not.
+        if (showPower && collected["power"] !== false && (metrics.hasBattery || metrics.hasPowerRail)) {
+            if (metrics.hasBattery) {
+                segments.push(makeSegment("power", root.batteryIcon(metrics.batteryPercent, metrics.batteryStatus, metrics.batteryPlugged), Math.round(metrics.batteryPercent), "%", "power"));
+            } else {
+                segments.push(makeSegment("power", root.iconPower, Math.round(metrics.systemPowerW), "W", "power"));
+            }
         }
 
         // A missing required tool is a real alert: surface it even when the
@@ -918,7 +948,7 @@ BarWidget {
     // User-visible module order (Settings, drag & drop). "net" expands to the
     // three network segment keys; unknown or missing keys are repaired here so
     // an old config, a removed module or a future addition never breaks the bar.
-    readonly property var defaultModuleOrder: ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "battery", "alerts"]
+    readonly property var defaultModuleOrder: ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"]
     readonly property var moduleOrder: {
         // Values loaded from shell.json arrive as a QVariantList, for which
         // Array.isArray() is false even though it behaves like an array;
@@ -931,7 +961,7 @@ BarWidget {
         const seen = Object.create(null);
 
         for (let i = 0; i < saved.length; i++) {
-            const key = saved[i];
+            const key = saved[i] === "battery" ? "power" : saved[i];
 
             if (typeof key === "string" && defaults.indexOf(key) >= 0 && !seen[key]) {
                 seen[key] = true;
@@ -957,7 +987,7 @@ BarWidget {
         const seen = Object.create(null);
 
         for (let i = 0; i < saved.length; i++) {
-            const key = saved[i];
+            const key = saved[i] === "battery" ? "power" : saved[i];
 
             if (typeof key === "string" && defaults.indexOf(key) >= 0 && !seen[key]) {
                 seen[key] = true;
@@ -1062,7 +1092,15 @@ BarWidget {
             // The desktop title has one value for the two directions: show the
             // busier one rather than always the download rate.
             return metrics.hasNetwork ? Yassm.Format.formatRate(Math.max(metrics.networkRxKib, metrics.networkTxKib)).trim() : "--";
-        case "battery":
+        case "power":
+            // The level already reads in the battery block; the title's value
+            // is the machine's draw when a rail measures it. With a battery, a
+            // zero reading means the rail is not answering yet, so fall back to
+            // the level instead of titling the bubble "0.0 W".
+            if (metrics.hasPowerRail && (metrics.systemPowerW > 0 || !metrics.hasBattery)) {
+                return pad(metrics.systemPowerW.toFixed(1), "W");
+            }
+
             return metrics.hasBattery ? pad(Math.round(metrics.batteryPercent), "%") : "";
         case "temp":
             return metrics.hasTemperature ? pad(Math.round(metrics.temperatureC), "°C") : "--°C";
@@ -1072,20 +1110,36 @@ BarWidget {
     }
 
     // The desktop bubbles have room for the unit and the direction the bar
-    // segment drops: the network title reads as an oriented rate ("↓ 32M/s"),
-    // with the arrow of the busier direction (↓ download, ↑ upload). A
-    // placeholder ("--") stays a placeholder.
+    // segment drops: the network title reads as an oriented rate ("↓ 32M/s",
+    // ↓ download, ↑ upload) and the disk title as an oriented I/O rate
+    // (↓ write, ↑ read). A placeholder ("--") stays a placeholder.
     function desktopModuleValue(key) {
         const value = root.moduleValue(key);
+        const metrics = Yassm.SystemMetrics;
 
-        if (String(key) !== "net" || value === "" || value === "--") {
-            return value;
+        if (String(key) === "net") {
+            if (value === "" || value === "--") {
+                return value;
+            }
+
+            const arrow = metrics.networkRxKib >= metrics.networkTxKib ? "↓" : "↑";
+
+            return arrow + " " + value + "/s";
         }
 
-        const metrics = Yassm.SystemMetrics;
-        const arrow = metrics.networkRxKib >= metrics.networkTxKib ? "↓" : "↑";
+        if (String(key) === "disk") {
+            if (value === "") {
+                return "";
+            }
 
-        return arrow + " " + value + "/s";
+            const read = Number(metrics.diskReadKib) || 0;
+            const write = Number(metrics.diskWriteKib) || 0;
+            const arrow = write >= read ? "↓" : "↑";
+
+            return arrow + " " + Yassm.Format.formatRate(Math.max(read, write)).trim() + "/s";
+        }
+
+        return value;
     }
 
     function segmentVisible(key) {
@@ -1107,7 +1161,7 @@ BarWidget {
             return Yassm.ThemePalette.red;
         }
 
-        if (key !== "battery") {
+        if (key !== "power" || !metrics.hasBattery) {
             return button.foreground;
         }
 
@@ -1124,6 +1178,7 @@ BarWidget {
         if (root.paletteMissing || !root.showColors) {
             return button.foreground;
         }
+        const metrics = Yassm.SystemMetrics;
         const segment = segmentMap[key];
 
         if (!segment) {
@@ -1142,8 +1197,8 @@ BarWidget {
             return button.foreground;
         }
 
-        if (segment.kind === "battery") {
-            return batteryColor(segment.value);
+        if (segment.kind === "power") {
+            return metrics.hasBattery ? batteryColor(segment.value) : button.foreground;
         }
 
         if (segment.kind === "disk") {
@@ -1804,7 +1859,7 @@ BarWidget {
             // The routes are no longer polled every second: take a fresh copy
             // before showing the gateway and the WAN address.
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
+            Yassm.SystemMetrics.refreshNetworkDetails();
         }
 
         if (hit.key === "gpu") {
@@ -1898,7 +1953,9 @@ BarWidget {
         entry.showMemory = root.showMemory;
         entry.showSwap = root.showSwap;
         entry.showGpu = root.showGpu;
-        entry.showBattery = root.showBattery;
+        entry.showPower = root.showPower;
+        // The module used to be called Battery: read once, then stop writing it.
+        delete entry.showBattery;
         entry.showAlerts = root.showAlerts;
         entry.showUptime = root.showUptime;
         entry.extendedTooltips = root.showExtended;
@@ -2083,7 +2140,9 @@ BarWidget {
         // Collection is the master switch: a checked data source samples even
         // when no bar or desktop widget consumes it. Extended rows still need
         // the matching surface toggle.
-        metrics.setTemperatureUser(root, root.collects("temp") || root.collects("battery"));
+        // The battery reads its own pack temperature from sysfs now: only the
+        // Sensors module needs the whole hwmon scan.
+        metrics.setTemperatureUser(root, root.collects("temp"));
         metrics.setDiskUser(root, root.collects("disk"));
         metrics.setSwapUser(root, root.collects("swap"));
         metrics.setAlertsUser(root, root.collects("alerts"));
@@ -2091,7 +2150,7 @@ BarWidget {
         metrics.setMemoryUser(root, root.collects("memory"));
         metrics.setLoadUser(root, root.collects("load"));
         metrics.setNetworkUser(root, root.collects("net"));
-        metrics.setBatteryUser(root, root.collects("battery"));
+        metrics.setBatteryUser(root, root.collects("power"));
         metrics.setUptimeUser(root, root.collects("uptime"));
         metrics.setGpuUser(root, root.collects("gpu"));
         metrics.setGpuActiveUser(root, root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu")));
@@ -2099,14 +2158,20 @@ BarWidget {
         metrics.setPressureUser(root, wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
-        metrics.setCpuFreqUser(root, wants("cpu", root.hoveredSegment === "cpu") || wants("battery", root.hoveredSegment === "battery"));
+        metrics.setCpuFreqUser(root, wants("cpu", root.hoveredSegment === "cpu"));
         // Per-process I/O stays tooltip-only: the desktop widget shows the
         // module content without the process tables.
         metrics.setDiskIoUser(root, extended && root.collects("disk") && root.hoveredSegment === "disk");
         metrics.setNetworkMountUser(root, root.collects("disk") && (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
         metrics.setSwapDetailUser(root, wants("swap", root.hoveredSegment === "swap"));
-        metrics.setWifiDetailUser(root, wants("net", root.hoveredSegment.indexOf("net") === 0));
-        metrics.setPingUser(root, root.hasPing && wants("net", root.hoveredSegment.indexOf("net") === 0));
+        // The SSID, the frequency and the latency are default rows now: the
+        // radio and the ping sample while the bar's NET tooltip is hovered
+        // (extended or not) and while a NET bubble lives on a desktop stack.
+        // `wants()` alone would keep them off in the default view.
+        const netReads = root.collects("net") && (root.hoveredSegment.indexOf("net") === 0 || desktop("net"));
+
+        metrics.setWifiDetailUser(root, netReads);
+        metrics.setPingUser(root, root.hasPing && netReads);
     }
 
     function releaseMetricsSubscriptions() {
@@ -2752,6 +2817,7 @@ BarWidget {
             contentOpacity: root.desktopOpacity
             gap: root.desktopGap
             direction: root.desktopDirection
+            workspaceFilter: root.desktopWorkspace
         }
     }
 
@@ -2988,7 +3054,7 @@ BarWidget {
 
         if ((root.desktopModules || []).indexOf("net") >= 0) {
             Yassm.SystemMetrics.reloadNetworkRoute();
-            Yassm.SystemMetrics.refreshNetworkDetails(root.desktopExtended);
+            Yassm.SystemMetrics.refreshNetworkDetails();
         }
     }
     Connections {
@@ -2998,13 +3064,13 @@ BarWidget {
             // A tooltip left open across a link change must fetch the new
             // LAN/WAN addresses instead of keeping the previous link's.
             if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
-                Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
+                Yassm.SystemMetrics.refreshNetworkDetails();
             }
         }
 
         function onNetworkDetailsInvalidated() {
             if (root.hoveredSegment.indexOf("net") === 0 || root.desktopModules.indexOf("net") >= 0) {
-                Yassm.SystemMetrics.refreshNetworkDetails(root.showExtended || root.desktopExtended);
+                Yassm.SystemMetrics.refreshNetworkDetails();
             }
         }
     }

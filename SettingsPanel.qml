@@ -196,9 +196,9 @@ PanelWindow {
             label: Yassm.I18n.t("module.temp")
         },
         {
-            key: "showBattery",
+            key: "showPower",
             icon: 0xF0079,
-            label: Yassm.I18n.t("module.battery")
+            label: Yassm.I18n.t("module.power")
         },
         {
             key: "showAlerts",
@@ -546,9 +546,9 @@ PanelWindow {
             label: Yassm.I18n.t("module.temp")
         },
         {
-            key: "battery",
+            key: "power",
             icon: 0xF0079,
-            label: Yassm.I18n.t("module.battery")
+            label: Yassm.I18n.t("module.power")
         },
         {
             key: "uptime",
@@ -1092,6 +1092,29 @@ PanelWindow {
             const kept = root.desktopCornerOption(value);
 
             options.push(kept || { value: value, label: value });
+        }
+
+        return options;
+    }
+
+    // One workspace, or every workspace. The numbers are the slots the bar
+    // shows, ten per monitor: Hyprland gives the second workspace of a block
+    // starting at 11 the id 12, while the bar and the user read "2". Storing
+    // the raw id here hid the stacks on the very workspace the user chose.
+    readonly property var desktopWorkspaceOptions: {
+        const options = [
+            {
+                value: "all",
+                label: Yassm.I18n.t("settings.desktop_workspace_all")
+            }
+        ];
+
+        for (let i = 1; i <= 10; i++) {
+            options.push({
+                // The bar reads the tenth slot as "0", like a keyboard row.
+                value: String(i),
+                label: i === 10 ? "0" : String(i)
+            });
         }
 
         return options;
@@ -3825,6 +3848,42 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.setting("desktopScreen", "")) {
                                     root.hostWidget.updateSetting("desktopScreen", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(42)
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.desktop_workspace")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopWorkspace : "all"
+                            options: root.desktopWorkspaceOptions
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopWorkspace) {
+                                    root.hostWidget.updateSetting("desktopWorkspace", value);
                                 }
                             }
                         }
