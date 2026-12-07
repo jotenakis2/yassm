@@ -128,7 +128,7 @@ checkFor("The bar NET widths count displayed cells", tooltip, "const padStartCel
 checkFor("Bar sensor rows are two columns", tooltip, "const text = spreadCells(tempRows[i].name, right, floor);");
 checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(fanRows[i].name, right, floor);");
 checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
-checkFor("Bar load rows are two columns", tooltip, "spreadCells(labels[i].trim(), loadReading(loads[i]), floor)");
+checkFor("Bar load rows are two columns", tooltip, "spreadCells(labels[i], loadReading(loads[i]), floor)");
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
 checkFor("Bar NET rows share the reserved floor", tooltip, "const ioFloor = netFloor();");
 checkFor("Bar RAM default rows are two columns", tooltip, "spreadCells(labels[i], values[i].padStart(valueWidth), floor)");
@@ -218,6 +218,7 @@ checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.av
 checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(left, gridCell(i + 1))");
 checkFor("Desktop load values are paired at the edges", tooltip, "spreadCells(left, cell(i + 1), 0, 2)");
 checkFor("Desktop load keeps the 15-minute value extended", tooltip, "const count = ctx.showExtended ? loads.length : 2;");
+checkFor("The load labels share one width", tooltip, "return label.padEnd(loadLabelWidth) + \" \" + loadReading(value);");
 checkFor("Swap default reports an active compression pool", tooltip, 'lines.push(spreadCells(usage, dimMark + cells.join("  ") + dimEndMark, swapFloor));');
 checkFor("Swap column belongs to the default view", tooltip, "Only the default view takes the column: with extended data");
 checkFor("Desktop network pairs the two directions", tooltip, 'ioCell("↓", metrics.networkRxKib');

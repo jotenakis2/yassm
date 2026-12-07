@@ -926,7 +926,8 @@ QtObject {
             // Load average on the left, CPU-normalised percentage on the
             // right. Both columns are fixed so the tooltip never jitters.
             const loads = [metrics.load1, metrics.load5, metrics.load15];
-            const labels = ["1 min ", "5 min ", "15 min "];
+            const labels = ["1 min", "5 min", "15 min"];
+            const loadLabelWidth = 6;
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
             const loadGraphAt = 0;
@@ -939,7 +940,9 @@ QtObject {
                 return Yassm.Format.formatLoad(value) + " → " + String(percent).padStart(3, " ") + "%";
             };
             const loadCell = function (label, value) {
-                return label + loadReading(value);
+                // One label width for the three rows: the 15-minute value sits
+                // under the one-minute one, not one cell further right.
+                return label.padEnd(loadLabelWidth) + " " + loadReading(value);
             };
 
             if (ctx.desktop === true) {
@@ -957,7 +960,7 @@ QtObject {
                 for (let i = 0; i < count; i += 2) {
                     const left = cell(i);
 
-                    // The trimmed labels and a two-space gap keep the desktop
+                    // The fixed labels and a two-space gap keep the desktop
                     // pair at 40 cells (the bar keeps its own gap).
                     lines.push(i + 1 < count ? spreadCells(left, cell(i + 1), 0, 2) : left);
                 }
@@ -971,7 +974,7 @@ QtObject {
                 for (let i = 0; i < count; i++) {
                     // The one-minute value is the live reading; the averages
                     // are context and stay in the background.
-                    lines.push(dimWhen(spreadCells(labels[i].trim(), loadReading(loads[i]), floor), i > 0));
+                    lines.push(dimWhen(spreadCells(labels[i], loadReading(loads[i]), floor), i > 0));
                 }
             }
 
