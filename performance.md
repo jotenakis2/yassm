@@ -130,7 +130,7 @@ On demand only:
 | `ip -4 -o addr` | 1 ms | each NET tooltip open |
 | `wifi-freq.sh` | 9 ms | NET tooltip open, Fast (wireless) |
 | `/proc/net/wireless` | < 1 ms | NET tooltip open, Fast (wireless) |
-| `curl https://ipinfo.io/json` | one HTTPS request | NET tooltip open, cache 5 min or uplink change |
+| `curl https://ipinfo.io/json` | one HTTPS request | only with **Public address lookup (ipinfo.io)** enabled; NET tooltip open, cache 5 min or uplink change |
 | `system-age.sh` | 12 ms | once at startup (Uptime tooltip, install and last-update dates) |
 | `deps.sh` | 3 ms | once at startup (Settings warning) |
 | `getent passwd` | 1 ms | once at startup (process owners) |
@@ -154,7 +154,7 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
   and only runs while its source is checked in Data. Unchecking a source stops
   its file reads and timers entirely; hiding a bar segment or desktop widget
   does not stop it.
-- **On-demand details.** Process lists, CPU frequency, LAN/WAN addresses and
+- **On-demand details.** Process lists, CPU frequency, LAN addresses (WAN only with the opt-in lookup) and
   PSI values used only by tooltips are fetched when the tooltip opens, not in
   the background. Frequency sampling stops as soon as the tooltip closes.
 - **No polling where the system can push.** Battery state, health, SSID and

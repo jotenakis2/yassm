@@ -11,6 +11,7 @@ const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 const rails = readFileSync(new URL("../power-rails.sh", import.meta.url), "utf8");
 const format = readFileSync(new URL("../lib/Format.qml", import.meta.url), "utf8");
+const i18n = readFileSync(new URL("../lib/I18n.qml", import.meta.url), "utf8");
 let failures = 0;
 
 function checkFor(label, source, needle) {
@@ -113,6 +114,10 @@ checkNotFor("Sensor temperatures take one space", tooltip, '" " + "°C".padStart
 checkNotFor("Sensor fan speeds take one space", tooltip, '" " + "rpm".padStart');
 checkFor("Graph titles use the five-level trend", tooltip, "const arrow = Graph.trendArrow(trend);");
 checkFor("Rate graphs read steady below 1000 KiB/s", tooltip, 'unit === "rate" ? 1000 : 0');
+checkFor("Public address lookup is opt-in", bar, 'setting("wanLookup", false)');
+checkFor("WAN lookup is gated", metrics, "if (!metrics.wanLookupEnabled)");
+checkFor("WAN lookup users are released", metrics, "setWanLookupUser(widget, enabled)");
+checkFor("The lookup setting names ipinfo.io", i18n, "Public address lookup (ipinfo.io)");
 checkFor("Bar tooltip carries its rate scale", bar, "rateScale: root.rateScale,");
 checkFor("Desktop tooltip carries its rate scale", bar, "rateScale: root.desktopRateScale,");
 checkFor("NET graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear"');

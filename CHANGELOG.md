@@ -3,6 +3,13 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.0.1
+
+- **The public-address lookup is opt-in.** Nothing is sent to `ipinfo.io`
+  until **Settings → Data → Public address lookup (ipinfo.io)** is enabled;
+  the WAN row reads `--` otherwise, while the LAN, gateway, SSID, band and
+  latency stay local. This answers the marketplace review's privacy finding.
+
 ## 2.0.0
 
 - **Readings lead, labels follow.** CPU cores read `01 → 4%`, with the number

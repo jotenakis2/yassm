@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.0
+Version 2.0.1
 
 **English** | [Français](README-fr.md)
 
@@ -207,9 +207,10 @@ stacks by default.
   default, linear on request; the upload part is stacked on top and dimmed),
   rates and session totals (kept
   across shell restarts, reset on reboot; the cum totals follow the unit:
-  tens in MiB, whole GiB, one decimal below ten), LAN and WAN addresses (the
-  WAN one with its country
-  flag) and SSID. On the desktop bubble's default view the two directions
+  tens in MiB, whole GiB, one decimal below ten), LAN and WAN addresses and
+  SSID. The WAN address and its country flag are opt-in: until **Public
+  address lookup (ipinfo.io)** is enabled in Settings → Data, the WAN row
+  reads `--` and everything else stays local. On the desktop bubble's default view the two directions
   share one line — `↓ 0 KiB/s cum 20 MiB` at the left, the upload at the
   right — and so do LAN and WAN. In the bar tooltip the interface is a
   two-column table in both views: one entry per row, the label at the left edge
@@ -384,7 +385,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
   hides its bar segment and desktop widget until it is checked again, while
   keeping their order and corner. Then extended data for the bar tooltips and
   for the desktop widgets; one Graphs / Scale pair per surface, with a NET &
-  DISK scale on each; plus
+  DISK scale on each; plus a **Public address lookup (ipinfo.io)** toggle,
+  off by default, that is the only path to the WAN query; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
   **Hide all / Show all**, and a pencil to rename a sensor; the pencil keeps
   its column on every row, so the boxes stay the same width; the label is the
@@ -426,7 +428,8 @@ its sampling. Measurements: [performance.md](performance.md).
 ## Requirements
 
 Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` and `systemd`. Optional:
-`btop` or `htop` (left-click target), `curl` and `ip` (network addresses and country flag),
+`btop` or `htop` (left-click target), `ip` (network addresses), `curl` only for
+the opt-in WAN lookup (public address and country flag),
 `iw` or `nmcli` (Wi-Fi detail), `ping` (NET latency), `nvidia-smi` (NVIDIA GPU),
 `less` (alerts and sensors reports), `sensors` (sensors report), UPower and
 NetworkManager (battery and SSID). A missing

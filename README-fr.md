@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.0
+Version 2.0.1
 
 [English](README.md) | **Français**
 
@@ -220,9 +220,7 @@ pour les piles de bureau par défaut.
   logarithmique par défaut, linéaire sur demande, la part montante empilée
   au-dessus et atténuée), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
-  zéro au reboot), adresses LAN et WAN (la WAN avec le drapeau du pays),
-  SSID, bande
-  Wi-Fi et la latence vers omarchy.org (à l'ouverture puis à chaque intervalle
+  zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers omarchy.org (à l'ouverture puis à chaque intervalle
   lent, dans l'infobulle de barre comme sur une bulle de bureau ; les cumuls
   suivent l'unité — dizaine en MiB, entier en GiB, une décimale sous dix ; la ligne est
   justifiée — `omarchy.org` à gauche, la valeur à droite). Sur la vue par
@@ -236,7 +234,9 @@ pour les piles de bureau par défaut.
   total de cum est aligné à droite au bord droit de son champ fixe. Les données étendues ajoutent l'IP Gateway, le nom de l'interface
   et la puissance Wi-Fi, ainsi qu'un ping de latence
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
-  l'infobulle reste ouverte) ;
+  l'infobulle reste ouverte). L'adresse WAN et son drapeau sont optionnels :
+  tant que **Adresse publique (ipinfo.io)** n'est pas activé dans Réglages →
+  Données, la ligne WAN affiche `--` et tout le reste reste local ;
 - **Capteurs** : un graphe braille du **capteur le plus chaud** sur les cinq
   dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
@@ -415,7 +415,8 @@ quand c'est utile :
   jusqu'à ce qu'elle soit recochée, en conservant leur ordre et leur coin.
   Puis les données étendues des infobulles de barre et des widgets de
   bureau ; une paire Graphiques / Échelle par surface, avec une échelle NET et
-  DISK sur chacune ; plus **Capteurs** (un
+  DISK sur chacune, plus un interrupteur **Adresse publique (ipinfo.io)**,
+  désactivé par défaut, seul chemin vers la requête WAN ; plus **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
   renommer ; le crayon garde sa colonne sur chaque ligne, donc toutes les
@@ -463,7 +464,8 @@ source dans Données arrête son échantillonnage. Mesures :
 ## Prérequis
 
 Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` et `systemd`. En option :
-`btop` ou `htop` (cible du clic gauche), `curl` et `ip` (adresses réseau et drapeau du pays),
+`btop` ou `htop` (cible du clic gauche), `ip` (adresses réseau), `curl`
+uniquement pour la recherche WAN optionnelle (adresse publique et drapeau),
 `iw` ou `nmcli` (détails Wi-Fi), `ping` (latence NET), `nvidia-smi` (GPU NVIDIA),
 `less` (rapports des alertes et des capteurs), `sensors` (rapport des
 capteurs), UPower et NetworkManager (batterie et SSID). Un

@@ -403,6 +403,9 @@ BarWidget {
     property bool showUptime: setting("showUptime", true)
     property bool showExtended: setting("extendedTooltips", true)
     property bool showNet: setting("showNet", true)
+    // Public-address lookup is a separate opt-in; the provider is named in
+    // Settings → Data. Off means the WAN row stays local and reads `--`.
+    readonly property bool wanLookup: setting("wanLookup", false) === true
     property bool showTemp: setting("showTemp", true)
     property bool showLoad: setting("showLoad", true)
     property bool showDisk: setting("showDisk", true)
@@ -2212,6 +2215,7 @@ BarWidget {
         metrics.setMemoryUser(root, root.collects("memory"));
         metrics.setLoadUser(root, root.collects("load"));
         metrics.setNetworkUser(root, root.collects("net"));
+        metrics.setWanLookupUser(root, root.wanLookup);
         metrics.setBatteryUser(root, root.collects("power"));
         metrics.setUptimeUser(root, root.collects("uptime"));
         metrics.setGpuUser(root, root.collects("gpu"));
@@ -2247,6 +2251,7 @@ BarWidget {
         metrics.setMemoryUser(root, false);
         metrics.setLoadUser(root, false);
         metrics.setNetworkUser(root, false);
+        metrics.setWanLookupUser(root, false);
         metrics.setBatteryUser(root, false);
         metrics.setUptimeUser(root, false);
         metrics.setGpuUser(root, false);
@@ -3095,6 +3100,7 @@ BarWidget {
     onShowSwapChanged: root.syncMetricsSubscriptions()
     onShowLoadChanged: root.syncMetricsSubscriptions()
     onShowNetChanged: root.syncMetricsSubscriptions()
+    onWanLookupChanged: root.syncMetricsSubscriptions()
     onShowTempChanged: root.syncMetricsSubscriptions()
     onShowDiskChanged: root.syncMetricsSubscriptions()
     onShowAlertsChanged: root.syncMetricsSubscriptions()

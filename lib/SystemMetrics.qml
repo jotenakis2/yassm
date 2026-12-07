@@ -581,9 +581,14 @@ Singleton {
     property real wifiLinkSignal: 0
 
     // Interface addresses are only fetched while the NET tooltip is open:
-    // the LAN address from iproute2, the public address and country from
-    // ipinfo.io (cached).
+    // the LAN address from iproute2, and — only with the opt-in lookup — the
+    // public address and country from ipinfo.io.
     property string ifaceIpv4: ""
+    // The public address is an opt-in: ipinfo.io is only contacted when a
+    // widget registers for it (Settings → Data names the provider).
+    // Everything below stays local when the lookup is off.
+    property var wanLookupUsers: []
+    readonly property bool wanLookupEnabled: wanLookupUsers.length > 0
     property string wanIp: ""
     property string wanCountry: ""
     property real wanIpUpdatedAt: 0
@@ -2072,7 +2077,29 @@ Singleton {
         metrics.ifaceIpv4 = "";
     }
 
+    function setWanLookupUser(widget, enabled) {
+        const wasEnabled = metrics.wanLookupEnabled;
+
+        metrics.wanLookupUsers = withUser(metrics.wanLookupUsers, widget, enabled);
+
+        if (wasEnabled === metrics.wanLookupEnabled) {
+            return;
+        }
+
+        if (!metrics.wanLookupEnabled) {
+            metrics.wanIp = "";
+            metrics.wanCountry = "";
+            metrics.wanIpUpdatedAt = 0;
+        }
+
+        metrics.networkDetailsInvalidated();
+    }
+
     function applyWanIp(content) {
+        if (!metrics.wanLookupEnabled) {
+            return;
+        }
+
         const text = String(content || "").trim();
         let valid = false;
         let ip = text;
@@ -2124,7 +2151,7 @@ Singleton {
 
         const now = Date.now();
 
-        if (now - metrics.wanIpUpdatedAt > 300000) {
+        if (metrics.wanLookupEnabled && now - metrics.wanIpUpdatedAt > 300000) {
             wanIpProcess.running = true;
         }
     }
