@@ -23,8 +23,8 @@ done
 
 [[ -n ${file} ]] || exit 1
 
-exec_line=$(grep -m1 '^Exec=' "${file}" | cut -d= -f2- || true)
-terminal=$(grep -m1 '^Terminal=' "${file}" | cut -d= -f2- || true)
+exec_line=$(grep -m1 '^Exec=' "${file}" | cut -d= -f2- | cut -c -4096 || true)
+terminal=$(grep -m1 '^Terminal=' "${file}" | cut -d= -f2- | cut -c -16 || true)
 
 # Field codes (%f, %F, %U, …) only mean something to a file manager.
 command=$(printf '%s' "${exec_line}" | sed -E 's/ ?%[a-zA-Z]//g')

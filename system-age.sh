@@ -25,7 +25,7 @@ print_update_date() {
 	local value
 	local stamp
 
-	last=$(tail -n 5000 /var/log/pacman.log 2>/dev/null | grep -E '^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[^]]+\] \[ALPM\] (starting full system upgrade|upgraded )' | tail -n 1 || true)
+	last=$(tail -c 2097152 /var/log/pacman.log 2>/dev/null | tail -n 5000 | grep -E '^\[[0-9]{4}-[0-9]{2}-[0-9]{2}T[^]]+\] \[ALPM\] (starting full system upgrade|upgraded )' | tail -n 1 || true)
 
 	if [[ ${last} =~ ^\[([0-9]{4}-[0-9]{2}-[0-9]{2})T ]]; then
 		value=${BASH_REMATCH[1]}
@@ -39,7 +39,7 @@ print_update_date() {
 
 # The first pacman transaction is the installation itself (Omarchy is
 # Arch-based), which is more precise than a file timestamp.
-first=$(head -n 1 /var/log/pacman.log 2>/dev/null || true)
+first=$(head -c 65536 /var/log/pacman.log 2>/dev/null | head -n 1 || true)
 
 if [[ ${first} =~ ^\[([0-9]{4}-[0-9]{2}-[0-9]{2})T ]]; then
 	stamp=$(date -d "${BASH_REMATCH[1]}" +%s 2>/dev/null || true)

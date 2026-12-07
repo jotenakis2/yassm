@@ -35,7 +35,7 @@ read)
 	[[ ${size} =~ ^[0-9]+$ ]] || exit 0
 	((size <= 4096)) || exit 0
 
-	head -c 4096 -- "${state_file}"
+	timeout 5 dd if="${state_file}" iflag=nofollow bs=4096 count=1 status=none
 	;;
 write)
 	plugged=${2:-0}
@@ -49,6 +49,13 @@ write)
 		exit 2
 		;;
 	esac
+
+	for value in "${plugged_since}" "${charging_since}"; do
+		if [[ ! ${value} =~ ^[0-9]{1,18}$ ]]; then
+			printf 'usage: %s [read|write <0|1> <plugged_ms> <charging_ms>]\n' "$0" >&2
+			exit 2
+		fi
+	done
 
 	umask 077
 	mkdir -p -- "${state_dir}"

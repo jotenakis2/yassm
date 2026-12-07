@@ -19,6 +19,16 @@ shopt -s inherit_errexit
 key=${1:?usage: alerts-log.sh <key> <label>}
 label=${2:-}
 
+# One tab-separated row: a label cannot smuggle a tab or a newline into the
+# history, and both fields stay short even if a caller passes something huge.
+key=${key//[^a-z]/}
+key=${key:0:32}
+[[ -n ${key} ]] || key=alert
+label=${label//$'\t'/ }
+label=${label//$'\r'/ }
+label=${label//$'\n'/ }
+label=${label:0:512}
+
 umask 077
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 
@@ -74,7 +84,9 @@ printf '%s\t%s\t%s\n' "${now}" "${key}" "${label}" \
 tmp=$(mktemp "${state_dir}/.alerts.log.XXXXXX")
 trap 'rm -f -- "${tmp}"' EXIT
 
-timeout 5 dd if="${log}" iflag=nofollow status=none | tail -n 200 >"${tmp}"
+# Cap the read before parsing: the tail only ever sees the last 256 KiB, so
+# a planted or runaway log cannot be pulled into the shell whole.
+timeout 5 dd if="${log}" iflag=nofollow status=none 2>/dev/null | tail -c 262144 | tail -n 200 >"${tmp}"
 chmod 600 -- "${tmp}"
 mv -f -- "${tmp}" "${log}"
 trap - EXIT

@@ -18,13 +18,21 @@ shopt -s inherit_errexit
 # A tree updated under a live shell keeps the old caller working: it still
 # passes the snapshot as an argument. stdin is the interface for new callers.
 payload=${1:-}
+max_payload=$((1024 * 1024))
 
 if [[ -z ${payload} ]]; then
-	payload=$(cat)
+	# One byte past the cap: an oversized snapshot is rejected without being
+	# read whole into the shell.
+	payload=$(head -c $((max_payload + 1)))
 fi
 
 if [[ -z ${payload} ]]; then
 	printf 'empty history payload\n' >&2
+	exit 1
+fi
+
+if ((${#payload} > max_payload)); then
+	printf 'history payload too large (limit %d bytes)\n' "${max_payload}" >&2
 	exit 1
 fi
 

@@ -141,7 +141,11 @@ section() {
 
 	# A link is not the log: never display another file through it.
 	if [[ -f ${history_file} && ! -L ${history_file} && -s ${history_file} ]]; then
-		tail -n 10 "${history_file}" | while IFS=$'\t' read -r epoch key message; do
+		# The report only needs the last few rows: cap the read first, and
+		# ignore a row whose timestamp is not a short epoch.
+		timeout 5 dd if="${history_file}" iflag=nofollow bs=65536 count=4 status=none 2>/dev/null | tail -c 262144 | tail -n 10 | while IFS=$'\t' read -r epoch key message; do
+			[[ ${epoch} =~ ^[0-9]{1,12}$ ]] || continue
+			message=${message:0:512}
 			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M' 2>/dev/null) || stamp="?"
 			# Colour by what the key means, not by position: a failed unit
 			# and a leaked zombie are failures, the rest are thresholds.

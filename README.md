@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.5
+Version 2.0.6
 
 **English** | [Français](README-fr.md)
 
@@ -91,7 +91,10 @@ in the same floating terminal but closes with the program — `syswatch`, `htop`
 — or *Nothing* to make the click inert). A custom or interactive command
 opens its field on the dropdown's line, to its left, so the dropdown and its
 list keep the same place whichever target is chosen; the settings card is
-50 px wider to give it room. A click in the gap between modules does nothing;
+50 px wider to give it room. A custom command runs as your user, from the
+exact text you typed in Settings: the plugin runs no other shell command, and
+the network click hands off to Omarchy's own Network Speed Test, which is the
+external service it names. A click in the gap between modules does nothing;
 only a module's own box triggers its action.
 
 ## Desktop widgets
@@ -351,7 +354,7 @@ linear scale, where the height reads as the value.
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
 | Settings stay in `shell.json` | one file the shell owns |
-| Bounded input | every state file is read through a size check and a byte cap (history 256 KiB, power 4 KiB, net session 1 KiB), and the ipinfo response is capped at 4 KiB, before any of it reaches QML |
+| Bounded input | every state file is read through an `O_NOFOLLOW` open, a size check and a byte cap (history 256 KiB, power 4 KiB, net session 1 KiB), the alert log is written from short single-line fields and rotated from its last 256 KiB, the history snapshot is rejected above 1 MiB, and the ipinfo response is capped at 4 KiB, before any of it reaches QML |
 
 ## Colors
 

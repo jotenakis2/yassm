@@ -3,6 +3,25 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.0.6
+
+- **The state readers open with O_NOFOLLOW.** `load-history.sh`,
+  `power-state.sh`, `net-session.sh` and the alert report read through `dd
+  iflag=nofollow` with a byte count, so a path swapped to a link between the
+  check and the read fails instead of following it.
+- **The remaining writers validate and bound their input.** `save-history.sh`
+  rejects a snapshot over 1 MiB (and reads at most one byte past the cap);
+  `power-state.sh` and `net-session.sh` accept only 1–18 digit numbers, so a
+  state file keeps the shape the reader expects.
+- **The alert history stays short.** `alerts-log.sh` strips tabs and newlines
+  from the label, caps both fields, and rotates from the last 256 KiB of the
+  log; `alerts-view.sh` caps the same read and ignores a row whose timestamp is
+  not a short epoch.
+- **Desktop entries and the pacman log are read in bounded pieces.**
+  `launch-app.sh` caps the `Exec=`/`Terminal=` lines, `list-apps.sh` caps the
+  displayed name, and `system-age.sh` reads the last 2 MiB and the first 64 KiB
+  of `/var/log/pacman.log`.
+
 ## 2.0.5
 
 - **The last two state readers are capped.** `power-state.sh` refuses a file

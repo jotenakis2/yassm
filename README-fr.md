@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.5
+Version 2.0.6
 
 [English](README.md) | **Français**
 
@@ -94,7 +94,10 @@ lancée dans le même terminal mais qui se ferme avec le programme — `syswatch
 `htop` — ou *Rien* pour neutraliser le clic). Une commande personnalisée ou
 interactive ouvre son champ sur la ligne du menu déroulant, à sa gauche, pour
 que le menu et sa liste gardent la même place quel que soit le choix ; la
-carte des réglages est 50 px plus large pour lui faire de la place. Un clic
+carte des réglages est 50 px plus large pour lui faire de la place. Une
+commande personnalisée s'exécute avec ton utilisateur, à partir du texte exact
+saisi dans les Réglages : le plugin ne lance aucun autre shell, et le clic
+réseau passe au Test de débit d'Omarchy, le service externe qu'il nomme. Un clic
 dans l'espace entre deux modules ne fait rien : seul le cadre d'un module
 déclenche son action.
 

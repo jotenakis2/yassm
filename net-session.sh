@@ -32,7 +32,7 @@ read)
 	[[ ${size} =~ ^[0-9]+$ ]] || exit 0
 	((size <= 1024)) || exit 0
 
-	record=$(head -c 1024 -- "${state_file}") || exit 0
+	record=$(timeout 5 dd if="${state_file}" iflag=nofollow bs=1024 count=1 status=none) || exit 0
 	saved_boot=""
 	saved_rx=0
 	saved_tx=0
@@ -45,6 +45,14 @@ read)
 	;;
 write)
 	[[ -n ${boot_id} ]] || exit 1
+
+	rx=${2:-0}
+	tx=${3:-0}
+
+	if [[ ! ${rx} =~ ^[0-9]{1,18}$ || ! ${tx} =~ ^[0-9]{1,18}$ ]]; then
+		printf 'usage: %s [read|write <rx_kb> <tx_kb>]\n' "$0" >&2
+		exit 2
+	fi
 
 	umask 077
 	mkdir -p -- "${state_dir}"
@@ -62,7 +70,7 @@ write)
 	tmp=$(mktemp "${state_dir}/.net-session.XXXXXX")
 	trap 'rm -f -- "${tmp}"' EXIT
 
-	printf '%s %s %s\n' "${boot_id}" "${2:-0}" "${3:-0}" >"${tmp}"
+	printf '%s %s %s\n' "${boot_id}" "${rx}" "${tx}" >"${tmp}"
 	chmod 600 -- "${tmp}"
 	mv -f -- "${tmp}" "${state_file}"
 	trap - EXIT

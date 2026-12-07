@@ -19,7 +19,7 @@ for dir in "${XDG_DATA_HOME:-${HOME}/.local/share}/applications" "${data_dirs[@]
 		[[ -n ${seen[${base}]:-} ]] && continue
 		seen[${base}]=1
 
-		name=$(grep -m1 '^Name=' "${file}" | cut -d= -f2- || true)
+		name=$(grep -m1 '^Name=' "${file}" | cut -d= -f2- | cut -c -256 || true)
 		hidden=$(grep -m1 '^NoDisplay=' "${file}" | cut -d= -f2- || true)
 		deleted=$(grep -m1 '^Hidden=' "${file}" | cut -d= -f2- || true)
 
