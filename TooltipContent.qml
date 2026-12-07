@@ -743,15 +743,18 @@ QtObject {
         for (let i = 0; i < mounts.length; i++) {
             const target = safeText(mounts[i].target);
             const totalBytes = Number(mounts[i].totalBytes) || 0;
+            const usedBytes = Number(mounts[i].usedBytes) || 0;
             // The unit follows the mount, not a fixed GiB scale: /boot is one
             // GiB, and "0/1 GiB" said nothing. Small filesystems keep their
-            // detail in MiB (or KiB), large ones stay in integers.
+            // detail in MiB (or KiB), large ones stay in integers. A TiB-sized
+            // mount keeps GiB when its used share would round to zero, so a
+            // 1 GiB file on a 1 TiB disk does not read 0/1 TiB.
             const useKib = totalBytes > 0 && totalBytes < 1048576;
             const useMib = totalBytes >= 1048576 && totalBytes < 10 * 1073741824;
-            const useTib = totalBytes >= 1099511627776;
+            const useTib = totalBytes >= 1099511627776 && (usedBytes === 0 || usedBytes >= 0.05 * 1099511627776);
             const divisor = useKib ? 1024 : (useMib ? 1048576 : (useTib ? 1099511627776 : 1073741824));
             const unit = useKib ? "KiB" : (useMib ? "MiB" : (useTib ? "TiB" : "GiB"));
-            const usedValue = String(Yassm.Format.roundSize((Number(mounts[i].usedBytes) || 0) / divisor, unit));
+            const usedValue = String(Yassm.Format.roundSize(usedBytes / divisor, unit));
             const totalValue = String(Yassm.Format.roundSize(totalBytes / divisor, unit));
             const percent = "(" + Yassm.Format.roundToTen(mounts[i].percent) + "%)";
 

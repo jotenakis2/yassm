@@ -210,8 +210,9 @@ pour les piles de bureau par défaut.
   tiennent deux par ligne en `utilisé/total`, sans le pourcentage, et l'unité
   suit la taille du montage : `/boot` affiche `200/1020 MiB`, pas `0/1 GiB`
   (les MiB s'arrondissent à la dizaine, les GiB et TiB restent entiers, et sous
-  dix on garde une décimale) ; une paire de bureau ne garde que le dernier
-  composant d'un montage imbriqué, comme `/…/efi` ou `/…/NAS` ;
+  dix on garde une décimale) ; un montage en TiB dont l'usage arrondirait à
+  zéro reste en GiB ; une paire de bureau ne garde que le dernier composant
+  d'un montage imbriqué, comme `/…/efi` ou `/…/NAS` ;
   débits d'E/S, PSI et E/S par processus (étendu), le tableau de pression
   d'E/S plaçant 10s/60s/300s en trois colonnes et `some`/`full` en lignes.
   Dans l'infobulle de barre, les débits d'E/S et les valeurs d'usage s'alignent à droite sur une même

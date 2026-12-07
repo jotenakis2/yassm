@@ -199,8 +199,9 @@ stacks by default.
   two per line as `used/total`, without the percentage, and the unit follows
   the mount's size: `/boot` reads `200/1020 MiB`, not `0/1 GiB` (MiB sizes round
   to the nearest ten, GiB and TiB sizes stay whole, and anything under ten
-  keeps one decimal); a desktop pair shortens a nested mount to its last
-  component, like `/…/efi` or `/…/NAS`; I/O rates, PSI
+  keeps one decimal); a TiB-sized mount whose used share would round to zero
+  stays in GiB; a desktop pair shortens a nested mount to its last component,
+  like `/…/efi` or `/…/NAS`; I/O rates, PSI
   and per-process I/O (extended), the I/O pressure table putting 10s/60s/300s in
   three columns with `some` and `full` as rows. In the bar tooltip the I/O rates and the
   usage values right-align on one column; the used/total figures (MiB/GiB) and

@@ -119,6 +119,8 @@ the current HEAD; pick a tag to stay on a version.
 - **The desktop NET I/O line drops its parentheses.** `↓ 4K/s cum 470 MiB`
   instead of `(cum 470 MiB)`, so NET falls from 49 to 47 cells. The POWER
   battery heading shortens to `batt.`.
+- **A TiB mount keeps a readable used share.** When the used part would round
+  to zero in TiB, the mount stays in GiB (`1/1024 GiB`, not `0/1 TiB`).
 - **The desktop mount pair tightens.** Large mounts read in TiB
   (`1889/3666 GiB` → `1.8/3.6 TiB`) and a nested path keeps its last component
   with the ellipsis glyph (`/…/efi`, `/…/NAS`), and the two mounts sit one

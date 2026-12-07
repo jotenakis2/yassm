@@ -156,7 +156,7 @@ checkFor("Desktop network cells keep a fixed width", tooltip, 'Yassm.Format.form
 checkFor("The bar interface keeps a right value column", tooltip, "barValueWidth");
 checkFor("The latency row keeps the host left", tooltip, 'spreadCells("omarchy.org", latency, netFloor())');
 checkFor("Disk usage rounds to the nearest ten", tooltip, "roundToTen(mounts[i].percent)");
-checkFor("Disk sizes follow the unit", tooltip, "roundSize((Number(mounts[i].usedBytes) || 0) / divisor, unit)");
+checkFor("Disk sizes follow the unit", tooltip, "roundSize(usedBytes / divisor, unit)");
 checkFor("The pressure line spreads three columns", tooltip, "spreadThree(cells[0], cells[1], cells[2], width)");
 checkFor("The power value field is reserved", tooltip, "machineValueWidth = 6");
 checkFor("The power tooltip reserves its width", tooltip, "reservedPowerWidth");
@@ -176,6 +176,7 @@ checkFor("Cum cells keep no spare cell", format, 'padStart(name.length + 11, " "
 checkFor("Wi-Fi band reads in GHz", format, 'return "2 GHz";');
 checkFor("Desktop uptime uses the short boot label", tooltip, 'Yassm.I18n.t("uptime.boot_short")');
 checkFor("Large mounts read in TiB", tooltip, "1099511627776");
+checkFor("A tiny TiB share stays in GiB", tooltip, "usedBytes >= 0.05 * 1099511627776");
 checkFor("Desktop mount names cap at nine cells", tooltip, "const nameCap = 9;");
 checkFor("Desktop mounts keep their last component", tooltip, '"/…/" + parts[parts.length - 1]');
 checkFor("Desktop NET I/O drops the cum parentheses", tooltip, "formatSessionCompact(total, Yassm.I18n.t(\"common.cum\"))");
