@@ -222,6 +222,7 @@ checkFor("The load labels share one width", tooltip, "return label.padEnd(loadLa
 checkFor("Swap default reports an active compression pool", tooltip, 'lines.push(spreadCells(usage, dimMark + cells.join("  ") + dimEndMark, swapFloor));');
 checkFor("Swap column belongs to the default view", tooltip, "Only the default view takes the column: with extended data");
 checkFor("Desktop network pairs the two directions", tooltip, 'ioCell("↓", metrics.networkRxKib');
+checkFor("The desktop keeps the NET IO pair when extended", tooltip, "// Two columns on the desktop bubble, extended or not: download");
 checkFor("WAN IP is in the default interface rows", tooltip, "// The WAN address belongs to the default view on both surfaces");
 checkFor("Desktop interface pairs LAN and WAN", tooltip, "i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), gridFloor)");
 checkFor("Desktop network cells keep a fixed width", tooltip, 'Yassm.Format.formatRate(rate) + "/s "');

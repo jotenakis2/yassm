@@ -1652,12 +1652,11 @@ QtObject {
                 );
             };
 
-            if (ctx.desktop === true && !ctx.showExtended) {
-                // Two columns in the desktop bubble's default view: download at
-                // the left edge, upload at the right one. "cum" on both
+            if (ctx.desktop === true) {
+                // Two columns on the desktop bubble, extended or not: download
+                // at the left edge, upload at the right one. "cum" on both
                 // surfaces: the line is already the widest thing in the bubble.
-                // The extended view keeps the bar's two rows, so both surfaces
-                // read the same.
+                // The bar keeps its two rows.
                 // Fixed fields: the rate switches K/M/G every few ticks and a
                 // cumulative gains a digit. A varying width would resize the
                 // whole desktop stack once a second; formatRate is always

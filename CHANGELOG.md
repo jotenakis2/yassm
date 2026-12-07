@@ -24,8 +24,9 @@ the current HEAD; pick a tag to stay on a version.
   I/O/pressure rows, POWER and UPTIME values reach the bubble edge, and the
   sensor and fan sections keep their two-column (four-field) grid. The DISK
   usage table keeps the paired mounts of the default desktop view, extended
-  or not. A swap reading that rounds to zero GiB is written as a bare `0`
-  (the zram row no longer says `0 GiB`).
+  or not, and the NET IO row keeps its download/upload pair there too. A swap
+  reading that rounds to zero GiB is written as a bare `0` (the zram row no
+  longer says `0 GiB`).
 - `docs/scripts.md` and `docs/scripts-fr.md` document every script.
 
 ## 2.0.6
