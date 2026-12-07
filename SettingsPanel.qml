@@ -1598,6 +1598,41 @@ PanelWindow {
                     spacing: Style.space(6)
                     visible: root.openSection === "data"
 
+                    Item {
+                        Layout.preferredWidth: Style.space(18)
+                    }
+
+                    HoverHandler {
+                        id: externalPingHover
+                    }
+
+                    PanelToolTip {
+                        visible: externalPingHover.hovered
+                        text: Yassm.I18n.t("settings.external_ping_tip")
+                    }
+
+                    Toggle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        label: Yassm.I18n.t("settings.external_ping")
+                        fontFamily: Style.font.family
+                        titleSize: Style.font.body
+                        foreground: Commons.Color.popups.text
+                        checked: root.hostWidget ? root.hostWidget.externalPing : false
+
+                        onClicked: {
+                            if (root.hostWidget) {
+                                root.hostWidget.updateSetting("externalPing", !checked);
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.toggleRowHeight
+                    spacing: Style.space(6)
+                    visible: root.openSection === "data"
+
                     // Spacer matching the drag handle of the module rows.
                     Item {
                         Layout.preferredWidth: Style.space(18)

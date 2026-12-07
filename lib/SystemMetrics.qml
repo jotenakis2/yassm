@@ -115,6 +115,12 @@ Singleton {
     readonly property bool pingEnabled: pingUsers.length > 0
     property real pingMs: 0
     property bool pingMeasured: false
+    // Separate opt-in: the external probe is the only latency request that
+    // leaves the machine, and only while a widget that enabled it has NET open.
+    property var externalPingUsers: []
+    readonly property bool externalPingEnabled: externalPingUsers.length > 0
+    property real externalPingMs: 0
+    property bool externalPingMeasured: false
     property real diskReadKib: 0
     property real diskWriteKib: 0
     property var diskIoPrevious: null
@@ -232,7 +238,7 @@ Singleton {
         }
     }
 
-    function applyPing(content) {
+    function pingValue(content) {
         // The response line is localised ("time=" / "temps="), but the RTT
         // summary keeps the min/avg/max/mdev layout. Use its average.
         const match = String(content || "").match(/=\s*[0-9]+(?:[.,][0-9]+)?\/([0-9]+(?:[.,][0-9]+)?)\//);
@@ -241,14 +247,35 @@ Singleton {
             const value = Number(match[1].replace(",", "."));
 
             if (Number.isFinite(value) && value > 0) {
-                metrics.pingMs = value;
-                metrics.pingMeasured = true;
-                return;
+                return value;
             }
         }
 
-        metrics.pingMs = 0;
+        return 0;
+    }
+
+    function applyPing(content) {
+        metrics.pingMs = metrics.pingValue(content);
         metrics.pingMeasured = true;
+    }
+
+    function applyExternalPing(content) {
+        metrics.externalPingMs = metrics.pingValue(content);
+        metrics.externalPingMeasured = true;
+    }
+
+    function setExternalPingUser(widget, enabled) {
+        const wasEnabled = metrics.externalPingEnabled;
+
+        metrics.externalPingUsers = withUser(metrics.externalPingUsers, widget, enabled);
+
+        if (enabled && !wasEnabled) {
+            metrics.externalPingMeasured = false;
+            metrics.externalPingMs = 0;
+        } else if (!metrics.externalPingEnabled) {
+            metrics.externalPingMeasured = false;
+            metrics.externalPingMs = 0;
+        }
     }
 
     function setNetworkMountUser(widget, enabled) {
@@ -576,6 +603,7 @@ Singleton {
     }
 
     readonly property string wifiFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../wifi-freq.sh").toString().replace("file://", ""))
+    readonly property string wanLookupScriptPath: decodeURIComponent(Qt.resolvedUrl("../wan-lookup.sh").toString().replace("file://", ""))
     property real wifiFreqMhz: 0
     property string wifiLinkSsid: ""
     property real wifiLinkSignal: 0
@@ -2852,6 +2880,36 @@ Singleton {
         }
     }
 
+    Timer {
+        // The external probe is a named opt-in; it only runs while a NET
+        // consumer that enabled it is open.
+        interval: metrics.slowIntervalMs
+        running: metrics.externalPingEnabled
+        repeat: true
+        triggeredOnStart: true
+
+        onTriggered: externalPingProcess.running = true
+    }
+
+    Process {
+        id: externalPingProcess
+
+        command: ["timeout", "3", "ping", "-c", "1", "-W", "1", "omarchy.org"]
+
+        stdout: StdioCollector {
+            id: externalPingOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyExternalPing(externalPingOutput.text)
+        }
+
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode !== 0) {
+                metrics.externalPingMs = 0;
+                metrics.externalPingMeasured = true;
+            }
+        }
+    }
+
     Process {
         id: networkMountProcess
 
@@ -2965,7 +3023,9 @@ Singleton {
     Process {
         id: wanIpProcess
 
-        command: ["timeout", "6", "curl", "-fsS", "--max-time", "5", "https://ipinfo.io/json"]
+        // The script caps the response before it reaches the collector: the
+        // timeout only limits duration, not size.
+        command: ["timeout", "8", "bash", metrics.wanLookupScriptPath]
 
         stdout: StdioCollector {
             id: wanIpOutput

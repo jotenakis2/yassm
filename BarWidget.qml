@@ -22,6 +22,7 @@ BarWidget {
     readonly property string appLauncherScriptPath: decodeURIComponent(Qt.resolvedUrl("launch-app.sh").toString().replace("file://", ""))
     readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("list-apps.sh").toString().replace("file://", ""))
     readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("save-history.sh").toString().replace("file://", ""))
+    readonly property string historyLoadScriptPath: decodeURIComponent(Qt.resolvedUrl("load-history.sh").toString().replace("file://", ""))
     readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("alerts-log.sh").toString().replace("file://", ""))
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/yassm"
     // Filled on demand for the click picker in Settings.
@@ -239,6 +240,7 @@ BarWidget {
         graphScale: root.graphScale,
         rateScale: root.rateScale,
         wanLookup: root.wanLookup,
+        externalPing: root.externalPing,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -327,6 +329,7 @@ BarWidget {
         graphScale: root.desktopGraphScale,
         rateScale: root.desktopRateScale,
         wanLookup: root.wanLookup,
+        externalPing: root.externalPing,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -408,6 +411,9 @@ BarWidget {
     // Public-address lookup is a separate opt-in; the provider is named in
     // Settings → Data. Off means the WAN row stays local and reads `--`.
     readonly property bool wanLookup: setting("wanLookup", false) === true
+    // External latency probe: a second, separate opt-in. Off means the latency
+    // row pings the local gateway and nothing leaves the machine.
+    readonly property bool externalPing: setting("externalPing", false) === true
     property bool showTemp: setting("showTemp", true)
     property bool showLoad: setting("showLoad", true)
     property bool showDisk: setting("showDisk", true)
@@ -2240,6 +2246,9 @@ BarWidget {
 
         metrics.setWifiDetailUser(root, netReads);
         metrics.setPingUser(root, root.hasPing && netReads);
+        // The external probe has its own opt-in and only runs for a widget
+        // that enabled it: the local gateway row stays the default.
+        metrics.setExternalPingUser(root, root.externalPing && root.hasPing && netReads);
     }
 
     function releaseMetricsSubscriptions() {
@@ -2266,6 +2275,7 @@ BarWidget {
         metrics.setSwapDetailUser(root, false);
         metrics.setWifiDetailUser(root, false);
         metrics.setPingUser(root, false);
+        metrics.setExternalPingUser(root, false);
     }
 
     readonly property bool opened: settingsLoader.item !== null && settingsLoader.item.visible === true
@@ -2900,18 +2910,27 @@ BarWidget {
     // The graph histories survive a shell restart: a timer stores them, and
     // the file is read back at startup (restoreHistories shifts the samples by
     // the time the shell was down, and ignores a file from another boot).
-    FileView {
-        id: historyFile
+    // The read goes through load-history.sh: it refuses a link, a special file
+    // or an oversized payload before anything reaches the QML parser, which a
+    // FileView cannot promise when the path was planted beforehand.
+    Process {
+        id: historyLoad
 
-        path: root.primaryBar ? root.stateDir + "/history.json" : ""
-        printErrors: false
-        onLoaded: {
-            try {
-                const data = JSON.parse(text());
+        command: ["timeout", "5", "bash", root.historyLoadScriptPath, root.primaryBar ? root.stateDir + "/history.json" : ""]
+        running: root.primaryBar
 
-                Yassm.SystemMetrics.restoreHistories(data);
-            } catch (error) {
-                // A truncated or outdated file is simply ignored.
+        stdout: StdioCollector {
+            id: historyLoadOutput
+            waitForEnd: true
+            onStreamFinished: {
+                try {
+                    const data = JSON.parse(historyLoadOutput.text);
+
+                    Yassm.SystemMetrics.restoreHistories(data);
+                } catch (error) {
+                    // A missing, refused, truncated or outdated file is simply
+                    // ignored.
+                }
             }
         }
     }
@@ -3103,6 +3122,7 @@ BarWidget {
     onShowLoadChanged: root.syncMetricsSubscriptions()
     onShowNetChanged: root.syncMetricsSubscriptions()
     onWanLookupChanged: root.syncMetricsSubscriptions()
+    onExternalPingChanged: root.syncMetricsSubscriptions()
     onShowTempChanged: root.syncMetricsSubscriptions()
     onShowDiskChanged: root.syncMetricsSubscriptions()
     onShowAlertsChanged: root.syncMetricsSubscriptions()

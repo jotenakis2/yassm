@@ -130,7 +130,9 @@ On demand only:
 | `ip -4 -o addr` | 1 ms | each NET tooltip open |
 | `wifi-freq.sh` | 9 ms | NET tooltip open, Fast (wireless) |
 | `/proc/net/wireless` | < 1 ms | NET tooltip open, Fast (wireless) |
-| `curl https://ipinfo.io/json` | one HTTPS request | only with **Public address lookup (ipinfo.io)** enabled; NET tooltip open, cache 5 min or uplink change |
+| `curl https://ipinfo.io/json` | one HTTPS request, capped at 4 KiB | only with **Public address lookup (ipinfo.io)** enabled; NET tooltip open, cache 5 min or uplink change |
+| `ping` the gateway | one packet | NET tooltip open, at the Slow interval |
+| `ping omarchy.org` | one packet | only with **External latency probe (omarchy.org)** enabled; same cadence |
 | `system-age.sh` | 12 ms | once at startup (Uptime tooltip, install and last-update dates) |
 | `deps.sh` | 3 ms | once at startup (Settings warning) |
 | `getent passwd` | 1 ms | once at startup (process owners) |

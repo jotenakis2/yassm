@@ -132,7 +132,9 @@ Aucun de ces processus ne survit entre deux exécutions.
 | `ip -4 -o addr` | 1 ms | à chaque ouverture du tooltip NET |
 | `wifi-freq.sh` | 9 ms | tooltip NET ouvert, Fast (sans fil) |
 | `/proc/net/wireless` | < 1 ms | tooltip NET ouvert, Fast (sans fil) |
-| `curl https://ipinfo.io/json` | une requête HTTPS | uniquement si **Adresse publique (ipinfo.io)** est activé ; tooltip NET ouvert, cache 5 min ou changement de lien |
+| `curl https://ipinfo.io/json` | une requête HTTPS, plafonnée à 4 Kio | uniquement si **Adresse publique (ipinfo.io)** est activé ; tooltip NET ouvert, cache 5 min ou changement de lien |
+| `ping` la passerelle | un paquet | tooltip NET ouvert, à l'intervalle lent |
+| `ping omarchy.org` | un paquet | uniquement si **Sonde de latence externe (omarchy.org)** est activé ; même cadence |
 | `system-age.sh` | 12 ms | une fois au démarrage (tooltip Uptime, installation et dernière mise à jour) |
 | `deps.sh` | 3 ms | une fois au démarrage (avertissement Settings) |
 | `getent passwd` | 1 ms | une fois au démarrage (propriétaires des processus) |

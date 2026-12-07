@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.3
+Version 2.0.4
 
 [English](README.md) | **Français**
 
@@ -222,7 +222,10 @@ pour les piles de bureau par défaut.
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
   zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers la
   **passerelle locale** (à l'ouverture puis à chaque intervalle lent, dans
-  l'infobulle de barre comme sur une bulle de bureau ; aucun hôte externe) ;
+  l'infobulle de barre comme sur une bulle de bureau ; aucun hôte externe).
+  Une sonde séparée, **Sonde de latence externe (omarchy.org)** dans Réglages →
+  Données, désactivée par défaut, remplace cette ligne par un ping vers
+  `omarchy.org` ;
   les cumuls
   suivent l'unité — dizaine en MiB, entier en GiB, une décimale sous dix ; la ligne est
   justifiée — `passerelle` à gauche, la valeur à droite). Sur la vue par
@@ -421,7 +424,10 @@ quand c'est utile :
   Puis les données étendues des infobulles de barre et des widgets de
   bureau ; une paire Graphiques / Échelle par surface, avec une échelle NET et
   DISK sur chacune, plus un interrupteur **Adresse publique (ipinfo.io)**,
-  désactivé par défaut, seul chemin vers la requête WAN ; plus **Capteurs** (un
+  désactivé par défaut, seul chemin vers la requête WAN, et un interrupteur
+  **Sonde de latence externe (omarchy.org)**, également désactivé par défaut,
+  qui remplace la latence de la passerelle par un ping externe ; plus
+  **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
   renommer ; le crayon garde sa colonne sur chaque ligne, donc toutes les

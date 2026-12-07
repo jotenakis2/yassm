@@ -1658,14 +1658,21 @@ QtObject {
                 barValueWidth = Math.max(barValueWidth, netWidth(ifaceRows[i].value));
             }
 
+            // The external probe is a separate opt-in: the row reads the
+            // shipped gateway sample unless this widget asked for omarchy.org.
+            const externalPing = ctx.externalPing === true;
             const latencyText = function () {
+                if (externalPing) {
+                    return metrics.externalPingMeasured ? (metrics.externalPingMs > 0 ? Math.round(metrics.externalPingMs) + " ms" : "KO") : "--";
+                }
+
                 return metrics.pingMeasured ? (metrics.pingMs > 0 ? Math.round(metrics.pingMs) + " ms" : "KO") : "--";
             };
             const ioReserve = Math.max(
                 netWidth("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum"))),
                 netWidth("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")))
             );
-            const latencyHost = Yassm.I18n.t("net.latency_host");
+            const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
             const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
             // The widest line wins the bubble; laying every bar row out on
             // this floor keeps the I/O rows, the latency and the interface

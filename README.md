@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.3
+Version 2.0.4
 
 **English** | [Français](README-fr.md)
 
@@ -220,7 +220,9 @@ stacks by default.
   at the right edge of its fixed field. Extended
   data adds the gateway IP, the interface name, Wi-Fi power and
   band, and a latency ping to the **local gateway** (at open then every Slow
-  interval while the tooltip stays open; no external host); the latency line
+  interval while the tooltip stays open; no external host). A separate
+  **External latency probe (omarchy.org)** toggle in Settings → Data, off by
+  default, swaps that row for a ping to `omarchy.org`; the latency line
   keeps the host at
   the left edge and the reading at the right edge, on both surfaces;
 - **Sensors**: a five-minute graph of the **hottest sensor** — absolute
@@ -349,6 +351,7 @@ linear scale, where the height reads as the value.
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
 | Settings stay in `shell.json` | one file the shell owns |
+| Bounded input | the stored history is read only from a small regular file, and the ipinfo response is capped at 4 KiB, before either reaches QML |
 
 ## Colors
 
@@ -389,7 +392,9 @@ groups, one open at a time, with collapsible sub-sections where useful:
   keeping their order and corner. Then extended data for the bar tooltips and
   for the desktop widgets; one Graphs / Scale pair per surface, with a NET &
   DISK scale on each; plus a **Public address lookup (ipinfo.io)** toggle,
-  off by default, that is the only path to the WAN query; plus
+  off by default, the only path to the WAN query, and an **External latency
+  probe (omarchy.org)** toggle, also off by default, that swaps the gateway
+  latency row for an external ping; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
   **Hide all / Show all**, and a pencil to rename a sensor; the pencil keeps
   its column on every row, so the boxes stay the same width; the label is the

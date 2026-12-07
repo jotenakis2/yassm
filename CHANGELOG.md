@@ -3,6 +3,17 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.0.4
+
+- **The stored history is read defensively.** `load-history.sh` only accepts a
+  regular file, refuses a link or a special file, and caps the read at 256 KiB
+  before anything reaches the QML parser at startup.
+- **The ipinfo response is capped.** `wan-lookup.sh` stops the response at
+  4 KiB before the collector, so the timeout is no longer the only bound.
+- **The external latency probe is a named opt-in.** The latency row pings the
+  local gateway by default; **Settings → Data → External latency probe
+  (omarchy.org)**, off by default, swaps it for the external ping, per widget.
+
 ## 2.0.3
 
 - **The latency row measures the local gateway.** It no longer pings
