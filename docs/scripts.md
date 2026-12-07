@@ -44,6 +44,9 @@ Quickshell (QML)
 └── check.sh                  local quality gate (not used at runtime)
 ```
 
+Every script except `check.sh` lives in `scripts/`; `check.sh` stays at the
+repository root, next to `manifest.json` and `tests/`.
+
 Shared state directory:
 
 ```text
@@ -595,18 +598,18 @@ shell. The text comes from Settings, never from an external source.
 ```bash
 cd ~/.config/omarchy/plugins/io.github.jotenakis2.yassm
 
-bash temperature.sh
-bash alerts.sh all
-bash system-age.sh
-bash deps.sh
-bash wifi-freq.sh wlan0
-bash net-session.sh read
-bash power-state.sh read
-bash load-history.sh "${XDG_STATE_HOME:-$HOME/.local/state}/yassm/history.json"
+bash scripts/temperature.sh
+bash scripts/alerts.sh all
+bash scripts/system-age.sh
+bash scripts/deps.sh
+bash scripts/wifi-freq.sh wlan0
+bash scripts/net-session.sh read
+bash scripts/power-state.sh read
+bash scripts/load-history.sh "${XDG_STATE_HOME:-$HOME/.local/state}/yassm/history.json"
 
 # Writes (temporary state directory, so the real one is untouched):
-XDG_STATE_HOME=$(mktemp -d) bash save-history.sh <<< '{"savedAt":1,"series":{}}'
-XDG_STATE_HOME=$(mktemp -d) bash alerts-log.sh service "test"
+XDG_STATE_HOME=$(mktemp -d) bash scripts/save-history.sh <<< '{"savedAt":1,"series":{}}'
+XDG_STATE_HOME=$(mktemp -d) bash scripts/alerts-log.sh service "test"
 ```
 
 The executable bit is not uniform, so prefixing with `bash` avoids surprises.

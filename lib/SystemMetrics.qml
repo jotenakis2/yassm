@@ -153,7 +153,7 @@ Singleton {
     // one is a wake-up cost, the other spawns a process.
     readonly property int gpuSampleInterval: metrics.gpuKind === "agx" ? fastIntervalMs : slowIntervalMs
     readonly property int gpuHistoryLength: Math.max(2, Math.round(historySeconds * 1000 / Math.max(250, gpuSampleInterval)))
-    readonly property string gpuDetectScriptPath: decodeURIComponent(Qt.resolvedUrl("../detect-gpu.sh").toString().replace("file://", ""))
+    readonly property string gpuDetectScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/detect-gpu.sh").toString().replace("file://", ""))
 
     property real memoryPressure10: 0
     property real memoryPressure60: 0
@@ -433,7 +433,7 @@ Singleton {
     property real netSessionSavedRxKb: 0
     property real netSessionSavedTxKb: 0
     property bool netSessionLoaded: false
-    readonly property string netSessionScriptPath: decodeURIComponent(Qt.resolvedUrl("../net-session.sh").toString().replace("file://", ""))
+    readonly property string netSessionScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/net-session.sh").toString().replace("file://", ""))
 
     function applyNetSession(content) {
         const fields = String(content || "").trim().split(/\s+/);
@@ -602,8 +602,8 @@ Singleton {
         return false;
     }
 
-    readonly property string wifiFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../wifi-freq.sh").toString().replace("file://", ""))
-    readonly property string wanLookupScriptPath: decodeURIComponent(Qt.resolvedUrl("../wan-lookup.sh").toString().replace("file://", ""))
+    readonly property string wifiFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/wifi-freq.sh").toString().replace("file://", ""))
+    readonly property string wanLookupScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/wan-lookup.sh").toString().replace("file://", ""))
     property real wifiFreqMhz: 0
     property string wifiLinkSsid: ""
     property real wifiLinkSignal: 0
@@ -624,14 +624,14 @@ Singleton {
     // Emitted when the cached addresses no longer describe the current link.
     signal networkDetailsInvalidated
 
-    readonly property string temperatureScriptPath: decodeURIComponent(Qt.resolvedUrl("../temperature.sh").toString().replace("file://", ""))
+    readonly property string temperatureScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/temperature.sh").toString().replace("file://", ""))
     property bool hasTemperature: false
     property real temperatureC: 0
     property var temperatures: []
     property var fans: []
 
-    readonly property string cpuFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../cpu-freq.sh").toString().replace("file://", ""))
-    readonly property string powerRailsScriptPath: decodeURIComponent(Qt.resolvedUrl("../power-rails.sh").toString().replace("file://", ""))
+    readonly property string cpuFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/cpu-freq.sh").toString().replace("file://", ""))
+    readonly property string powerRailsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/power-rails.sh").toString().replace("file://", ""))
     property var coreFreqMhz: []
     property real uptimeSeconds: 0
     property string bootId: ""
@@ -639,18 +639,18 @@ Singleton {
     // until the id arrives, then judge the samples against it.
     property var pendingHistory: null
 
-    readonly property string installDateScriptPath: decodeURIComponent(Qt.resolvedUrl("../system-age.sh").toString().replace("file://", ""))
+    readonly property string installDateScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/system-age.sh").toString().replace("file://", ""))
     property string installDate: ""
     property string updateDate: ""
     property real installEpoch: 0
 
-    readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../deps.sh").toString().replace("file://", ""))
+    readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []
     readonly property var missingRequiredDeps: missingDeps.filter(function (dep) {
         return dep.kind === "required";
     })
 
-    readonly property string alertsScriptPath: decodeURIComponent(Qt.resolvedUrl("../alerts.sh").toString().replace("file://", ""))
+    readonly property string alertsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/alerts.sh").toString().replace("file://", ""))
     readonly property int alertsIntervalMs: 60000
     property var failedSystemUnits: []
     property var failedUserUnits: []
@@ -705,7 +705,7 @@ Singleton {
     // UPower never says when the cable was last (un)plugged, so the change is
     // stamped here and written to the shell state dir; power-state.sh reads it
     // back after a restart.
-    readonly property string powerStateScriptPath: decodeURIComponent(Qt.resolvedUrl("../power-state.sh").toString().replace("file://", ""))
+    readonly property string powerStateScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/power-state.sh").toString().replace("file://", ""))
     property real batteryStateSince: 0
     property bool powerStateKnown: false
     property bool powerStatePlugged: false

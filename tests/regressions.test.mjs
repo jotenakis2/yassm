@@ -1,5 +1,7 @@
 // Small structural guards for fixes that are easy to lose in a refactor.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const bar = readFileSync(new URL("../BarWidget.qml", import.meta.url), "utf8");
 const panel = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
@@ -9,16 +11,16 @@ const desktop = readFileSync(new URL("../DesktopWindow.qml", import.meta.url), "
 const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
 const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8");
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
-const rails = readFileSync(new URL("../power-rails.sh", import.meta.url), "utf8");
-const loadHistory = readFileSync(new URL("../load-history.sh", import.meta.url), "utf8");
-const powerState = readFileSync(new URL("../power-state.sh", import.meta.url), "utf8");
-const netSession = readFileSync(new URL("../net-session.sh", import.meta.url), "utf8");
-const saveHistory = readFileSync(new URL("../save-history.sh", import.meta.url), "utf8");
-const alertsLog = readFileSync(new URL("../alerts-log.sh", import.meta.url), "utf8");
-const alertsView = readFileSync(new URL("../alerts-view.sh", import.meta.url), "utf8");
-const systemAge = readFileSync(new URL("../system-age.sh", import.meta.url), "utf8");
-const launchApp = readFileSync(new URL("../launch-app.sh", import.meta.url), "utf8");
-const wanLookup = readFileSync(new URL("../wan-lookup.sh", import.meta.url), "utf8");
+const rails = readFileSync(new URL("../scripts/power-rails.sh", import.meta.url), "utf8");
+const loadHistory = readFileSync(new URL("../scripts/load-history.sh", import.meta.url), "utf8");
+const powerState = readFileSync(new URL("../scripts/power-state.sh", import.meta.url), "utf8");
+const netSession = readFileSync(new URL("../scripts/net-session.sh", import.meta.url), "utf8");
+const saveHistory = readFileSync(new URL("../scripts/save-history.sh", import.meta.url), "utf8");
+const alertsLog = readFileSync(new URL("../scripts/alerts-log.sh", import.meta.url), "utf8");
+const alertsView = readFileSync(new URL("../scripts/alerts-view.sh", import.meta.url), "utf8");
+const systemAge = readFileSync(new URL("../scripts/system-age.sh", import.meta.url), "utf8");
+const launchApp = readFileSync(new URL("../scripts/launch-app.sh", import.meta.url), "utf8");
+const wanLookup = readFileSync(new URL("../scripts/wan-lookup.sh", import.meta.url), "utf8");
 const format = readFileSync(new URL("../lib/Format.qml", import.meta.url), "utf8");
 const i18n = readFileSync(new URL("../lib/I18n.qml", import.meta.url), "utf8");
 let failures = 0;
@@ -41,6 +43,20 @@ function checkNotFor(label, source, needle) {
     if (source.includes(needle)) {
         failures += 1;
         console.error(`FAIL ${label}`);
+    }
+}
+
+// Every script path a QML file resolves must exist: a missed "../scripts/"
+// edit would otherwise fail silently at runtime.
+const rootDir = fileURLToPath(new URL("..", import.meta.url));
+
+for (const qml of ["BarWidget.qml", "lib/SystemMetrics.qml"]) {
+    const source = readFileSync(new URL(`../${qml}`, import.meta.url), "utf8");
+
+    for (const match of source.matchAll(/resolvedUrl\("([^"]+\.sh)"\)/g)) {
+        const target = resolve(rootDir, dirname(qml), match[1]);
+
+        checkTrue(`${qml}: resolved script ${match[1]} does not exist`, existsSync(target));
     }
 }
 

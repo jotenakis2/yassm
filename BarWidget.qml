@@ -14,16 +14,16 @@ BarWidget {
 
     moduleName: "io.github.jotenakis2.yassm"
 
-    readonly property string procSnapshotPath: decodeURIComponent(Qt.resolvedUrl("proc-snapshot.sh").toString().replace("file://", ""))
-    readonly property string diskIoScriptPath: decodeURIComponent(Qt.resolvedUrl("disk-io.sh").toString().replace("file://", ""))
-    readonly property string alertsViewScriptPath: decodeURIComponent(Qt.resolvedUrl("alerts-view.sh").toString().replace("file://", ""))
-    readonly property string sensorsOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("sensors-open.sh").toString().replace("file://", ""))
-    readonly property string commandOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("command-open.sh").toString().replace("file://", ""))
-    readonly property string appLauncherScriptPath: decodeURIComponent(Qt.resolvedUrl("launch-app.sh").toString().replace("file://", ""))
-    readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("list-apps.sh").toString().replace("file://", ""))
-    readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("save-history.sh").toString().replace("file://", ""))
-    readonly property string historyLoadScriptPath: decodeURIComponent(Qt.resolvedUrl("load-history.sh").toString().replace("file://", ""))
-    readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("alerts-log.sh").toString().replace("file://", ""))
+    readonly property string procSnapshotPath: decodeURIComponent(Qt.resolvedUrl("scripts/proc-snapshot.sh").toString().replace("file://", ""))
+    readonly property string diskIoScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/disk-io.sh").toString().replace("file://", ""))
+    readonly property string alertsViewScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/alerts-view.sh").toString().replace("file://", ""))
+    readonly property string sensorsOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/sensors-open.sh").toString().replace("file://", ""))
+    readonly property string commandOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/command-open.sh").toString().replace("file://", ""))
+    readonly property string appLauncherScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/launch-app.sh").toString().replace("file://", ""))
+    readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/list-apps.sh").toString().replace("file://", ""))
+    readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/save-history.sh").toString().replace("file://", ""))
+    readonly property string historyLoadScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/load-history.sh").toString().replace("file://", ""))
+    readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/alerts-log.sh").toString().replace("file://", ""))
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/yassm"
     // Filled on demand for the click picker in Settings.
     property var clickAppChoices: []

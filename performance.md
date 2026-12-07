@@ -73,7 +73,7 @@ import os, subprocess
 u = s = 0.0
 for _ in range(10):
     before = os.times()
-    subprocess.run(["./temperature.sh"], stdout=subprocess.DEVNULL)
+    subprocess.run(["./scripts/temperature.sh"], stdout=subprocess.DEVNULL)
     after = os.times()
     u += after.children_user - before.children_user
     s += after.children_system - before.children_system

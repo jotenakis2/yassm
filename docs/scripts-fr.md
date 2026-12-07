@@ -44,6 +44,9 @@ Quickshell (QML)
 └── check.sh                  qualité locale (hors exécution du plugin)
 ```
 
+Tous les scripts sauf `check.sh` vivent dans `scripts/` ; `check.sh` reste à la
+racine, à côté de `manifest.json` et `tests/`.
+
 Répertoire d'état commun :
 
 ```text
@@ -602,18 +605,18 @@ exécutée par un shell. Le texte vient des Réglages, pas d'une source externe.
 ```bash
 cd ~/.config/omarchy/plugins/io.github.jotenakis2.yassm
 
-bash temperature.sh
-bash alerts.sh all
-bash system-age.sh
-bash deps.sh
-bash wifi-freq.sh wlan0
-bash net-session.sh read
-bash power-state.sh read
-bash load-history.sh "${XDG_STATE_HOME:-$HOME/.local/state}/yassm/history.json"
+bash scripts/temperature.sh
+bash scripts/alerts.sh all
+bash scripts/system-age.sh
+bash scripts/deps.sh
+bash scripts/wifi-freq.sh wlan0
+bash scripts/net-session.sh read
+bash scripts/power-state.sh read
+bash scripts/load-history.sh "${XDG_STATE_HOME:-$HOME/.local/state}/yassm/history.json"
 
 # Écritures (répertoire d'état temporaire pour ne pas toucher au vrai) :
-XDG_STATE_HOME=$(mktemp -d) bash save-history.sh <<< '{"savedAt":1,"series":{}}'
-XDG_STATE_HOME=$(mktemp -d) bash alerts-log.sh service "test"
+XDG_STATE_HOME=$(mktemp -d) bash scripts/save-history.sh <<< '{"savedAt":1,"series":{}}'
+XDG_STATE_HOME=$(mktemp -d) bash scripts/alerts-log.sh service "test"
 ```
 
 Le bit exécutable n'étant pas uniforme, préfixer par `bash` évite toute

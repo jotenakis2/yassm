@@ -24,11 +24,11 @@ jobs:
           install -m 0755 /tmp/shellcheck-v0.11.0/shellcheck "$HOME/.local/bin/shellcheck"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           shellcheck --version
-          shellcheck --enable=all ./*.sh
+          shellcheck --enable=all ./*.sh ./scripts/*.sh
 
       - name: Bash syntax
         run: |
-          for script in ./*.sh; do
+          for script in ./*.sh ./scripts/*.sh; do
             bash -n "$script"
           done
 

@@ -12,7 +12,7 @@ fail() {
 
 omarchy plugin validate .
 
-bash -n check.sh load-history.sh wan-lookup.sh alerts.sh alerts-log.sh alerts-view.sh cpu-freq.sh deps.sh detect-gpu.sh disk-io.sh save-history.sh system-age.sh command-open.sh command-view.sh launch-app.sh list-apps.sh net-session.sh power-rails.sh power-state.sh proc-snapshot.sh sensors-open.sh sensors-view.sh temperature.sh wifi-freq.sh
+bash -n check.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/proc-snapshot.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
 
 # `shellcheck` must be the real ShellCheck: until 2026-11-19 the name was
 # served by shuck's compatibility engine, which omits the optional style rules
@@ -33,7 +33,7 @@ fi
 
 if [[ -n ${shellcheck_bin} ]]; then
 	# Every script must pass all ShellCheck checks, including style ones.
-	"${shellcheck_bin}" --enable=all check.sh load-history.sh wan-lookup.sh alerts.sh alerts-log.sh alerts-view.sh cpu-freq.sh deps.sh detect-gpu.sh disk-io.sh save-history.sh system-age.sh command-open.sh command-view.sh launch-app.sh list-apps.sh net-session.sh power-rails.sh power-state.sh proc-snapshot.sh sensors-open.sh sensors-view.sh temperature.sh wifi-freq.sh
+	"${shellcheck_bin}" --enable=all check.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/proc-snapshot.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
 fi
 
 # The graph geometry and the trend are plain functions: node runs the same
@@ -68,7 +68,7 @@ repo_name=$(basename "${PWD}")
 	|| fail "manifest id (${manifest_id}) != directory name or .${repo_name} suffix"
 
 # ------------------------------------------------------- script contracts
-gpu_json=$(./detect-gpu.sh)
+gpu_json=$(./scripts/detect-gpu.sh)
 
 if command -v jq >/dev/null 2>&1; then
 	printf '%s' "${gpu_json}" | jq -e '
@@ -81,7 +81,7 @@ fi
 
 # value<TAB>label<TAB>path and fan<TAB>rpm<TAB>label<TAB>path: the panel keys
 # its per-sensor toggles on the path plus the label.
-./temperature.sh | awk -F'\t' '
+./scripts/temperature.sh | awk -F'\t' '
 	$1 == "fan" {
 		if (NF != 4 || $2 !~ /^[0-9]+$/ || $3 == "" || $4 == "") exit 1
 		next
@@ -92,7 +92,7 @@ fi
 # Apple Silicon: the thermal framework mirrors the macsmc die sensors as
 # cpu-pXX-thermal zones. Listing both makes the sensor list flicker, and the
 # settings then hide the hwmon rows: fail when a mirror slips in beside them.
-if ./temperature.sh | awk -F'\t' '
+if ./scripts/temperature.sh | awk -F'\t' '
 	$2 ~ /^P[0-9]+-cluster Tp/ { die = 1 }
 	$2 ~ /^cpu-p[0-9]+-thermal$/ { mirror = 1 }
 	END { exit (die && mirror) ? 0 : 1 }
@@ -104,12 +104,12 @@ fi
 # shell still running the previous caller keeps saving while the tree updates.
 history_tmp=$(mktemp -d "${TMPDIR:-/tmp}/yassm-history.XXXXXX")
 
-printf '%s' '{"savedAt":1,"probe":true}' | XDG_STATE_HOME="${history_tmp}" bash save-history.sh \
+printf '%s' '{"savedAt":1,"probe":true}' | XDG_STATE_HOME="${history_tmp}" bash scripts/save-history.sh \
 	|| fail "save-history.sh refused a stdin payload"
 grep -q '"probe":true' "${history_tmp}/yassm/history.json" \
 	|| fail "save-history.sh did not store the stdin payload"
 
-XDG_STATE_HOME="${history_tmp}" bash save-history.sh '{"savedAt":2,"probe":false}' \
+XDG_STATE_HOME="${history_tmp}" bash scripts/save-history.sh '{"savedAt":2,"probe":false}' \
 	|| fail "save-history.sh refused the argument payload"
 grep -q '"probe":false' "${history_tmp}/yassm/history.json" \
 	|| fail "save-history.sh did not store the argument payload"
