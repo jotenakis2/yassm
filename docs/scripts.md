@@ -1,0 +1,628 @@
+# YASSM's scripts
+
+**English** | [Français](scripts-fr.md)
+
+This document describes the role, the input/output contract and the guarantees
+of every shell script in the plugin. It complements `performance.md` (cost) and
+the `README` (visible behaviour).
+
+All scripts are launched **through the interpreter** (`bash script.sh` or
+`timeout N bash script.sh`) from QML: the executable bit is not required to
+work, even though it is kept on most files.
+
+---
+
+## 1. Overview
+
+```
+Quickshell (QML)
+├── SystemMetrics.qml ── periodic and on-demand collection
+│   ├── temperature.sh        sensors and fans
+│   ├── cpu-freq.sh           per-core frequencies
+│   ├── detect-gpu.sh         GPU detection (once)
+│   ├── wifi-freq.sh          SSID / frequency / signal
+│   ├── power-rails.sh        Apple power rail paths
+│   ├── alerts.sh             failed units + zombies
+│   ├── wan-lookup.sh         public address (opt-in)
+│   ├── system-age.sh         install date / last update
+│   ├── deps.sh               missing tools
+│   ├── net-session.sh        read/write network totals
+│   └── power-state.sh        read/write battery timestamps
+├── BarWidget.qml ── interaction and state
+│   ├── save-history.sh       write the graphs (every 15 s)
+│   ├── load-history.sh       read them back at startup
+│   ├── alerts-log.sh         append an alert (lock + rotation)
+│   ├── proc-snapshot.sh      process table (CPU)
+│   ├── disk-io.sh            per-process I/O (DISK)
+│   ├── list-apps.sh          .desktop entries for the picker
+│   ├── launch-app.sh         launch an application
+│   ├── command-open.sh       custom command in a terminal
+│   ├── command-view.sh       run it, then "Press Enter"
+│   ├── sensors-open.sh       open the sensors report
+│   └── alerts-view.sh        alerts report in a pager
+├── sensors-view.sh           (launched by sensors-open.sh)
+└── check.sh                  local quality gate (not used at runtime)
+```
+
+Shared state directory:
+
+```text
+${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
+├── history.json      five-minute graph snapshot
+├── net-session       network totals for this session (with boot id)
+├── power             battery timestamps
+├── alerts.log        short alert history
+├── alerts.lock       flock lock file (contents ignored)
+├── history.XXXXXX    save-history.sh temporary
+├── .alerts.log.XXXXXX  rotation temporary
+├── .power.XXXXXX     power-state.sh temporary
+└── .net-session.XXXXXX  net-session.sh temporary
+```
+
+---
+
+## 2. Summary table
+
+| Script | Purpose | Caller | Cadence | Output |
+| --- | --- | --- | --- | --- |
+| `temperature.sh` | °C sensors and fans | `SystemMetrics` | fast (sampling loop) | tab-separated lines |
+| `cpu-freq.sh` | MHz per core | `SystemMetrics` | fast (CPU tooltip) | `index MHz` |
+| `detect-gpu.sh` | GPU detection | `SystemMetrics` | once | one-line JSON |
+| `wifi-freq.sh` | SSID / frequency / signal | `SystemMetrics` | fast (NET tooltip) | `key value` |
+| `power-rails.sh` | Apple rail paths | `SystemMetrics` | at startup | `total/ac<TAB>path` |
+| `alerts.sh` | failed units, zombies | `SystemMetrics` | 60 s | tab-separated lines |
+| `wan-lookup.sh` | public address | `SystemMetrics` | opt-in, 5 min cache | ipinfo JSON |
+| `system-age.sh` | install/update dates | `SystemMetrics` | once | 4 lines |
+| `deps.sh` | missing dependencies | `SystemMetrics` | once | `type<TAB>tool<TAB>purpose` |
+| `net-session.sh` | persisted network totals | `SystemMetrics` | startup + 60 s | `rx tx` |
+| `power-state.sh` | battery timestamps | `SystemMetrics` | startup + changes | 4 `key value` lines |
+| `save-history.sh` | writes `history.json` | `BarWidget` | 15 s | — |
+| `load-history.sh` | reads `history.json` | `BarWidget` | startup | JSON |
+| `alerts-log.sh` | appends an alert | `BarWidget` | per alert (10 min/kind) | — |
+| `proc-snapshot.sh` | process table | `BarWidget` | CPU tooltip | two sections |
+| `disk-io.sh` | per-process I/O | `BarWidget` | DISK tooltip | `pid<TAB>comm<TAB>read<TAB>write` |
+| `list-apps.sh` | installed applications | `SettingsPanel` | picker opened | `id<TAB>name` |
+| `launch-app.sh` | launches an application | `BarWidget` | click | — |
+| `command-open.sh` | command terminal | `BarWidget` | click | — |
+| `command-view.sh` | run + wait for Enter | `command-open.sh` | click | — |
+| `sensors-open.sh` | opens the sensors report | `BarWidget` | click | — |
+| `sensors-view.sh` | `sensors` report | `sensors-open.sh` | click | report + Enter |
+| `alerts-view.sh` | alerts report | `BarWidget` | click | report + pager |
+| `check.sh` | local tests and lint | developer / CI | on demand | log |
+
+---
+
+## 3. System collection (`lib/SystemMetrics.qml`)
+
+### 3.1 `temperature.sh`
+
+**Purpose**: read temperature sensors and fans from `/sys/class/hwmon` and
+`/sys/class/thermal`, without depending on `lm_sensors`.
+
+**Input**: none.
+
+**Output** (stdout):
+
+```text
+<millidegrees>\t<label>\t<sysfs path relative to /sys/class>
+fan\t<rpm>\t<label>\t<sysfs path>
+```
+
+Example:
+
+```text
+47800	Package id 0	hwmon/hwmon0/temp1_input
+fan	2150	CPU Fan	hwmon/hwmon3/fan1_input
+```
+
+**Flow**
+
+1. Walk every readable `temp*_input`.
+2. Skip a value that is not numeric, is zero (the "no reading" sentinel) or
+   falls outside `(-200000, 200000)` millidegrees.
+3. Pick the label: `*_label` if it exists and is not `temp`, otherwise the
+   hwmon device `name`, otherwise `hwmon`.
+4. Remember device names and raw values for deduplication.
+5. Then walk the `thermal_zone*/temp` files and drop a zone that:
+   - carries a label already listed from hwmon,
+   - or reads within ±0.2 °C of a hwmon value (both interfaces are read a few
+     milliseconds apart),
+   - or, on Apple Silicon, is a `cpu-pXX-thermal` mirror of the macsmc
+     `P?-cluster Tp...` clusters.
+6. Walk the `fan*_input` files and print the RPM (a stopped fan stays listed).
+
+**Guarantees**: never blocks (bounded sysfs reads), does not fail on a missing
+sensor, deduplicates interfaces that expose the same physical sensor.
+
+**Cost**: one sysfs walk, proportional to the number of sensors.
+
+### 3.2 `cpu-freq.sh`
+
+**Purpose**: current frequency per core (CPU tooltip, power line).
+
+**Input**: none.
+
+**Output**: one line per core, `index MHz`:
+
+```text
+0 2600
+1 2600
+```
+
+**Flow**: glob `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` (kHz);
+skip an unreadable or non-numeric file; divide by 1000; take the index from
+the path.
+
+**Guarantees**: `nullglob`, so no file means no output (machine without
+cpufreq) and no error.
+
+### 3.3 `detect-gpu.sh`
+
+**Purpose**: find a GPU utilisation source and how to read it.
+
+**Input**: none.
+
+**Output**: one JSON object on a single line:
+
+```json
+{"kind":"sysfs","path":"/sys/class/drm/card0/device/gpu_busy_percent","command":"","memory":""}
+```
+
+`kind` is `sysfs`, `nvidia`, `agx` or `none`.
+
+**Preference order**
+
+1. `gpu_busy_percent` in sysfs (free read, does not wake a suspended NVIDIA
+   GPU);
+2. `nvidia-smi` when installed (the JSON carries the full command, run later
+   by QML);
+3. `agx_stats` (Apple Silicon);
+4. `none`: the tooltip shows `--`, but `gpu_memory` stays available when
+   present.
+
+**Guarantees**: the JSON is escaped (`\` and `"`), one line only, and the sysfs
+symlink graph is never traversed with `find -L` (which can block).
+
+### 3.4 `wifi-freq.sh`
+
+**Purpose**: Wi-Fi link details without privileges.
+
+**Input**: interface name (first argument).
+
+**Output**: `key value` lines, in this possible order:
+
+```text
+ssid Home
+freq 2447
+signal -47
+```
+
+**Flow**: `iw dev <iface> link`, then extract `freq`, `SSID`, `signal`; when
+`iw` returns nothing (permissions or driver), fall back to `nmcli -t -f
+IN-USE,FREQ device wifi list` for the frequency alone.
+
+**Guarantees**: a missing interface exits 0 immediately; every value is
+validated before printing (numbers, SSID kept to one line).
+
+### 3.5 `power-rails.sh`
+
+**Purpose**: locate the macsmc "system power" and "AC input" rails (Apple
+Silicon) so QML can read them through a `FileView` with no process.
+
+**Output**:
+
+```text
+total\t/sys/class/hwmon/hwmon2/power1_input
+ac\t/sys/class/hwmon/hwmon2/power3_input
+```
+
+**Flow**: walk `power*_input`, read `*_label`, lower-case it, and match broad
+patterns (`system power`, `total power`, `ac power`, `charger power`…). Nothing
+is printed on a machine without these rails, which is a normal answer.
+
+### 3.6 `alerts.sh`
+
+**Purpose**: single source for alerts (tooltip and report).
+
+**Input**: `all` (default), `units` or `zombie`.
+
+**Environment**: `YASSM_ZOMBIE_MIN_AGE` (seconds, default 60).
+
+**Output**:
+
+```text
+system\t<unit>
+user\t<unit>
+zombie\t<pid>\t<name>\t<age_s>\t<ppid>\t<parent name>
+```
+
+**Flow**
+
+1. `systemctl --failed --no-legend --plain --no-pager` (system, then
+   `--user`), keeping the first column.
+2. `ps -eo pid=,ppid=,stat=,etimes=,comm=` into an `awk` that:
+   - stores pid, ppid, state, age and name (the remaining fields are joined
+     back for names containing spaces);
+   - keeps only `Z` states older than the threshold;
+   - resolves the parent name from the same table (`?` when unknown).
+
+**Guarantees**: a single `ps` (no bash `/proc` loop), configurable threshold,
+no writes.
+
+### 3.7 `wan-lookup.sh`
+
+**Purpose**: **opt-in** public address and country lookup through
+`ipinfo.io`.
+
+**Input**: none.
+
+**Output**: the `ipinfo.io/json` response, **capped at 4 KiB**.
+
+**Flow**:
+
+```bash
+timeout 5 curl -fsS --max-time 5 --max-filesize 4096 https://ipinfo.io/json | head -c 4096
+```
+
+`--max-filesize` rejects a response announced as too large; `head -c` closes
+the pipe after 4 KiB even when the server ignores `Content-Length` (chunked
+response). QML parses only when the text starts with `{`, then validates the
+IP shape.
+
+**Trigger**: only when a widget enabled **Settings → Data → Public address
+lookup (ipinfo.io)**; 5-minute cache or an uplink change.
+
+### 3.8 `system-age.sh`
+
+**Purpose**: installation date and last update.
+
+**Output**: four lines:
+
+```text
+9 Sept 2026
+1788904800
+7 Dec 2026
+1796598000
+```
+
+(human date, timestamp, update date, timestamp).
+
+**Flow**
+
+1. First line of `/var/log/pacman.log` (the first transaction is the install).
+2. Otherwise, the birth time of `/` (`stat -c %W`).
+3. Last `[ALPM] starting full system upgrade` or `[ALPM] upgraded` line within
+   the last 5000 lines of the **last 2 MiB** of the log.
+4. Otherwise, empty fields.
+
+**Guarantees**: bounded reads (2 MiB / 64 KiB), and QML never depends on a
+locale date format (timestamps travel with the dates).
+
+### 3.9 `deps.sh`
+
+**Purpose**: list the tools whose absence removes a feature.
+
+**Output**: `<type><TAB><tool><TAB><purpose>`, with `type` ∈
+`required|optional`, only for missing tools.
+
+**Flow**: an internal dependency table, `command -v` for each. `btop` and
+`nvidia-smi` are not listed: they are conveniences, not defects.
+
+### 3.10 `net-session.sh`
+
+**Purpose**: keep network totals for one session (not across a reboot).
+
+**Input**:
+
+```text
+net-session.sh read
+net-session.sh write <rx_kb> <tx_kb>
+```
+
+**`read` output**: `rx tx` when the file belongs to the current boot,
+otherwise nothing.
+
+**State file**: `<boot_id> <rx> <tx>` (one line, mode 600).
+
+**`write` flow**
+
+1. Refuse an empty boot id or non-numeric totals (1–18 digits).
+2. Refuse a linked state directory, create it, make it 700.
+3. Write to a `mktemp`, `chmod 600`, then `mv -f` (atomic rename).
+
+**`read` flow**
+
+1. Refuse a linked or non-regular file; refuse anything over 1 KiB.
+2. Read with `dd iflag=nofollow bs=1024 count=1`.
+3. Check the boot id, then `rx`/`tx` against 1–18 digits.
+4. Print the normalised line.
+
+**Guarantees**: O_NOFOLLOW, bounded size, bounded fields, atomic write.
+
+**Cadence**: read at startup; write every 60 s, and only when the totals have
+moved.
+
+### 3.11 `power-state.sh`
+
+**Purpose**: "cable plugged" and "charging" timestamps, so durations stay
+correct after a shell restart.
+
+**Input**:
+
+```text
+power-state.sh read
+power-state.sh write <0|1> <plugged_ms> <charging_ms>
+```
+
+**`read` output**:
+
+```text
+boot <uuid>
+plugged 0|1
+plugged_since <epoch_ms>
+charging_since <epoch_ms>
+```
+
+**Flow**: the same checks as `net-session.sh` (700 directory, regular
+non-linked file, read capped at 4 KiB with `dd iflag=nofollow`, `mktemp` +
+`mv` write). `write` validates `0|1` and two 1–18 digit integers.
+
+**Guarantees**: a file with an unexpected shape is ignored, never interpreted
+as a duration.
+
+### 3.12 `proc-snapshot.sh`
+
+**Purpose**: raw material for the CPU/RAM columns (CPU time, RSS, owner).
+
+**Output**:
+
+```text
+--uids--
+<pid> <uid>
+...
+--stats--
+<line from /proc/<pid>/stat>
+...
+```
+
+**Flow**: `find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n'`
+for the owner table, then one single-line read per `/proc/<pid>/stat`.
+
+**Guarantees**: the first separator opens the owner table and the second
+closes it, so a process name cannot forge them; each file is read once.
+
+### 3.13 `disk-io.sh`
+
+**Purpose**: per-process I/O counters, turned into rates by QML.
+
+**Output**: `pid<TAB>comm<TAB>read_bytes<TAB>write_bytes`.
+
+**Flow**: for every readable `/proc/<pid>`, read `/proc/<pid>/io` (only the
+`read_bytes`/`write_bytes` keys) and `/proc/<pid>/comm`. Processes owned by
+other users are skipped (unreadable files).
+
+---
+
+## 4. Persistent state
+
+### 4.1 `save-history.sh`
+
+**Purpose**: write the graph snapshot every 15 s.
+
+**Input**: JSON on **stdin** (the older argument form is still accepted).
+
+**Limit**: 1 MiB. Beyond that the script refuses and reads at most one byte
+past the limit (no full load).
+
+**Flow**
+
+1. Refuse an empty or oversized payload.
+2. `umask 077`; refuse a linked state directory; create it and make it 700.
+3. Write to a `mktemp` inside the directory, `chmod 600`, then `mv -f` onto
+   `history.json`.
+
+**Guarantees**: a reader never sees a half-written file; an existing link at
+the destination is replaced, not followed; the content stays private.
+
+### 4.2 `load-history.sh`
+
+**Purpose**: read the snapshot back when the shell starts.
+
+**Input**: path to `history.json`.
+
+**Output**: the JSON on stdout, or nothing.
+
+**Flow**
+
+1. Refuse an empty path, a link (`-L`) or a non-regular file.
+2. Refuse a size above 256 KiB (`stat`).
+3. Read with `timeout 5 dd iflag=nofollow bs=65536 count=4`: O_NOFOLLOW closes
+   the race between the check and the read, and the byte count bounds the
+   stream.
+
+**QML side**: `restoreHistories` ignores invalid JSON, a file from another
+boot, or a file older than the five-minute window; otherwise it shifts the
+series by the downtime and keeps the newest sample on the right.
+
+### 4.3 `alerts-log.sh`
+
+**Purpose**: append an alert to the short history (200 lines max).
+
+**Input**: `<key> <label>`.
+
+**Flow**
+
+1. Clean and bound: lower-case key (≤ 32), label without tabs or newlines
+   (≤ 512).
+2. Refuse a linked state directory, create it as 700.
+3. Exclusive `flock` on `alerts.lock` (5 s max wait): two bars cannot lose a
+   line during rotation.
+4. Append `<epoch><TAB><key><TAB><label>` with `dd oflag=append,nofollow
+   notrunc`.
+5. Rotation: read the **last 256 KiB** with `dd iflag=nofollow`, keep the last
+   200 lines, write to `mktemp`, `chmod 600`, `mv -f`.
+
+**Limits**: `flock` is advisory (only cooperating writers are serialised); the
+lock is opened after an `-L` check, inside a 700 directory.
+
+---
+
+## 5. Reports and actions
+
+### 5.1 `alerts-view.sh`
+
+**Purpose**: full report opened by the Alerts click.
+
+**Output**: a temporary file handed to the pager (`bat` when present,
+otherwise `less -R +G`, otherwise `cat`).
+
+**Content**
+
+1. Last hour of the journal (`journalctl -b -p 3 --since=-1h`).
+2. Failed systemd units (system), with 20 journal lines per unit.
+3. Same for the user manager.
+4. Zombies from `alerts.sh zombie`, reformatted.
+5. Last ten alerts from the history, with the epoch validated (1–12 digits)
+   and the message truncated.
+
+**Guarantees**: the history is read with `dd iflag=nofollow` over its last
+256 KiB before `tail`; a malformed row is ignored, not interpreted.
+
+### 5.2 `sensors-view.sh`
+
+**Purpose**: `sensors` report in a floating terminal.
+
+**Flow**: take focus (`hyprctl`), run `sensors` (coloured by `grc` when
+present), wait for Enter. When `sensors` is missing, print the installation
+hint.
+
+### 5.3 `sensors-open.sh`
+
+**Purpose**: launch `sensors-view.sh` in a terminal tagged
+`org.omarchy.yassm-sensors`, then give it the keyboard (two attempts one
+second apart, since the window can map late).
+
+### 5.4 `launch-app.sh`
+
+**Purpose**: launch a `.desktop` entry chosen in the click picker.
+
+**Input**: application id (file name without `.desktop`).
+
+**Validation**: `^[A-Za-z0-9_+][A-Za-z0-9._+-]*$` — never a path.
+
+**Flow**
+
+1. Look for `<id>.desktop` in `XDG_DATA_HOME/applications`, then in each
+   `XDG_DATA_DIRS/applications`.
+2. Read `Exec=` (≤ 4096 characters) and `Terminal=` (≤ 16).
+3. Strip field codes (`%f`, `%U`…) from the command.
+4. Terminal entry → `omarchy-launch-tui` with already-split words (no shell);
+   otherwise `uwsm-app -- gtk-launch <id>.desktop`.
+
+### 5.5 `list-apps.sh`
+
+**Purpose**: feed the Settings application picker.
+
+**Output**: `id<TAB>name`, sorted by name.
+
+**Flow**: walk the `applications` directories user-first then system, skip
+duplicate ids, `NoDisplay=true` or `Hidden=true` entries, and empty names. The
+name is truncated to 256 characters.
+
+### 5.6 `command-open.sh`
+
+**Purpose**: run the custom command of a click inside a terminal.
+
+**Input**: `[--no-wait] <command…>`.
+
+**Flow**
+
+- With the wait: `omarchy-launch-or-focus-tui --app-id=org.omarchy.yassm-command
+  bash command-view.sh "$@"`; `command-view.sh` runs it and waits for Enter.
+- Without the wait: `omarchy-launch-tui --app-id=… bash -lc "$*"` (the launcher
+  rebuilds its command line without quoting, so pass straight to the
+  terminal).
+- Take focus twice (the window maps late).
+
+**Note**: this is the only place where a user-typed string is executed by a
+shell. The text comes from Settings, never from an external source.
+
+### 5.7 `command-view.sh`
+
+**Purpose**: run the command and keep the output readable.
+
+**Flow**: `bash -lc "$*"` (failure tolerated), then "Press Enter" /
+"Appuyez sur Entrée" according to `LANG`, then `read`.
+
+---
+
+## 6. Quality: `check.sh`
+
+`check.sh` is the local (and CI) gate. It runs, in order:
+
+1. `omarchy plugin validate .`;
+2. `bash -n` on every script;
+3. the **real** ShellCheck (`--enable=all`, `-x`, `-P SCRIPTDIR`), with an
+   explicit refusal of a compatibility-mode ShellCheck;
+4. the Node tests: graphs, history restore, block widths, sensors, desktop
+   geometry, settings panel, i18n tables, regression guards;
+5. version consistency (`manifest.json`, `README.md`, `README-fr.md`) and the
+   id matching the directory name;
+6. script contracts: `detect-gpu.sh` JSON, `temperature.sh` format, no sensor
+   mirrors, `history.json` write/read round trip;
+7. `qmllint` on `lib/` (zero warnings) and on the widgets (only the expected
+   Quickshell warnings are tolerated);
+8. refusal of unqualified `Color.` (Qt 6.12 shadowing).
+
+---
+
+## 7. Shared invariants
+
+| Invariant | Implementation |
+| --- | --- |
+| Short-lived process, never a daemon | each script exits; QML wraps it in `timeout` |
+| Bounded input | `dd iflag=nofollow` + `bs`/`count`, `head -c`, `tail -c`, `stat` |
+| Atomic writes | `mktemp` in the target directory, `chmod 600`, `mv -f` |
+| Private state directory | `umask 077`, refuse a linked directory, `chmod 700` |
+| No implicit shell | direct argv; only `command-*-.sh` runs user text |
+| Stable output | tab-separated or one-line JSON, fields validated on the QML side |
+| No network unless opt-in | `wan-lookup.sh` (ipinfo.io) and the `omarchy.org` ping, both off by default |
+
+---
+
+## 8. Running a script by hand
+
+```bash
+cd ~/.config/omarchy/plugins/io.github.jotenakis2.yassm
+
+bash temperature.sh
+bash alerts.sh all
+bash system-age.sh
+bash deps.sh
+bash wifi-freq.sh wlan0
+bash net-session.sh read
+bash power-state.sh read
+bash load-history.sh "${XDG_STATE_HOME:-$HOME/.local/state}/yassm/history.json"
+
+# Writes (temporary state directory, so the real one is untouched):
+XDG_STATE_HOME=$(mktemp -d) bash save-history.sh <<< '{"savedAt":1,"series":{}}'
+XDG_STATE_HOME=$(mktemp -d) bash alerts-log.sh service "test"
+```
+
+The executable bit is not uniform, so prefixing with `bash` avoids surprises.
+
+---
+
+## 9. Adding a script: checklist
+
+1. Header `#!/usr/bin/env bash`, `# shellcheck enable=all`,
+   `set -euo pipefail`.
+2. Validate the input (regex, length, file type) before any use.
+3. Bounded read: `dd iflag=nofollow` or `head -c` / `tail -c`.
+4. Atomic write: `mktemp` in the target directory, `chmod 600`, `mv -f`.
+5. Document the output (tabs or one-line JSON), never free multi-line text
+   into QML.
+6. `timeout` on the QML side, as short as possible.
+7. Add it to `bash -n` and ShellCheck in `check.sh`, plus a guard in
+   `tests/regressions.test.mjs`.
+8. `chmod 755` to stay consistent with the rest of the repository.
