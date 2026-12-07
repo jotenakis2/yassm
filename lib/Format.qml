@@ -12,56 +12,72 @@ QtObject {
         return (Number.isFinite(number) ? number : 0).toFixed(2).padStart(6, " ");
     }
 
+    // The rounding step follows the displayed unit: at or above ten, MiB and
+    // KiB drop to tens (512 MiB → 510) while GiB and TiB stay whole (15.02 GiB
+    // → 15). Below ten, one decimal is kept (9.35 GiB → 9.3), which is the only
+    // way to stay readable without rounding the value away.
+    function roundSize(value, unit) {
+        const number = Number(value);
+
+        if (!Number.isFinite(number) || number <= 0) {
+            return 0;
+        }
+
+        if (number < 10) {
+            return Math.round(number * 10) / 10;
+        }
+
+        if (unit === "GiB" || unit === "TiB") {
+            return Math.round(number);
+        }
+
+        return Math.round(number / 10) * 10;
+    }
+
+    // RAM and swap: whole GiB, not tens. At this scale the nearest ten is too
+    // coarse (15.02 GiB must not read 20 GiB); the integer keeps the reading.
     function formatKibAsGib(kilobytes) {
         const raw = Number(kilobytes) / 1048576;
         const value = Number.isFinite(raw) && raw > 0 ? raw : 0;
 
-        return value.toFixed(2) + " GiB";
+        return roundSize(value, "GiB") + " GiB";
     }
 
+    // Cumulative network totals: the nearest ten, no decimals. Below ten in
+    // the chosen unit the integer is kept (rounding 1.2 GiB to ten would read
+    // zero); the unit still switches at 1024 of the smaller one.
     function formatKibAsSize(kilobytes) {
         const value = Number(kilobytes);
 
         if (!Number.isFinite(value) || value <= 0) {
-            return "0.00 KiB";
+            return "0 KiB";
         }
+
+        let amount = value;
+        let unit = "KiB";
 
         if (value >= 1073741824) {
-            return (value / 1073741824).toFixed(2) + " TiB";
+            amount = value / 1073741824;
+            unit = "TiB";
+        } else if (value >= 1048576) {
+            amount = value / 1048576;
+            unit = "GiB";
+        } else if (value >= 1024) {
+            amount = value / 1024;
+            unit = "MiB";
         }
 
-        if (value >= 1048576) {
-            return (value / 1048576).toFixed(2) + " GiB";
-        }
-
-        if (value >= 1024) {
-            return (value / 1024).toFixed(2) + " MiB";
-        }
-
-        return value.toFixed(2) + " KiB";
+        return roundSize(amount, unit) + " " + unit;
     }
 
     function formatKib(kilobytes) {
-        const raw = Number(kilobytes);
-        const value = Number.isFinite(raw) && raw > 0 ? raw : 0;
-
-        if (value <= 0) {
-            return "0 MiB";
-        }
-
-        if (value >= 1048576) {
-            return (value / 1048576).toFixed(2) + " GiB";
-        }
-
-        return (value / 1024).toFixed(1) + " MiB";
+        return formatKibAsSize(kilobytes);
     }
 
-    // Mount rows can ask for whole GiB; the memory rows keep two decimals.
+    // Kept for callers that used to ask for decimals: the size rule above now
+    // owns the rounding, so the parameter is ignored.
     function formatBytesAsGib(bytes, decimals) {
-        const value = Number(bytes) / 1073741824;
-        const places = decimals === undefined ? 2 : Math.max(0, Math.min(2, Math.round(Number(decimals) || 0)));
-
-        return (Number.isFinite(value) ? value : 0).toFixed(places) + " GiB";
+        return roundSize(Number(bytes) / 1073741824, "GiB") + " GiB";
     }
 
     function formatRate(kib) {
@@ -120,6 +136,17 @@ QtObject {
         return text.slice(0, space).padStart(7, " ") + " " + text.slice(space + 1).padEnd(3, " ");
     }
 
+    // A cum cell, right-aligned: the "(cum …)" text ends on the right edge of
+    // its fixed field, so the closing parenthesis lines up across rows. The
+    // rounded sizes top out at 8 characters ("1000 MiB"), so a 9-character
+    // field (the label's length plus 12) leaves one spare cell instead of the
+    // three an 11-character field used to.
+    function formatSessionCell(kib, label) {
+        const name = String(label);
+
+        return ("(" + name + " " + formatKibAsSize(kib) + ")").padStart(name.length + 12, " ");
+    }
+
     function countryFlag(code) {
         const value = String(code || "").toUpperCase();
 
@@ -141,6 +168,18 @@ QtObject {
         const value = Number(kilobytes);
 
         return Number.isFinite(value) && value >= 1024 ? value : 0;
+    }
+
+    // Usage percentages are shown to the nearest ten: the disk fills slowly,
+    // and a two-digit tenth would only add noise (and width) for no decision.
+    function roundToTen(value) {
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+            return 0;
+        }
+
+        return Math.max(0, Math.min(100, Math.round(number / 10) * 10));
     }
 
     function formatDuration(seconds) {

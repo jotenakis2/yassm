@@ -168,21 +168,26 @@ rows marked below; it is on for the bar tooltip and off for the desktop
 stacks by default.
 
 - **CPU**: a five-minute braille graph, per-core usage in four columns (two
-  wide columns with frequencies when extended, more only past 20 cores), cores
-  read `01 → 4%`, the number dimmed on the desktop bubbles; top
+  wide columns with frequencies when extended, more only past 20 cores), the
+  columns spread across the bubble width, cores read `01 → 4%`, the number
+  dimmed on the desktop bubbles; top
   userland processes,
   split between you, root and
-  other accounts, each row showing its owner; PSI and per-core
-  frequencies (extended);
-- **RAM**: a five-minute braille graph, total, used, available and cache (two
-  columns, flush left and flush right, on the desktop bubbles); top userland processes, split between you,
+  other accounts, each row showing its owner; PSI — 10s/60s/300s on one line,
+  at the left, centre and right — and per-core frequencies (extended);
+- **RAM**: a five-minute braille graph, total, used, available and cache — two
+  columns, label at the left edge and size at the right, in the bar's default
+  view and on the desktop bubbles; top userland processes, split between you,
   root and other accounts, each row showing its owner; buffers, shared, the
   htop-style used figure and PSI (extended);
 - **Swap**: a five-minute braille graph, per-device usage, zram and zswap
-  details (extended; they read *Empty* until something is compressed). On the
-  desktop bubble the default view names the pools in use — `zram`, `zswap` or
-  both — in a second column, while the extended view lists them the same way
-  the bar tooltip does;
+  details (extended; they read *Empty* until something is compressed). In the
+  bar tooltip's extended device list the device name stays at the left edge and
+  `used / total (%)` is right-aligned on one table width, without a colon; the
+  desktop extended view keeps its colon rows. A zero size prints `0`, not
+  `0 GiB`. The default view names the pools in use — `zram`, `zswap` or both —
+  in a second column at the right edge, on both surfaces, while the extended
+  view lists them the same way the bar tooltip does;
 - **Disk**: a five-minute throughput graph on a logarithmic scale, labelled
   **trend** — one row is a constant factor — with reads in the normal
   colour and writes stacked on top in dim, so background traffic stays visible
@@ -191,22 +196,36 @@ stacks by default.
   mounts are queried when the tooltip opens, a mount that does not answer
   within 2 s is omitted). On the desktop bubble's default view the mounts sit
   two per line as `used/total`, without the percentage, and the unit follows
-  the mount's size: `/boot` reads `201/1024 MiB`, not `0/1 GiB`; I/O rates, PSI
-  and per-process I/O (extended);
+  the mount's size: `/boot` reads `200/1020 MiB`, not `0/1 GiB` (MiB sizes round
+  to the nearest ten, GiB sizes stay whole, and anything under ten keeps one
+  decimal); I/O rates, PSI
+  and per-process I/O (extended), the I/O pressure table putting 10s/60s/300s in
+  three columns with `some` and `full` as rows. In the bar tooltip the I/O rates and the
+  usage values right-align on one column; the used/total figures (MiB/GiB) and
+  the usage percentages are rounded to the nearest ten — the bar segment too,
+  while its threshold colour still uses the raw figure;
 - **Network**: a five-minute throughput graph (down + up, logarithmic; the
   upload part is stacked on top and dimmed), rates and session totals (kept
-  across shell restarts, reset on reboot), LAN IP, WAN IP (with its country
+  across shell restarts, reset on reboot; the cum totals follow the unit:
+  tens in MiB, whole GiB, one decimal below ten), LAN IP, WAN IP (with its country
   flag) and SSID. On the desktop bubble's default view the two directions
-  share one line — `↓ 0 KiB/s (cum 19.69 MiB)` at the left, the upload at the
-  right — and so do IP LAN and IP WAN. Extended data adds the gateway IP, the interface name, Wi-Fi power and
+  share one line — `↓ 0 KiB/s (cum 20 MiB)` at the left, the upload at the
+  right — and so do IP LAN and IP WAN. In the bar tooltip the interface is a
+  two-column table in both views: one entry per row, the label at the left edge
+  and the value right-aligned at the right edge; the cum total is right-aligned
+  at the right edge of its fixed field. Extended
+  data adds the gateway IP, the interface name, Wi-Fi power and
   frequency, and a latency ping to omarchy.org (at open then every Slow
-  interval while the tooltip stays open);
+  interval while the tooltip stays open); the latency line keeps the host at
+  the left edge and the reading at the right edge, on both surfaces;
 - **Sensors**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
   the peak of the window — then every sensor kept in the settings and fan
-  speed, hottest first (a desktop bubble can keep only the hottest X, see
-  Desktop widgets, and pairs the rows two per line with long labels elided —
-  rename the sensor in Settings to keep it short); a thermal zone that mirrors
+  speed, hottest first (in the bar tooltip the label stays at the left edge and
+  the reading on the graph's right edge; a desktop bubble can keep only the
+  hottest X, see Desktop widgets, and pairs the rows two per line with long
+  labels elided — rename the sensor in Settings to keep it short); a thermal
+  zone that mirrors
   an hwmon reading is the
   same physical sensor and is listed once, under the hwmon name `sensors`
   shows; the Apple Silicon `cpu-pXX-thermal` family is recognised by name, so
@@ -233,9 +252,11 @@ stacks by default.
   `Total Power`), so an SMC whose wording differs is still read; if only the
   charger input is exposed, the machine block survives — its title says
   `machine (AC)`, the total stays `--`, and the segment shows the charger
-  input rather than nothing. On the desktop bubble the machine block pairs its
-  two figures on one line — total at the left edge, charger at the right —
-  in both the default and extended views, since it gains no extended row. The
+  input rather than nothing. The machine block's total and charger share one
+  line on both surfaces: the desktop bubble spreads them to its edges, the bar
+  tooltip spans the graph width; the pair holds in both views, since it gains
+  no extended row. The bar tooltip reserves its width, so the machine draw
+  crossing a digit (9.9 → 14.6 W) does not resize it. The
   bubble's title value is then the machine's draw (one decimal), falling back
   to the battery level only when no rail measures it, since the level already
   reads in the battery block. While the pack discharges or charges, the desktop
@@ -243,18 +264,22 @@ stacks by default.
   paired, but its graph yields until the pack rests on mains (a machine with no
   battery always keeps it);
 - **Uptime**: time since boot and the installation date; installation age and
-  the date of the last package update (extended). On the desktop bubble the
-  default view pairs the boot time and the installation date on one line;
+  the date of the last package update (extended). In the bar tooltip the rows
+  drop the colon, right-align their values and read `Time since install` for
+  the age; on the desktop bubble the default view pairs the boot time and the
+  installation date on one line;
 - **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw (extended;
   when the GPU exposes it), and the GPU memory breakdown when the kernel
-  exposes `gpu_memory`: objects and the driver share, in both views. On the
-  desktop bubble the usage section is omitted when extended data is off, since
-  the title already shows it, and objects and driver share one line at the
-  bubble edges;
-- **Load**: a five-minute braille graph; the 1-minute and 5-minute values sit
-  side by side (flush left and right on the desktop bubbles), and the
-  15-minute average is extended; **Alerts**: a short
+  exposes `gpu_memory`. In the bar tooltip the consumption section (usage and
+  power, extended) and the memory section (objects and driver) each share one
+  line, spanning the graph width. On the desktop bubble the usage section is
+  omitted when extended data is off, since the title already shows it, and
+  objects and driver share one line at the bubble edges;
+- **Load**: a five-minute braille graph; in the bar tooltip each average is a
+  row, its label at the left edge and its reading on the graph's right edge,
+  while the desktop bubbles put the 1- and 5-minute values side by side (flush
+  left and right), and the 15-minute average is extended; **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).
 

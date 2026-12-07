@@ -175,23 +175,29 @@ pour les piles de bureau par défaut.
 
 - **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur
   sur quatre colonnes (deux colonnes larges avec les fréquences en mode
-  étendu, davantage seulement au-delà de 20 cœurs), cœurs lus `01 → 4 %`, le
-  numéro atténué sur les bulles de bureau ; top des processus
+  étendu, davantage seulement au-delà de 20 cœurs), les colonnes réparties sur
+  la largeur de la bulle, cœurs lus `01 → 4 %`, le numéro atténué sur les
+  bulles de bureau ; top des processus
   utilisateur, réparti entre
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
-  PSI et
+  PSI — 10s/60s/300s sur une ligne, à gauche, au centre et à droite — et
   fréquences par cœur (étendu) ;
 - **RAM** : un graphe braille des cinq dernières minutes, total, utilisée,
-  disponible et cache (deux colonnes, à gauche et à droite, sur les bulles de
-  bureau) ; top des
+  disponible et cache — deux colonnes, libellé au bord gauche et taille au
+  bord droit, dans la vue par défaut de la barre et sur les bulles de bureau ;
+  top des
   processus utilisateur, réparti entre vous, root et les autres comptes,
   chaque ligne indiquant son propriétaire ; tampon, partagée, la valeur
   « utilisée » façon htop et PSI (étendu) ;
 - **Swap** : un graphe braille des cinq dernières minutes, usage par
   périphérique, détails zram et zswap (étendu ; ils affichent *Vide* tant que
-  rien n'est compressé). Sur la bulle de bureau, la vue par défaut nomme les
-  pools utilisés — `zram`, `zswap` ou les deux — dans une seconde colonne,
-  tandis que la vue étendue les liste comme l'infobulle de barre ;
+  rien n'est compressé). Dans la liste étendue de l'infobulle de barre, le nom
+  reste au bord gauche et `utilisé / total (%)` s'aligne à droite sur une même
+  largeur de table, sans deux-points ; la vue étendue du bureau garde ses
+  lignes à deux-points. Une taille nulle s'écrit `0`, pas `0 GiB`. La vue par
+  défaut nomme les pools utilisés — `zram`, `zswap` ou les deux — dans une
+  seconde colonne au bord droit, sur les deux surfaces, tandis que la vue
+  étendue les liste comme l'infobulle de barre ;
 - **Disque** : un graphe braille du débit des cinq dernières minutes en échelle
   logarithmique, intitulé **tendance** — une rangée = un facteur constant ;
   les lectures en couleur normale et les écritures empilées au-dessus en
@@ -201,19 +207,31 @@ pour les piles de bureau par défaut.
   sont interrogés à l'ouverture de l'infobulle, un montage qui ne répond pas
   en 2 s est omis). Sur la vue par défaut de la bulle de bureau, les montages
   tiennent deux par ligne en `utilisé/total`, sans le pourcentage, et l'unité
-  suit la taille du montage : `/boot` affiche `201/1024 MiB`, pas `0/1 GiB` ;
-  débits d'E/S, PSI et E/S par processus (étendu) ;
+  suit la taille du montage : `/boot` affiche `200/1020 MiB`, pas `0/1 GiB`
+  (les MiB s'arrondissent à la dizaine, les GiB restent entiers, et sous dix on
+  garde une décimale) ;
+  débits d'E/S, PSI et E/S par processus (étendu), le tableau de pression
+  d'E/S plaçant 10s/60s/300s en trois colonnes et `some`/`full` en lignes.
+  Dans l'infobulle de barre, les débits d'E/S et les valeurs d'usage s'alignent à droite sur une même
+  colonne ; les valeurs utilisé/total (MiB/GiB) et les pourcentages d'usage
+  sont arrondis à la dizaine — le segment de barre aussi, sa couleur de seuil
+  gardant la valeur brute ;
 - **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
   logarithmique, la part montante empilée au-dessus et atténuée), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
   zéro au reboot), IP LAN, IP WAN (avec le drapeau du pays), SSID, fréquence
   Wi-Fi et la latence vers omarchy.org (à l'ouverture puis à chaque intervalle
-  lent, dans l'infobulle de barre comme sur une bulle de bureau ; la vue par
-  défaut du bureau la justifie — `omarchy.org` à gauche, la valeur à droite). Sur la vue par défaut de la bulle
-  de bureau, les deux directions partagent une ligne — `↓ 1,5M/s (cum 19,69
-  MiB)` à gauche, le montant à droite, en champs de largeur fixe pour qu'un
+  lent, dans l'infobulle de barre comme sur une bulle de bureau ; les cumuls
+  suivent l'unité — dizaine en MiB, entier en GiB, une décimale sous dix ; la ligne est
+  justifiée — `omarchy.org` à gauche, la valeur à droite). Sur la vue par
+  défaut de la bulle
+  de bureau, les deux directions partagent une ligne — `↓ 1,5M/s (cum 20 MiB)`
+  à gauche, le montant à droite, en champs de largeur fixe pour qu'un
   débit qui passe en K/M/G ne redimensionne pas la pile — comme IP LAN / IP
-  WAN et SSID / fréquence. Les données étendues ajoutent l'IP Gateway, le nom de l'interface
+  WAN et SSID / fréquence. Dans l'infobulle de barre, l'interface est un
+  tableau à deux colonnes dans les deux vues : une entrée par ligne, le
+  libellé au bord gauche et la valeur alignée à droite au bord droit ; les
+  total de cum est aligné à droite au bord droit de son champ fixe. Les données étendues ajoutent l'IP Gateway, le nom de l'interface
   et la puissance Wi-Fi, ainsi qu'un ping de latence
   vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte) ;
@@ -221,10 +239,12 @@ pour les piles de bureau par défaut.
   dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
-  froid (une bulle de bureau peut ne garder que les X plus chauds, voir
-  Widgets de bureau, et apparie les lignes deux par ligne en tronquant les
-  libellés longs — renommer le capteur dans les Réglages le raccourcit) ; une
-  zone thermique qui recopie une lecture hwmon est le même capteur
+  froid (dans l'infobulle de barre, le libellé reste au bord gauche et la
+  lecture au bord droit du graphe ; une bulle de bureau peut ne garder que les
+  X plus chauds, voir Widgets de bureau, et apparie les lignes deux par ligne
+  en tronquant les libellés longs — renommer le capteur dans les Réglages le
+  raccourcit) ; une zone thermique qui recopie une lecture hwmon est le même
+  capteur
   physique et n'apparaît qu'une fois, sous le nom hwmon que `sensors` affiche.
   Le capteur le plus chaud détecté alimente toujours le graphe même masqué ;
 - **Puissance** : deux blocs, chacun avec son graphe braille des cinq
@@ -249,10 +269,13 @@ pour les piles de bureau par défaut.
   `Total Power`) : une SMC qui les nomme autrement est quand même lue ; si
   seule l'entrée chargeur existe, le bloc machine survit — son titre indique
   `machine (secteur)`, le total reste `--` et le segment affiche l'entrée
-  chargeur plutôt que rien. Sur la bulle de bureau, les deux chiffres du bloc
-  machine partagent une ligne — le total au bord gauche, le chargeur au bord
-  droit — dans la vue par défaut comme dans la vue étendue, puisqu'il n'ajoute
-  aucune ligne étendue. La valeur du titre de la bulle est alors la
+  chargeur plutôt que rien. Les deux chiffres du bloc machine partagent une
+  ligne sur les deux surfaces : la bulle de bureau les écarte jusqu'aux bords,
+  l'infobulle de barre les cale sur la largeur du graphe ; la paire tient dans
+  les deux vues, puisqu'elle n'ajoute aucune ligne étendue. L'infobulle de
+  barre réserve sa largeur, donc un passage de 9,9 à 14,6 W ne la redimensionne
+  plus. La valeur du titre
+  de la bulle est alors la
   consommation machine (une décimale), avec repli sur le niveau de batterie
   seulement si aucun rail ne la mesure, puisque le niveau figure déjà dans le
   bloc batterie. Pendant que le pack se décharge ou se charge, la bulle de
@@ -260,19 +283,25 @@ pour les piles de bureau par défaut.
   restent appariées, mais son graphe s'efface jusqu'à ce que le pack soit au
   repos sur secteur (une machine sans batterie le garde toujours) ;
 - **Uptime** : temps depuis le démarrage et date d'installation ; âge
-  d'installation et date de la dernière mise à jour des paquets (étendu). Sur
+  d'installation et date de la dernière mise à jour des paquets (étendu).
+  Dans l'infobulle de barre, les lignes n'ont plus de deux-points et les
+  valeurs sont alignées à droite. Sur
   la bulle de bureau, la vue par défaut place le temps depuis le démarrage et
   la date d'installation sur une même ligne ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
   puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU
-  quand le noyau expose `gpu_memory` : objets et part du pilote, dans les deux
-  vues. Sur la bulle de bureau, la section utilisation est masquée quand les
+  quand le noyau expose `gpu_memory`. Dans l'infobulle de barre, la section
+  consommation (utilisation et puissance, étendu) et la section mémoire
+  (objets et pilote) tiennent chacune sur une ligne, calées sur la largeur du
+  graphe. Sur la bulle de bureau, la section utilisation est masquée quand les
   données étendues sont coupées, puisque le titre l'affiche déjà, et objets et
   pilote partagent une seule ligne ;
-- **Charge** : un graphe braille des cinq dernières minutes ; les valeurs 1 min
-  et 5 min sont côte à côte (à gauche et à droite sur les bulles de bureau),
-  la moyenne 15 min est étendue ; **Alertes** :
+- **Charge** : un graphe braille des cinq dernières minutes ; dans l'infobulle
+  de barre, chaque moyenne occupe une ligne, son libellé au bord gauche et sa
+  lecture au bord droit du graphe, tandis que les bulles de bureau placent les
+  valeurs 1 min et 5 min côte à côte (à gauche et à droite), la moyenne 15 min
+  étant étendue ; **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM, santé de la batterie sous 20 %).
 

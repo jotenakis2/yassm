@@ -256,6 +256,7 @@ BarWidget {
         processMemoryOtherKb: root.processMemoryOtherKb,
         diskProcesses: root.diskProcesses,
         mountsWidth: root.mountsWidth,
+        powerWidth: root.powerWidth,
         iconUser: root.iconUser,
         iconMemory: root.iconMemory,
         iconCpu: root.iconCpu,
@@ -278,6 +279,9 @@ BarWidget {
         iconGraph: root.iconGraph,
         setMountsWidth: function (width) {
             root.mountsWidth = width;
+        },
+        setPowerWidth: function (width) {
+            root.powerWidth = width;
         }
     })
 
@@ -330,6 +334,8 @@ BarWidget {
         hasPing: root.hasPing,
         mountsWidth: 0,
         setMountsWidth: function () {},
+        powerWidth: 0,
+        setPowerWidth: function () {},
         iconUser: root.iconUser,
         iconMemory: root.iconMemory,
         iconCpu: root.iconCpu,
@@ -882,7 +888,7 @@ BarWidget {
         }
 
         if (showDisk && collected["disk"] !== false) {
-            segments.push(makeSegment("disk", iconDisk, Math.round(metrics.diskPercent), "%", "disk"));
+            segments.push(makeSegment("disk", iconDisk, Yassm.Format.roundToTen(metrics.diskPercent), "%", "disk"));
         }
 
         if (showNet && collected["net"] !== false) {
@@ -1208,7 +1214,9 @@ BarWidget {
         }
 
         if (segment.kind === "disk") {
-            return diskColor(segment.value);
+            // The segment shows the nearest ten, but the threshold colour is a
+            // warning: judge it on the real figure, not the rounded display.
+            return diskColor(metrics.diskPercent);
         }
 
         if (segment.kind === "load") {
@@ -1711,11 +1719,16 @@ BarWidget {
             byUid[owner] = (byUid[owner] || 0) + percent;
         }
 
-        root.applyUserTotals(byUid, false);
-
         const entries = Object.keys(byName).map(function (id) {
             return byName[id];
         });
+
+        // A scrape that parsed no process is a failed read, not an empty
+        // machine: keep the previous rows so the tooltip does not blank for a
+        // second and then fill back in.
+        if (entries.length === 0) {
+            return;
+        }
 
         entries.sort(function (left, right) {
             if (right.value !== left.value) {
@@ -1725,6 +1738,7 @@ BarWidget {
             return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
         });
 
+        root.applyUserTotals(byUid, false);
         root.processCpu = entries.slice(0, root.maxProcesses);
     }
 
@@ -1789,6 +1803,7 @@ BarWidget {
     // rows: a fresh shell has no NAS rows yet, and the bubble should still
     // open at the width it will have once they land.
     property int mountsWidth: 0
+    property int powerWidth: 0
 
     // The GPU block holds the power reading only when the GPU exposes one;
     // without it, "usage" describes the single row it has.
@@ -1883,7 +1898,9 @@ BarWidget {
         root.hoveredSegment = hit.key;
 
         if (hit.key === "cpu") {
-            root.processCpu = [];
+            // Keep the last sample on screen: the first new snapshot is only a
+            // baseline, and blanking the rows made the "you / root / others"
+            // line vanish for a second every time the tooltip came back.
             root.cpuSnapshot = null;
             root.cpuSnapshotTime = 0;
         } else if (hit.key === "memory") {

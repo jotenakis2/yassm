@@ -99,6 +99,78 @@ the current HEAD; pick a tag to stay on a version.
   module text, the bar segment's icon, or both, through the **Text title** and
   **Logo title** toggles in Settings → Desktop widgets. Power is the exception:
   its title uses a bolt, not the pack's battery/plug glyph.
+- **Sizes follow the unit.** At or above ten, MiB and KiB drop to tens
+  (`510 MiB`, `330 MiB`) while GiB and TiB stay whole (`15 GiB`, not `15.02` or
+  `20`); below ten one decimal is kept (`9.3 GiB`, `5.7 GiB`).
+- **Cum totals follow the unit.** The network session totals read `330 MiB`,
+  not `326.17 MiB`, on both surfaces: tens in MiB, whole GiB, one decimal below
+  ten.
+- **Sensor units take one space.** `°C` no longer pads a cell to share a
+  column with `rpm`, so a temperature reads `51.1 °C`.
+- **The bar POWER rows reach the reserved edge.** With graphs or extended data
+  turned off, the block kept the width it had reserved and the rows stopped
+  short of it; they now stretch to that width, so every value stays flush with
+  the bubble's right edge.
+- **The bar SWAP default view names its pools.** Like the desktop bubble, it
+  ends the usage line with `zram`, `zswap` or both on the right edge, and shows
+  no badge when neither pool is in use.
+- **The bar RAM default rows are two columns.** Total, used, available and
+  cache keep the label at the left edge and the size on the right edge; the
+  extended view keeps its htop column, and the desktop bubbles are unchanged.
+- **The bar NET sections share one right edge.** A long SSID or interface name
+  widens the address table past the graph, and the I/O and latency rows used to
+  stop at the graph. The block now measures its widest row first and lays every
+  row out on that width.
+- **The bar LOAD rows are two columns.** Each average keeps its label at the
+  left edge and puts `load → %` on the graph's right edge. The 15-minute row
+  is still extended-only, and the desktop bubbles still pair two per line.
+- **The bar sensor rows are two columns.** Temperatures and fans keep the
+  label at the left edge and put the reading on the graph's right edge, with
+  full names. The desktop default view still pairs two per line (labels
+  elided), and its extended view lists one row per line.
+- **The WAN flag no longer breaks the NET column.** The bar NET table counts
+  displayed cells (a flag is two cells, not four UTF-16 units) and prints the
+  flag before the address, so the LAN and WAN addresses end on the same right
+  edge.
+- **The CPU owner split stops blinking.** Re-entering the CPU tooltip keeps the
+  last process sample on screen instead of blanking it until the next baseline,
+  and a `/proc` scrape that parses no process no longer clears the rows.
+- **The CPU core columns fill the bubble.** The pipes sit on gaps shared out
+  across the available width, so the grid starts at the left edge and the last
+  core ends on the right one.
+- **Process owners are right-aligned on the bubble edge.** In the CPU and RAM
+  process tables the owner column ends on the block's right edge (`root` and
+  `mbanjieu` both land there), not merely on the widest owner; the name and
+  value columns are unchanged.
+- **The DISK pressure table is transposed.** The extended I/O pressure reads
+  its 10s/60s/300s values as three columns, with `some` and `full` as rows.
+- **The SWAP device list is two columns in the bar tooltip.** The extended rows
+  keep the device at the left edge and right-align `used / total (%)` on one
+  table width, without a colon; the desktop extended view keeps its colon rows.
+  A zero size prints `0`, not `0 GiB`.
+- **The bar GPU tooltip pairs its rows.** Usage and power (extended) share one
+  line, and so do objects and driver; both span the graph width. The desktop
+  bubble keeps its edge-to-edge memory pair.
+- **The Power tooltip reserves its width.** The machine value field keeps room
+  for `14.6 W` (and the bar tooltip keeps its widest measured block), so the
+  machine draw crossing a digit no longer resizes the bubble. The reserve only
+  grows.
+- **CPU pressure reads as three columns.** The extended section puts the 10s,
+  60s and 300s PSI readings on one line: the first at the left edge, the second
+  centred, the third at the right edge of the block.
+- **Disk usage follows the unit.** The used/total figures read `263/773 GiB
+  (30%)` instead of `263.4/773.2 GiB (34%)`; MiB mounts still round to the
+  nearest ten and the usage percentages to the nearest ten. The bar segment's
+  threshold colour still uses the raw figure. In the bar tooltip the I/O rates
+  and the usage values right-align on one column.
+- **The bar NET tooltip's interface is a two-column table.** One entry per row
+  in both the default and extended views: the label at the left edge, the value
+  right-aligned at the right edge. The cum total is right-aligned at the right
+  edge of its fixed field, and the latency row keeps `omarchy.org` at the left
+  with the reading on the right edge in the bar tooltip too.
+- **The machine pair reaches the bar tooltip.** Total and charger share one
+  line there too, spanning the graph width; the desktop bubble keeps its
+  edge-to-edge pair.
 - **The address mask follows the NET bubble.** Both the bar tooltip's and the
   desktop's "Mask network addresses" toggle appear only while that surface has
   a NET bubble; the stored value is kept when the bubble leaves, ready for its
@@ -122,7 +194,9 @@ the current HEAD; pick a tag to stay on a version.
   under the boot time, and the desktop bubble's default view pairs the boot
   time at the left with the installation date at the right, without a colon so
   the line stays inside the shared width. Installation age and the last
-  package update remain extended.
+  package update remain extended. In the bar tooltip every row is now a plain
+  `label  value` with the value right-aligned, and the age reads
+  `Time since install`.
 - **No colons in the Sensors, Network, GPU and Battery rows.** They read
   `SoC Die  63.9 °C`, `IP LAN  192.0.2.148`, `Objets  903.2 MiB`,
   `État  En attente de charge`: the name field already separates the columns.
