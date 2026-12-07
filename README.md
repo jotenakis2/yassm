@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.4
+Version 2.0.5
 
 **English** | [Français](README-fr.md)
 
@@ -351,7 +351,7 @@ linear scale, where the height reads as the value.
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
 | Settings stay in `shell.json` | one file the shell owns |
-| Bounded input | the stored history is read only from a small regular file, and the ipinfo response is capped at 4 KiB, before either reaches QML |
+| Bounded input | every state file is read through a size check and a byte cap (history 256 KiB, power 4 KiB, net session 1 KiB), and the ipinfo response is capped at 4 KiB, before any of it reaches QML |
 
 ## Colors
 

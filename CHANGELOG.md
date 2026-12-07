@@ -3,6 +3,14 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.0.5
+
+- **The last two state readers are capped.** `power-state.sh` refuses a file
+  over 4 KiB and reads through `head -c`; `net-session.sh` refuses a file over
+  1 KiB, caps the read, and accepts only 1–18 digit totals, so neither the
+  parse nor the echoed line can be made arbitrarily long before the shared
+  shell collects it.
+
 ## 2.0.4
 
 - **The stored history is read defensively.** `load-history.sh` only accepts a

@@ -24,13 +24,22 @@ fi
 case ${1:-read} in
 read)
 	[[ -f ${state_file} && ! -L ${state_file} ]] || exit 0
+
+	# One short line: refuse an oversized file, cap the read, and bound each
+	# field length, so neither the parse nor the echo can be made arbitrarily
+	# long by a planted file.
+	size=$(stat -c %s -- "${state_file}") || exit 0
+	[[ ${size} =~ ^[0-9]+$ ]] || exit 0
+	((size <= 1024)) || exit 0
+
+	record=$(head -c 1024 -- "${state_file}") || exit 0
 	saved_boot=""
 	saved_rx=0
 	saved_tx=0
-	read -r saved_boot saved_rx saved_tx <"${state_file}" || true
+	read -r saved_boot saved_rx saved_tx <<<"${record}" || true
 
 	[[ ${saved_boot} == "${boot_id}" ]] || exit 0
-	[[ ${saved_rx} =~ ^[0-9]+$ && ${saved_tx} =~ ^[0-9]+$ ]] || exit 0
+	[[ ${saved_rx} =~ ^[0-9]{1,18}$ && ${saved_tx} =~ ^[0-9]{1,18}$ ]] || exit 0
 
 	printf '%s %s\n' "${saved_rx}" "${saved_tx}"
 	;;

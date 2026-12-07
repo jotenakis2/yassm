@@ -11,6 +11,8 @@ const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 const rails = readFileSync(new URL("../power-rails.sh", import.meta.url), "utf8");
 const loadHistory = readFileSync(new URL("../load-history.sh", import.meta.url), "utf8");
+const powerState = readFileSync(new URL("../power-state.sh", import.meta.url), "utf8");
+const netSession = readFileSync(new URL("../net-session.sh", import.meta.url), "utf8");
 const wanLookup = readFileSync(new URL("../wan-lookup.sh", import.meta.url), "utf8");
 const format = readFileSync(new URL("../lib/Format.qml", import.meta.url), "utf8");
 const i18n = readFileSync(new URL("../lib/I18n.qml", import.meta.url), "utf8");
@@ -127,6 +129,10 @@ checkFor("The gateway ping is the default", metrics, '"ping", "-c", "1", "-W", "
 checkFor("The history read refuses links and special files", loadHistory, "[[ -z ${path} || -L ${path} || ! -f ${path} ]]");
 checkFor("The history read caps bytes", loadHistory, 'head -c "${limit}"');
 checkFor("The WAN response is capped", wanLookup, 'head -c "${limit}"');
+checkFor("The power state read is capped", powerState, "head -c 4096");
+checkNotFor("The power state is not copied whole", powerState, 'cat "${state_file}"');
+checkFor("The net session read is capped", netSession, 'head -c 1024');
+checkFor("Net session totals are length-bounded", netSession, "^[0-9]{1,18}$");
 checkFor("The tooltip context carries the WAN opt-in", bar, "wanLookup: root.wanLookup,");
 checkFor("WAN lookup is gated", metrics, "if (!metrics.wanLookupEnabled)");
 checkFor("WAN lookup users are released", metrics, "setWanLookupUser(widget, enabled)");

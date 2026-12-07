@@ -28,7 +28,14 @@ fi
 case ${1:-read} in
 read)
 	[[ -f ${state_file} && ! -L ${state_file} ]] || exit 0
-	cat "${state_file}"
+
+	# Tiny record: refuse an oversized file, and cap the read anyway so a file
+	# that grows between the check and the read cannot reach the shell whole.
+	size=$(stat -c %s -- "${state_file}") || exit 0
+	[[ ${size} =~ ^[0-9]+$ ]] || exit 0
+	((size <= 4096)) || exit 0
+
+	head -c 4096 -- "${state_file}"
 	;;
 write)
 	plugged=${2:-0}
