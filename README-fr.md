@@ -26,14 +26,7 @@ YASSM 2.0.
 
 *Infobulles et bulles de bureau — [démonstration complète, MP4 de 15 s](docs/media/yassm-demo.mp4).*
 
-| Bulles de bureau (2.0) | |
-| --- | --- |
-| ![LOAD](docs/screenshots/desktop-load.png) | ![CPU](docs/screenshots/desktop-cpu.png) |
-| ![RAM](docs/screenshots/desktop-memory.png) | ![SWAP](docs/screenshots/desktop-swap.png) |
-| ![GPU](docs/screenshots/desktop-gpu.png) | ![Capteurs](docs/screenshots/desktop-sensors.png) |
-| ![Réseau](docs/screenshots/desktop-net.png) | ![Disque](docs/screenshots/desktop-disk.png) |
-| ![Puissance](docs/screenshots/desktop-power.png) | ![Uptime](docs/screenshots/desktop-uptime.png) |
-| ![Alertes](docs/screenshots/desktop-alerts.png) | |
+![Les widgets de bureau de YASSM sur le fond d'écran](docs/screenshots/desktop.png)
 
 <img src="docs/screenshots/settings.png" alt="Panneau de configuration" width="380">
 

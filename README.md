@@ -25,14 +25,7 @@ detailed tooltip. With desktop widgets since YASSM 2.0.
 
 *Tooltips and desktop bubbles — [full tour, 15 s MP4](docs/media/yassm-demo.mp4).*
 
-| Desktop bubbles (2.0) | |
-| --- | --- |
-| ![LOAD](docs/screenshots/desktop-load.png) | ![CPU](docs/screenshots/desktop-cpu.png) |
-| ![RAM](docs/screenshots/desktop-memory.png) | ![SWAP](docs/screenshots/desktop-swap.png) |
-| ![GPU](docs/screenshots/desktop-gpu.png) | ![Sensors](docs/screenshots/desktop-sensors.png) |
-| ![Network](docs/screenshots/desktop-net.png) | ![Disk](docs/screenshots/desktop-disk.png) |
-| ![Power](docs/screenshots/desktop-power.png) | ![Uptime](docs/screenshots/desktop-uptime.png) |
-| ![Alerts](docs/screenshots/desktop-alerts.png) | |
+![YASSM desktop widgets across the wallpaper](docs/screenshots/desktop.png)
 
 <img src="docs/screenshots/settings.png" alt="Settings panel" width="380">
 
