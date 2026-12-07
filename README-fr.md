@@ -15,7 +15,8 @@ Version 2.0.0
 
 Un widget compact pour la barre d'Omarchy : CPU, RAM, swap, charge, GPU,
 disque, réseau, capteurs, puissance (batterie et rails machine), uptime et
-alertes, chacun avec une infobulle détaillée.
+alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
+YASSM 2.0.
 
 ## Captures
 
@@ -23,13 +24,16 @@ alertes, chacun avec une infobulle détaillée.
 
 ![Les infobulles de YASSM qui s'ouvrent module par module](docs/media/yassm-demo.gif)
 
-*Les infobulles s'ouvrant module par module — [démonstration complète, MP4 de 41 s](docs/media/yassm-demo.mp4).*
+*Infobulles et bulles de bureau — [démonstration complète, MP4 de 15 s](docs/media/yassm-demo.mp4).*
 
-| Infobulles | |
+| Bulles de bureau (2.0) | |
 | --- | --- |
-| ![CPU](docs/screenshots/tooltip-cpu.png) | ![RAM](docs/screenshots/tooltip-memory.png) |
-| ![Réseau](docs/screenshots/tooltip-net.png) | ![Batterie](docs/screenshots/tooltip-battery.png) |
-| ![Disque](docs/screenshots/tooltip-disk.png) | ![Alertes](docs/screenshots/tooltip-alerts.png) |
+| ![LOAD](docs/screenshots/desktop-load.png) | ![CPU](docs/screenshots/desktop-cpu.png) |
+| ![RAM](docs/screenshots/desktop-memory.png) | ![SWAP](docs/screenshots/desktop-swap.png) |
+| ![GPU](docs/screenshots/desktop-gpu.png) | ![Capteurs](docs/screenshots/desktop-sensors.png) |
+| ![Réseau](docs/screenshots/desktop-net.png) | ![Disque](docs/screenshots/desktop-disk.png) |
+| ![Puissance](docs/screenshots/desktop-power.png) | ![Uptime](docs/screenshots/desktop-uptime.png) |
+| ![Alertes](docs/screenshots/desktop-alerts.png) | |
 
 <img src="docs/screenshots/settings.png" alt="Panneau de configuration" width="380">
 
