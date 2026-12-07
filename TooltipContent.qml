@@ -1122,6 +1122,13 @@ QtObject {
             const totalPercent = metrics.swapTotalKb > 0 ? Math.round(100 * metrics.swapUsedKb / metrics.swapTotalKb) : 0;
             const lines = [];
             const swapGraphAt = 0;
+            // A reading that rounds to zero GiB is a bare 0: "0 GiB" reads
+            // like a measurement of nothing, and a tiny zram usage is not one.
+            const swapSize = function (kib) {
+                const text = Yassm.Format.formatKibAsGib(kib);
+
+                return Number(String(text).replace(" GiB", "")) === 0 ? "0" : text;
+            };
 
             if (ctx.showExtended && devices.length > 0) {
                 let nameWidth = 0;
@@ -1134,8 +1141,8 @@ QtObject {
                     const device = devices[i];
                     // Zero is written as a bare 0: a unit on nothing adds width
                     // without a reading.
-                    const usedText = device.usedKb > 0 ? Yassm.Format.formatKibAsGib(device.usedKb) : "0";
-                    const totalText = device.sizeKb > 0 ? Yassm.Format.formatKibAsGib(device.sizeKb) : "0";
+                    const usedText = swapSize(device.usedKb);
+                    const totalText = swapSize(device.sizeKb);
                     const percent = device.sizeKb > 0 ? Math.round(100 * device.usedKb / device.sizeKb) : 0;
 
                     nameWidth = Math.max(nameWidth, device.name.length);
@@ -1167,8 +1174,8 @@ QtObject {
                     lines.push(spreadCells(rows[i].name, valueGroup(rows[i]), swapTable));
                 }
             } else {
-                const usedText = metrics.swapUsedKb > 0 ? Yassm.Format.formatKibAsGib(metrics.swapUsedKb) : "0";
-                const totalText = metrics.swapTotalKb > 0 ? Yassm.Format.formatKibAsGib(metrics.swapTotalKb) : "0";
+                const usedText = swapSize(metrics.swapUsedKb);
+                const totalText = swapSize(metrics.swapTotalKb);
                 const usage = usedText + " / " + totalText + " (" + totalPercent + "%)";
                 const cells = [];
 

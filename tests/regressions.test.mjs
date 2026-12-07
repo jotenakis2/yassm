@@ -210,7 +210,8 @@ checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCel
 checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");
 checkFor("GPU memory pairs on both surfaces", tooltip, "memoryRows.length === 2");
 checkFor("Swap rows use two columns", tooltip, "spreadCells(rows[i].name, valueGroup(rows[i]), swapTable)");
-checkFor("Swap zeros have no unit", tooltip, 'device.usedKb > 0 ? Yassm.Format.formatKibAsGib(device.usedKb) : "0"');
+checkFor("Swap zeros have no unit", tooltip, "const swapSize = function (kib) {");
+checkFor("A sub-GiB swap reading is a bare zero", tooltip, 'Number(String(text).replace(" GiB", "")) === 0 ? "0" : text');
 checkNotFor("Swap rows have no colon", tooltip, 'rows[i].name.padEnd(nameWidth) + " :"');
 checkNotFor("GPU driver row is not gated on extended data", tooltip, "ctx.showExtended || ctx.desktop === true");
 checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")]');
