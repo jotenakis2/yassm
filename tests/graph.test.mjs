@@ -13,11 +13,11 @@ const source = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
 const context = vm.createContext({});
 
 vm.runInContext(
-    `${source}\nthis.api = { historyTrend, trendArrow, bucketPeak, graphRuler };`,
+    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, bucketPeak, graphRuler };`,
     context,
 );
 
-const { historyTrend, trendArrow, bucketPeak, graphRuler } = context.api;
+const { historyTrend, trendArrow, rateCeiling, bucketPeak, graphRuler } = context.api;
 
 let failures = 0;
 
@@ -35,20 +35,46 @@ const series = (count, fn) => Array.from({ length: count }, (_, index) => fn(ind
 
 console.log("trend");
 check("rising", historyTrend(series(180, (i) => i), 60), 1);
-check("falling", historyTrend(series(180, (i) => 180 - i), 60), -1);
+check("falling", historyTrend(series(180, (i) => 180 - i), 60), -2);
 check("flat", historyTrend(series(180, () => 30), 60), 0);
 check("too short", historyTrend([1, 2, 3], 60), 0);
 check("empty", historyTrend([], 60), 0);
 check("relative threshold on a quiet disk", historyTrend(series(120, (i) => (i < 60 ? 1.0 : 1.05)), 60), 0);
-check("clear rise on a quiet disk", historyTrend(series(120, (i) => (i < 60 ? 1 : 2)), 60), 1);
-check("last minute only", historyTrend(series(180, (i) => (i < 120 ? 50 : 0.5)), 60), -1);
+check("under a tenth stays steady", historyTrend(series(120, (i) => (i < 60 ? 100 : 109)), 60), 0);
+check("a tenth is a normal rise", historyTrend(series(120, (i) => (i < 60 ? 100 : 112)), 60), 1);
+check("moderate rise stays single", historyTrend(series(120, (i) => (i < 60 ? 100 : 115)), 60), 1);
+check("moderate fall stays single", historyTrend(series(120, (i) => (i < 60 ? 115 : 100)), 60), -1);
+check("fast fall doubles", historyTrend(series(120, (i) => (i < 60 ? 200 : 100)), 60), -2);
+check("fast rise doubles", historyTrend(series(120, (i) => (i < 60 ? 100 : 250)), 60), 2);
+check("high threshold is half the average", historyTrend(series(120, (i) => (i < 60 ? 100 : 190)), 60), 1);
+check("clear rise on a quiet disk", historyTrend(series(120, (i) => (i < 60 ? 1 : 2)), 60), 2);
+check("last minute only", historyTrend(series(180, (i) => (i < 120 ? 50 : 0.5)), 60), -2);
 check("30-sample GPU cadence uses one minute", historyTrend(series(30, (i) => i), 6), 1);
-check("short history still compares its minute", historyTrend(series(12, (i) => i), 6), 1);
+check("short history still compares its minute", historyTrend(series(12, (i) => i), 6), 2);
+check("idle rate stays steady", historyTrend(series(120, (i) => (i < 60 ? 5 : 10)), 60, 1000), 0);
+check("30 to 60 KiB/s is still under the dead band", historyTrend(series(120, (i) => (i < 60 ? 30 : 60)), 60, 1000), 0);
+check("10 to 60 KiB/s is still under the dead band", historyTrend(series(120, (i) => (i < 60 ? 10 : 60)), 60, 1000), 0);
+check("500 to 900 KiB/s is still under the dead band", historyTrend(series(120, (i) => (i < 60 ? 500 : 900)), 60, 1000), 0);
+check("900 to 1100 KiB/s crosses into a normal rise", historyTrend(series(120, (i) => (i < 60 ? 900 : 1100)), 60, 1000), 1);
+check("700 to 1100 KiB/s is a normal rise", historyTrend(series(120, (i) => (i < 60 ? 700 : 1100)), 60, 1000), 1);
+check("500 to 1000 KiB/s is a fast rise", historyTrend(series(120, (i) => (i < 60 ? 500 : 1000)), 60, 1000), 2);
+check("1200 to 600 KiB/s is a fast fall", historyTrend(series(120, (i) => (i < 60 ? 1200 : 600)), 60, 1000), -2);
+check("1000 to 2000 KiB/s is a fast rise", historyTrend(series(120, (i) => (i < 60 ? 1000 : 2000)), 60, 1000), 2);
 
 console.log("arrow");
 check("up", trendArrow(1), "↗");
 check("down", trendArrow(-1), "↘");
+check("fast up", trendArrow(2), "↑");
+check("fast down", trendArrow(-2), "↓");
 check("steady", trendArrow(0), "→");
+
+console.log("rate ceiling");
+check("idle floor", rateCeiling(0), 128);
+check("below the floor", rateCeiling(50), 128);
+check("on a power of two", rateCeiling(1024), 1024);
+check("just above a power of two", rateCeiling(1025), 2048);
+check("between two powers", rateCeiling(900), 1024);
+check("a small burst", rateCeiling(300), 512);
 
 console.log("bucket");
 {

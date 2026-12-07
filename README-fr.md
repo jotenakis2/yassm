@@ -198,8 +198,9 @@ pour les piles de bureau par défaut.
   défaut nomme les pools utilisés — `zram`, `zswap` ou les deux — dans une
   seconde colonne au bord droit, sur les deux surfaces, tandis que la vue
   étendue les liste comme l'infobulle de barre ;
-- **Disque** : un graphe braille du débit des cinq dernières minutes en échelle
-  logarithmique, intitulé **tendance** — une rangée = un facteur constant ;
+- **Disque** : un graphe braille du débit des cinq dernières minutes,
+  logarithmique par défaut (linéaire sur demande), intitulé **tendance** — une
+  rangée = un facteur constant sur l'échelle log ;
   les lectures en couleur normale et les écritures empilées au-dessus en
   atténué, pour que le trafic de fond reste visible sous une rafale ; usage
   uniquement pour les montages cochés dans Réglages → Données → Montages
@@ -208,8 +209,9 @@ pour les piles de bureau par défaut.
   en 2 s est omis). Sur la vue par défaut de la bulle de bureau, les montages
   tiennent deux par ligne en `utilisé/total`, sans le pourcentage, et l'unité
   suit la taille du montage : `/boot` affiche `200/1020 MiB`, pas `0/1 GiB`
-  (les MiB s'arrondissent à la dizaine, les GiB restent entiers, et sous dix on
-  garde une décimale) ;
+  (les MiB s'arrondissent à la dizaine, les GiB et TiB restent entiers, et sous
+  dix on garde une décimale) ; une paire de bureau ne garde que le dernier
+  composant d'un montage imbriqué, comme `/…/efi` ou `/…/NAS` ;
   débits d'E/S, PSI et E/S par processus (étendu), le tableau de pression
   d'E/S plaçant 10s/60s/300s en trois colonnes et `some`/`full` en lignes.
   Dans l'infobulle de barre, les débits d'E/S et les valeurs d'usage s'alignent à droite sur une même
@@ -217,18 +219,20 @@ pour les piles de bureau par défaut.
   sont arrondis à la dizaine — le segment de barre aussi, sa couleur de seuil
   gardant la valeur brute ;
 - **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
-  logarithmique, la part montante empilée au-dessus et atténuée), débits et
+  logarithmique par défaut, linéaire sur demande, la part montante empilée
+  au-dessus et atténuée), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
-  zéro au reboot), IP LAN, IP WAN (avec le drapeau du pays), SSID, fréquence
+  zéro au reboot), adresses LAN et WAN (la WAN avec le drapeau du pays),
+  SSID, bande
   Wi-Fi et la latence vers omarchy.org (à l'ouverture puis à chaque intervalle
   lent, dans l'infobulle de barre comme sur une bulle de bureau ; les cumuls
   suivent l'unité — dizaine en MiB, entier en GiB, une décimale sous dix ; la ligne est
   justifiée — `omarchy.org` à gauche, la valeur à droite). Sur la vue par
   défaut de la bulle
-  de bureau, les deux directions partagent une ligne — `↓ 1,5M/s (cum 20 MiB)`
+  de bureau, les deux directions partagent une ligne — `↓ 1,5M/s cum 20 MiB`
   à gauche, le montant à droite, en champs de largeur fixe pour qu'un
-  débit qui passe en K/M/G ne redimensionne pas la pile — comme IP LAN / IP
-  WAN et SSID / fréquence. Dans l'infobulle de barre, l'interface est un
+  débit qui passe en K/M/G ne redimensionne pas la pile — comme LAN / WAN et
+  SSID / bande. Dans l'infobulle de barre, l'interface est un
   tableau à deux colonnes dans les deux vues : une entrée par ligne, le
   libellé au bord gauche et la valeur alignée à droite au bord droit ; les
   total de cum est aligné à droite au bord droit de son champ fixe. Les données étendues ajoutent l'IP Gateway, le nom de l'interface
@@ -307,7 +311,7 @@ pour les piles de bureau par défaut.
 
 Données étendues ajoute les fréquences et PSI CPU, la moyenne de charge 15 min,
 les E/S disque et par processus, les détails swap/zram/zswap, la puissance et
-la fréquence Wi-Fi, les IP Gateway et WAN (avec leur drapeau), le ping de
+la bande Wi-Fi, les IP Gateway et WAN (avec leur drapeau), le ping de
 latence NET, la puissance et le pilote GPU, les dates d'installation et de
 dernière mise à jour, et la puissance du pack, sa température, ses cycles et sa
 santé.
@@ -322,14 +326,19 @@ MemAvailable du noyau : MemTotal - MemAvailable (comme l'outil cli free).
 Neuf infobulles s'ouvrent sur cinq minutes d'historique en braille : un
 échantillon par tick rapide, 300 au rythme par défaut. Tous les graphes font la
 même largeur (250 px avec la police par défaut, 35 caractères), centrés dans
-leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. Une règle
-sous chaque graphe marque les minutes, de `-5m` à `0m`, atténuée comme le texte
-secondaire. La flèche du titre de section compare la dernière minute à la minute
-précédente.
+leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. Le haut
+de l'échelle occupe la marge gauche du graphe et le pic de la fenêtre, précédé
+de `max`, sa marge droite ; une règle sous chaque graphe marque les minutes, de `-5m` à `0m`,
+atténuée comme le texte secondaire. La flèche du titre de section compare la dernière minute à la minute
+précédente : `→` stable, `↗`/`↘` dès que l'écart atteint 10 % de la plus grande
+moyenne, `↑`/`↓` dès 50 %, les flèches droites marquant un mouvement rapide.
+Les graphes de débit (NET, DISK) restent stables sous 1000 KiB/s : au repos, les
+pourcentages ne suivraient que le bruit.
 
 Les graphes peuvent être désactivés, et leur échelle choisie, dans
 **Réglages → Données** (une paire pour les infobulles de barre, une pour les
-widgets de bureau).
+widgets de bureau ; les graphes de débit NET et DISK y choisissent aussi
+logarithmique ou linéaire, par surface).
 
 Les historiques sont conservés dans `~/.local/state/yassm/history.json` :
 un redémarrage du shell ne les vide plus. Le fichier note le démarrage auquel
@@ -343,15 +352,18 @@ le journal des alertes quand deux écrans écrivent en même temps.
 | --- | --- | --- | --- |
 | CPU, RAM, swap, charge, GPU | une | absolue 0-100 %, ou pic de la fenêtre | normale |
 | Capteurs | capteur le plus chaud | chaud − 10 à critique + 10 °C, ou le pic | normale |
-| Disque | lectures + écritures | logarithmique, 64 Kio/s à la puissance de deux suivante | lectures normales, écritures empilées au-dessus, atténuées |
-| Réseau | descendant + montant | logarithmique | descendant normal, montant empilé au-dessus, atténué |
+| Disque | lectures + écritures | logarithmique de 64 Kio/s à la puissance de deux suivante (défaut), ou linéaire | lectures normales, écritures empilées au-dessus, atténuées |
+| Réseau | descendant + montant | logarithmique (défaut) ou linéaire | descendant normal, montant empilé au-dessus, atténué |
 | Puissance (batterie) | flux en watts | pic de la fenêtre | décharge normale, charge atténuée |
 | Puissance (machine) | consommation en watts (entrée chargeur à défaut de rail total) | pic de la fenêtre | normale |
 
-Les deux échelles logarithmiques existent parce qu'un débit n'a pas de sens en
-0-100 % : en linéaire, une seule rafale écrase le reste de la fenêtre de trafic de fond en
-une ligne. Les pourcentages gardent une échelle linéaire, où la hauteur se lit
-comme la valeur.
+Les graphes de débit sont logarithmiques par défaut parce qu'un débit n'a pas
+de sens en 0-100 % : en linéaire, une seule rafale écrase le reste de la
+fenêtre de trafic de fond en une ligne. Le réglage laisse le linéaire
+disponible par surface : chaque Kio/s y prend la même hauteur, mais le plafond
+garde l'échelle logarithmique (128, 256, 512 Kio/s, 1 Mio/s…), donc l'axe ne
+bouge qu'au doublement du trafic. Les pourcentages gardent une échelle
+linéaire, où la hauteur se lit comme la valeur.
 
 ## Choix de conception
 
@@ -404,7 +416,8 @@ quand c'est utile :
   non. La décocher masque son segment de barre et son widget de bureau
   jusqu'à ce qu'elle soit recochée, en conservant leur ordre et leur coin.
   Puis les données étendues des infobulles de barre et des widgets de
-  bureau ; une paire Graphiques / Échelle par surface ; plus **Capteurs** (un
+  bureau ; une paire Graphiques / Échelle par surface, avec une échelle NET et
+  DISK sur chacune ; plus **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
   renommer ; le crayon garde sa colonne sur chaque ligne, donc toutes les

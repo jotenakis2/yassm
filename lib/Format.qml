@@ -7,6 +7,30 @@ import QtQuick
 // widget state, so it can be unit-checked on its own.
 QtObject {
 
+    // Wi-Fi band, not the exact channel frequency: 2447 MHz is the 2 GHz
+    // band, 5180 the 5 GHz one, 5955 the 6 GHz one.
+    function formatBand(mhz) {
+        const value = Number(mhz);
+
+        if (!Number.isFinite(value) || value <= 0) {
+            return "";
+        }
+
+        if (value < 3000) {
+            return "2 GHz";
+        }
+
+        if (value < 5925) {
+            return "5 GHz";
+        }
+
+        if (value < 7125) {
+            return "6 GHz";
+        }
+
+        return Math.round(value / 1000) + " GHz";
+    }
+
     function formatLoad(value) {
         const number = Number(value);
         return (Number.isFinite(number) ? number : 0).toFixed(2).padStart(6, " ");
@@ -138,13 +162,21 @@ QtObject {
 
     // A cum cell, right-aligned: the "(cum …)" text ends on the right edge of
     // its fixed field, so the closing parenthesis lines up across rows. The
-    // rounded sizes top out at 8 characters ("1000 MiB"), so a 9-character
-    // field (the label's length plus 12) leaves one spare cell instead of the
-    // three an 11-character field used to.
+    // rounded sizes top out at 8 characters ("1000 MiB"), so the text tops out
+    // at the label's length plus 11: the field is exactly that wide, with no
+    // spare cell to widen the I/O line.
     function formatSessionCell(kib, label) {
         const name = String(label);
 
-        return ("(" + name + " " + formatKibAsSize(kib) + ")").padStart(name.length + 12, " ");
+        return ("(" + name + " " + formatKibAsSize(kib) + ")").padStart(name.length + 11, " ");
+    }
+
+    // The desktop pair has no room for the parentheses: the label alone keeps
+    // the line readable and saves two cells per cell.
+    function formatSessionCompact(kib, label) {
+        const name = String(label);
+
+        return (name + " " + formatKibAsSize(kib)).padStart(name.length + 9, " ");
     }
 
     function countryFlag(code) {

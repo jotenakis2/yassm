@@ -657,6 +657,11 @@ Singleton {
         return null;
     }
     readonly property bool hasBattery: batteryDevice !== null
+    // The battery's own properties are loaded before UPower's aggregate
+    // onBattery reading settles; stamping the state before this is true made
+    // the stored timestamp restart with the shell.
+    readonly property bool batteryReady: batteryDevice !== null && batteryDevice.ready === true
+    onBatteryReadyChanged: metrics.readPowerStateIfReady()
     readonly property real batteryPercent: hasBattery ? Math.max(0, Math.min(100, 100 * (Number(batteryDevice.percentage) || 0))) : 0
     readonly property string batteryStatus: hasBattery ? batteryStateName(batteryDevice.state) : ""
     readonly property real batteryTimeToEmpty: hasBattery ? (Number(batteryDevice.timeToEmpty) || 0) : 0
@@ -674,7 +679,22 @@ Singleton {
     property real batteryChargingSince: 0
     property bool chargingStateKnown: false
     property bool chargingStateCharging: false
+    property bool bootIdLoaded: false
+    property bool powerStateRead: false
+    property bool powerStateLoaded: false
     readonly property bool batteryCharging: hasBattery && batteryStatus === "Charging"
+
+    // Read the timestamps once, after the boot id is known and the battery has
+    // settled: before that, UPower's default onBattery value looks like a
+    // cable change and would stamp "now" over the real time on source.
+    function readPowerStateIfReady() {
+        if (metrics.powerStateRead || !metrics.bootIdLoaded || !metrics.batteryReady) {
+            return;
+        }
+
+        metrics.powerStateRead = true;
+        powerStateProcess.running = true;
+    }
 
     function persistPowerState() {
         Quickshell.execDetached(["timeout", "3", "bash", metrics.powerStateScriptPath, "write", metrics.powerStatePlugged ? "1" : "0", String(metrics.batteryStateSince), String(metrics.batteryChargingSince)]);
@@ -689,6 +709,12 @@ Singleton {
     }
 
     function notePowerState(plugged) {
+        // UPower can emit its first onBattery change before the stored file is
+        // read; ignoring it keeps the persisted timestamp.
+        if (!metrics.powerStateLoaded) {
+            return;
+        }
+
         if (!metrics.powerStateKnown || metrics.powerStatePlugged !== plugged) {
             metrics.batteryStateSince = Date.now();
             metrics.powerStatePlugged = plugged;
@@ -699,6 +725,10 @@ Singleton {
     }
 
     function noteChargingState(charging) {
+        if (!metrics.powerStateLoaded) {
+            return;
+        }
+
         if (!metrics.chargingStateKnown || metrics.chargingStateCharging !== charging) {
             metrics.batteryChargingSince = charging ? Date.now() : 0;
             metrics.chargingStateCharging = charging;
@@ -726,14 +756,22 @@ Singleton {
         const storedBoot = String(values.boot || "");
         const sameBoot = storedBoot !== "" && storedBoot === metrics.bootId;
 
+        // The file is authoritative from here on: the first UPower signals
+        // were ignored while it was being read.
+        metrics.powerStateLoaded = true;
+
+        // A pack that reports Discharging is on battery even if UPower's
+        // aggregate onBattery has not caught up yet.
+        const pluggedNow = metrics.batteryStatus === "Discharging" ? false : metrics.batteryPlugged;
+
         // Only trust the file when it describes the same boot and the state we
         // are in now; a timestamp from before a reboot would span the outage.
-        if (!metrics.powerStateKnown && sameBoot && pluggedSince > 0 && storedPlugged === metrics.batteryPlugged) {
+        if (!metrics.powerStateKnown && sameBoot && pluggedSince > 0 && storedPlugged === pluggedNow) {
             metrics.batteryStateSince = pluggedSince;
             metrics.powerStatePlugged = storedPlugged;
             metrics.powerStateKnown = true;
         } else {
-            metrics.notePowerState(metrics.batteryPlugged);
+            metrics.notePowerState(pluggedNow);
         }
 
         if (!metrics.chargingStateKnown && sameBoot && metrics.batteryCharging && chargingSince > 0) {
@@ -2330,13 +2368,15 @@ Singleton {
         printErrors: false
         onLoaded: {
             metrics.bootId = String(text()).trim();
-            powerStateProcess.running = true;
+            metrics.bootIdLoaded = true;
+            metrics.readPowerStateIfReady();
             metrics.applyPendingHistory();
         }
         onLoadFailed: {
             metrics.bootId = "";
             metrics.pendingHistory = null;
-            powerStateProcess.running = true;
+            metrics.bootIdLoaded = true;
+            metrics.readPowerStateIfReady();
         }
     }
 

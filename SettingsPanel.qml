@@ -1707,6 +1707,71 @@ PanelWindow {
                     }
 
                     RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: rateScaleHover
+                        }
+
+                        PanelToolTip {
+                            visible: rateScaleHover.hovered
+                            text: Yassm.I18n.t("settings.rate_scale_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.rate_scale")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.rateScale : "log"
+                            options: [
+                                {
+                                    value: "log",
+                                    label: Yassm.I18n.t("settings.rate_log")
+                                },
+                                {
+                                    value: "linear",
+                                    label: Yassm.I18n.t("settings.rate_linear")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.rateScale) {
+                                    root.hostWidget.updateSetting("rateScale", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
@@ -1792,6 +1857,71 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.desktopGraphScale) {
                                     root.hostWidget.updateSetting("desktopGraphScale", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(18)
+                        }
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopRateScaleHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopRateScaleHover.hovered
+                            text: Yassm.I18n.t("settings.rate_scale_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.rate_scale")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopRateScale : "log"
+                            options: [
+                                {
+                                    value: "log",
+                                    label: Yassm.I18n.t("settings.rate_log")
+                                },
+                                {
+                                    value: "linear",
+                                    label: Yassm.I18n.t("settings.rate_linear")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopRateScale) {
+                                    root.hostWidget.updateSetting("desktopRateScale", value);
                                 }
                             }
                         }

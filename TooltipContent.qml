@@ -107,7 +107,7 @@ QtObject {
         return parts.join("  ");
     }
 
-    function historyTrend(history, minuteSamples, secondHistory) {
+    function historyTrend(history, minuteSamples, secondHistory, stableBelow) {
         const values = (history || []).slice();
 
         if (secondHistory !== undefined) {
@@ -116,7 +116,7 @@ QtObject {
             }
         }
 
-        return Graph.historyTrend(values, minuteSamples);
+        return Graph.historyTrend(values, minuteSamples, stableBelow);
     }
 
     function graphScaleText(value, unit) {
@@ -139,7 +139,7 @@ QtObject {
     function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
-        const graph = brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window);
+        const graph = brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate");
 
         if (graph.length === 0) {
             return;
@@ -151,18 +151,26 @@ QtObject {
         // from the window keeps GPU (Slow) and Fast histories on the same
         // time basis, and the merged series makes a stacked graph's arrow
         // agree with the plot.
-        const trend = historyTrend(history, Math.max(2, Math.round(window / 5)), secondHistory);
-        const arrow = trend > 0 ? "↗" : (trend < 0 ? "↘" : "→");
+        // The rate graphs store KiB/s: below 1000 KiB/s the link is idle and
+        // the arrow stays steady, whatever the percentage noise says.
+        const trend = historyTrend(history, Math.max(2, Math.round(window / 5)), secondHistory, unit === "rate" ? 1000 : 0);
+        const arrow = Graph.trendArrow(trend);
 
         lines.splice(index, 0, centeredMark + ctx.iconGraph + " " + (trendLabel || Yassm.I18n.t("head.trend")) + " " + arrow);
 
-        // The top of the scale, at the left of the plot in its margin, dimmed
-        // like the ruler: the same width as the graph, so nothing moves.
+        // The top of the scale at the left of the plot, and the peak of the
+        // window at its right, both dimmed like the ruler: the row keeps the
+        // graph's width, so nothing moves.
         const scale = graphScaleText(graph.topValue, unit || "");
+        const peakValueText = graphScaleText(graph.peakValue, unit || "").trim();
+        const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
+        const caption = peakText !== ""
+            ? scale.padEnd(Math.max(scale.length + 1, width - peakText.length)) + peakText
+            : scale.padEnd(width);
         let offset = 1;
 
         if (scale !== "") {
-            lines.splice(index + offset, 0, centeredMark + dimMark + scale.padEnd(width) + dimEndMark);
+            lines.splice(index + offset, 0, centeredMark + dimMark + caption + dimEndMark);
             offset += 1;
         }
 
@@ -185,7 +193,7 @@ QtObject {
         return Graph.graphRuler(widthChars);
     }
 
-    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples) {
+    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear) {
         const values0 = history || [];
         const second0 = secondHistory || [];
         const split = secondHistory !== undefined;
@@ -247,6 +255,10 @@ QtObject {
 
         if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
             scale = fixed;
+        } else if (logScale !== true && rateLinear === true) {
+            // A linear rate keeps the log ladder's ceiling: the axis moves
+            // only when the traffic doubles, and the label stays round.
+            scale = Graph.rateCeiling(peak);
         } else if (logScale !== true && ctx.graphScale === "auto") {
             scale = Math.max(10, Math.ceil(peak / 10) * 10);
         }
@@ -260,7 +272,7 @@ QtObject {
         if (logScale === true) {
             logFloor = 64;
 
-            const top = Math.pow(2, Math.ceil(Math.log2(Math.max(peak, logFloor * 2))));
+            const top = Graph.rateCeiling(peak);
 
             logSpan = Math.log2(top / logFloor);
         }
@@ -343,9 +355,11 @@ QtObject {
             out.push(text);
         }
 
-        // The top of the scale rides on the returned rows: a QML property
-        // written here would be a binding loop inside tooltipContent.
+        // The top of the scale and the peak of the window ride on the returned
+        // rows: a QML property written here would be a binding loop inside
+        // tooltipContent.
         out.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
+        out.peakValue = peak;
 
         return out;
     }
@@ -417,7 +431,7 @@ QtObject {
     // columns follow the bubble edges instead of hugging the text. The bar
     // tooltip has no shared width (blockWidthChars 0) and keeps its compact
     // separator.
-    function spreadCells(left, right, floorWidth) {
+    function spreadCells(left, right, floorWidth, minGap) {
         const plain = function (text) {
             // A surrogate pair (a flag) is one cell, as in the text renderer.
             return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
@@ -425,8 +439,9 @@ QtObject {
         // The block is as wide as its widest line, not always as wide as the
         // shared bubble width: another line (the IO row) can be wider, and the
         // grid has to land on the same edge.
-        const target = Math.max(plain(left) + 3 + plain(right), Number(model.blockWidthChars) || 0, Number(floorWidth) || 0);
-        const gap = Math.max(3, target - plain(left) - plain(right));
+        const gapMin = Math.max(1, Number(minGap) || 3);
+        const target = Math.max(plain(left) + gapMin + plain(right), Number(model.blockWidthChars) || 0, Number(floorWidth) || 0);
+        const gap = Math.max(gapMin, target - plain(left) - plain(right));
 
         return left + " ".repeat(gap) + right;
     }
@@ -733,8 +748,9 @@ QtObject {
             // detail in MiB (or KiB), large ones stay in integers.
             const useKib = totalBytes > 0 && totalBytes < 1048576;
             const useMib = totalBytes >= 1048576 && totalBytes < 10 * 1073741824;
-            const divisor = useKib ? 1024 : (useMib ? 1048576 : 1073741824);
-            const unit = useKib ? "KiB" : (useMib ? "MiB" : "GiB");
+            const useTib = totalBytes >= 1099511627776;
+            const divisor = useKib ? 1024 : (useMib ? 1048576 : (useTib ? 1099511627776 : 1073741824));
+            const unit = useKib ? "KiB" : (useMib ? "MiB" : (useTib ? "TiB" : "GiB"));
             const usedValue = String(Yassm.Format.roundSize((Number(mounts[i].usedBytes) || 0) / divisor, unit));
             const totalValue = String(Yassm.Format.roundSize(totalBytes / divisor, unit));
             const percent = "(" + Yassm.Format.roundToTen(mounts[i].percent) + "%)";
@@ -779,14 +795,36 @@ QtObject {
                 pairWidth = Math.max(pairWidth, pair(i).length);
             }
 
+            // A desktop pair has no room for a long network path: keep the
+            // last component and mark the parents with the ellipsis glyph
+            // (so /boot/efi reads /…/efi and /media/NAS reads /…/NAS). Cap the
+            // result at nine cells.
+            const nameCap = 9;
+            const desktopName = function (target) {
+                const parts = String(target).split("/").filter(function (part) {
+                    return part !== "";
+                });
+                const short = parts.length > 1 ? "/…/" + parts[parts.length - 1] : String(target);
+
+                return short.length > nameCap ? short.slice(0, nameCap - 1) + "…" : short;
+            };
+            let desktopTargetWidth = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                desktopTargetWidth = Math.max(desktopTargetWidth, desktopName(rows[i].target).length);
+            }
+
             const cell = function (index) {
-                return rows[index].target.padEnd(targetWidth) + "  " + pair(index).padStart(pairWidth) + " " + rows[index].unit;
+                return desktopName(rows[index].target).padEnd(desktopTargetWidth) + "  " + pair(index).padStart(pairWidth) + " " + rows[index].unit;
             };
 
             for (let i = 0; i < mounts.length; i += 2) {
                 const left = cell(i);
 
-                usage.push(i + 1 < mounts.length ? spreadCells(left, cell(i + 1)) : left);
+                // The mount pair keeps one space between its two cells: the
+                // path and unit already separate them, and the column drops
+                // from 47 to 45 with that one cell per side.
+                usage.push(i + 1 < mounts.length ? spreadCells(left, cell(i + 1), 0, 1) : left);
             }
         } else if (ctx.desktop !== true) {
             // Bar tooltip: the mount at the left edge, the used/total/percent
@@ -863,11 +901,12 @@ QtObject {
             }
         }
 
-        // Throughput graph: a rate has no 0-100 % meaning and is bursty, so it
-        // is drawn on a logarithmic scale (see brailleGraph).
+        // Throughput graph: a rate has no 0-100 % meaning and is bursty, so
+        // it is drawn on a logarithmic scale unless the user asks for linear
+        // (see brailleGraph).
         // The plain "trend" label: the title already says this is I/O, and the
         // section arrow sits next to the plot it describes.
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, true, Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate");
+        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate");
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
@@ -920,7 +959,7 @@ QtObject {
             // Load average on the left, CPU-normalised percentage on the
             // right. Both columns are fixed so the tooltip never jitters.
             const loads = [metrics.load1, metrics.load5, metrics.load15];
-            const labels = [" 1 min ", " 5 min ", "15 min "];
+            const labels = ["1 min ", "5 min ", "15 min "];
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
             const loadGraphAt = 0;
@@ -951,7 +990,9 @@ QtObject {
                 for (let i = 0; i < count; i += 2) {
                     const left = cell(i);
 
-                    lines.push(i + 1 < count ? spreadCells(left, cell(i + 1)) : left);
+                    // The trimmed labels and a two-space gap keep the desktop
+                    // pair at 40 cells (the bar keeps its own gap).
+                    lines.push(i + 1 < count ? spreadCells(left, cell(i + 1), 0, 2) : left);
                 }
             } else {
                 // Bar tooltip: one row per average, the label at the left edge
@@ -1535,7 +1576,7 @@ QtObject {
             const ifaceRows = [];
 
             ifaceRows.push({
-                label: Yassm.I18n.t("net.lan_ip"),
+                label: Yassm.I18n.t("net.lan"),
                 value: metrics.ifaceIpv4 !== "" ? masked(metrics.ifaceIpv4) : "--",
                 dim: true
             });
@@ -1553,7 +1594,7 @@ QtObject {
             const wanPlain = ctx.desktop === true && !ctx.showExtended ? "" : wanFlag;
 
             ifaceRows.push({
-                label: Yassm.I18n.t("net.wan_ip"),
+                label: Yassm.I18n.t("net.wan"),
                 value: metrics.wanIp !== "" ? (wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp) : "--"
             });
 
@@ -1566,7 +1607,7 @@ QtObject {
             }
 
             // The interface name only earns its row next to the extended data
-            // (gateway, radio details); with IP LAN, IP WAN and SSID alone it
+            // (gateway, radio details); with LAN, WAN and SSID alone it
             // just repeats "wlan0" or "eth0".
             if (ctx.showExtended) {
                 ifaceRows.push({
@@ -1584,11 +1625,11 @@ QtObject {
             }
 
             if (metrics.activeWifi) {
-                // The frequency follows the SSID: on the desktop the two share
-                // one line, and on a wired link neither row exists.
+                // The band follows the SSID: on the desktop the two share one
+                // line, and on a wired link neither row exists.
                 ifaceRows.push({
-                    label: Yassm.I18n.t("net.frequency"),
-                    value: metrics.wifiFreqMhz > 0 ? Math.round(metrics.wifiFreqMhz) + " MHz" : "--"
+                    label: Yassm.I18n.t("net.band"),
+                    value: metrics.wifiFreqMhz > 0 ? Yassm.Format.formatBand(metrics.wifiFreqMhz) : "--"
                 });
             }
 
@@ -1643,10 +1684,12 @@ QtObject {
                 // three digits plus a unit, and the cum cell keeps a fixed
                 // width (the label's length plus 14) and hugs the right edge.
                 const ioCell = function (arrow, rate, total) {
-                    return arrow + " " + Yassm.Format.formatRate(rate) + "/s " + Yassm.Format.formatSessionCell(total, Yassm.I18n.t("common.cum"));
+                    return arrow + " " + Yassm.Format.formatRate(rate) + "/s " + Yassm.Format.formatSessionCompact(total, Yassm.I18n.t("common.cum"));
                 };
 
-                lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell("↑", metrics.networkTxKib, metrics.networkTxSessionKb)));
+                // One space between the two directions: the arrows and units
+                // already separate them, and the column drops from 45 to 43.
+                lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell("↑", metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1));
             } else {
                 const ioFloor = netFloor();
 
@@ -1670,7 +1713,7 @@ QtObject {
             lines.push(centeredMark + ifaceIcon + " " + Yassm.I18n.t("head.interface"));
 
             // Keep the label column stable when extended data is toggled.
-            const ifaceLabels = [Yassm.I18n.t("net.lan_ip"), Yassm.I18n.t("net.gateway"), Yassm.I18n.t("net.wan_ip"), Yassm.I18n.t("net.iface"), Yassm.I18n.t("net.ssid"), Yassm.I18n.t("net.signal"), Yassm.I18n.t("net.frequency")];
+            const ifaceLabels = [Yassm.I18n.t("net.lan"), Yassm.I18n.t("net.gateway"), Yassm.I18n.t("net.wan"), Yassm.I18n.t("net.iface"), Yassm.I18n.t("net.ssid"), Yassm.I18n.t("net.signal"), Yassm.I18n.t("net.band")];
             let ifaceLabelWidth = 0;
 
             for (let i = 0; i < ifaceLabels.length; i++) {
@@ -1743,7 +1786,7 @@ QtObject {
                 }
             }
 
-            insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, true, Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate");
+            insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate");
 
             return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
         }
@@ -2192,7 +2235,9 @@ QtObject {
         }
 
         if (key === "uptime") {
-            const bootLabel = Yassm.I18n.t("uptime.boot");
+            // The desktop default line is a bubble of its own: the title
+            // already says UPTIME, so the short label keeps the column at 49.
+            const bootLabel = ctx.desktop === true && !ctx.showExtended ? Yassm.I18n.t("uptime.boot_short") : Yassm.I18n.t("uptime.boot");
             const dateLabel = Yassm.I18n.t("uptime.date");
             const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
 

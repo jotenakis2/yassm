@@ -105,8 +105,51 @@ the current HEAD; pick a tag to stay on a version.
 - **Cum totals follow the unit.** The network session totals read `330 MiB`,
   not `326.17 MiB`, on both surfaces: tens in MiB, whole GiB, one decimal below
   ten.
+- **The POWER discharge row shortens its label.** `On batt. for` / `Batt.
+  depuis` instead of `On battery for` / `Sur batterie depuis`, saving two cells
+  on the desktop; POWER falls from 45 to 43.
+- **The desktop LOAD pair tightens.** The 1/5 min labels lose their leading
+  pad and the pair keeps a two-space gap, so LOAD falls from 43 to 40 cells and
+  the left column follows.
+- **The desktop NET I/O pair tightens.** One space between the two
+  directions instead of three, so NET falls from 45 to 43 cells.
+- **The NET labels drop the IP prefix.** `LAN` / `WAN` instead of `LAN IP` /
+  `IP LAN` and `WAN IP` / `IP WAN`, so the desktop interface pair falls from
+  47 to 43 cells and NET from 47 to 45.
+- **The desktop NET I/O line drops its parentheses.** `↓ 4K/s cum 470 MiB`
+  instead of `(cum 470 MiB)`, so NET falls from 49 to 47 cells. The POWER
+  battery heading shortens to `batt.`.
+- **The desktop mount pair fits nine cells.** Large mounts read in TiB
+  (`1889/3666 GiB` → `1.8/3.6 TiB`) and a nested path keeps its last component
+  with the ellipsis glyph (`/…/efi`, `/…/NAS`), and the two mounts sit one
+  space apart, so the NAS pair drops from 53 to 41 cells.
+- **The desktop UPTIME line uses the short boot label.** `Boot` / `Démarré`
+  instead of `Time since boot` / `Démarré depuis` on the default desktop view,
+  so the shared column drops from 50 to 49 cells.
+- **Wi-Fi frequency reads as its band.** The NET row is labelled `Band` /
+  `Bande` and prints `2 GHz`, `5 GHz` or `6 GHz` instead of the exact channel
+  frequency (`2447 MHz`, `5180 MHz`).
+- **The NET column is narrower.** The cum cell drops its spare cell, and the
+  desktop interface grid labels the frequency `Freq` / `Fréq.` instead of
+  `Frequency` / `Fréquence`, so the address pairs lose four cells.
+- **Every graph labels its window peak.** The top-right corner of the plot now
+  carries `max` and the highest value of the five-minute window, facing the
+  scale's top on the left.
+- **NET and DISK can draw linear.** Settings → Data gains a NET & DISK scale
+  for each surface: logarithmic by default, as before, and linear on request.
+  Both snap the ceiling to a power of two, so the axis only moves when the
+  traffic doubles.
+- **The graph trend has five levels.** The arrow in a graph title compares the
+  last minute with the previous one: `→` steady, `↗`/`↘` from a 10 % change,
+  and `↑`/`↓` from 50 %, the straight arrows marking a fast move. NET and DISK
+  read steady below 1000 KiB/s, so idle rates do not flicker.
 - **Sensor units take one space.** `°C` no longer pads a cell to share a
   column with `rpm`, so a temperature reads `51.1 °C`.
+- **Power timestamps survive a shell restart.** The state file is read only
+  after UPower's battery is ready, and the first onBattery signals are ignored
+  until then: a restart used to stamp "now" over the real time on source. A pack
+  that reports Discharging is also trusted over UPower's not-yet-settled
+  aggregate reading.
 - **The bar POWER rows reach the reserved edge.** With graphs or extended data
   turned off, the block kept the width it had reserved and the rows stopped
   short of it; they now stretch to that width, so every value stays flush with

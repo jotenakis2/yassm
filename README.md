@@ -188,8 +188,9 @@ stacks by default.
   `0 GiB`. The default view names the pools in use — `zram`, `zswap` or both —
   in a second column at the right edge, on both surfaces, while the extended
   view lists them the same way the bar tooltip does;
-- **Disk**: a five-minute throughput graph on a logarithmic scale, labelled
-  **trend** — one row is a constant factor — with reads in the normal
+- **Disk**: a five-minute throughput graph, logarithmic by default (linear on
+  request), labelled **trend** — one row is a constant factor on the log
+  scale — with reads in the normal
   colour and writes stacked on top in dim, so background traffic stays visible
   under a burst; usage for only the mounts checked in Settings → Data →
   Mounts (`/` is always on and is the only one checked by default; network
@@ -197,25 +198,28 @@ stacks by default.
   within 2 s is omitted). On the desktop bubble's default view the mounts sit
   two per line as `used/total`, without the percentage, and the unit follows
   the mount's size: `/boot` reads `200/1020 MiB`, not `0/1 GiB` (MiB sizes round
-  to the nearest ten, GiB sizes stay whole, and anything under ten keeps one
-  decimal); I/O rates, PSI
+  to the nearest ten, GiB and TiB sizes stay whole, and anything under ten
+  keeps one decimal); a desktop pair shortens a nested mount to its last
+  component, like `/…/efi` or `/…/NAS`; I/O rates, PSI
   and per-process I/O (extended), the I/O pressure table putting 10s/60s/300s in
   three columns with `some` and `full` as rows. In the bar tooltip the I/O rates and the
   usage values right-align on one column; the used/total figures (MiB/GiB) and
   the usage percentages are rounded to the nearest ten — the bar segment too,
   while its threshold colour still uses the raw figure;
-- **Network**: a five-minute throughput graph (down + up, logarithmic; the
-  upload part is stacked on top and dimmed), rates and session totals (kept
+- **Network**: a five-minute throughput graph (down + up, logarithmic by
+  default, linear on request; the upload part is stacked on top and dimmed),
+  rates and session totals (kept
   across shell restarts, reset on reboot; the cum totals follow the unit:
-  tens in MiB, whole GiB, one decimal below ten), LAN IP, WAN IP (with its country
+  tens in MiB, whole GiB, one decimal below ten), LAN and WAN addresses (the
+  WAN one with its country
   flag) and SSID. On the desktop bubble's default view the two directions
-  share one line — `↓ 0 KiB/s (cum 20 MiB)` at the left, the upload at the
-  right — and so do IP LAN and IP WAN. In the bar tooltip the interface is a
+  share one line — `↓ 0 KiB/s cum 20 MiB` at the left, the upload at the
+  right — and so do LAN and WAN. In the bar tooltip the interface is a
   two-column table in both views: one entry per row, the label at the left edge
   and the value right-aligned at the right edge; the cum total is right-aligned
   at the right edge of its fixed field. Extended
   data adds the gateway IP, the interface name, Wi-Fi power and
-  frequency, and a latency ping to omarchy.org (at open then every Slow
+  band, and a latency ping to omarchy.org (at open then every Slow
   interval while the tooltip stays open); the latency line keeps the host at
   the left edge and the reading at the right edge, on both surfaces;
 - **Sensors**: a five-minute graph of the **hottest sensor** — absolute
@@ -284,7 +288,7 @@ stacks by default.
   disk/RAM, battery health under 20 %).
 
 Extended data adds per-core frequencies and PSI, the 15-minute load average,
-disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and frequency,
+disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and band,
 the gateway and WAN IPs (with their country flag), the NET latency ping, GPU
 power and driver, the installation and last update dates, and the pack power,
 temperature, cycles and health.
@@ -299,27 +303,38 @@ MemAvailable (like the `free` CLI tool).
 Nine tooltips open on a five-minute braille history: one sample per fast tick,
 300 of them at the default interval. Every graph has the same width (250 px at
 the default font, 35 characters), centred in its tooltip, so the same five
-minutes look the same everywhere. A ruler under each graph marks the minutes,
-from `-5m` to `0m`, dimmed like the secondary text. The histories are stored in
+minutes look the same everywhere. The top of the scale sits in the graph's
+left margin and the window's peak, marked `max`, in its right margin; a ruler
+under each graph
+marks the minutes, from `-5m` to `0m`, dimmed like the secondary text. The histories are stored in
 `~/.local/state/yassm/history.json`, so restarting the shell does not empty
 them; the file records the boot it belongs to, so a reboot starts with empty
-graphs instead of drawing minutes the machine was not running. The arrow in the graph title compares the last minute with the minute before.
+graphs instead of drawing minutes the machine was not running. The arrow in
+the graph title compares the last minute with the minute before: `→` steady,
+`↗`/`↘` once the change reaches 10 % of the larger average, and `↑`/`↓` once
+it reaches 50 %, the straight arrows marking a fast move. The rate graphs
+(NET, DISK) read steady below 1000 KiB/s: at idle, the percentages would only
+follow the noise.
 The graphs can be switched off, and their scale chosen, in
 **Settings → Data** (one pair for the bar tooltips, one for the desktop
-widgets).
+widgets; the NET and DISK throughput graphs also choose logarithmic or linear
+there, per surface).
 
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
 | CPU, RAM, swap, load, GPU | one | absolute 0-100 %, or the peak of the window | normal |
 | Sensors | hottest sensor | warm − 10 to critical + 10 °C, or the peak | normal |
-| Disk | reads + writes | logarithmic, 64 KiB/s to the next power of two | reads normal, writes stacked on top and dimmed |
-| Network | download + upload | logarithmic | download normal, upload stacked on top and dimmed |
+| Disk | reads + writes | logarithmic from 64 KiB/s to the next power of two (default), or linear | reads normal, writes stacked on top and dimmed |
+| Network | download + upload | logarithmic (default) or linear | download normal, upload stacked on top and dimmed |
 | Power (battery) | flow in watts | peak of the window | discharge normal, charge dimmed |
 | Power (machine) | draw in watts (charger input when there is no total rail) | peak of the window | normal |
 
-The two logarithmic scales exist because a rate has no 0-100 % meaning: with a
-linear scale, one burst flattens the rest of the window into a line.
-Percentages keep a linear scale, where the height reads as the value.
+The rate graphs default to a logarithmic scale because a rate has no 0-100 %
+meaning: with a linear scale, one burst flattens the rest of the window into a
+line. The setting keeps linear available per surface: it draws each KiB/s to
+the same height, but keeps the logarithmic ceiling ladder (128, 256, 512 KiB/s,
+1 MiB/s…), so the axis moves only when the traffic doubles. Percentages keep a
+linear scale, where the height reads as the value.
 
 ## Design choices
 
@@ -371,7 +386,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
   turns its sampling on, whether or not a widget consumes it. Unchecking one
   hides its bar segment and desktop widget until it is checked again, while
   keeping their order and corner. Then extended data for the bar tooltips and
-  for the desktop widgets; one Graphs / Scale pair per surface; plus
+  for the desktop widgets; one Graphs / Scale pair per surface, with a NET &
+  DISK scale on each; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
   **Hide all / Show all**, and a pencil to rename a sensor; the pencil keeps
   its column on every row, so the boxes stay the same width; the label is the

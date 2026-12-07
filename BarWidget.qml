@@ -237,6 +237,7 @@ BarWidget {
         showExtended: root.showExtended,
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
+        rateScale: root.rateScale,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -312,6 +313,7 @@ BarWidget {
         return Number.isFinite(stored) ? Math.max(0, Math.min(10, Math.round(stored))) : 0;
     }
     readonly property string desktopGraphScale: root.setting("desktopGraphScale", "absolute") === "auto" ? "auto" : "absolute"
+    readonly property string desktopRateScale: root.setting("desktopRateScale", "log") === "linear" ? "linear" : "log"
 
     // Same content settings, but deliberately without the bar-only process
     // tables or the shared mounts width. Keeping those here made every CPU
@@ -322,6 +324,7 @@ BarWidget {
         showExtended: root.desktopExtended,
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
+        rateScale: root.desktopRateScale,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -409,6 +412,8 @@ BarWidget {
     // tooltips, on an absolute 0-100 % scale or one that follows the minute.
     property bool showGraphs: setting("showGraphs", true)
     readonly property string graphScale: setting("graphScale", "absolute") === "auto" ? "auto" : "absolute"
+    // NET and DISK are rates: logarithmic by default, linear on request.
+    readonly property string rateScale: setting("rateScale", "log") === "linear" ? "linear" : "log"
 
     // Which data sources are collected. This is independent from what the bar
     // or the desktop widgets display: Data turns sampling on, each widget list
