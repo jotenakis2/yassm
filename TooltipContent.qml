@@ -759,11 +759,11 @@ QtObject {
             return used.padStart(usedWidth) + " / " + total.padStart(totalWidth) + " " + row.percent.padStart(percentWidth);
         };
 
-        if (ctx.desktop === true && !ctx.showExtended) {
-            // Two columns on the desktop bubble, as many rows as the mounts
-            // need. The percentage and the repeated unit go: the cell carries
-            // "used/total GiB", which is what lets two mounts share a line
-            // under the 450 px cap.
+        if (ctx.desktop === true) {
+            // Two columns on the desktop bubble, extended or not, as many rows
+            // as the mounts need. The percentage and the repeated unit go: the
+            // cell carries "used/total GiB", which is what lets two mounts
+            // share a line under the 450 px cap.
             const pair = function (index) {
                 return rows[index].usedValue + "/" + rows[index].totalValue;
             };
@@ -807,7 +807,7 @@ QtObject {
                 usage.push(i + 1 < mounts.length ? spreadCells(left, cell(i + 1), 0, 1) : left);
             }
         } else {
-            // Both surfaces: the mount at the left edge, the group on the same
+            // Bar tooltip: the mount at the left edge, the group on the same
             // column as the IO rates and the pressure table.
             for (let i = 0; i < rows.length; i++) {
                 usage.push(spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor));

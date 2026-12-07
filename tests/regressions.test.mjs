@@ -162,6 +162,7 @@ checkFor("An empty snapshot is not written", bar, "Object.keys(snapshot.series).
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
 checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), ifaceFloor)");
 checkFor("Desktop disk rows share one width", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");
+checkFor("The desktop keeps the paired mount rows when extended", tooltip, "if (ctx.desktop === true) {\n            // Two columns on the desktop bubble");
 checkFor("Desktop sensors keep the four-column grid", tooltip, "const desktopGrid = ctx.desktop === true;");
 checkFor("Desktop power rows reach the right edge", tooltip, "const text = spreadCells(rows[i].label, rows[i].value, barFloor);");
 checkNotFor("The snapshot no longer serialises every series", metrics, "gpu: gpuHistory,");
