@@ -24,7 +24,7 @@ QtObject {
             return "5 GHz";
         }
 
-        if (value < 7125) {
+        if (value <= 7125) {
             return "6 GHz";
         }
 

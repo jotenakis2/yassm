@@ -245,8 +245,8 @@ stacks by default.
   flow rows — time remaining, smoothed rate, estimated runtime — and the graph
   are left out, since they would only print `--` and a flat line; the state,
   the time on AC and the static readings remain. On the desktop bubble's
-  default view the battery rows collapse to one line: `Sur batterie depuis 8m
-  (77%)` at the left edge, `Autonomie  9h` at the right (or `Pleine dans …`
+  default view the battery rows collapse to one line: `On batt. for 8m
+  (77%)` at the left edge, `Runtime  9h` at the right (or `Full in …`
   while charging, nothing on mains). The
   **machine**
   block (only where the SMC exposes its rails) plots the whole-machine draw

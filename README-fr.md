@@ -264,7 +264,7 @@ pour les piles de bureau par défaut.
   graphe sont omis, puisqu'ils n'afficheraient que `--` et une ligne plate ;
   restent l'état, le temps sur secteur et les mesures statiques. Sur la bulle
   de bureau, la vue par défaut replie les lignes batterie en une seule :
-  `Sur batterie depuis 8m (77%)` au bord gauche, `Autonomie  9h` au bord droit
+  `Batt. depuis 8m (77%)` au bord gauche, `Autonomie  9h` au bord droit
   (ou `Pleine dans …` en charge, rien sur secteur). Le bloc **machine** (seulement là où la SMC
   expose ses rails) trace la consommation totale et liste le total et
   l'entrée chargeur. Aucun bloc n'est indispensable seul : un bureau sans

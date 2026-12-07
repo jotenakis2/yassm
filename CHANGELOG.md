@@ -14,10 +14,10 @@ the current HEAD; pick a tag to stay on a version.
   same way, and the swap bubble's default view names the compression pools in
   use (`zram`, `zswap`, or both) in a second column, while its extended view
   lists them like the bar tooltip. The network's default view now carries the
-  WAN IP, the latency and the Wi-Fi frequency on both surfaces. The desktop
-  bubble pairs the two directions on one line (`↓ … (cum …)` / `↑ … (cum …)`),
-  as it does IP LAN / IP WAN and SSID / frequency; a wired link drops the
-  SSID/frequency line. The two-direction cells use fixed-width fields: a rate
+  WAN IP, the latency and the Wi-Fi band on both surfaces. The desktop
+  bubble pairs the two directions on one line (`↓ … cum …` / `↑ … cum …`),
+  as it does LAN / WAN and SSID / band; a wired link drops the
+  SSID/band line. The two-direction cells use fixed-width fields: a rate
   crossing K/M/G or a cumulative gaining a digit no longer resizes the whole
   desktop stack every tick. The grid uses fixed-width cells with the values
   right-aligned, like the RAM figures, so the right column starts on one line
@@ -119,7 +119,7 @@ the current HEAD; pick a tag to stay on a version.
 - **The desktop NET I/O line drops its parentheses.** `↓ 4K/s cum 470 MiB`
   instead of `(cum 470 MiB)`, so NET falls from 49 to 47 cells. The POWER
   battery heading shortens to `batt.`.
-- **The desktop mount pair fits nine cells.** Large mounts read in TiB
+- **The desktop mount pair tightens.** Large mounts read in TiB
   (`1889/3666 GiB` → `1.8/3.6 TiB`) and a nested path keeps its last component
   with the ellipsis glyph (`/…/efi`, `/…/NAS`), and the two mounts sit one
   space apart, so the NAS pair drops from 53 to 41 cells.
