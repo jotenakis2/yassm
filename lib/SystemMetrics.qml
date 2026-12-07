@@ -2821,13 +2821,22 @@ Singleton {
         repeat: true
         triggeredOnStart: true
 
-        onTriggered: pingProcess.running = true
+        onTriggered: {
+            // The latency row measures the local gateway; it never needs the
+            // public address lookup or an external host.
+            if (metrics.gatewayV4 !== "") {
+                pingProcess.running = true;
+            } else {
+                metrics.pingMs = 0;
+                metrics.pingMeasured = true;
+            }
+        }
     }
 
     Process {
         id: pingProcess
 
-        command: ["timeout", "3", "ping", "-c", "1", "-W", "1", "omarchy.org"]
+        command: ["timeout", "3", "ping", "-c", "1", "-W", "1", metrics.gatewayV4]
 
         stdout: StdioCollector {
             id: pingOutput

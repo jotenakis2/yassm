@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.2
+Version 2.0.3
 
 **English** | [Français](README-fr.md)
 
@@ -219,8 +219,9 @@ stacks by default.
   and the value right-aligned at the right edge; the cum total is right-aligned
   at the right edge of its fixed field. Extended
   data adds the gateway IP, the interface name, Wi-Fi power and
-  band, and a latency ping to omarchy.org (at open then every Slow
-  interval while the tooltip stays open); the latency line keeps the host at
+  band, and a latency ping to the **local gateway** (at open then every Slow
+  interval while the tooltip stays open; no external host); the latency line
+  keeps the host at
   the left edge and the reading at the right edge, on both surfaces;
 - **Sensors**: a five-minute graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or

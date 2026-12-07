@@ -1665,7 +1665,8 @@ QtObject {
                 netWidth("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum"))),
                 netWidth("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")))
             );
-            const latencyReserve = ctx.hasPing ? netWidth("omarchy.org") + 3 + netWidth(latencyText()) : 0;
+            const latencyHost = Yassm.I18n.t("net.latency_host");
+            const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
             // The widest line wins the bubble; laying every bar row out on
             // this floor keeps the I/O rows, the latency and the interface
             // table flush with the same right edge.
@@ -1713,7 +1714,7 @@ QtObject {
                 lines.push(centeredMark + ctx.iconUptime + " " + Yassm.I18n.t("head.latency"));
                 // Desktop default view: host at the left edge, reading at the
                 // right one, like the other data blocks.
-                lines.push(spreadCells("omarchy.org", latency, netFloor()));
+                lines.push(spreadCells(latencyHost, latency, netFloor()));
             }
 
             lines.push("");

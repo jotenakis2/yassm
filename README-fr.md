@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.0.2
+Version 2.0.3
 
 [English](README.md) | **Français**
 
@@ -220,10 +220,12 @@ pour les piles de bureau par défaut.
   logarithmique par défaut, linéaire sur demande, la part montante empilée
   au-dessus et atténuée), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
-  zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers omarchy.org (à l'ouverture puis à chaque intervalle
-  lent, dans l'infobulle de barre comme sur une bulle de bureau ; les cumuls
+  zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers la
+  **passerelle locale** (à l'ouverture puis à chaque intervalle lent, dans
+  l'infobulle de barre comme sur une bulle de bureau ; aucun hôte externe) ;
+  les cumuls
   suivent l'unité — dizaine en MiB, entier en GiB, une décimale sous dix ; la ligne est
-  justifiée — `omarchy.org` à gauche, la valeur à droite). Sur la vue par
+  justifiée — `passerelle` à gauche, la valeur à droite). Sur la vue par
   défaut de la bulle
   de bureau, les deux directions partagent une ligne — `↓ 1,5M/s cum 20 MiB`
   à gauche, le montant à droite, en champs de largeur fixe pour qu'un
@@ -232,8 +234,8 @@ pour les piles de bureau par défaut.
   tableau à deux colonnes dans les deux vues : une entrée par ligne, le
   libellé au bord gauche et la valeur alignée à droite au bord droit ; les
   total de cum est aligné à droite au bord droit de son champ fixe. Les données étendues ajoutent l'IP Gateway, le nom de l'interface
-  et la puissance Wi-Fi, ainsi qu'un ping de latence
-  vers omarchy.org (à l'ouverture puis à chaque intervalle lent tant que
+  et la puissance Wi-Fi, ainsi qu'un ping de latence vers la passerelle locale
+  (à l'ouverture puis à chaque intervalle lent tant que
   l'infobulle reste ouverte). L'adresse WAN et son drapeau sont optionnels :
   tant que **Adresse publique (ipinfo.io)** n'est pas activé dans Réglages →
   Données, la ligne WAN affiche `--` et tout le reste reste local. Le choix

@@ -117,6 +117,9 @@ checkFor("Rate graphs read steady below 1000 KiB/s", tooltip, 'unit === "rate" ?
 checkFor("Public address lookup is opt-in", bar, 'setting("wanLookup", false)');
 checkFor("The WAN refresh belongs to the requesting widget", bar, "refreshNetworkDetails(root.wanLookup)");
 checkFor("The WAN row follows the widget opt-in", tooltip, "ctx.wanLookup === true");
+checkFor("Latency pings the local gateway", metrics, '"ping", "-c", "1", "-W", "1", metrics.gatewayV4');
+checkFor("The latency host is the gateway", tooltip, 'const latencyHost = Yassm.I18n.t("net.latency_host");');
+checkNotFor("Latency never pings an external host", metrics, '"omarchy.org"');
 checkFor("The tooltip context carries the WAN opt-in", bar, "wanLookup: root.wanLookup,");
 checkFor("WAN lookup is gated", metrics, "if (!metrics.wanLookupEnabled)");
 checkFor("WAN lookup users are released", metrics, "setWanLookupUser(widget, enabled)");
@@ -162,7 +165,7 @@ checkFor("WAN IP is in the default interface rows", tooltip, "// The WAN address
 checkFor("Desktop interface pairs LAN and WAN", tooltip, "i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), gridFloor)");
 checkFor("Desktop network cells keep a fixed width", tooltip, 'Yassm.Format.formatRate(rate) + "/s "');
 checkFor("The bar interface keeps a right value column", tooltip, "barValueWidth");
-checkFor("The latency row keeps the host left", tooltip, 'spreadCells("omarchy.org", latency, netFloor())');
+checkFor("The latency row keeps the host left", tooltip, 'spreadCells(latencyHost, latency, netFloor())');
 checkFor("Disk usage rounds to the nearest ten", tooltip, "roundToTen(mounts[i].percent)");
 checkFor("Disk sizes follow the unit", tooltip, "roundSize(usedBytes / divisor, unit)");
 checkFor("The pressure line spreads three columns", tooltip, "spreadThree(cells[0], cells[1], cells[2], width)");
@@ -191,7 +194,7 @@ checkFor("Desktop NET I/O drops the cum parentheses", tooltip, "formatSessionCom
 checkFor("NET labels drop the IP prefix", tooltip, 'Yassm.I18n.t("net.lan")');
 checkFor("Desktop NET I/O tightens its gap", tooltip, "ioCell(\"↑\", metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1)");
 checkFor("NET uses the band formatter", tooltip, "Yassm.Format.formatBand(metrics.wifiFreqMhz)");
-checkFor("Desktop latency is justified", tooltip, 'spreadCells("omarchy.org", latency, netFloor())');
+checkFor("Desktop latency is justified", tooltip, 'spreadCells(latencyHost, latency, netFloor())');
 checkFor("Desktop mounts pair two per line", tooltip, 'i + 1 < mounts.length ? spreadCells(left, cell(i + 1), 0, 1) : left');
 checkFor("Mount cells pick a unit from the mount size", tooltip, "totalBytes < 10 * 1073741824");
 checkFor("Desktop sensors pair two per line", tooltip, "i + 1 < rows.length ? spreadCells(left, cell(i + 1), floor) : left");

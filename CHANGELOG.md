@@ -3,6 +3,12 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.0.3
+
+- **The latency row measures the local gateway.** It no longer pings
+  `omarchy.org`; the only external request left is the opt-in WAN lookup.
+  The README's local-metrics claim is now true with the lookup off.
+
 ## 2.0.2
 
 - **The WAN lookup belongs to the requesting widget.** A second bar or desktop
