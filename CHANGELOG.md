@@ -3,6 +3,24 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.1.0
+
+- **The runtime scripts now live in `scripts/`.** The QML paths, tests,
+  `check.sh`, CI globs and docs follow; `check.sh` stays at the root, and a
+  regression guard fails when any QML `resolvedUrl("*.sh")` no longer exists.
+- **The installation date survives a purged pacman log.** It is the oldest
+  plausible of the log's first line, the root filesystem birth time and the
+  `base` package `INSTALLDATE`; an empty, zero, out-of-range or foreign value
+  is ignored.
+- **The POWER tooltip title reads `battery` / `batterie`** instead of `batt.`;
+  the `On batt. for` / `Batt. depuis` rows are unchanged.
+- **The graph history only persists what a graph surface can show.** The
+  snapshot keeps the collected series of modules displayed on the bar with
+  graphs on, or in a desktop bubble with graphs on; an empty snapshot is not
+  written. Disabling a source clears its histories, so a restored graph never
+  shows stale samples.
+- `docs/scripts.md` and `docs/scripts-fr.md` document every script.
+
 ## 2.0.6
 
 - **The state readers open with O_NOFOLLOW.** `load-history.sh`,
