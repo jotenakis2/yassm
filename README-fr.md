@@ -28,6 +28,10 @@ YASSM 2.0.
 
 ![Les widgets de bureau de YASSM sur le fond d'écran](docs/screenshots/desktop.png)
 
+*Les mêmes widgets de bureau sur un thème clair :*
+
+![Les widgets de bureau de YASSM sur un thème clair](docs/screenshots/desktop-light.png)
+
 <img src="docs/screenshots/settings.png" alt="Panneau de configuration" width="380">
 
 D'autres dans [`docs/screenshots`](docs/screenshots).

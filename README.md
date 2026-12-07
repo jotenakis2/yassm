@@ -27,6 +27,10 @@ detailed tooltip. With desktop widgets since YASSM 2.0.
 
 ![YASSM desktop widgets across the wallpaper](docs/screenshots/desktop.png)
 
+*The same desktop widgets on a light theme:*
+
+![YASSM desktop widgets on a light theme](docs/screenshots/desktop-light.png)
+
 <img src="docs/screenshots/settings.png" alt="Settings panel" width="380">
 
 More in [`docs/screenshots`](docs/screenshots).
