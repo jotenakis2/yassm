@@ -37,6 +37,8 @@ Item {
     readonly property string smallEndMark: "\u0007"
     readonly property string faintMark: "\u0008"
     readonly property string faintEndMark: "\u0009"
+    readonly property string criticalMark: "\u000B"
+    readonly property string criticalEndMark: "\u000C"
 
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
@@ -54,6 +56,7 @@ Item {
         let dim = false;
         let small = false;
         let faint = false;
+        let critical = false;
 
         // A number becomes its own run so the renderer can tint it: the text
         // is untouched, so the monospace columns never move.
@@ -74,6 +77,7 @@ Item {
                     dim: dim,
                     small: small,
                     faint: faint,
+                    critical: critical,
                     value: i % 2 === 1
                 });
             }
@@ -82,7 +86,7 @@ Item {
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
 
-            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark) {
+            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark || character === root.criticalMark || character === root.criticalEndMark) {
                 emit(buffer);
                 buffer = "";
 
@@ -96,6 +100,10 @@ Item {
                     small = false;
                 } else if (character === root.faintMark) {
                     faint = true;
+                } else if (character === root.criticalMark) {
+                    critical = true;
+                } else if (character === root.criticalEndMark) {
+                    critical = false;
                 } else {
                     faint = false;
                 }
@@ -115,7 +123,7 @@ Item {
     function hasRuns(text) {
         const source = String(text || "");
 
-        return /[0-9]/.test(source) || source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0;
+        return /[0-9]/.test(source) || source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0 || source.indexOf(root.criticalMark) >= 0;
     }
 
     // A ListModel keeps the delegates stable: the content changes every tick,
@@ -246,6 +254,7 @@ Item {
                                 runDim: false,
                                 runSmall: false,
                                 runFaint: false,
+                                runCritical: false,
                                 runValue: false
                             });
                         }
@@ -255,6 +264,7 @@ Item {
                         runModel.setProperty(i, "runSmall", next[i].small);
                         runModel.setProperty(i, "runFaint", next[i].faint);
                         runModel.setProperty(i, "runValue", next[i].value === true);
+                        runModel.setProperty(i, "runCritical", next[i].critical === true);
                     }
                 }
 
@@ -288,6 +298,7 @@ Item {
                             required property bool runSmall
                             required property bool runFaint
                             required property bool runValue
+                            required property bool runCritical
 
                             textFormat: Text.PlainText
                             text: runText
@@ -297,7 +308,7 @@ Item {
                             // out on their own.
                             // The small type wins over dim/faint: it is a type of
                             // its own, with its own tone, whatever line carries it.
-                            color: runSmall ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.smallOpacity) : (runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue && root.accentFigures ? Commons.Color.accent : tooltipLine.textColor)))
+                            color: runCritical ? Commons.Color.urgent : (runSmall ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.smallOpacity) : (runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue && root.accentFigures ? Commons.Color.accent : tooltipLine.textColor))))
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal

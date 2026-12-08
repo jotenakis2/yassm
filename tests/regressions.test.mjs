@@ -164,7 +164,7 @@ checkFor("The desktop context carries its own core display", bar, "coreDisplay: 
 checkFor("Cores can draw as a pulse", tooltip, 'ctx.coreDisplay === "pulse"');
 checkFor("The pulse uses two rows of blocks per core", tooltip, "const blocks = \" \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588\";");
 checkFor("The pulse is centred in the bubble", tooltip, "const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));");
-checkFor("The pulse labels sit under their bars", tooltip, "lines.push(dimMark + offset + labels + dimEndMark);");
+checkFor("The pulse labels sit under their bars", tooltip, "lines.push(smallMark + offset + labels + smallEndMark);");
 checkFor("Twelve cores keep one line", tooltip, "const fitAll = cores.length <= 12 ? cores.length : maxPerLine;");
 checkNotFor("Pulse does not draw the frequency", tooltip, "freqs += smallMark");
 checkFor("LOAD pressure is a per-surface setting", bar, 'setting("loadPressure", false)');
@@ -234,7 +234,7 @@ checkTrue("The smoothed rate and runtime are extended data",
     && tooltip.indexOf('Yassm.I18n.t("battery.estimate")', batteryExtendedAt) > batteryExtendedAt);
 checkFor("A no-battery machine still gets a segment", bar, "metrics.hasBattery || metrics.hasPowerRail");
 checkFor("Section rules take the shared width", tooltip, "Number(model.blockWidthChars) || 0");
-checkFor("Desktop dims the CPU core number", tooltip, "ctx.desktop === true ? dimMark + name + dimEndMark : name");
+checkFor("The core number is a label, same on both surfaces", tooltip, "const nameText = name;");
 checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + String(percent).padStart(3, " ") + "%"');
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor)");
 checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");
@@ -249,7 +249,7 @@ checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(l
 checkFor("Desktop load values are paired at the edges", tooltip, "spreadCells(left, cell(i + 1), 0, 2)");
 checkFor("Desktop load keeps the 15-minute value extended", tooltip, "const count = ctx.showExtended ? loads.length : 2;");
 checkFor("The load labels share one width", tooltip, "return label.padEnd(loadLabelWidth) + \" \" + loadReading(value);");
-checkFor("Swap default reports an active compression pool", tooltip, 'lines.push(spreadCells(usage, dimMark + cells.join("  ") + dimEndMark, swapFloor));');
+checkFor("Swap default reports an active compression pool", tooltip, 'lines.push(spreadCells(usage, cells.join("  "), swapFloor));');
 checkFor("Swap column belongs to the default view", tooltip, "Only the default view takes the column: with extended data");
 checkFor("Desktop network pairs the two directions", tooltip, 'ioCell("↓", metrics.networkRxKib');
 checkFor("The desktop keeps the NET IO pair when extended", tooltip, "// Two columns on the desktop bubble, extended or not: download");

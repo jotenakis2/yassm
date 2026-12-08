@@ -30,6 +30,9 @@ QtObject {
     readonly property string faintEndMark: "\u0009"
     readonly property string smallMark: "\u0006"
     readonly property string smallEndMark: "\u0007"
+    // The critical type (alert lines): a line that must be seen at once.
+    readonly property string criticalMark: "\u000B"
+    readonly property string criticalEndMark: "\u000C"
 
     function content(segment, withProcesses) {
         if (!segment) {
@@ -180,7 +183,7 @@ QtObject {
 
         // The dim markers are control characters: the ruler takes the visible
         // width, or it would grow and shift as the second series appears.
-        const visibleWidth = graph[0].replace(/[\u0001-\u0009]/g, "").length;
+        const visibleWidth = graph[0].replace(/[\u0001-\u0009\u000B\u000C]/g, "").length;
 
         lines.splice(index + offset + graph.length, 0, centeredMark + dimMark + graphRuler(visibleWidth) + dimEndMark);
         lines.splice(index + offset + graph.length + 1, 0, "");
@@ -407,7 +410,7 @@ QtObject {
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
             const left = row.name.padEnd(nw) + "  " + row.value.padStart(vw);
-            const owner = row.owner ? dimMark + row.owner.padStart(ow) + dimEndMark : "";
+            const owner = row.owner ? row.owner.padStart(ow) : "";
 
             lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
         }
@@ -420,7 +423,7 @@ QtObject {
         let floor = 0;
 
         for (let i = 0; i < lines.length; i++) {
-            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u0009]/g, "").length);
+            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u0009\u000B\u000C]/g, "").length);
         }
 
         return floor;
@@ -434,7 +437,7 @@ QtObject {
     function spreadCells(left, right, floorWidth, minGap) {
         const plain = function (text) {
             // A surrogate pair (a flag) is one cell, as in the text renderer.
-            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         // The block is as wide as its widest line, not always as wide as the
         // shared bubble width: another line (the IO row) can be wider, and the
@@ -451,7 +454,7 @@ QtObject {
     // the widest existing line of the bar tooltip.
     function spreadThree(left, middle, right, targetWidth) {
         const plain = function (text) {
-            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         const l = plain(left);
         const m = plain(middle);
@@ -468,7 +471,7 @@ QtObject {
         const name = String(label).padStart(labelWidth || 2, "0");
         // The desktop bubble dims the core number: the reading is what matters,
         // the number only marks the column. The bar keeps its plain grid.
-        const nameText = ctx.desktop === true ? dimMark + name + dimEndMark : name;
+        const nameText = name;
         let entry = nameText + " →" + String(percent).padStart(3, " ") + "%";
 
         if (frequencyWidth > 0) {
@@ -478,7 +481,7 @@ QtObject {
             // No parentheses: two spaces then the MHz value, right-aligned in
             // a shared field so the "MHz" column stays put on every core. The
             // clock is secondary information, so it is drawn dimmer.
-            entry += dimMark + "  " + text + " MHz" + dimEndMark;
+            entry += "  " + text + " MHz";
         }
 
         return entry;
@@ -540,10 +543,6 @@ QtObject {
     // Wrap a finished tooltip line in the dim markers when it carries no
     // usable reading (zeros, a "--" placeholder): the row should recede
     // instead of looking like a measurement.
-    function dimWhen(text, dim) {
-        return dim ? dimMark + text + dimEndMark : text;
-    }
-
     function pressureLine(ten, sixty, threeHundred, width) {
         const labels = ["10s", "60s", "300s"];
         const values = [ten, sixty, threeHundred].map(function (value) {
@@ -552,9 +551,7 @@ QtObject {
         // Fixed fields: PSI values never shift when a digit appears.
         const valueWidth = 6;
         const cells = labels.map(function (label, index) {
-            const text = label.padStart(4) + "  " + values[index].padStart(valueWidth);
-
-            return values[index] === "0.0%" ? dimMark + text + dimEndMark : text;
+            return label.padStart(4) + "  " + values[index].padStart(valueWidth);
         });
 
         return spreadThree(cells[0], cells[1], cells[2], width);
@@ -588,20 +585,7 @@ QtObject {
             const head = row("", labels);
             const someLine = row(Yassm.I18n.t("psi.some"), some);
             const fullLine = row(Yassm.I18n.t("psi.full"), full);
-            let someEmpty = true;
-            let fullEmpty = true;
-
-            for (let i = 0; i < labels.length; i++) {
-                if (some[i] !== "0.0%") {
-                    someEmpty = false;
-                }
-
-                if (full[i] !== "0.0%") {
-                    fullEmpty = false;
-                }
-            }
-
-            return [head, dimWhen(someLine, someEmpty), dimWhen(fullLine, fullEmpty)];
+            return [head, someLine, fullLine];
         }
 
         const lines = ["".padEnd(labelWidth) + "  " + Yassm.I18n.t("psi.some").padStart(valueWidth) + "  " + Yassm.I18n.t("psi.full").padStart(valueWidth)];
@@ -609,7 +593,7 @@ QtObject {
         for (let i = 0; i < labels.length; i++) {
             const line = labels[i].padStart(labelWidth) + "  " + some[i].padStart(valueWidth) + "  " + full[i].padStart(valueWidth);
 
-            lines.push(dimWhen(line, some[i] === "0.0%" && full[i] === "0.0%"));
+            lines.push(line);
         }
 
         return lines;
@@ -625,7 +609,7 @@ QtObject {
         // raw string length made a dimmed line count two characters more than
         // it draws, which widened the whole bubble.
         function visibleLength(text) {
-            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         }
 
         let width = Math.max(visibleLength(title), Number(minWidth) || 0, Number(model.blockWidthChars) || 0);
@@ -874,7 +858,7 @@ QtObject {
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
         const visible = function (text) {
-            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         let width = visible(Yassm.I18n.t("title.disk"));
 
@@ -950,7 +934,7 @@ QtObject {
 
                     // The one-minute value is the live reading; the averages
                     // are context and stay in the background.
-                    return index > 0 ? dimMark + text + dimEndMark : text;
+                    return text;
                 };
 
                 for (let i = 0; i < count; i += 2) {
@@ -970,7 +954,7 @@ QtObject {
                 for (let i = 0; i < count; i++) {
                     // The one-minute value is the live reading; the averages
                     // are context and stay in the background.
-                    lines.push(dimWhen(spreadCells(labels[i], loadReading(loads[i]), floor), i > 0));
+                    lines.push(spreadCells(labels[i], loadReading(loads[i]), floor));
                 }
             }
 
@@ -1023,7 +1007,7 @@ QtObject {
                     return value.padStart(valueWidth);
                 }).join(" ".repeat(gap));
                 const table = function (rows) {
-                    const out = [dimMark + header + dimEndMark];
+                    const out = [header];
 
                     for (let i = 0; i < rows.length; i++) {
                         const values = rows[i].values.map(function (value) {
@@ -1064,17 +1048,17 @@ QtObject {
             // is the memory the kernel is holding for reuse.
             const labels = [Yassm.I18n.t("row.total"), Yassm.I18n.t("row.used"), Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")];
             const values = [Yassm.Format.formatKibAsGib(metrics.memoryTotalKb), Yassm.Format.formatKibAsGib(metrics.memoryUsedKb), Yassm.Format.formatKibAsGib(metrics.memoryAvailableKb), Yassm.Format.formatKibAsGib(metrics.memoryCacheKb)];
-            const dims = [false, false, false, false];
+
 
             if (ctx.showExtended) {
                 // Buffer and Shared close the block, dimmed: both are parts of
                 // the cache pool, not totals of their own.
                 labels.push(Yassm.I18n.t("row.buffer"));
                 values.push(Yassm.Format.formatKibAsGib(metrics.memoryBuffersKb));
-                dims.push(true);
+
                 labels.push(Yassm.I18n.t("row.shared"));
                 values.push(Yassm.Format.formatKibAsGib(metrics.memorySharedKb));
-                dims.push(true);
+
             }
             const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
             const table = withProcesses ? processTable(ctx.processMemory, true) : [];
@@ -1132,7 +1116,7 @@ QtObject {
                 const gridCell = function (index) {
                     const text = labels[index].padEnd(gridName) + "  " + values[index].padStart(gridValue);
 
-                    return dims[index] === true ? dimMark + text + dimEndMark : text;
+                    return text;
                 };
                 for (let i = 0; i < labels.length; i += 2) {
                     const left = gridCell(i);
@@ -1146,17 +1130,16 @@ QtObject {
                 const floor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0, ramMinWidth);
 
                 for (let i = 0; i < labels.length; i++) {
-                    lines.push(dimWhen(spreadCells(labels[i], values[i].padStart(valueWidth), floor), dims[i]));
+                    lines.push(spreadCells(labels[i], values[i].padStart(valueWidth), floor));
                 }
             } else {
                 for (let i = 0; i < labels.length; i++) {
                     const base = labels[i].padEnd(nameWidth) + "  " + values[i].padStart(valueWidth);
 
                     if (i === 1) {
-                        // Only the htop number is dim on the "used" row.
-                        lines.push(base + dimMark + "  " + htopText.padStart(valueWidth) + dimEndMark);
+                        lines.push(base + "  " + htopText.padStart(valueWidth));
                     } else {
-                        lines.push(dimWhen(base, dims[i]));
+                        lines.push(base);
                     }
                 }
             }
@@ -1181,7 +1164,7 @@ QtObject {
             }
 
             if (withProcesses && showKernel) {
-                lines.push(boldMark + dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + dimEndMark);
+                lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
             }
 
             if (withProcesses && ctx.processMemory.length > 0) {
@@ -1282,7 +1265,7 @@ QtObject {
                     // on the bubble edge on the desktop.
                     const swapFloor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
 
-                    lines.push(spreadCells(usage, dimMark + cells.join("  ") + dimEndMark, swapFloor));
+                    lines.push(spreadCells(usage, cells.join("  "), swapFloor));
                 } else {
                     lines.push(usage);
                 }
@@ -1342,7 +1325,7 @@ QtObject {
             } else if (zramDevices > 0) {
                 lines.push("");
                 lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.zram"));
-                lines.push(dimMark + Yassm.I18n.t("swap.empty") + dimEndMark);
+                lines.push(smallMark + Yassm.I18n.t("swap.empty") + smallEndMark);
             }
 
             // zswap is enabled: report its data, or a single dimmed "Empty".
@@ -1353,7 +1336,7 @@ QtObject {
                 if (Yassm.Format.snapSwapKb(metrics.zswapCompressedKb) > 0) {
                     lines.push(compressionLine(metrics.zswapOriginalKb, metrics.zswapCompressedKb));
                 } else {
-                    lines.push(dimMark + Yassm.I18n.t("swap.empty") + dimEndMark);
+                    lines.push(smallMark + Yassm.I18n.t("swap.empty") + smallEndMark);
                 }
             }
 
@@ -1451,7 +1434,7 @@ QtObject {
 
                         lines.push(offset + topBars);
                         lines.push(offset + bottomBars);
-                        lines.push(dimMark + offset + labels + dimEndMark);
+                        lines.push(smallMark + offset + labels + smallEndMark);
 
                     }
                 } else {
@@ -1477,7 +1460,7 @@ QtObject {
                 // edge and the last ending at the right one. The pipe stays
                 // between the columns.
                 const visible = function (text) {
-                    return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                    return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
                 };
                 const coreTarget = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth);
                 const gapWidth = ctx.showExtended ? 3 : 2;
@@ -1552,7 +1535,7 @@ QtObject {
                 lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
 
                 if (showKernel) {
-                    lines.push(boldMark + dimMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth) + dimEndMark);
+                    lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
                 }
 
                 if (ctx.processCpu.length > 0) {
@@ -1570,15 +1553,13 @@ QtObject {
                 {
                     label: Yassm.I18n.t("gpu.usage"),
                     value: Yassm.SystemMetrics.gpu === null ? Yassm.I18n.t("common.unavailable") : Math.round(Yassm.SystemMetrics.gpu) + "%",
-                    dim: Yassm.SystemMetrics.gpu === null
                 }
             ];
 
             if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx" && Yassm.SystemMetrics.gpuPowerMw > 0) {
                 headRows.push({
                     label: Yassm.I18n.t("gpu.power"),
-                    value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--",
-                    dim: true
+                    value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--"
                 });
             }
 
@@ -1589,15 +1570,13 @@ QtObject {
             if (Yassm.SystemMetrics.gpuMemoryPath !== "") {
                 memoryRows.push({
                     label: Yassm.I18n.t("gpu.objects"),
-                    value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--",
-                    dim: !(Yassm.SystemMetrics.gpuMemUserKb > 0)
+                    value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--"
                 });
                 // Both shares are one reading, in both views: the bar tooltip
                 // stacks them, the desktop bubble keeps them on one line.
                 memoryRows.push({
                     label: Yassm.I18n.t("gpu.driver"),
-                    value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--",
-                    dim: true
+                    value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--"
                 });
             }
 
@@ -1622,9 +1601,7 @@ QtObject {
             const lines = [];
             const gpuGraphAt = 0;
             const gpuCell = function (row) {
-                const text = row.label.padEnd(gpuLabelWidth) + "  " + row.value;
-
-                return row.dim === true ? dimMark + text + dimEndMark : text;
+                return row.label.padEnd(gpuLabelWidth) + "  " + row.value;
             };
 
             if (!skipUsage) {
@@ -1639,7 +1616,7 @@ QtObject {
                     lines.push(spreadCells(gpuCell(headRows[0]), gpuCell(headRows[1]), gpuFloor));
                 } else {
                     for (let i = 0; i < headRows.length; i++) {
-                        lines.push(dimWhen(headRows[i].label.padEnd(gpuLabelWidth) + "  " + headRows[i].value, headRows[i].dim === true));
+                        lines.push(headRows[i].label.padEnd(gpuLabelWidth) + "  " + headRows[i].value);
                     }
                 }
             }
@@ -1662,7 +1639,7 @@ QtObject {
                     lines.push(spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor));
                 } else {
                     for (let i = 0; i < memoryRows.length; i++) {
-                        lines.push(dimWhen(memoryRows[i].label.padEnd(gpuLabelWidth) + "  " + memoryRows[i].value, memoryRows[i].dim === true));
+                        lines.push(memoryRows[i].label.padEnd(gpuLabelWidth) + "  " + memoryRows[i].value);
                     }
                 }
             }
@@ -1690,8 +1667,7 @@ QtObject {
 
             ifaceRows.push({
                 label: Yassm.I18n.t("net.lan"),
-                value: metrics.ifaceIpv4 !== "" ? masked(metrics.ifaceIpv4) : "--",
-                dim: true
+                value: metrics.ifaceIpv4 !== "" ? masked(metrics.ifaceIpv4) : "--"
             });
 
             // The WAN address belongs to the default view on both surfaces:
@@ -1718,8 +1694,7 @@ QtObject {
             if (ctx.showExtended) {
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.gateway"),
-                    value: metrics.gatewayV4 !== "" ? masked(metrics.gatewayV4) : "--",
-                    dim: true
+                    value: metrics.gatewayV4 !== "" ? masked(metrics.gatewayV4) : "--"
                 });
             }
 
@@ -1729,8 +1704,7 @@ QtObject {
             if (ctx.showExtended) {
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.iface"),
-                    value: metrics.networkInterface,
-                    dim: true
+                    value: metrics.networkInterface
                 });
             }
 
@@ -1758,7 +1732,7 @@ QtObject {
             }
 
             const netWidth = function (text) {
-                return String(text).replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                return String(text).replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
             };
             let barLabelWidth = 0;
             let barValueWidth = 0;
@@ -1858,7 +1832,7 @@ QtObject {
                     const row = ifaceRows[index];
                     const text = row.label.padEnd(gridLabelWidth) + "  " + String(row.value).padStart(gridValueWidth);
 
-                    return row.dim === true || row.value === "--" ? dimMark + text + dimEndMark : text;
+                    return text;
                 };
 
                 const gridFloor = linesFloor(lines);
@@ -1886,7 +1860,7 @@ QtObject {
                 for (let i = 0; i < ifaceRows.length; i++) {
                     const text = ifaceRows[i].label.padEnd(valueStart) + padStartCells(ifaceRows[i].value, barValueWidth);
 
-                    lines.push(dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
+                    lines.push(text);
                 }
             } else {
                 // Desktop extended: one row per entry, the label at the left
@@ -1907,7 +1881,7 @@ QtObject {
                     // "--" means the value is not available on this link (no
                     // gateway, WAN lookup pending, radio details off): dim the
                     // row instead of letting it read like a real address.
-                    lines.push(dimWhen(text, ifaceRows[i].dim === true || ifaceRows[i].value === "--"));
+                    lines.push(text);
                 }
             }
 
@@ -1938,12 +1912,10 @@ QtObject {
                 {
                     label: Yassm.I18n.t("power.system"),
                     value: metrics.hasSystemRail && metrics.systemPowerW >= 0.05 ? metrics.systemPowerW.toFixed(1) + " W" : "--",
-                    dim: !(metrics.hasSystemRail && metrics.systemPowerW >= 0.05)
-                },
+                    },
                 {
                     label: Yassm.I18n.t("power.ac_input"),
                     value: metrics.acInputPowerW >= 0.05 ? metrics.acInputPowerW.toFixed(1) + " W" : "--",
-                    dim: !(metrics.acInputPowerW >= 0.05)
                 }
             ] : [];
             let machinePairWidth = 0;
@@ -1996,9 +1968,7 @@ QtObject {
                 for (let i = 0; i < rows.length; i++) {
                     const text = spreadCells(rows[i].label, rows[i].value, barFloor);
 
-                    // A "--" placeholder means "not available right now": dim
-                    // the whole row instead of letting it read as a real value.
-                    lines.push(rows[i].dim ? dimMark + text + dimEndMark : text);
+                    lines.push(text);
                 }
             };
 
@@ -2026,8 +1996,7 @@ QtObject {
 
                     rows.push({
                         label: Yassm.I18n.t("battery.remaining_time"),
-                        value: remaining,
-                        dim: remaining === "--"
+                        value: remaining
                     });
                 }
 
@@ -2102,18 +2071,15 @@ QtObject {
 
                     rows.push({
                         label: Yassm.I18n.t("battery.energy_max"),
-                        value: capacityText,
-                        dim: capacityText === "--"
+                        value: capacityText
                     });
                     rows.push({
                         label: Yassm.I18n.t("battery.cycles"),
-                        value: metrics.batteryCycles > 0 ? String(metrics.batteryCycles) : "--",
-                        dim: true
+                        value: metrics.batteryCycles > 0 ? String(metrics.batteryCycles) : "--"
                     });
                     rows.push({
                         label: Yassm.I18n.t("battery.health"),
-                        value: metrics.batteryHealth > 0 ? Math.round(metrics.batteryHealth) + "%" : "--",
-                        dim: true
+                        value: metrics.batteryHealth > 0 ? Math.round(metrics.batteryHealth) + "%" : "--"
                     });
                 }
 
@@ -2200,7 +2166,7 @@ QtObject {
                 const cell = function (index) {
                     const text = machineRows[index].label.padEnd(labelWidth) + "  " + machineRows[index].value.padStart(valueWidth);
 
-                    return machineRows[index].dim ? dimMark + text + dimEndMark : text;
+                    return text;
                 };
 
                 lines.push(spreadCells(cell(0), cell(1), Math.max(linesFloor(lines), powerReserve())));
@@ -2210,7 +2176,7 @@ QtObject {
             // digit must not resize the tooltip, and the battery state can be
             // shorter than the pair. The reserve only grows.
             const visible = function (text) {
-                return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
             };
             let powerWidth = visible(Yassm.I18n.t("title.power"));
 
@@ -2325,7 +2291,7 @@ QtObject {
                 }
 
                 lines.push(centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.disk"));
-                lines.push(Yassm.I18n.tf("alerts.disk_usage", [Math.round(metrics.diskPercent)]));
+                lines.push(criticalMark + Yassm.I18n.tf("alerts.disk_usage", [Math.round(metrics.diskPercent)]) + criticalEndMark);
             }
 
             if (metrics.memoryAlert) {
@@ -2334,7 +2300,7 @@ QtObject {
                 }
 
                 lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.ram"));
-                lines.push(Yassm.I18n.tf("alerts.ram_usage", [Math.round(metrics.memoryPercent)]));
+                lines.push(criticalMark + Yassm.I18n.tf("alerts.ram_usage", [Math.round(metrics.memoryPercent)]) + criticalEndMark);
             }
 
             if (metrics.batteryHealthAlert) {
@@ -2343,7 +2309,7 @@ QtObject {
                 }
 
                 lines.push(centeredMark + ctx.iconBatteryEmpty + " " + Yassm.I18n.t("head.battery"));
-                lines.push(Yassm.I18n.tf("alerts.battery_health", [Math.round(metrics.batteryHealth)]));
+                lines.push(criticalMark + Yassm.I18n.tf("alerts.battery_health", [Math.round(metrics.batteryHealth)]) + criticalEndMark);
             }
 
             if (lines.length === 0) {
@@ -2365,7 +2331,7 @@ QtObject {
                 // edge, the installation date at the right. No colon, so the
                 // pair stays inside the bubble width.
                 const left = bootLabel + "  " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds);
-                const right = dimMark + dateLabel + "  " + dateText + dimEndMark;
+                const right = dateLabel + "  " + dateText;
 
                 return tooltipBlock(Yassm.I18n.t("title.uptime"), spreadCells(left, right));
             }
@@ -2375,8 +2341,7 @@ QtObject {
             const rows = [
                 {
                     label: bootLabel,
-                    value: Yassm.Format.formatUptimeLong(metrics.uptimeSeconds),
-                    dim: false
+                    value: Yassm.Format.formatUptimeLong(metrics.uptimeSeconds)
                 }
             ];
 
@@ -2386,23 +2351,20 @@ QtObject {
                 if (ageDays >= 0) {
                     rows.push({
                         label: Yassm.I18n.t("uptime.age"),
-                        value: formatInstallAge(ageDays),
-                        dim: false
+                        value: formatInstallAge(ageDays)
                     });
                 }
             }
 
             rows.push({
                 label: dateLabel,
-                value: dateText,
-                dim: true
+                value: dateText
             });
 
             if (ctx.showExtended) {
                 rows.push({
                     label: Yassm.I18n.t("uptime.update"),
-                    value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown"),
-                    dim: true
+                    value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown")
                 });
             }
 
@@ -2417,7 +2379,7 @@ QtObject {
             for (let i = 0; i < rows.length; i++) {
                 const text = spreadCells(rows[i].label, rows[i].value, width);
 
-                lines.push(dimWhen(text, rows[i].dim === true));
+                lines.push(text);
             }
 
             return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
@@ -2530,7 +2492,7 @@ QtObject {
                 const text = pending[i].label.padEnd(labelWidth)
                     + "  " + count(pending[i].value).padStart(countWidth);
 
-                lines.push(dimWhen(text, pending[i].value === 0));
+                lines.push(text);
             }
 
             // The upgrade date closes the block, faint and right-aligned like
@@ -2654,8 +2616,8 @@ QtObject {
 
                 if (desktopGrid) {
                     // Cool sensors are context: anything at or below 35 C.
-                    appendGrid(tempRows, "°C", linesFloor(lines), function (row) {
-                        return row.celsius <= 35;
+                    appendGrid(tempRows, "°C", linesFloor(lines), function () {
+                        return false;
                     });
                 } else {
                     const floor = barFloor();
@@ -2664,7 +2626,7 @@ QtObject {
                         const right = tempRows[i].value.padStart(valueWidth) + " " + "°C";
                         const text = spreadCells(tempRows[i].name, right, floor);
 
-                        lines.push(dimWhen(text, tempRows[i].celsius <= 35));
+                        lines.push(text);
                     }
                 }
             }
@@ -2677,8 +2639,8 @@ QtObject {
                 lines.push(centeredMark + ctx.iconFan + " " + Yassm.I18n.t("head.fans"));
 
                 if (desktopGrid) {
-                    appendGrid(fanRows, "rpm", linesFloor(lines), function (row) {
-                        return row.dim === true;
+                    appendGrid(fanRows, "rpm", linesFloor(lines), function () {
+                        return false;
                     });
                 } else {
                     const floor = barFloor();
@@ -2687,7 +2649,7 @@ QtObject {
                         const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
                         const text = spreadCells(fanRows[i].name, right, floor);
 
-                        lines.push(fanRows[i].dim ? dimMark + text + dimEndMark : text);
+                        lines.push(text);
                     }
                 }
             }
