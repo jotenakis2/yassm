@@ -1323,6 +1323,10 @@ QtObject {
                     // Two rows of blocks per core: sixteen levels instead of
                     // eight, so a mid-range core is not flattened to one cell.
                     const blocks = " ▁▂▃▄▅▆▇█";
+                    // TooltipView renders the small style at 0.78 of the body
+                    // font; the frequency line uses that width to place each
+                    // value under its cell with normal-size gaps.
+                    const smallFont = 0.78;
                     const target = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), cpuMinWidth);
                     const labelWidth = cores.length >= 100 ? 3 : 2;
                     const subscripts = "₀₁₂₃₄₅₆₇₈₉";
@@ -1345,7 +1349,6 @@ QtObject {
                         let topBars = "";
                         let bottomBars = "";
                         let labels = "";
-                        let freqs = "";
 
                         for (let i = start; i < end; i++) {
                             const percent = Math.max(0, Math.min(100, Number(cores[i]) || 0));
@@ -1361,12 +1364,29 @@ QtObject {
                             topBars += blocks.charAt(Math.max(0, level - 8)) + " ".repeat(cellWidth - 1);
                             bottomBars += blocks.charAt(Math.min(8, level)) + " ".repeat(cellWidth - 1);
                             labels += label + " ".repeat(cellWidth - label.length);
+                        }
 
-                            if (hasFrequency) {
+                        const lastGroup = end >= cores.length;
+                        let freqs = "";
+
+                        if (hasFrequency) {
+                            let cursor = 0;
+
+                            for (let i = start; i < end; i++) {
                                 const mhz = Number(frequencies[i]);
                                 const text = Number.isFinite(mhz) && mhz > 0 ? (mhz / 1000).toFixed(1) : "--";
+                                const width = text.length * smallFont;
+                                const desired = (i - start) * cellWidth + (cellWidth - width) / 2;
+                                const gap = Math.max(0, Math.round(desired - cursor));
 
-                                freqs += text + " ".repeat(Math.max(0, cellWidth - text.length));
+                                freqs += " ".repeat(gap) + smallMark + text + smallEndMark;
+                                cursor = desired + width;
+                            }
+
+                            if (lastGroup) {
+                                const gap = Math.max(1, Math.round(count * cellWidth - cursor));
+
+                                freqs += " ".repeat(gap) + smallMark + "GHz" + smallEndMark;
                             }
                         }
 
@@ -1380,7 +1400,6 @@ QtObject {
                         // graph; centre it on the wider of the two. The last
                         // frequency line reserves room for the GHz unit at its
                         // far end.
-                        const lastGroup = end >= cores.length;
                         const unitWidth = lastGroup && hasFrequency ? 4 : 0;
                         const groupTarget = Math.max(target, count * cellWidth + unitWidth);
                         const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth - unitWidth) / 2));
@@ -1391,7 +1410,7 @@ QtObject {
                         lines.push(dimMark + offset + labels + dimEndMark);
 
                         if (hasFrequency) {
-                            lines.push(smallMark + dimMark + offset + freqs + (lastGroup ? " GHz" : "") + dimEndMark + smallEndMark);
+                            lines.push(dimMark + offset + freqs + dimEndMark);
                         }
                     }
                 } else {
