@@ -2494,12 +2494,14 @@ QtObject {
 
             // A small run draws 0.78 cell per character: the check lines pad
             // against their drawn width, or they stop short of the bubble edge.
+            // Padding OUTSIDE the small run: inside it, the padding would be
+            // drawn at the small ratio too and the line would stop short.
             const padSmall = function (text) {
                 const cells = Math.max(0, width - Math.round(String(text).length * (Number(model.smallRatio) || 0.78)));
 
                 // NBSP: a run made only of spaces is measured as empty by Qt,
                 // which collapsed the padding and pulled the line left.
-                return "\u00A0".repeat(cells) + text;
+                return "\u00A0".repeat(cells) + smallMark + text + smallEndMark;
             };
 
             // `pacman -Qm`: the packages no repository provides. A footnote on
@@ -2508,7 +2510,7 @@ QtObject {
             if (metrics.pacmanForeign >= 0) {
                 const footnote = String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
 
-                lines.push(smallMark + padSmall(footnote) + smallEndMark);
+                lines.push(padSmall(footnote));
             }
 
             // Pending upgrades: the count when the check answered, a dash
@@ -2544,7 +2546,7 @@ QtObject {
             // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
 
-            lines.push(smallMark + padSmall(Yassm.I18n.t("packages.last_update") + "  " + update) + smallEndMark);
+            lines.push(padSmall(Yassm.I18n.t("packages.last_update") + "  " + update));
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
