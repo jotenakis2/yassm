@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "lib" as Yassm
 import "lib/DesktopGeometry.js" as DesktopGeometry
 
 // A stack of module tooltips, kept on the desktop as a permanent surface:
@@ -23,7 +24,6 @@ PanelWindow {
     property string corner: "top-right"
     property string screenName: ""
     property int inset: Style.space(16)
-    property int contentOpacity: 100
     property int gap: 8
     // "vertical": a column of bubbles; "horizontal": a row of them.
     property string direction: "vertical"
@@ -494,10 +494,18 @@ PanelWindow {
                 height: root.horizontal ? root.sharedHeight : implicitHeight
                 implicitWidth: Math.ceil(view.implicitWidth + Style.space(20)) + 2
                 implicitHeight: Math.ceil(view.implicitHeight + Style.space(14)) + 2
-                opacity: root.contentOpacity / 100
                 clip: true
-                color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a)
-                borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
+                color: Yassm.Roles.color("surface")
+                borderSpec: {
+                    const spec = Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1);
+                    const colour = spec.color;
+
+                    return {
+                        color: Qt.rgba(colour.r, colour.g, colour.b, colour.a * Yassm.Roles.opacity("border")),
+                        widths: spec.widths,
+                        gradient: spec.gradient
+                    };
+                }
                 radius: Style.cornerRadius
 
                 TooltipView {
@@ -524,7 +532,6 @@ PanelWindow {
                     accentFigures: root.host ? root.host.desktopAccentFigures : true
                     fontFamily: Style.font.family
                     alignTitleLeft: true
-                    dimOpacity: root.host ? Math.max(10, Math.min(100, Number(root.host.desktopSecondaryOpacity) || 45)) / 100 : 0.45
                 }
             }
         }

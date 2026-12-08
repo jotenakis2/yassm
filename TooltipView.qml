@@ -22,14 +22,8 @@ Item {
     // The bar value repeated at the right end of the title row, in the
     // desktop stacks only.
     property string titleValue: ""
-    // Opacity of the dimmed runs. The bar popup follows the global theme
-    // value; the desktop stacks pass their own setting.
-    property real dimOpacity: Yassm.ThemePalette.dimOpacity
     // Numbers in the theme accent; the caller turns it off from its settings.
     property bool accentFigures: true
-    // The `small` type: one size (0,78 below) and one tone, everywhere (D12).
-    readonly property real smallOpacity: 0.5
-
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
     readonly property string dimEndMark: "\u0005"
@@ -295,7 +289,7 @@ Item {
                     id: runRow
 
                     visible: tooltipLine.split
-                    x: tooltipLine.alignRight ? tooltipLine.width - width : 0
+                    x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0
 
                     Repeater {
                         model: runModel

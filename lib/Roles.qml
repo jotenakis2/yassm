@@ -37,8 +37,8 @@ Singleton {
         coreValue: { token: "accent", opacity: 100 },
         coreBar: { token: "muted", opacity: 100 },
         icon: { token: "foreground", opacity: 100 },
-        box: { token: "foreground", opacity: 10 },
-        surface: { token: "tooltip.background", opacity: 96 },
+        box: { token: "foreground", opacity: 3 },
+        surface: { token: "tooltip.background", opacity: 100 },
         border: { token: "tooltip.border", opacity: 100 }
     })
 
@@ -100,8 +100,10 @@ Singleton {
 
     function color(name, opacityMultiplier) {
         const base = root.tokenColor(root.role(name).token);
-        const alpha = root.opacity(name) * (opacityMultiplier === undefined ? 1 : Number(opacityMultiplier));
+        const alpha = base.a * root.opacity(name) * (opacityMultiplier === undefined ? 1 : Number(opacityMultiplier));
 
+        // The token's own alpha is kept: a surface is often semi-transparent
+        // in the theme, and the role must thin it, not replace its value.
         return Qt.rgba(base.r, base.g, base.b, alpha);
     }
 

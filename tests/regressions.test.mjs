@@ -345,6 +345,7 @@ checkFor("Desktop NET registers the ping sampler", bar, 'const netReads = root.c
 checkFor("The htop column stays bar-only", tooltip, "ctx.showExtended && ctx.desktop !== true");
 checkFor("Runs follow the text binding", view, "readonly property var runs: split ? root.splitRuns(body) : []");
 checkFor("Run model follows the runs binding", view, "onRunsChanged: syncRuns()");
+checkFor("Right-aligned lines use the drawn row width", view, "x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0");
 
 if (failures > 0) {
     process.exit(1);

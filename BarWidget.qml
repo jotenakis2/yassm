@@ -81,7 +81,6 @@ BarWidget {
 
         return Math.max(minimum, Math.min(maximum, value));
     }
-    readonly property int desktopOpacity: root.desktopNumber("desktopOpacity", 100, 0, 100)
     readonly property int desktopInset: root.desktopNumber("desktopInset", 16, 0, 64)
     readonly property int desktopGap: root.desktopNumber("desktopGap", 8, 0, 64)
     // "vertical" stacks the modules in a column; "horizontal" lines them up
@@ -634,26 +633,6 @@ BarWidget {
         return Number.isFinite(value) ? Math.max(0, Math.min(3, value)) : 1;
     }
 
-    // Percentage applied to the theme's tooltip background alpha, so 100 keeps
-    // the theme look and lower values thin the bubble out.
-    readonly property int tooltipOpacity: {
-        const value = Math.round(Number(setting("tooltipOpacity", 100)));
-        return Number.isFinite(value) ? Math.max(20, Math.min(100, value)) : 100;
-    }
-
-    // Opacity of the secondary rows (dimmed tooltip runs, unavailable values).
-    readonly property int secondaryOpacity: {
-        const value = Math.round(Number(setting("secondaryOpacity", 45)));
-        return Number.isFinite(value) ? Math.max(10, Math.min(100, value)) : 45;
-    }
-
-    // The desktop stacks have their own dimmed-run opacity, seeded from the
-    // bar value so the current look is kept until it is changed.
-    readonly property int desktopSecondaryOpacity: {
-        const value = Math.round(Number(root.setting("desktopSecondaryOpacity", root.secondaryOpacity)));
-        return Number.isFinite(value) ? Math.max(10, Math.min(100, value)) : 45;
-    }
-
     // Left-click target per module: preset:<id>, app:<desktop-id> or cmd:<command>.
     readonly property var clickApps: {
         const stored = setting("clickApps", {});
@@ -787,12 +766,6 @@ BarWidget {
         const id = root.clickKey(key);
 
         return String(map[id] || root.clickDefaultTargets[id] || "preset:monitor");
-    }
-
-    // Fill of the module boxes, in percent of the bar foreground.
-    readonly property int boxOpacity: {
-        const value = Math.round(Number(setting("boxOpacity", 3)));
-        return Number.isFinite(value) ? Math.max(0, Math.min(30, value)) : 3;
     }
 
     readonly property int refreshInterval: {
@@ -1288,7 +1261,7 @@ BarWidget {
 
     function segmentIconColor(key) {
         if (root.paletteMissing || !root.showColors) {
-            return button.foreground;
+            return Yassm.Roles.color("icon");
         }
 
         const metrics = Yassm.SystemMetrics;
@@ -1302,7 +1275,7 @@ BarWidget {
         }
 
         if (key !== "power" || !metrics.hasBattery) {
-            return button.foreground;
+            return Yassm.Roles.color("icon");
         }
 
         // On mains power, charging or held at a charge threshold, the battery
@@ -1311,7 +1284,7 @@ BarWidget {
             return Yassm.ThemePalette.green;
         }
 
-        return button.foreground;
+        return Yassm.Roles.color("icon");
     }
 
     // The accent belongs to the Colors mode: unchecked, the bar keeps its plain
@@ -2687,11 +2660,13 @@ BarWidget {
         }
     }
 
-    // All bar instances share one sampler; the value is identical for each.
+    // The role table is shared by every surface and stored in shell.json.
+    readonly property var themeRoles: setting("themeRoles", {})
+
     Binding {
-        target: Yassm.ThemePalette
-        property: "dimOpacity"
-        value: root.secondaryOpacity / 100
+        target: Yassm.Roles
+        property: "overrides"
+        value: root.themeRoles
         restoreMode: Binding.RestoreNone
     }
 
@@ -2820,9 +2795,9 @@ BarWidget {
                     implicitWidth: segmentContent.implicitWidth + paddingX * 2
                     implicitHeight: segmentContent.implicitHeight + paddingY * 2
                     radius: root.showBoxes ? Style.space(root.boxRadius) : 0
-                    color: root.showBoxes ? Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b, root.boxOpacity / 100) : "transparent"
+                    color: root.showBoxes ? Yassm.Roles.color("box") : "transparent"
                     border.width: root.showBoxes ? root.boxBorder : 0
-                    border.color: root.showBoxes ? Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b, 0.20) : "transparent"
+                    border.color: root.showBoxes ? Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b, 0.20 * Yassm.Roles.opacity("border")) : "transparent"
 
                     Row {
                         id: segmentContent
@@ -2850,7 +2825,7 @@ BarWidget {
                             color: root.segmentColor(segmentBox.metricKey)
                             // No usable GPU source: keep the "--%" readable
                             // but dimmed so it reads as unavailable.
-                            opacity: segmentBox.metricKey === "gpu" && Yassm.SystemMetrics.gpu === null ? Yassm.ThemePalette.dimOpacity : 1.0
+                            opacity: segmentBox.metricKey === "gpu" && Yassm.SystemMetrics.gpu === null ? Yassm.Roles.opacity("small") : 1.0
                             font.family: button.fontFamily
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
@@ -2974,8 +2949,17 @@ BarWidget {
             // the right border (visible on the NET tooltip).
             implicitWidth: Math.ceil(tooltipColumn.implicitWidth + Style.space(20)) + 2
             implicitHeight: Math.ceil(tooltipColumn.implicitHeight + Style.space(14)) + 2
-            color: Qt.rgba(Commons.Color.tooltip.background.r, Commons.Color.tooltip.background.g, Commons.Color.tooltip.background.b, Commons.Color.tooltip.background.a * root.tooltipOpacity / 100)
-            borderSpec: Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1)
+            color: Yassm.Roles.color("surface")
+            borderSpec: {
+                const spec = Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1);
+                const colour = spec.color;
+
+                return {
+                    color: Qt.rgba(colour.r, colour.g, colour.b, colour.a * Yassm.Roles.opacity("border")),
+                    widths: spec.widths,
+                    gradient: spec.gradient
+                };
+            }
             radius: Style.cornerRadius
 
             // Pin toggle, top right: a dimmed pin while the tooltip follows
@@ -3033,7 +3017,6 @@ BarWidget {
             corner: modelData.corner
             screenName: root.desktopScreenTarget
             inset: root.desktopInset
-            contentOpacity: root.desktopOpacity
             gap: root.desktopGap
             direction: root.desktopDirection
             workspaceFilter: root.desktopWorkspace
