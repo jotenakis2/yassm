@@ -1391,7 +1391,7 @@ QtObject {
                         lines.push(dimMark + offset + labels + dimEndMark);
 
                         if (hasFrequency) {
-                            lines.push(dimMark + offset + freqs + (lastGroup ? " GHz" : "") + dimEndMark);
+                            lines.push(smallMark + dimMark + offset + freqs + (lastGroup ? " GHz" : "") + dimEndMark + smallEndMark);
                         }
                     }
                 } else {
