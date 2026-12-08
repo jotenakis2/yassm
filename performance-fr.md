@@ -157,8 +157,12 @@ la machine).
   `/proc` et les mêmes timers.
 - **Échantillonnage selon la collecte.** Chaque échantillonneur s'enregistre
   par liste de références et ne tourne que tant que sa source est cochée dans
-  Données. Décocher une source arrête complètement ses lectures et ses timers ;
-  masquer un segment de barre ou un widget de bureau ne l'arrête pas.
+  Données. Décocher une source arrête complètement ses lectures et ses timers.
+  Masquer un segment de barre ne l'arrête pas ; une pile de bureau que l'écran
+  ne peut pas montrer — autre espace de travail, fenêtre par-dessus, écran
+  éteint, verrouillage — dépose ses échantillonneurs de détail jusqu'à son
+  retour. Les historiques de graphe, eux, continuent : ils suivent les sources
+  de Données, pas la surface.
 - **Détails à la demande.** Listes de processus, fréquence CPU et adresses LAN
   (WAN seulement avec la recherche optionnelle) sont récupérées à l'ouverture
   du tooltip, pas en tâche de fond, et l'échantillonnage de la fréquence

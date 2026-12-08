@@ -173,6 +173,34 @@ BarWidget {
         }
     }
 
+    // What the screen can actually show of the desktop stacks: a stack is in
+    // `exposed` only while it is mapped for the current workspace, the output
+    // is on, the session is not locked and no window covers it. Detail
+    // samplers follow this map, so a masked bubble stops its readers; graph
+    // histories keep running on the Data sources instead.
+    readonly property var desktopExposure: {
+        const shown = {};
+        const stacks = desktopStacks.instances || [];
+
+        for (let i = 0; i < stacks.length; i++) {
+            const stack = stacks[i];
+
+            if (!stack || stack.exposed !== true) {
+                continue;
+            }
+
+            const modules = stack.modules || [];
+
+            for (let j = 0; j < modules.length; j++) {
+                shown[String(modules[j])] = true;
+            }
+        }
+
+        return shown;
+    }
+
+    onDesktopExposureChanged: root.syncMetricsSubscriptions()
+
     onDesktopWidgetsChanged: {
         root.syncDesktopStacks();
         root.syncMetricsSubscriptions();
@@ -2224,12 +2252,13 @@ BarWidget {
         const metrics = Yassm.SystemMetrics;
         const extended = root.showExtended;
         const desktopExtended = root.desktopExtended;
-        // The desktop widget is a second consumer of the pinned module: it
-        // must keep that module's sampler alive even when the module is
-        // hidden from the bar.
-        const desktopModules = root.desktopModules || [];
+        // The desktop widget is a second consumer of the pinned module, but
+        // only while the screen can show it: a stack unmapped on another
+        // workspace, hidden by a window, off (DPMS) or behind the lock screen
+        // keeps no detail sampler alive. Graph histories are not concerned —
+        // they follow the Data sources, not the surface.
         const desktop = function (key) {
-            return desktopModules.indexOf(key) >= 0;
+            return root.desktopExposure[String(key)] === true;
         };
         const wants = function (module, hovered) {
             return root.collects(module) && ((extended && hovered) || (desktopExtended && desktop(module)));
@@ -2910,6 +2939,8 @@ BarWidget {
     // stacks its modules in the chosen direction, so several widgets share a
     // corner without overlapping.
     Variants {
+        id: desktopStacks
+
         model: root.desktopStacksHere
 
         DesktopWindow {

@@ -154,8 +154,11 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
   multi-monitor setups share the same `/proc` reads and the same timers.
 - **Collection-aware sampling.** Every sampler is registered by reference list
   and only runs while its source is checked in Data. Unchecking a source stops
-  its file reads and timers entirely; hiding a bar segment or desktop widget
-  does not stop it.
+  its file reads and timers entirely. Hiding a bar segment does not stop it;
+  a desktop stack that the screen cannot show — another workspace, a window
+  over it, the output off, the lock screen — drops its detail samplers until
+  it is back. Graph histories keep running either way: they follow the Data
+  sources, not the surface.
 - **On-demand details.** Process lists, CPU frequency and LAN addresses (WAN
   only with the opt-in lookup) are fetched when the tooltip opens, not in the
   background, and frequency sampling stops as soon as the tooltip closes. PSI
