@@ -1338,6 +1338,7 @@ QtObject {
 
                     for (let start = 0; start < cores.length; start += perLine) {
                         const end = Math.min(cores.length, start + perLine);
+                        const count = end - start;
                         let topBars = "";
                         let bottomBars = "";
                         let labels = "";
@@ -1346,19 +1347,17 @@ QtObject {
                         for (let i = start; i < end; i++) {
                             const percent = Math.max(0, Math.min(100, Number(cores[i]) || 0));
                             const level = Math.round(percent * 16 / 100);
-                            const last = i + 1 >= end;
                             const label = String(i + 1).padStart(labelWidth, "0");
-                            const pad = last ? "" : " ".repeat(cellWidth - 1);
 
-                            topBars += blocks.charAt(Math.max(0, level - 8)) + pad;
-                            bottomBars += blocks.charAt(Math.min(8, level)) + pad;
-                            labels += label + (last ? "" : " ".repeat(cellWidth - label.length));
+                            topBars += blocks.charAt(Math.max(0, level - 8)) + " ".repeat(cellWidth - 1);
+                            bottomBars += blocks.charAt(Math.min(8, level)) + " ".repeat(cellWidth - 1);
+                            labels += label + " ".repeat(cellWidth - label.length);
 
                             if (hasFrequency) {
                                 const mhz = Number(frequencies[i]);
                                 const text = Number.isFinite(mhz) && mhz > 0 ? (mhz / 1000).toFixed(1) : "--";
 
-                                freqs += text + (last ? "" : " ".repeat(Math.max(0, cellWidth - text.length)));
+                                freqs += text + " ".repeat(Math.max(0, cellWidth - text.length));
                             }
                         }
 
@@ -1366,12 +1365,17 @@ QtObject {
                             lines.push("");
                         }
 
-                        lines.push(topBars);
-                        lines.push(bottomBars);
-                        lines.push(dimMark + labels + dimEndMark);
+                        // The block is the cell grid; centre it in the bubble
+                        // instead of hugging the left edge.
+                        const indent = Math.max(0, Math.floor((target - count * cellWidth) / 2));
+                        const offset = " ".repeat(indent);
+
+                        lines.push(offset + topBars);
+                        lines.push(offset + bottomBars);
+                        lines.push(smallMark + dimMark + offset + labels + dimEndMark + smallEndMark);
 
                         if (hasFrequency) {
-                            lines.push(dimMark + freqs + dimEndMark);
+                            lines.push(dimMark + offset + freqs + dimEndMark);
                         }
                     }
                 } else {
