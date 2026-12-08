@@ -1282,15 +1282,21 @@ BarWidget {
         return button.foreground;
     }
 
+    // Values wear the theme accent; the threshold colours take over when
+    // Colors is on, and the packages value keeps its red while an upgrade
+    // waits. The icon keeps the plain foreground, so value and label differ.
     function segmentColor(key) {
-        if (root.paletteMissing || !root.showColors) {
+        const accent = Commons.Color.accent;
+
+        if (root.paletteMissing) {
             return button.foreground;
         }
+
         const metrics = Yassm.SystemMetrics;
         const segment = segmentMap[key];
 
-        if (!segment) {
-            return button.foreground;
+        if (!segment || !root.showColors) {
+            return accent;
         }
 
         if (segment.kind === "netOffline") {
@@ -1298,17 +1304,17 @@ BarWidget {
         }
 
         if (segment.kind === "uptime") {
-            return button.foreground;
+            return accent;
         }
 
         // A package count is not a ratio, so the thresholds do not apply to
         // it; the one colour it takes is the red of a pending upgrade.
         if (segment.kind === "packages") {
-            return Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red : button.foreground;
+            return Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red : accent;
         }
 
         if (segment.value === null || !Number.isFinite(segment.value)) {
-            return button.foreground;
+            return accent;
         }
 
         if (segment.kind === "power") {

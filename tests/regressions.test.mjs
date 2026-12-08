@@ -289,6 +289,8 @@ checkFor("The bar total spans the three ecosystems", metrics, "readonly property
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
 checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red");
+checkFor("Bar values wear the theme accent", bar, "const accent = Commons.Color.accent;");
+checkFor("Bubble numbers split into their own run", view, "value: i % 2 === 1");
 checkFor("The pending total sums the three ecosystems", metrics, "readonly property int packagesPending: {");
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");
 checkFor("The upgrade counts are parsed", metrics, "function applyUpdates(content)");

@@ -51,19 +51,36 @@ Item {
         let small = false;
         let faint = false;
 
+        // A number becomes its own run so the renderer can tint it: the text
+        // is untouched, so the monospace columns never move.
+        const emit = function (chunk) {
+            if (chunk === "") {
+                return;
+            }
+
+            const parts = chunk.split(/([0-9]+(?:[.,][0-9]+)?)/);
+
+            for (let i = 0; i < parts.length; i++) {
+                if (parts[i] === "") {
+                    continue;
+                }
+
+                runs.push({
+                    text: parts[i],
+                    dim: dim,
+                    small: small,
+                    faint: faint,
+                    value: i % 2 === 1
+                });
+            }
+        };
+
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
 
             if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark) {
-                if (buffer !== "") {
-                    runs.push({
-                        text: buffer,
-                        dim: dim,
-                        small: small,
-                        faint: faint
-                    });
-                    buffer = "";
-                }
+                emit(buffer);
+                buffer = "";
 
                 if (character === root.dimMark) {
                     dim = true;
@@ -85,14 +102,7 @@ Item {
             buffer += character;
         }
 
-        if (buffer !== "") {
-            runs.push({
-                text: buffer,
-                dim: dim,
-                small: small,
-                faint: faint
-            });
-        }
+        emit(buffer);
 
         return runs;
     }
@@ -101,7 +111,7 @@ Item {
     function hasRuns(text) {
         const source = String(text || "");
 
-        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0;
+        return /[0-9]/.test(source) || source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0;
     }
 
     // A ListModel keeps the delegates stable: the content changes every tick,
@@ -155,7 +165,7 @@ Item {
         visible: root.alignTitleLeft && root.titleValue !== ""
         textFormat: Text.PlainText
         text: root.titleValue
-        color: Commons.Color.tooltip.text
+        color: Commons.Color.accent
         opacity: 0.9
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
@@ -231,7 +241,8 @@ Item {
                                 runText: "",
                                 runDim: false,
                                 runSmall: false,
-                                runFaint: false
+                                runFaint: false,
+                                runValue: false
                             });
                         }
 
@@ -239,6 +250,7 @@ Item {
                         runModel.setProperty(i, "runDim", next[i].dim);
                         runModel.setProperty(i, "runSmall", next[i].small);
                         runModel.setProperty(i, "runFaint", next[i].faint);
+                        runModel.setProperty(i, "runValue", next[i].value === true);
                     }
                 }
 
@@ -271,10 +283,15 @@ Item {
                             required property bool runDim
                             required property bool runSmall
                             required property bool runFaint
+                            required property bool runValue
 
                             textFormat: Text.PlainText
                             text: runText
-                            color: runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : tooltipLine.textColor)
+                            // A number keeps the theme accent unless its line
+                            // is deliberately receded (dim or faint): the
+                            // hierarchy stays the author's, the values stand
+                            // out on their own.
+                            color: runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue ? Commons.Color.accent : tooltipLine.textColor))
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal

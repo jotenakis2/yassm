@@ -440,9 +440,11 @@ linéaire, où la hauteur se lit comme la valeur.
 
 ## Couleurs
 
-Quand la case **Couleurs** est cochée (par défaut), les valeurs prennent les
-couleurs verte/orange/rouge du thème ; décochée, elles gardent la couleur
-normale de la barre. Les seuils s'appliquent à la valeur arrondie affichée :
+Les chiffres portent l'accent du thème partout : valeurs de la barre, lignes
+d'infobulle et bulles de bureau. Dans une bulle, un nombre n'y renonce que si sa
+ligne est volontairement en retrait (lignes atténuées et estompées), et les
+couleurs de seuils de la barre prennent le dessus dès que **Couleurs** est
+cochée. Les seuils s'appliquent à la valeur arrondie affichée :
 
 | Module | Normale | Verte | Orange | Rouge |
 | --- | --- | --- | --- | --- |

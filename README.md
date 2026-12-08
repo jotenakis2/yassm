@@ -403,9 +403,12 @@ linear scale, where the height reads as the value.
 
 ## Colors
 
-When **Colors** is checked (the default), values change colour with the
-current theme's green/orange/red; when it is unchecked, everything keeps the
-normal bar colour. Thresholds apply to the rounded value shown in the bar:
+Numbers wear the theme accent everywhere: bar values, tooltip rows and desktop
+bubbles. In a bubble a number only gives it up when its line is deliberately
+receded (the dim and faint rows), and the bar's threshold colours take over as
+soon as **Colors** is checked. That checklist decides the green/orange/red of
+the bar values; unchecked, they keep the accent. Thresholds apply to the
+rounded value shown in the bar:
 
 | Module | Normal | Green | Orange | Red |
 | --- | --- | --- | --- | --- |
