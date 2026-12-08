@@ -14,6 +14,8 @@ the current HEAD; pick a tag to stay on a version.
   is ignored.
 - **The POWER tooltip title reads `battery` / `batterie`** instead of `batt.`;
   the `On batt. for` / `Batt. depuis` rows are unchanged.
+- **The rate-scale setting is named `Network & Disk scale`** (French: « Échelle
+  réseau et disque ») instead of `NET & DISK scale`.
 - **The graph history only persists what a graph surface can show.** The
   snapshot keeps the collected series of modules displayed on the bar with
   graphs on, or in a desktop bubble with graphs on; an empty snapshot is not
