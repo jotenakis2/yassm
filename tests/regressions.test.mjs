@@ -279,6 +279,7 @@ checkFor("The packages block is titled", tooltip, 'Yassm.I18n.t("title.packages"
 checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)');
 checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');
 checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages") {');
+checkFor("The package count reserves four cells", bar, 'makeSegment("packages", iconPackage, metrics.pacmanExplicit, "", "packages", 4)');
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");
 checkFor("The upgrade counts are parsed", metrics, "function applyUpdates(content)");
 checkFor("Upgrades have their own timer", metrics, "interval: metrics.updatesIntervalMs");

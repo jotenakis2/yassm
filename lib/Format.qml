@@ -243,11 +243,16 @@ QtObject {
         return hours > 0 ? hours + "h " + String(minutes).padStart(2, "0") + "m" : minutes + "m";
     }
 
-    function pad(value) {
+    // Right-align a reading in its cell so a digit appearing never shifts the
+    // glyphs around it. Three cells suit the percentages; a count that can
+    // reach four digits asks for its own width.
+    function pad(value, width) {
+        const cells = Math.max(3, Number(width) || 3);
+
         if (value === null || value === undefined) {
-            return " --";
+            return " --".padStart(cells, " ");
         }
 
-        return String(value).padStart(3, " ");
+        return String(value).padStart(cells, " ");
     }
 }

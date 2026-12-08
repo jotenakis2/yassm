@@ -899,8 +899,8 @@ BarWidget {
         return plugged ? iconBatteryPlug : batteryLevelIcon(percent);
     }
 
-    function makeSegment(key, icon, value, suffix, kind) {
-        const valueText = Yassm.Format.pad(value) + suffix;
+    function makeSegment(key, icon, value, suffix, kind, width) {
+        const valueText = Yassm.Format.pad(value, width) + suffix;
         return {
             key: key,
             icon: icon,
@@ -943,10 +943,11 @@ BarWidget {
         }
 
         if (showPackages && collected["packages"] !== false && metrics.pacmanExplicit >= 0) {
-            // Same builder as every other segment: the value goes through the
-            // shared three-cell pad, so the icon gap is the one set in Bar
-            // widgets and the digits keep a stable field.
-            segments.push(makeSegment("packages", iconPackage, metrics.pacmanExplicit, "", "packages"));
+            // Same builder as every other segment, but the field is four
+            // cells wide: a package count reaches four digits long before a
+            // percentage does, and the extra cell keeps the icon gap of the
+            // three-digit counts in line with the neighbouring segments.
+            segments.push(makeSegment("packages", iconPackage, metrics.pacmanExplicit, "", "packages", 4));
         }
 
         if (showCpu && collected["cpu"] !== false) {
