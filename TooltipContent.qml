@@ -2518,7 +2518,7 @@ QtObject {
             // like one more count. It is prepended once the table exists, so
             // the bubble width it aligns to is the final one.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
-            const caption = Yassm.I18n.t("uptime.update") + "  " + update;
+            const caption = Yassm.I18n.t("packages.last_update") + "  " + update;
             const width = Math.max(Number(model.blockWidthChars) || 0, linesFloor(lines));
 
             lines.unshift("");
