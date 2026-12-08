@@ -1329,11 +1329,13 @@ QtObject {
                     // text mode, three GHz characters plus a gap when the
                     // frequency is shown.
                     const cellWidth = hasFrequency ? Math.max(labelWidth + 2, 4) : labelWidth + 1;
+                    // Up to twelve cores stay on one line even when the
+                    // frequency column makes it a little wider than the graph:
+                    // the bar tooltip is already wide enough for its process
+                    // table. More than twelve falls back to balanced rows.
                     const maxPerLine = Math.max(1, Math.floor((target + 1) / cellWidth));
-                    // Spread the cores over whole rows instead of filling the
-                    // first one: 12 cores with a frequency column read as two
-                    // balanced rows of six, not nine plus three.
-                    const rowCount = Math.max(1, Math.ceil(cores.length / maxPerLine));
+                    const fitAll = cores.length <= 12 ? cores.length : maxPerLine;
+                    const rowCount = Math.max(1, Math.ceil(cores.length / fitAll));
                     const perLine = Math.max(1, Math.ceil(cores.length / rowCount));
 
                     for (let start = 0; start < cores.length; start += perLine) {
@@ -1346,7 +1348,9 @@ QtObject {
 
                         for (let i = start; i < end; i++) {
                             const percent = Math.max(0, Math.min(100, Number(cores[i]) || 0));
-                            const level = Math.round(percent * 16 / 100);
+                            // A non-zero core keeps at least one block; only a
+                            // true zero has no bar.
+                            const level = percent > 0 ? Math.max(1, Math.round(percent * 16 / 100)) : 0;
                             const label = String(i + 1).padStart(labelWidth, "0");
 
                             topBars += blocks.charAt(Math.max(0, level - 8)) + " ".repeat(cellWidth - 1);
@@ -1367,12 +1371,15 @@ QtObject {
 
                         // The block is the cell grid; centre it in the bubble
                         // instead of hugging the left edge.
-                        const indent = Math.max(0, Math.floor((target - count * cellWidth) / 2));
+                        // A twelve-core line may be a little wider than the
+                        // graph; centre it on the wider of the two.
+                        const groupTarget = Math.max(target, count * cellWidth);
+                        const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));
                         const offset = " ".repeat(indent);
 
                         lines.push(offset + topBars);
                         lines.push(offset + bottomBars);
-                        lines.push(smallMark + dimMark + offset + labels + dimEndMark + smallEndMark);
+                        lines.push(dimMark + offset + labels + dimEndMark);
 
                         if (hasFrequency) {
                             lines.push(dimMark + offset + freqs + dimEndMark);

@@ -162,8 +162,9 @@ checkFor("The desktop context carries its own core display", bar, "coreDisplay: 
 checkFor("Cores can draw as a pulse", tooltip, 'ctx.coreDisplay === "pulse"');
 checkFor("The pulse uses two rows of blocks per core", tooltip, "const blocks = \" \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588\";");
 checkFor("The pulse keeps the per-core frequency", tooltip, "const hasFrequency = ctx.coreDisplay === \"pulse\" && frequencies.some(function (value) {");
-checkFor("The pulse is centred in the bubble", tooltip, "const indent = Math.max(0, Math.floor((target - count * cellWidth) / 2));");
-checkFor("The pulse labels use the small style", tooltip, "smallMark + dimMark + offset + labels + dimEndMark + smallEndMark");
+checkFor("The pulse is centred in the bubble", tooltip, "const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));");
+checkFor("The pulse labels sit under their bars", tooltip, "lines.push(dimMark + offset + labels + dimEndMark);");
+checkFor("Twelve cores keep one line", tooltip, "const fitAll = cores.length <= 12 ? cores.length : maxPerLine;");
 checkFor("Settings exposes the core display", panel, "settings.core_display");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");
 checkFor("The snapshot skips an unused GPU", metrics, 'metrics.gpuKind !== "none"');
