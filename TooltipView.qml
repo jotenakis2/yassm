@@ -35,6 +35,8 @@ Item {
     readonly property string faintEndMark: "\u0009"
     readonly property string hotMark: "\u000E"
     readonly property string hotEndMark: "\u000F"
+    readonly property string runMark: "\u000C"
+    readonly property string runEndMark: "\u000D"
 
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
@@ -57,7 +59,7 @@ Item {
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
 
-            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark || character === root.hotMark || character === root.hotEndMark) {
+            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark || character === root.hotMark || character === root.hotEndMark || character === root.runMark || character === root.runEndMark) {
                 if (buffer !== "") {
                     runs.push({
                         text: buffer,
@@ -83,7 +85,7 @@ Item {
                     faint = false;
                 } else if (character === root.hotMark) {
                     hot = true;
-                } else {
+                } else if (character === root.hotEndMark) {
                     hot = false;
                 }
 
@@ -110,7 +112,7 @@ Item {
     function hasRuns(text) {
         const source = String(text || "");
 
-        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0 || source.indexOf(root.hotMark) >= 0;
+        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0 || source.indexOf(root.hotMark) >= 0 || source.indexOf(root.runMark) >= 0;
     }
 
     // A ListModel keeps the delegates stable: the content changes every tick,
