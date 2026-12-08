@@ -2496,7 +2496,6 @@ QtObject {
             if (metrics.pacmanForeign >= 0) {
                 const footnote = String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
 
-                lines.push("");
                 lines.push(faintMark + footnote.padStart(width, " ") + faintEndMark);
             }
 
@@ -2533,7 +2532,6 @@ QtObject {
             // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
 
-            lines.push("");
             lines.push(faintMark + (Yassm.I18n.t("packages.last_update") + "  " + update).padStart(width, " ") + faintEndMark);
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));

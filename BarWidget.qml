@@ -1195,7 +1195,7 @@ BarWidget {
         case "uptime":
             return Yassm.Format.formatUptime(metrics.uptimeSeconds);
         case "packages":
-            return metrics.pacmanExplicit >= 0 ? String(metrics.pacmanExplicit) : "--";
+            return metrics.packagesInstalled >= 0 ? String(metrics.packagesInstalled) : "--";
         case "cpu":
             return pad(Math.round(metrics.cpuPercent), "%");
         case "load":
