@@ -321,7 +321,9 @@ stacks by default.
   while the desktop bubbles put the 1- and 5-minute values side by side (flush
   left and right), and the 15-minute average is extended. An optional
   **LOAD pressure table** (Settings → Bar tooltips / Desktop widgets) adds the
-  CPU, RAM and disk PSI `some` averages under the graph, centred; **Alerts**: a short
+  CPU, RAM and disk PSI `some` averages under the graph, then the RAM and disk
+  `full` averages (the CPU has no `full` line); the labels sit at the left
+  edge and the three windows stay one block centred over the bubble; **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).
 

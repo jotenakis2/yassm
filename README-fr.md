@@ -351,7 +351,10 @@ pour les piles de bureau par défaut.
   valeurs 1 min et 5 min côte à côte (à gauche et à droite), la moyenne 15 min
   étant étendue. Un **tableau de pression LOAD** optionnel (Réglages →
   Infobulles de barre / Widgets de bureau) ajoute sous le graphe les moyennes
-  PSI « some » (partiel) CPU, RAM et disque, centrées ; **Alertes** :
+  PSI « some » (partiel) CPU, RAM et disque, puis les moyennes « full »
+  (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
+  restent au bord gauche et les trois fenêtres forment un bloc centré ;
+  **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM, santé de la batterie sous 20 %).
 
