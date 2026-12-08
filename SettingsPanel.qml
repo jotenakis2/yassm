@@ -50,6 +50,24 @@ PanelWindow {
     property var pendingImport: null
     property string confirmText: ""
     property string commandText: ""
+    property bool dialogHidden: false
+
+    // The settings panel is a layer surface, above every normal window: a
+    // zenity dialog would open underneath it. Hide the panel for the dialog
+    // and bring it back afterwards.
+    function hideForDialog() {
+        if (root.visible) {
+            root.dialogHidden = true;
+            root.visible = false;
+        }
+    }
+
+    function showAfterDialog() {
+        if (root.dialogHidden) {
+            root.dialogHidden = false;
+            root.visible = true;
+        }
+    }
 
     function notify(text) {
         infoProcess.message = text;
@@ -260,6 +278,8 @@ PanelWindow {
     Process {
         id: exportPicker
 
+        onStarted: root.hideForDialog()
+
         command: ["timeout", "120", "zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=" + Yassm.I18n.t("settings.export_title"), "--filename=" + root.defaultExportPath, "--file-filter=JSON | *.json"]
 
         stdout: StdioCollector {
@@ -268,6 +288,8 @@ PanelWindow {
         }
 
         onExited: function (exitCode) {
+            root.showAfterDialog();
+
             if (exitCode !== 0 && exitCode !== 1) {
                 console.warn("yassm: export picker exited with", exitCode);
             }
@@ -277,6 +299,8 @@ PanelWindow {
     Process {
         id: importPicker
 
+        onStarted: root.hideForDialog()
+
         command: ["timeout", "120", "zenity", "--file-selection", "--open", "--title=" + Yassm.I18n.t("settings.import_title"), "--file-filter=JSON | *.json"]
 
         stdout: StdioCollector {
@@ -285,6 +309,8 @@ PanelWindow {
         }
 
         onExited: function (exitCode) {
+            root.showAfterDialog();
+
             if (exitCode !== 0 && exitCode !== 1) {
                 console.warn("yassm: import picker exited with", exitCode);
             }
@@ -340,11 +366,14 @@ PanelWindow {
     Process {
         id: importConfirm
 
+        onStarted: root.hideForDialog()
+
         command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.confirmText]
 
         onExited: function (exitCode) {
             if (exitCode !== 0) {
                 root.pendingImport = null;
+                root.showAfterDialog();
                 return;
             }
 
@@ -352,6 +381,7 @@ PanelWindow {
                 root.commandText = Yassm.I18n.tf("settings.import_commands_question", [Object.keys(root.pendingImport.commands).length]);
                 commandConfirm.running = true;
             } else {
+                // The final information dialog brings the panel back.
                 root.applyImport(false);
             }
         }
@@ -359,6 +389,8 @@ PanelWindow {
 
     Process {
         id: commandConfirm
+
+        onStarted: root.hideForDialog()
 
         command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.commandText]
 
@@ -372,6 +404,9 @@ PanelWindow {
 
         property string message: ""
 
+        onStarted: root.hideForDialog()
+        onExited: root.showAfterDialog()
+
         command: ["timeout", "120", "zenity", "--info", "--title=YASSM", "--text=" + message]
     }
 
@@ -379,6 +414,9 @@ PanelWindow {
         id: errorProcess
 
         property string message: ""
+
+        onStarted: root.hideForDialog()
+        onExited: root.showAfterDialog()
 
         command: ["timeout", "120", "zenity", "--error", "--title=YASSM", "--text=" + message]
     }
@@ -1707,7 +1745,7 @@ PanelWindow {
             z: 3
 
             PanelActionButton {
-                iconText: "\uF019"
+                iconText: "\uF093"
                 tooltipText: Yassm.I18n.t("settings.export")
                 foreground: Commons.Color.popups.text
                 hoverColor: Commons.Color.accent
@@ -1715,7 +1753,7 @@ PanelWindow {
             }
 
             PanelActionButton {
-                iconText: "\uF093"
+                iconText: "\uF019"
                 tooltipText: Yassm.I18n.t("settings.import")
                 foreground: Commons.Color.popups.text
                 hoverColor: Commons.Color.accent
