@@ -1327,7 +1327,12 @@ QtObject {
                     // text mode, three GHz characters plus a gap when the
                     // frequency is shown.
                     const cellWidth = hasFrequency ? Math.max(labelWidth + 2, 4) : labelWidth + 1;
-                    const perLine = Math.max(1, Math.floor((target + 1) / cellWidth));
+                    const maxPerLine = Math.max(1, Math.floor((target + 1) / cellWidth));
+                    // Spread the cores over whole rows instead of filling the
+                    // first one: 12 cores with a frequency column read as two
+                    // balanced rows of six, not nine plus three.
+                    const rowCount = Math.max(1, Math.ceil(cores.length / maxPerLine));
+                    const perLine = Math.max(1, Math.ceil(cores.length / rowCount));
 
                     for (let start = 0; start < cores.length; start += perLine) {
                         const end = Math.min(cores.length, start + perLine);
