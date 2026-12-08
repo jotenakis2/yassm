@@ -160,7 +160,7 @@ checkFor("Desktop core display is a setting", bar, 'setting("desktopCoreDisplay"
 checkFor("The tooltip context carries the core display", bar, "coreDisplay: root.coreDisplay,");
 checkFor("The desktop context carries its own core display", bar, "coreDisplay: root.desktopCoreDisplay,");
 checkFor("Cores can draw as a pulse", tooltip, 'ctx.coreDisplay === "pulse"');
-checkFor("The pulse uses one bar per core", tooltip, "const glyphs = \"\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588\";");
+checkFor("The pulse uses two rows of blocks per core", tooltip, "const blocks = \" \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588\";");
 checkFor("The pulse keeps the per-core frequency", tooltip, "const hasFrequency = ctx.coreDisplay === \"pulse\" && frequencies.some(function (value) {");
 checkFor("Settings exposes the core display", panel, "settings.core_display");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");

@@ -7,9 +7,9 @@ the current HEAD; pick a tag to stay on a version.
 
 - **The CPU cores can draw as a pulse.** **Core display** in Settings → Bar
   tooltips and in Settings → Desktop widgets switches the core section
-  between the text grid and one vertical bar per core (an eight-level
-  sparkline); a wider core set spreads over balanced rows, still one bar per
-  core. With extended data on, each bar keeps its frequency in GHz underneath.
+  between the text grid and one vertical bar per core (two characters tall,
+  sixteen levels); a wider core set spreads over balanced rows, still one bar
+  per core. With extended data on, each bar keeps its frequency in GHz underneath.
   The two surfaces choose independently.
 
 ## 2.1.0

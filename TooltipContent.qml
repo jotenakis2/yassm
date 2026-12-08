@@ -1320,7 +1320,9 @@ QtObject {
                     // core set wraps into several lines, still one bar each.
                     // When Extended data is on, the frequency (GHz) sits under
                     // its core, in the same three-column cell as the bar.
-                    const glyphs = "▁▂▃▄▅▆▇█";
+                    // Two rows of blocks per core: sixteen levels instead of
+                    // eight, so a mid-range core is not flattened to one cell.
+                    const blocks = " ▁▂▃▄▅▆▇█";
                     const target = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), cpuMinWidth);
                     const labelWidth = cores.length >= 100 ? 3 : 2;
                     // One separator column per core: two digits plus a gap in
@@ -1336,17 +1338,20 @@ QtObject {
 
                     for (let start = 0; start < cores.length; start += perLine) {
                         const end = Math.min(cores.length, start + perLine);
-                        let bars = "";
+                        let topBars = "";
+                        let bottomBars = "";
                         let labels = "";
                         let freqs = "";
 
                         for (let i = start; i < end; i++) {
                             const percent = Math.max(0, Math.min(100, Number(cores[i]) || 0));
-                            const level = Math.round(percent * 7 / 100);
+                            const level = Math.round(percent * 16 / 100);
                             const last = i + 1 >= end;
                             const label = String(i + 1).padStart(labelWidth, "0");
+                            const pad = last ? "" : " ".repeat(cellWidth - 1);
 
-                            bars += glyphs.charAt(level) + (last ? "" : " ".repeat(cellWidth - 1));
+                            topBars += blocks.charAt(Math.max(0, level - 8)) + pad;
+                            bottomBars += blocks.charAt(Math.min(8, level)) + pad;
                             labels += label + (last ? "" : " ".repeat(cellWidth - label.length));
 
                             if (hasFrequency) {
@@ -1361,7 +1366,8 @@ QtObject {
                             lines.push("");
                         }
 
-                        lines.push(bars);
+                        lines.push(topBars);
+                        lines.push(bottomBars);
                         lines.push(dimMark + labels + dimEndMark);
 
                         if (hasFrequency) {
