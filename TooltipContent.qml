@@ -1325,6 +1325,7 @@ QtObject {
                     const blocks = " ▁▂▃▄▅▆▇█";
                     const target = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), cpuMinWidth);
                     const labelWidth = cores.length >= 100 ? 3 : 2;
+                    const subscripts = "₀₁₂₃₄₅₆₇₈₉";
                     // One separator column per core: two digits plus a gap in
                     // text mode, three GHz characters plus a gap when the
                     // frequency is shown.
@@ -1351,7 +1352,11 @@ QtObject {
                             // A non-zero core keeps at least one block; only a
                             // true zero has no bar.
                             const level = percent > 0 ? Math.max(1, Math.round(percent * 16 / 100)) : 0;
-                            const label = String(i + 1).padStart(labelWidth, "0");
+                            // Subscript digits are much smaller but share the
+                            // monospace advance, so they stay under the bar.
+                            const label = String(i + 1).padStart(labelWidth, "0").replace(/[0-9]/g, function (digit) {
+                                return subscripts.charAt(Number(digit));
+                            });
 
                             topBars += blocks.charAt(Math.max(0, level - 8)) + " ".repeat(cellWidth - 1);
                             bottomBars += blocks.charAt(Math.min(8, level)) + " ".repeat(cellWidth - 1);
