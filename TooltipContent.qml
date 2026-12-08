@@ -848,7 +848,7 @@ QtObject {
                     // last active process goes idle. Non-breaking spaces are not
                     // trimmed from the end of the line. Dimmed like the kernel
                     // row: there is nothing to report right now.
-                    lines.push(dimMark + Yassm.I18n.t("common.no_io").padEnd(processWidth + 1, "\u00A0") + dimEndMark);
+                    lines.push(smallMark + Yassm.I18n.t("common.no_io").padEnd(processWidth + 1, "\u00A0") + smallEndMark);
                 } else {
                     for (let i = 0; i < ctx.diskProcesses.length; i++) {
                         const entry = ctx.diskProcesses[i];
@@ -1114,7 +1114,7 @@ QtObject {
                 const columnStart = nameWidth + 2 + valueWidth + 2;
                 const captionPad = columnStart + valueWidth - htopText.length + Math.floor((htopText.length - 4) / 2);
 
-                lines.push("".padEnd(captionPad) + dimMark + smallMark + "htop" + smallEndMark + dimEndMark);
+                lines.push("".padEnd(captionPad) + smallMark + "htop" + smallEndMark);
             }
 
             if (ctx.desktop === true) {
@@ -2271,7 +2271,7 @@ QtObject {
 
                 if (units.length > shown.length) {
                     const remaining = units.length - shown.length;
-                    lines.push(dimMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_units", remaining) + dimEndMark);
+                    lines.push(smallMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_units", remaining) + smallEndMark);
                 }
             };
 
@@ -2315,7 +2315,7 @@ QtObject {
 
                 if (sorted.length > shown.length) {
                     const remaining = sorted.length - shown.length;
-                    lines.push(dimMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_zombies", remaining) + dimEndMark);
+                    lines.push(smallMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_zombies", remaining) + smallEndMark);
                 }
             }
 
@@ -2347,7 +2347,7 @@ QtObject {
             }
 
             if (lines.length === 0) {
-                lines.push(Yassm.I18n.t("common.no_alerts"));
+                lines.push(smallMark + Yassm.I18n.t("common.no_alerts") + smallEndMark);
             }
 
             return tooltipBlock(Yassm.I18n.t("title.alerts"), lines.join("\n"));
@@ -2501,7 +2501,7 @@ QtObject {
             if (metrics.pacmanForeign >= 0) {
                 const footnote = String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
 
-                lines.push(faintMark + footnote.padStart(width, " ") + faintEndMark);
+                lines.push(smallMark + footnote.padStart(width, " ") + smallEndMark);
             }
 
             // Pending upgrades: the count when the check answered, a dash
@@ -2537,7 +2537,7 @@ QtObject {
             // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
 
-            lines.push(faintMark + (Yassm.I18n.t("packages.last_update") + "  " + update).padStart(width, " ") + faintEndMark);
+            lines.push(smallMark + (Yassm.I18n.t("packages.last_update") + "  " + update).padStart(width, " ") + smallEndMark);
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
@@ -2646,7 +2646,7 @@ QtObject {
             // Every row was hidden in the panel: say so instead of an empty
             // grid, and keep the graph (it still covers all sensors).
             if (tempRows.length === 0 && fanRows.length === 0) {
-                lines.push(dimMark + Yassm.I18n.t("sensors.none_selected") + dimEndMark);
+                lines.push(smallMark + Yassm.I18n.t("sensors.none_selected") + smallEndMark);
             }
 
             if (tempRows.length > 0) {

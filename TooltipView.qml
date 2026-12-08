@@ -27,6 +27,8 @@ Item {
     property real dimOpacity: Yassm.ThemePalette.dimOpacity
     // Numbers in the theme accent; the caller turns it off from its settings.
     property bool accentFigures: true
+    // The `small` type: one size (0,78 below) and one tone, everywhere (D12).
+    readonly property real smallOpacity: 0.5
 
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
@@ -293,7 +295,9 @@ Item {
                             // is deliberately receded (dim or faint): the
                             // hierarchy stays the author's, the values stand
                             // out on their own.
-                            color: runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue && root.accentFigures ? Commons.Color.accent : tooltipLine.textColor))
+                            // The small type wins over dim/faint: it is a type of
+                            // its own, with its own tone, whatever line carries it.
+                            color: runSmall ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.smallOpacity) : (runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue && root.accentFigures ? Commons.Color.accent : tooltipLine.textColor)))
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
