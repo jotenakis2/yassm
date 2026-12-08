@@ -2471,7 +2471,12 @@ QtObject {
             let rightUnitWidth = 0;
 
             for (let i = 0; i < rows.length; i++) {
-                leftUnitWidth = Math.max(leftUnitWidth, rows[i].firstUnit.length);
+                const mark = rows[i].mark ? rows[i].mark : "";
+
+                // The mark rides with its unit, so it counts in the column
+                // width: otherwise the starred row is one cell wider and the
+                // right-hand column shifts for that line only.
+                leftUnitWidth = Math.max(leftUnitWidth, rows[i].firstUnit.length + mark.length);
                 rightUnitWidth = Math.max(rightUnitWidth, rows[i].secondUnit.length);
             }
 
@@ -2480,8 +2485,8 @@ QtObject {
             for (let i = 0; i < rows.length; i++) {
                 const mark = rows[i].mark ? rows[i].mark : "";
                 const left = rows[i].label.padEnd(labelWidth)
-                    + "  " + (count(rows[i].first) + mark).padStart(countWidth)
-                    + " " + rows[i].firstUnit.padEnd(leftUnitWidth);
+                    + "  " + count(rows[i].first).padStart(countWidth)
+                    + " " + (rows[i].firstUnit + mark).padEnd(leftUnitWidth);
                 const right = count(rows[i].second).padStart(countWidth)
                     + " " + rows[i].secondUnit.padEnd(rightUnitWidth);
 
