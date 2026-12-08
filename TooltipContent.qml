@@ -2436,7 +2436,7 @@ QtObject {
                     secondUnit: Yassm.I18n.t("packages.total"),
                     // The star ties the explicit count to the repository-less
                     // footnote; it sits in the count field's padding cell.
-                    mark: metrics.pacmanForeign > 0 ? "*" : ""
+                    mark: metrics.pacmanForeign > 0 ? String.fromCodePoint(0x2736) : ""
                 },
                 {
                     label: Yassm.I18n.t("packages.flatpak"),
@@ -2494,7 +2494,7 @@ QtObject {
             // its own line under the table, fainter than the rest and carrying
             // the same star as the count it explains.
             if (metrics.pacmanForeign >= 0) {
-                const footnote = "*" + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
+                const footnote = String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
 
                 lines.push("");
                 lines.push(faintMark + footnote.padStart(width, " ") + faintEndMark);

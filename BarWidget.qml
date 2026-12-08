@@ -1157,10 +1157,12 @@ BarWidget {
     }
 
     // A raised mark after the value: the packages segment stars its count when
-    // the machine carries packages no repository provides.
+    // the machine carries packages no repository provides. Six-pointed black
+    // star (U+2736) rather than the asterisk: it stays a star at the reduced
+    // size, and the font ships it (no fallback to another family).
     function segmentMark(key) {
         if (key === "packages" && Yassm.SystemMetrics.pacmanForeign > 0) {
-            return "*";
+            return String.fromCodePoint(0x2736);
         }
 
         return "";
