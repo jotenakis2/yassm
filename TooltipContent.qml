@@ -2513,10 +2513,16 @@ QtObject {
                 lines.push(dimWhen(text, pending[i].value === 0));
             }
 
+            // The upgrade date is context, not a reading: small and dim, at the
+            // top right above the table rather than below it, where it read
+            // like one more count. It is prepended once the table exists, so
+            // the bubble width it aligns to is the final one.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
+            const caption = Yassm.I18n.t("uptime.update") + "  " + update;
+            const width = Math.max(Number(model.blockWidthChars) || 0, linesFloor(lines));
 
-            lines.push("");
-            lines.push(dimWhen(spreadCells(Yassm.I18n.t("uptime.update"), update), true));
+            lines.unshift("");
+            lines.unshift(dimMark + smallMark + caption.padStart(width, " ") + smallEndMark + dimEndMark);
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
