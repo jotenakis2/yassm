@@ -1309,9 +1309,6 @@ QtObject {
 
             if (cores.length > 0) {
                 const frequencies = ctx.showExtended ? (metrics.coreFreqMhz || []) : [];
-                const hasFrequency = ctx.coreDisplay === "pulse" && frequencies.some(function (value) {
-                    return Number(value) > 0;
-                });
 
                 lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cores"));
 
@@ -1329,7 +1326,7 @@ QtObject {
                     // One separator column per core: two digits plus a gap in
                     // text mode, three GHz characters plus a gap when the
                     // frequency is shown.
-                    const cellWidth = hasFrequency ? Math.max(labelWidth + 2, 4) : labelWidth + 1;
+                    const cellWidth = labelWidth + 1;
                     // Up to twelve cores stay on one line even when the
                     // frequency column makes it a little wider than the graph:
                     // the bar tooltip is already wide enough for its process
@@ -1362,27 +1359,6 @@ QtObject {
                             labels += label + " ".repeat(cellWidth - label.length);
                         }
 
-                        const lastGroup = end >= cores.length;
-                        let freqs = "";
-
-                        if (hasFrequency) {
-                            for (let i = start; i < end; i++) {
-                                const mhz = Number(frequencies[i]);
-                                const text = Number.isFinite(mhz) && mhz > 0 ? (mhz / 1000).toFixed(1) : "--";
-                                // Subscript digits are small but keep the body
-                                // advance: every value stays in its cell.
-                                const smallText = text.replace(/[0-9]/g, function (digit) {
-                                    return subscripts.charAt(Number(digit));
-                                });
-
-                                freqs += smallText + " ".repeat(Math.max(0, cellWidth - smallText.length));
-                            }
-
-                            if (lastGroup) {
-                                freqs += smallMark + "GHz" + smallEndMark;
-                            }
-                        }
-
                         if (start > 0) {
                             lines.push("");
                         }
@@ -1393,18 +1369,14 @@ QtObject {
                         // graph; centre it on the wider of the two. The last
                         // frequency line reserves room for the GHz unit at its
                         // far end.
-                        const unitWidth = lastGroup && hasFrequency ? 4 : 0;
-                        const groupTarget = Math.max(target, count * cellWidth + unitWidth);
-                        const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth - unitWidth) / 2));
+                        const groupTarget = Math.max(target, count * cellWidth);
+                        const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));
                         const offset = " ".repeat(indent);
 
                         lines.push(offset + topBars);
                         lines.push(offset + bottomBars);
                         lines.push(dimMark + offset + labels + dimEndMark);
 
-                        if (hasFrequency) {
-                            lines.push(dimMark + offset + freqs + dimEndMark);
-                        }
                     }
                 } else {
                 let frequencyWidth = 0;

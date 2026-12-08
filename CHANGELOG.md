@@ -16,8 +16,8 @@ the current HEAD; pick a tag to stay on a version.
   tooltips and in Settings → Desktop widgets switches the core section
   between the text grid and one vertical bar per core (two characters tall,
   sixteen levels); a wider core set spreads over balanced rows, still one bar
-  per core. With extended data on, each bar keeps its frequency underneath in
-  the small, dim style, and the GHz unit closes the last frequency line.
+  per core. Pulse hides the per-core frequency; the text grid keeps it when
+  extended data is on, and the setting tooltip says so.
   Up to twelve cores stay on one line, the chart is centred in the bubble, and
   the core numbers sit in the normal grid so they stay directly under their bar.
   The two surfaces choose independently.

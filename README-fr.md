@@ -482,7 +482,7 @@ quand c'est utile :
   **Couleurs** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
-  affichage des cœurs (Texte ou Pulse), opacité, opacité du texte secondaire
+  affichage des cœurs (Texte ou Pulse ; Pulse masque la fréquence par cœur), opacité, opacité du texte secondaire
   et processus affichés ;
 - **Widgets de bureau** : écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
