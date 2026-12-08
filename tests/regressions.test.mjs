@@ -164,7 +164,7 @@ checkFor("The desktop context carries its own core display", bar, "coreDisplay: 
 checkFor("Cores can draw as a pulse", tooltip, 'ctx.coreDisplay === "pulse"');
 checkFor("The pulse uses two rows of blocks per core", tooltip, "const blocks = \" \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588\";");
 checkFor("The pulse is centred in the bubble", tooltip, "const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));");
-checkFor("The pulse labels sit under their bars", tooltip, "lines.push(smallMark + offset + labels + smallEndMark);");
+checkFor("The pulse labels sit under their bars", tooltip, "lines.push(offset + labels);");
 checkFor("Twelve cores keep one line", tooltip, "const fitAll = cores.length <= 12 ? cores.length : maxPerLine;");
 checkNotFor("Pulse does not draw the frequency", tooltip, "freqs += smallMark");
 checkFor("LOAD pressure is a per-surface setting", bar, 'setting("loadPressure", false)');

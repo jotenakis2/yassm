@@ -38,6 +38,8 @@ const faintMark = "\u0008";
 const faintEndMark = "\u0009";
 const dimMark = "\u0004";
 const dimEndMark = "\u0005";
+const smallMark = "\u0006";
+const smallEndMark = "\u0007";
 const plain = (line) => line.replace(/[\u0001-\u0009]/g, "");
 const visible = (line) => plain(line).length;
 
@@ -49,7 +51,9 @@ function build(blockWidthChars, ruleStyle) {
         faintMark: faintMark,
         faintEndMark: faintEndMark,
         dimMark: dimMark,
-        dimEndMark: dimEndMark
+        dimEndMark: dimEndMark,
+        smallMark: smallMark,
+        smallEndMark: smallEndMark
     });
 
     vm.runInContext(`${functions}\nthis.api = { tooltipBlock };`, context);

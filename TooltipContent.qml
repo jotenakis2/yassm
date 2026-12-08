@@ -605,11 +605,41 @@ QtObject {
     function tooltipBlock(title, body, minWidth) {
         const lines = body.split("\n");
 
-        // Control markers and surrogate pairs do not occupy cells: measuring the
-        // raw string length made a dimmed line count two characters more than
-        // it draws, which widened the whole bubble.
+        // Control markers and surrogate pairs do not occupy cells, and a small
+        // run draws 0.78 cell per character: counting it as a full cell made
+        // the bubble as wide as if the small text were normal size, and kept a
+        // right-aligned small line from reaching the edge.
+        const smallFactor = 0.78;
+
         function visibleLength(text) {
-            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            let cells = 0;
+            let small = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const character = text.charAt(i);
+
+                if (character === smallMark) {
+                    small = true;
+                    continue;
+                }
+
+                if (character === smallEndMark) {
+                    small = false;
+                    continue;
+                }
+
+                if (character >= "\u0001" && character <= "\u000C") {
+                    continue;
+                }
+
+                if (character >= "\uD800" && character <= "\uDBFF") {
+                    i += 1;
+                }
+
+                cells += small ? smallFactor : 1;
+            }
+
+            return cells;
         }
 
         let width = Math.max(visibleLength(title), Number(minWidth) || 0, Number(model.blockWidthChars) || 0);
@@ -1434,7 +1464,9 @@ QtObject {
 
                         lines.push(offset + topBars);
                         lines.push(offset + bottomBars);
-                        lines.push(smallMark + offset + labels + smallEndMark);
+                        // The core numbers are labels: normal size, so they
+                        // stay on the cell grid the bars are drawn on.
+                        lines.push(offset + labels);
 
                     }
                 } else {
@@ -2457,13 +2489,21 @@ QtObject {
 
             const width = Math.max(Number(model.blockWidthChars) || 0, linesFloor(lines));
 
+            // A small run draws 0.78 cell per character: the check lines pad
+            // against their drawn width, or they stop short of the bubble edge.
+            const padSmall = function (text) {
+                const cells = Math.max(0, width - Math.round(String(text).length * 0.78));
+
+                return " ".repeat(cells) + text;
+            };
+
             // `pacman -Qm`: the packages no repository provides. A footnote on
             // its own line under the table, fainter than the rest and carrying
             // the same star as the count it explains.
             if (metrics.pacmanForeign >= 0) {
                 const footnote = String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
 
-                lines.push(smallMark + footnote.padStart(width, " ") + smallEndMark);
+                lines.push(smallMark + padSmall(footnote) + smallEndMark);
             }
 
             // Pending upgrades: the count when the check answered, a dash
@@ -2499,7 +2539,7 @@ QtObject {
             // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
 
-            lines.push(smallMark + (Yassm.I18n.t("packages.last_update") + "  " + update).padStart(width, " ") + smallEndMark);
+            lines.push(smallMark + padSmall(Yassm.I18n.t("packages.last_update") + "  " + update) + smallEndMark);
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
