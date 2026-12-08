@@ -25,6 +25,8 @@ Item {
     // Opacity of the dimmed runs. The bar popup follows the global theme
     // value; the desktop stacks pass their own setting.
     property real dimOpacity: Yassm.ThemePalette.dimOpacity
+    // Numbers in the theme accent; the caller turns it off from its settings.
+    property bool accentFigures: true
 
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
@@ -165,7 +167,7 @@ Item {
         visible: root.alignTitleLeft && root.titleValue !== ""
         textFormat: Text.PlainText
         text: root.titleValue
-        color: Commons.Color.accent
+        color: root.accentFigures ? Commons.Color.accent : Commons.Color.tooltip.text
         opacity: 0.9
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
@@ -291,7 +293,7 @@ Item {
                             // is deliberately receded (dim or faint): the
                             // hierarchy stays the author's, the values stand
                             // out on their own.
-                            color: runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue ? Commons.Color.accent : tooltipLine.textColor))
+                            color: runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue && root.accentFigures ? Commons.Color.accent : tooltipLine.textColor))
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal

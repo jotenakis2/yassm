@@ -270,6 +270,7 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
+        accentFigures: root.accentFigures,
         loadPressure: root.loadPressure,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
@@ -362,6 +363,7 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
+        accentFigures: root.desktopAccentFigures,
         loadPressure: root.desktopLoadPressure,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
@@ -450,6 +452,10 @@ BarWidget {
     // row pings the local gateway and nothing leaves the machine.
     readonly property bool externalPing: setting("externalPing", false) === true
     // Cores as text (01 -> 18%) or as one vertical bar per core, per surface.
+    // Numbers in the theme accent. The bar keeps the thresholds on top of it:
+    // with Colors on, the state palette owns the colour.
+    property bool accentFigures: setting("accentFigures", true)
+    property bool desktopAccentFigures: setting("desktopAccentFigures", true)
     readonly property string coreDisplay: setting("coreDisplay", "text") === "pulse" ? "pulse" : "text"
     readonly property string desktopCoreDisplay: setting("desktopCoreDisplay", "text") === "pulse" ? "pulse" : "text"
     // PSI table on the LOAD tooltip, per surface.
@@ -1289,8 +1295,13 @@ BarWidget {
     function segmentColor(key) {
         const accent = Commons.Color.accent;
 
-        if (root.paletteMissing || !root.showColors) {
+        if (root.paletteMissing) {
             return button.foreground;
+        }
+
+        // Colors off: the accent carries the figures when the setting is on.
+        if (!root.showColors) {
+            return root.accentFigures ? accent : button.foreground;
         }
 
         const metrics = Yassm.SystemMetrics;
@@ -2972,6 +2983,7 @@ BarWidget {
                 anchors.centerIn: parent
                 title: root.tooltipContent.title
                 lines: root.tooltipContent.lines
+                accentFigures: root.accentFigures
                 fontFamily: button.fontFamily
             }
         }

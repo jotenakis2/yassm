@@ -403,10 +403,10 @@ linear scale, where the height reads as the value.
 
 ## Colors
 
-Numbers wear the theme accent in the bubbles — tooltip rows and desktop
-widgets alike — except on a line deliberately receded (dim or faint). In the
-bar the accent belongs to **Colors**: unchecked, every value keeps the plain
-bar colour; checked, a value wears the accent unless its threshold answers
+Numbers wear the theme accent when **Accent figures** is checked for the
+surface — one switch in Bar tooltips, one in Desktop widgets — and a dim or
+faint line keeps its receded tone. The same switch covers the bar's own values;
+there, **Colors** owns the colour while it is on: the thresholds win
 (green/orange/red), and the packages count keeps its red while an upgrade
 waits. Thresholds apply to the rounded value shown in the bar:
 
