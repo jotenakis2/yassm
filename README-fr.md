@@ -26,9 +26,9 @@ YASSM 2.0.
 
 *Infobulles et bulles de bureau — [démonstration complète, MP4 de 15 s](docs/media/yassm-demo.mp4).*
 
-![Les widgets de bureau de YASSM sur le fond d'écran](docs/screenshots/desktop.png)
+*Les widgets de bureau sur un thème sombre et sur un thème clair :*
 
-*Les mêmes widgets de bureau sur un thème clair :*
+![Les widgets de bureau de YASSM sur un thème sombre](docs/screenshots/desktop-dark.png)
 
 ![Les widgets de bureau de YASSM sur un thème clair](docs/screenshots/desktop-light.png)
 

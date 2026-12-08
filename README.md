@@ -25,9 +25,9 @@ detailed tooltip. With desktop widgets since YASSM 2.0.
 
 *Tooltips and desktop bubbles — [full tour, 15 s MP4](docs/media/yassm-demo.mp4).*
 
-![YASSM desktop widgets across the wallpaper](docs/screenshots/desktop.png)
+*Desktop widgets on a dark theme and on a light theme:*
 
-*The same desktop widgets on a light theme:*
+![YASSM desktop widgets on a dark theme](docs/screenshots/desktop-dark.png)
 
 ![YASSM desktop widgets on a light theme](docs/screenshots/desktop-light.png)
 
