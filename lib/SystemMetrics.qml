@@ -2618,24 +2618,18 @@ Singleton {
     }
 
     // Slow loop: the bar values beyond the fast ones (disk usage, temperature,
-    // uptime) plus the tooltip details that do not need Fast (PSI, swap
-    // devices, zram/zswap). Alerts keep their own 60 s timer and battery
-    // cycles their hourly one.
+    // uptime) plus the tooltip details that do not need Fast (swap devices,
+    // zram/zswap). Alerts keep their own 60 s timer and battery cycles their
+    // hourly one.
     Timer {
         interval: metrics.slowIntervalMs
-        running: metrics.diskEnabled || metrics.temperatureEnabled || metrics.uptimeEnabled || metrics.pressureEnabled || metrics.swapDetailEnabled || metrics.networkEnabled
+        running: metrics.diskEnabled || metrics.temperatureEnabled || metrics.uptimeEnabled || metrics.swapDetailEnabled || metrics.networkEnabled
         repeat: true
         triggeredOnStart: true
 
         onTriggered: {
             if (metrics.diskEnabled) {
                 mountProcess.running = true;
-            }
-
-            if (metrics.pressureEnabled) {
-                memoryPressureFile.reload();
-                ioPressureFile.reload();
-                cpuPressureFile.reload();
             }
 
             if (metrics.swapDetailEnabled) {
@@ -2827,7 +2821,7 @@ Singleton {
 
     Timer {
         interval: metrics.fastIntervalMs
-        running: metrics.fastEnabled
+        running: metrics.fastEnabled || metrics.pressureEnabled
         repeat: true
         triggeredOnStart: true
 
@@ -2849,6 +2843,17 @@ Singleton {
 
             if (metrics.networkEnabled) {
                 procNetDev.reload();
+            }
+
+            // PSI rides this tick rather than a timer of its own: the three
+            // averages are what a bubble shows, and an existing tick makes
+            // them live for the cost of three pseudo-file reads. A desktop
+            // stack keeps the readers alive, so the sampling follows
+            // `pressureEnabled` and nothing else.
+            if (metrics.pressureEnabled) {
+                memoryPressureFile.reload();
+                ioPressureFile.reload();
+                cpuPressureFile.reload();
             }
         }
     }

@@ -156,9 +156,11 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
   and only runs while its source is checked in Data. Unchecking a source stops
   its file reads and timers entirely; hiding a bar segment or desktop widget
   does not stop it.
-- **On-demand details.** Process lists, CPU frequency, LAN addresses (WAN only with the opt-in lookup) and
-  PSI values used only by tooltips are fetched when the tooltip opens, not in
-  the background. Frequency sampling stops as soon as the tooltip closes.
+- **On-demand details.** Process lists, CPU frequency and LAN addresses (WAN
+  only with the opt-in lookup) are fetched when the tooltip opens, not in the
+  background, and frequency sampling stops as soon as the tooltip closes. PSI
+  rides the fast tick, but only while a surface shows it: an open bubble, or a
+  desktop stack carrying the pressure tables.
 - **No polling where the system can push.** Battery state, health, SSID and
   link state come from UPower and NetworkManager over D-Bus.
 - **Graphs are nearly free.** A tooltip graph costs one array push per tick

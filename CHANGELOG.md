@@ -11,7 +11,9 @@ the current HEAD; pick a tag to stay on a version.
   graph, then the RAM and disk **full** averages — the kernel exposes no
   `full` line for the CPU. The labels sit at the bubble's left edge and the
   three windows stay one column block centred over it. The
-  LOAD tooltip registers for the pressure samplers while the tables are on.
+  LOAD tooltip registers for the pressure samplers while the tables are on, and
+  PSI is read on the fast tick — the tick already exists, so live averages cost
+  three pseudo-file reads and no extra timer.
 - **Settings can be exported and imported.** Two icons at the top right of the
   panel write the plugin entry to a JSON file you choose, or read one back.
   The file is a regular 256 KiB maximum; the import validates it, asks before

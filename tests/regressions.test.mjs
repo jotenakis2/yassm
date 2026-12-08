@@ -268,6 +268,8 @@ checkFor("RAM and swap follow the GiB rule", format, "roundSize(value, \"GiB\") 
 checkFor("CPU pressure reads left, centre, right", tooltip, "pressureLine(metrics.cpuPressure10");
 checkFor("DISK pressure reads three columns", tooltip, "metrics.ioPressureFull300, true, diskFloor)");
 checkFor("RAM pressure reads the same table", tooltip, "metrics.memoryPressureFull300, true, ramPressureWidth)");
+checkFor("PSI is sampled on the fast tick", metrics, "running: metrics.fastEnabled || metrics.pressureEnabled");
+checkNotFor("The slow loop does not carry PSI", metrics, "metrics.uptimeEnabled || metrics.pressureEnabled");
 checkFor("The RAM and DISK labels sit at the left edge", tooltip, "const columnStart = Math.max(labelWidth + 1, Math.floor((target - blockWidth) / 2));");
 checkFor("The RAM and DISK columns stay one centred group", tooltip, "return label.padEnd(columnStart) + values.map(function (value) {");
 checkFor("Process owners are right-aligned", tooltip, "row.owner.padStart(ow)");

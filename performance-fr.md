@@ -159,10 +159,12 @@ la machine).
   par liste de références et ne tourne que tant que sa source est cochée dans
   Données. Décocher une source arrête complètement ses lectures et ses timers ;
   masquer un segment de barre ou un widget de bureau ne l'arrête pas.
-- **Détails à la demande.** Listes de processus, fréquence CPU, adresses
-  LAN (WAN seulement avec la recherche optionnelle) et valeurs PSI utilisées uniquement par les tooltips sont
-  récupérées à l'ouverture du tooltip, pas en tâche de fond. L'échantillonnage
-  de la fréquence s'arrête dès que le tooltip se ferme.
+- **Détails à la demande.** Listes de processus, fréquence CPU et adresses LAN
+  (WAN seulement avec la recherche optionnelle) sont récupérées à l'ouverture
+  du tooltip, pas en tâche de fond, et l'échantillonnage de la fréquence
+  s'arrête dès que le tooltip se ferme. Les valeurs PSI suivent le tick rapide,
+  mais seulement tant qu'une surface les affiche : une bulle ouverte, ou une
+  pile de bureau qui porte les tableaux de pression.
 - **Pas de polling quand le système peut pousser.** État et santé de la
   batterie, SSID et état du lien viennent d'UPower et de NetworkManager via
   D-Bus.
