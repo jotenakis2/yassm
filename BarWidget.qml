@@ -1282,21 +1282,22 @@ BarWidget {
         return button.foreground;
     }
 
-    // Values wear the theme accent; the threshold colours take over when
-    // Colors is on, and the packages value keeps its red while an upgrade
-    // waits. The icon keeps the plain foreground, so value and label differ.
+    // The accent belongs to the Colors mode: unchecked, the bar keeps its plain
+    // colour. Checked, a value wears the accent unless its threshold answers
+    // (and the packages count keeps its red while an upgrade waits). The icon
+    // always keeps the plain foreground, so value and picture differ.
     function segmentColor(key) {
         const accent = Commons.Color.accent;
 
-        if (root.paletteMissing) {
+        if (root.paletteMissing || !root.showColors) {
             return button.foreground;
         }
 
         const metrics = Yassm.SystemMetrics;
         const segment = segmentMap[key];
 
-        if (!segment || !root.showColors) {
-            return accent;
+        if (!segment) {
+            return button.foreground;
         }
 
         if (segment.kind === "netOffline") {

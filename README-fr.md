@@ -440,11 +440,13 @@ linéaire, où la hauteur se lit comme la valeur.
 
 ## Couleurs
 
-Les chiffres portent l'accent du thème partout : valeurs de la barre, lignes
-d'infobulle et bulles de bureau. Dans une bulle, un nombre n'y renonce que si sa
-ligne est volontairement en retrait (lignes atténuées et estompées), et les
-couleurs de seuils de la barre prennent le dessus dès que **Couleurs** est
-cochée. Les seuils s'appliquent à la valeur arrondie affichée :
+Les chiffres portent l'accent du thème dans les bulles — lignes d'infobulle et
+widgets de bureau — sauf sur une ligne volontairement en retrait (atténuée ou
+estompée). Dans la barre, l'accent appartient à **Couleurs** : décochée, chaque
+valeur garde la couleur normale ; cochée, la valeur prend l'accent sauf quand
+son seuil répond (vert/orange/rouge), et le compte de paquets garde son rouge
+tant qu'une mise à jour attend. Les seuils s'appliquent à la valeur arrondie
+affichée :
 
 | Module | Normale | Verte | Orange | Rouge |
 | --- | --- | --- | --- | --- |
