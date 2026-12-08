@@ -293,7 +293,7 @@ checkFor("Bar values wear the theme accent", bar, "const accent = Commons.Color.
 checkFor("Bubble numbers split into their own run", view, "value: i % 2 === 1");
 checkFor("Accent figures is a bar setting", bar, 'setting("accentFigures", true)');
 checkFor("Desktop accent figures is a setting", bar, 'setting("desktopAccentFigures", true)');
-checkFor("The bubble honours the accent switch", view, "runValue && root.accentFigures ? Commons.Color.accent");
+checkFor("The bubble honours the accent switch", view, "runValue && root.accentFigures ? Yassm.Roles.color(\"value\")");
 checkFor("Both surfaces expose the accent switch", panel, 'updateSetting("desktopAccentFigures", !checked)');
 checkFor("The pending total sums the three ecosystems", metrics, "readonly property int packagesPending: {");
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");

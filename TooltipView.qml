@@ -178,8 +178,8 @@ Item {
         visible: root.alignTitleLeft && root.titleValue !== ""
         textFormat: Text.PlainText
         text: root.titleValue
-        color: root.accentFigures ? Commons.Color.accent : Commons.Color.tooltip.text
-        opacity: 0.9
+        color: root.accentFigures ? Yassm.Roles.color("titleValue") : Yassm.Roles.color("title")
+        opacity: 1
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
         font.weight: Font.Bold
@@ -195,7 +195,7 @@ Item {
         width: root.alignTitleLeft ? root.width : implicitWidth
         textFormat: Text.PlainText
         text: root.title
-        color: Commons.Color.tooltip.text
+        color: Yassm.Roles.color("title")
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
         font.weight: Font.Bold
@@ -237,7 +237,7 @@ Item {
                 // whose text never changed again never came back, which hid
                 // every static rule, scale and section title.
                 readonly property var runs: split ? root.splitRuns(body) : []
-                readonly property color textColor: lineHeading ? Commons.Color.tooltip.text : Commons.Color.muted
+                readonly property color textColor: lineHeading ? Yassm.Roles.color("heading") : Yassm.Roles.color("label")
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
                 implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
@@ -316,7 +316,7 @@ Item {
                             // out on their own.
                             // The small type wins over dim/faint: it is a type of
                             // its own, with its own tone, whatever line carries it.
-                            color: runCritical ? Commons.Color.urgent : (runSmall ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.smallOpacity) : (runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : (runValue && root.accentFigures ? Commons.Color.accent : tooltipLine.textColor))))
+                            color: runCritical ? Yassm.Roles.color("critical") : (runSmall ? Yassm.Roles.color("small") : (runFaint ? Yassm.Roles.color("rule") : (runDim ? Yassm.Roles.color("axisY") : (runValue && root.accentFigures ? Yassm.Roles.color("value") : tooltipLine.textColor))))
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
