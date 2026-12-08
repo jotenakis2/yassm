@@ -696,6 +696,22 @@ Singleton {
     property int flatpakSystem: -1
     property int miseUser: -1
     property int miseSystem: -1
+    // Everything the machine carries, the three ecosystems together; a source
+    // that did not answer (-1) is left out rather than counted as zero.
+    readonly property int packagesInstalled: {
+        let total = 0;
+        let known = false;
+        const values = [pacmanTotal, flatpakUser, flatpakSystem, miseUser, miseSystem];
+
+        for (let i = 0; i < values.length; i++) {
+            if (values[i] >= 0) {
+                total += values[i];
+                known = true;
+            }
+        }
+
+        return known ? total : -1;
+    }
     // Pending upgrades per ecosystem: -1 means the check did not answer.
     readonly property string updatesScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/updates.sh").toString().replace("file://", ""))
     property int updatesPacman: -1

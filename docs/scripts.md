@@ -433,7 +433,7 @@ pacman_explicit 277
 pacman_total    1056
 pacman_foreign  8
 flatpak_user    0
-flatpak_system  1
+flatpak_system  7
 mise_user       55
 mise_system     0
 ```
@@ -441,11 +441,11 @@ mise_system     0
 **Flow**: `pacman -Qe`, `pacman -Q` and `pacman -Qm` for the explicit,
 complete and repository-less counts (`-Qm` lists what no repository provides:
 AUR builds and packages installed from a file);
-`flatpak list --user|--system --app` filtered to applications, because its
-runtimes are dependencies rather than packages the user picked; `mise ls
---global` for the tools, which ignores the project in the current directory
-and counts each tool once, as `system` when any of its entries comes from a
-file under `/etc/mise`.
+`flatpak list --user|--system` without a filter, so runtimes count too — they
+are packages the machine carries, and the bar's total is about what is
+installed, not about what the user picked; `mise ls --global` for the tools,
+which ignores the project in the current directory and counts each tool once,
+as `system` when any of its entries comes from a file under `/etc/mise`.
 
 **Guarantees**: a missing binary prints `-1` rather than zero, so the tooltip
 shows a dash instead of a count that reads as "none". The process runs on the

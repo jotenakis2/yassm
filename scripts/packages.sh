@@ -11,15 +11,16 @@ shopt -s inherit_errexit
 #   pacman_total      everything in the local database, dependencies included
 #   pacman_foreign    packages no repository provides (`pacman -Qm`): AUR
 #                     builds and local packages
-#   flatpak_user      applications installed per user (runtimes excluded)
-#   flatpak_system    applications installed system-wide
+#   flatpak_user      flatpak packages installed per user, runtimes included
+#   flatpak_system    flatpak packages installed system-wide, runtimes included
 #   mise_user         tools a user config declares
 #   mise_system       tools only /etc/mise declares
 #
-# Flatpak runtimes are dependencies, not packages the user picked, so the
-# listings are filtered to applications. `mise ls --global` ignores the project
-# in the current directory: the counts are about the machine, not about where
-# the shell happens to stand.
+# Flatpak counts every installation, runtimes included: a runtime is a
+# package the machine carries, and the bar total is about what is installed,
+# not about what the user picked. `mise ls --global` ignores the project in the
+# current directory: the counts are about the machine, not about where the
+# shell happens to stand.
 
 count_lines() {
 	local text=${1-}
@@ -41,8 +42,8 @@ else
 fi
 
 if command -v flatpak >/dev/null 2>&1; then
-	flatpak_user=$(count_lines "$(flatpak list --user --app --columns=application 2>/dev/null || true)")
-	flatpak_system=$(count_lines "$(flatpak list --system --app --columns=application 2>/dev/null || true)")
+	flatpak_user=$(count_lines "$(flatpak list --user --columns=application 2>/dev/null || true)")
+	flatpak_system=$(count_lines "$(flatpak list --system --columns=application 2>/dev/null || true)")
 	printf 'flatpak_user\t%s\n' "${flatpak_user}"
 	printf 'flatpak_system\t%s\n' "${flatpak_system}"
 else

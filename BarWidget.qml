@@ -942,12 +942,12 @@ BarWidget {
             });
         }
 
-        if (showPackages && collected["packages"] !== false && metrics.pacmanExplicit >= 0) {
-            // Same builder as every other segment, but the field is four
-            // cells wide: a package count reaches four digits long before a
-            // percentage does, and the extra cell keeps the icon gap of the
-            // three-digit counts in line with the neighbouring segments.
-            segments.push(makeSegment("packages", iconPackage, metrics.pacmanExplicit, "", "packages", 4));
+        if (showPackages && collected["packages"] !== false && metrics.packagesInstalled >= 0) {
+            // Same builder as every other segment, but the field is five
+            // cells wide: the grand total already reads four digits, so a
+            // four-cell field would leave no padding cell and the icon gap
+            // would collapse against the neighbouring segments.
+            segments.push(makeSegment("packages", iconPackage, metrics.packagesInstalled, "", "packages", 5));
         }
 
         if (showCpu && collected["cpu"] !== false) {

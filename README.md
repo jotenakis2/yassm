@@ -79,7 +79,7 @@ vertical bar's slot width, and the tooltips open on the side of the bar.
 | Sensors | hottest sensor °C |
 | Power | the battery level with its state icon; the machine's draw when there is no battery |
 | Uptime | minutes below one hour, then `hMM` |
-| Packages | explicit pacman package count; flatpak and mise counts in the tooltip |
+| Packages | every package the machine carries: pacman, flatpak and mise together |
 | Alerts | icon only, when an alert is active |
 
 Each display (bar widgets, desktop widgets) chooses its own modules and order;
@@ -305,8 +305,9 @@ stacks by default.
   paired, but its graph yields until the pack rests on mains (a machine with no
   battery always keeps it);
 - **Packages**: pacman explicit, total and repository-less counts (`-Qm`, the
-  AUR and hand-built packages), flatpak (user and system, applications only)
-  and mise tools (user and system configs), then the pending
+  AUR and hand-built packages, starred), flatpak (user and system, runtimes
+  included) and mise tools (user and system configs) — the bar segment shows
+  the grand total of the three ecosystems — then the pending
   upgrades of the three ecosystems — dimmed when there is nothing to do, a dash
   when the check could not answer — and the date of the last package update the
   Uptime bubble already knows. The upgrade check has its own hourly cadence.

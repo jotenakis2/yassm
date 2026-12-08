@@ -81,7 +81,7 @@ s'ouvrent sur le côté de la barre.
 | Capteurs | capteur le plus chaud en °C |
 | Puissance | le niveau de batterie avec son icône d'état ; la consommation machine quand il n'y a pas de batterie |
 | Uptime | minutes sous une heure, puis `hMM` |
-| Paquets | nombre de paquets pacman explicites ; comptes flatpak et mise dans l'infobulle |
+| Paquets | tous les paquets que porte la machine : pacman, flatpak et mise réunis |
 | Alertes | icône seule, quand une alerte est active |
 
 Chaque affichage (widgets de barre, widgets de bureau) choisit ses modules et
@@ -332,8 +332,9 @@ pour les piles de bureau par défaut.
   restent appariées, mais son graphe s'efface jusqu'à ce que le pack soit au
   repos sur secteur (une machine sans batterie le garde toujours) ;
 - **Paquets** : paquets pacman explicites, total et hors dépôt (`-Qm`, les
-  paquets AUR et construits à la main), flatpak (utilisateur et système,
-  applications seules) et outils mise (configs utilisateur et système), puis
+  paquets AUR et construits à la main, étoilés), flatpak (utilisateur et
+  système, runtimes compris) et outils mise (configs utilisateur et
+  système) — le segment de barre affiche le total des trois écosystèmes — puis
   les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
   et la date de la dernière mise à jour que la bulle Démarrage connaît déjà.

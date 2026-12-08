@@ -439,18 +439,19 @@ pacman_explicit 277
 pacman_total    1056
 pacman_foreign  8
 flatpak_user    0
-flatpak_system  1
+flatpak_system  7
 mise_user       55
 mise_system     0
 ```
 
 **Déroulé** : `pacman -Qe`, `pacman -Q` et `pacman -Qm` pour les comptes
 explicite, complet et hors dépôt (`-Qm` liste ce qu'aucun dépôt ne fournit :
-constructions AUR et paquets installés depuis un fichier) ; `flatpak list --user|--system --app` filtré sur les applications,
-ses runtimes étant des dépendances et non des paquets choisis ; `mise ls
---global` pour les outils, ce qui ignore le projet du répertoire courant et
-compte chaque outil une fois, en `système` quand une de ses entrées vient d'un
-fichier sous `/etc/mise`.
+constructions AUR et paquets installés depuis un fichier) ; `flatpak list
+--user|--system` sans filtre, donc runtimes compris — ce sont des paquets que
+la machine porte, et le total de la barre parle de ce qui est installé, pas de
+ce que l'utilisateur a choisi ; `mise ls --global` pour les outils, ce qui
+ignore le projet du répertoire courant et compte chaque outil une fois, en
+`système` quand une de ses entrées vient d'un fichier sous `/etc/mise`.
 
 **Garanties** : un binaire absent imprime `-1` et non zéro, pour que
 l'infobulle affiche un tiret au lieu d'un compte qui se lirait « aucun ». Le

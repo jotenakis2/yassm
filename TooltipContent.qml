@@ -2433,7 +2433,10 @@ QtObject {
                     first: metrics.pacmanExplicit,
                     firstUnit: Yassm.I18n.t("packages.explicit"),
                     second: metrics.pacmanTotal,
-                    secondUnit: Yassm.I18n.t("packages.total")
+                    secondUnit: Yassm.I18n.t("packages.total"),
+                    // The star ties the explicit count to the repository-less
+                    // footnote; it sits in the count field's padding cell.
+                    mark: metrics.pacmanForeign > 0 ? "*" : ""
                 },
                 {
                     label: Yassm.I18n.t("packages.flatpak"),
@@ -2475,8 +2478,9 @@ QtObject {
             const lines = [];
 
             for (let i = 0; i < rows.length; i++) {
+                const mark = rows[i].mark ? rows[i].mark : "";
                 const left = rows[i].label.padEnd(labelWidth)
-                    + "  " + count(rows[i].first).padStart(countWidth)
+                    + "  " + (count(rows[i].first) + mark).padStart(countWidth)
                     + " " + rows[i].firstUnit.padEnd(leftUnitWidth);
                 const right = count(rows[i].second).padStart(countWidth)
                     + " " + rows[i].secondUnit.padEnd(rightUnitWidth);
@@ -2486,10 +2490,15 @@ QtObject {
 
             const width = Math.max(Number(model.blockWidthChars) || 0, linesFloor(lines));
 
-            // `pacman -Qm`: the packages no repository provides. A footnote
-            // under the table, right-aligned like the date above it, rather
-            // than a third column that would widen the bubble.
-            lines.push(dimMark + (count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign")).padStart(width, " ") + dimEndMark);
+            // `pacman -Qm`: the packages no repository provides. A footnote on
+            // its own line under the table, fainter than the rest and carrying
+            // the same star as the count it explains.
+            if (metrics.pacmanForeign >= 0) {
+                const footnote = "*" + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
+
+                lines.push("");
+                lines.push(faintMark + footnote.padStart(width, " ") + faintEndMark);
+            }
 
             // Pending upgrades: the count when the check answered, a dash
             // otherwise, and the whole row recedes when there is nothing to do.

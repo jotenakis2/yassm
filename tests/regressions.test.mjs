@@ -279,7 +279,8 @@ checkFor("The packages block is titled", tooltip, 'Yassm.I18n.t("title.packages"
 checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)');
 checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');
 checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages") {');
-checkFor("The package count reserves four cells", bar, 'makeSegment("packages", iconPackage, metrics.pacmanExplicit, "", "packages", 4)');
+checkFor("The package count reserves five cells", bar, 'makeSegment("packages", iconPackage, metrics.packagesInstalled, "", "packages", 5)');
+checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
 checkFor("The bar stars the repository-less count", bar, "function segmentMark(key) {");
