@@ -944,6 +944,14 @@ PanelWindow {
             label: Yassm.I18n.t("module.uptime")
         },
         {
+            // The packages segment has a click target of its own ("Nothing" by
+            // default), so it belongs in this list; the Clicks rows only keep
+            // the modules actually shown on the bar.
+            key: "packages",
+            icon: 0xF03D3,
+            label: Yassm.I18n.t("module.packages")
+        },
+        {
             key: "alerts",
             icon: 0xF071,
             label: Yassm.I18n.t("module.alerts")

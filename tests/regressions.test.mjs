@@ -278,6 +278,7 @@ checkFor("The packages tooltip has its block", tooltip, 'if (key === "packages")
 checkFor("The packages block is titled", tooltip, 'Yassm.I18n.t("title.packages")');
 checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)');
 checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');
+checkFor("Packages have a Clicks row", panel, 'key: "packages",');
 checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages") {');
 checkFor("The package count reserves five cells", bar, 'makeSegment("packages", root.packageIcon(), metrics.packagesInstalled, "", "packages", 5)');
 checkFor("The packages icon follows the upgrade state", bar, "function packageIcon() {");
