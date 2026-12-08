@@ -170,9 +170,12 @@ checkFor("Desktop LOAD pressure is a setting", bar, 'setting("desktopLoadPressur
 checkFor("The LOAD table follows the widget opt-in", tooltip, "if (ctx.loadPressure === true) {");
 checkFor("LOAD pressure registers its sampler", bar, "const loadPressureReads = (root.loadPressure && root.hoveredSegment === \"load\")");
 checkFor("The pressure table has one row per resource", tooltip, 'label: Yassm.I18n.t("title.ram"),');
-checkFor("The pressure table says some", tooltip, 'Yassm.I18n.t("head.pressure") + " · " + Yassm.I18n.t("psi.some")');
+checkFor("The pressure table says some", tooltip, 'lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.some"));');
+checkFor("The LOAD bubble also shows the full table", tooltip, 'lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.full"));');
+checkFor("The full table has no CPU row", tooltip, "const fullResources = [");
+checkFor("Both LOAD tables keep one geometry", tooltip, "const someTable = table(resources);");
 checkFor("The pressure labels sit at the left edge", tooltip, "const columnStart = Math.max(labelWidth + 1, Math.floor((tableTarget - blockWidth) / 2));");
-checkFor("The pressure columns stay one centred group", tooltip, "resources[i].label.padEnd(columnStart) + values.join(\" \".repeat(gap))");
+checkFor("The pressure columns stay one centred group", tooltip, "rows[i].label.padEnd(columnStart) + values.join(\" \".repeat(gap))");
 checkFor("Pulse core numbers use subscripts", tooltip, "const subscripts = \"₀₁₂₃₄₅₆₇₈₉\";");
 checkFor("Settings exposes the core display", panel, "settings.core_display");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");

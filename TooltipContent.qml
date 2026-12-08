@@ -975,11 +975,10 @@ QtObject {
             }
 
             if (ctx.loadPressure === true) {
-                // Optional PSI table in the LOAD bubble: one row per resource,
-                // the three average windows as columns.
-                lines.push("");
-                lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure") + " · " + Yassm.I18n.t("psi.some"));
-
+                // Optional PSI tables in the LOAD bubble: the three average
+                // windows are the columns, one row per resource. The kernel
+                // exposes no `full` line for the CPU, so that table stops at
+                // RAM and disk.
                 const resources = [
                     {
                         label: Yassm.I18n.t("title.cpu"),
@@ -992,6 +991,16 @@ QtObject {
                     {
                         label: Yassm.I18n.t("title.disk"),
                         values: [metrics.ioPressure10, metrics.ioPressure60, metrics.ioPressure300]
+                    }
+                ];
+                const fullResources = [
+                    {
+                        label: Yassm.I18n.t("title.ram"),
+                        values: [metrics.memoryPressureFull10, metrics.memoryPressureFull60, metrics.memoryPressureFull300]
+                    },
+                    {
+                        label: Yassm.I18n.t("title.disk"),
+                        values: [metrics.ioPressureFull10, metrics.ioPressureFull60, metrics.ioPressureFull300]
                     }
                 ];
                 let labelWidth = 0;
@@ -1007,20 +1016,41 @@ QtObject {
                 const tableTarget = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), labelWidth + 1 + blockWidth);
                 // The resource labels sit at the block's left edge, like every
                 // other row of the bubble; the three windows stay one centred
-                // group over the bubble's width.
+                // group over the bubble's width. Both tables share the same
+                // geometry, so their columns line up.
                 const columnStart = Math.max(labelWidth + 1, Math.floor((tableTarget - blockWidth) / 2));
                 const header = " ".repeat(columnStart) + windows.map(function (value) {
                     return value.padStart(valueWidth);
                 }).join(" ".repeat(gap));
+                const table = function (rows) {
+                    const out = [dimMark + header + dimEndMark];
 
-                lines.push(dimMark + header + dimEndMark);
+                    for (let i = 0; i < rows.length; i++) {
+                        const values = rows[i].values.map(function (value) {
+                            return (Number(value || 0).toFixed(1) + "%").padStart(valueWidth);
+                        });
 
-                for (let i = 0; i < resources.length; i++) {
-                    const values = resources[i].values.map(function (value) {
-                        return (Number(value || 0).toFixed(1) + "%").padStart(valueWidth);
-                    });
+                        out.push(rows[i].label.padEnd(columnStart) + values.join(" ".repeat(gap)));
+                    }
 
-                    lines.push(resources[i].label.padEnd(columnStart) + values.join(" ".repeat(gap)));
+                    return out;
+                };
+                const pressureTitle = ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure") + " · ";
+                const someTable = table(resources);
+                const fullTable = table(fullResources);
+
+                lines.push("");
+                lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.some"));
+
+                for (let i = 0; i < someTable.length; i++) {
+                    lines.push(someTable[i]);
+                }
+
+                lines.push("");
+                lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.full"));
+
+                for (let i = 0; i < fullTable.length; i++) {
+                    lines.push(fullTable[i]);
                 }
             }
 
