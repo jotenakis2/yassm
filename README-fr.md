@@ -32,7 +32,16 @@ YASSM 2.0.
 
 ![Les widgets de bureau de YASSM sur un thème clair](docs/screenshots/desktop-light.png)
 
-<img src="docs/screenshots/settings.png" alt="Panneau de configuration" width="380">
+<table>
+  <tr>
+    <td><img src="docs/screenshots/settings-data.png" alt="Réglages : Données" width="340"></td>
+    <td><img src="docs/screenshots/settings-bar.png" alt="Réglages : Widgets de barre" width="340"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/settings-tooltip.png" alt="Réglages : Infobulles de barre" width="340"></td>
+    <td><img src="docs/screenshots/settings-desktop.png" alt="Réglages : Widgets de bureau" width="340"></td>
+  </tr>
+</table>
 
 D'autres dans [`docs/screenshots`](docs/screenshots).
 
