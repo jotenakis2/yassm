@@ -441,11 +441,12 @@ groups, one open at a time, with collapsible sub-sections where useful:
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and is hidden while **Colors** is off);
 - **Bar tooltips**: mask addresses (only while the bar has NET), section
-  separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
+  separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency and
+  turns a core at 90 % or more theme red),
   opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, core display (Text or
-  Pulse), section separators, opacity, secondary text opacity and how many
+  Pulse; a core at 90 % or more is theme red), section separators, opacity, secondary text opacity and how many
   sensors the Capteurs bubble lists.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of

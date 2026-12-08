@@ -165,6 +165,8 @@ checkFor("The pulse is centred in the bubble", tooltip, "const indent = Math.max
 checkFor("The pulse labels sit under their bars", tooltip, "lines.push(dimMark + offset + labels + dimEndMark);");
 checkFor("Twelve cores keep one line", tooltip, "const fitAll = cores.length <= 12 ? cores.length : maxPerLine;");
 checkNotFor("Pulse does not draw the frequency", tooltip, "freqs += smallMark");
+checkFor("A hot core uses the theme red", tooltip, "const hot = percent >= 90;");
+checkFor("The hot run is drawn in red", view, "runHot ? Yassm.ThemePalette.red");
 checkFor("Pulse core numbers use subscripts", tooltip, "const subscripts = \"₀₁₂₃₄₅₆₇₈₉\";");
 checkFor("Settings exposes the core display", panel, "settings.core_display");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");

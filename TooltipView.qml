@@ -33,6 +33,8 @@ Item {
     readonly property string smallEndMark: "\u0007"
     readonly property string faintMark: "\u0008"
     readonly property string faintEndMark: "\u0009"
+    readonly property string hotMark: "\u000E"
+    readonly property string hotEndMark: "\u000F"
 
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
@@ -50,17 +52,19 @@ Item {
         let dim = false;
         let small = false;
         let faint = false;
+        let hot = false;
 
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
 
-            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark) {
+            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark || character === root.hotMark || character === root.hotEndMark) {
                 if (buffer !== "") {
                     runs.push({
                         text: buffer,
                         dim: dim,
                         small: small,
-                        faint: faint
+                        faint: faint,
+                        hot: hot
                     });
                     buffer = "";
                 }
@@ -75,8 +79,12 @@ Item {
                     small = false;
                 } else if (character === root.faintMark) {
                     faint = true;
-                } else {
+                } else if (character === root.faintEndMark) {
                     faint = false;
+                } else if (character === root.hotMark) {
+                    hot = true;
+                } else {
+                    hot = false;
                 }
 
                 continue;
@@ -90,7 +98,8 @@ Item {
                 text: buffer,
                 dim: dim,
                 small: small,
-                faint: faint
+                faint: faint,
+                hot: hot
             });
         }
 
@@ -101,7 +110,7 @@ Item {
     function hasRuns(text) {
         const source = String(text || "");
 
-        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0;
+        return source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0 || source.indexOf(root.hotMark) >= 0;
     }
 
     // A ListModel keeps the delegates stable: the content changes every tick,
@@ -231,7 +240,8 @@ Item {
                                 runText: "",
                                 runDim: false,
                                 runSmall: false,
-                                runFaint: false
+                                runFaint: false,
+                                runHot: false
                             });
                         }
 
@@ -239,6 +249,7 @@ Item {
                         runModel.setProperty(i, "runDim", next[i].dim);
                         runModel.setProperty(i, "runSmall", next[i].small);
                         runModel.setProperty(i, "runFaint", next[i].faint);
+                        runModel.setProperty(i, "runHot", next[i].hot);
                     }
                 }
 
@@ -271,10 +282,11 @@ Item {
                             required property bool runDim
                             required property bool runSmall
                             required property bool runFaint
+                            required property bool runHot
 
                             textFormat: Text.PlainText
                             text: runText
-                            color: runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : tooltipLine.textColor)
+                            color: runHot ? Yassm.ThemePalette.red : (runFaint ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity * 0.3) : (runDim ? Qt.rgba(tooltipLine.textColor.r, tooltipLine.textColor.g, tooltipLine.textColor.b, root.dimOpacity) : tooltipLine.textColor))
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
