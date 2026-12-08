@@ -330,7 +330,10 @@ set.
 
 ### 3.10 `net-session.sh`
 
-**Purpose**: keep network totals for one session (not across a reboot).
+**Purpose**: keep the cumulative network totals for one boot (not across a
+reboot). The totals track the interface counters the Omarchy network panel
+reads, so both surfaces show the same number; the file only carries them across
+shell restarts and keeps them from dropping when a link resets.
 
 **Input**:
 
