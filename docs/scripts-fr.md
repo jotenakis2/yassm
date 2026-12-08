@@ -469,19 +469,24 @@ flatpak 0
 mise    1
 ```
 
-**Déroulé** : `pacman -Qu` compare les paquets installés aux bases **synchronisées**,
-donc il ne lit que le disque — une mise à jour apparaît une fois que
-`pacman -Sy` a rafraîchi ces bases, ce que la procédure de mise à jour fait de
-toute façon. `flatpak remote-ls --updates` répond depuis le résumé en cache,
-installations utilisateur et système additionnées, applications seulement.
+**Déroulé** : `checkupdates --nocolor` synchronise dans une base jetable, donc
+le vrai `/var/lib/pacman/sync` n'est pas touché — un simple `pacman -Qu` ne
+saurait que ce que la dernière vraie synchro a apporté, parfois vieux de
+plusieurs jours. Le code de sortie 2 signifie « rien à mettre à jour » ; tout
+autre échec répond `-1`. Sans pacman-contrib, le script retombe sur
+`pacman -Qu` plutôt que de perdre la lecture. `flatpak remote-ls --updates`
+répond depuis le résumé en cache, installations utilisateur et système
+additionnées, applications seulement.
 `mise outdated --json` interroge les registres : l'appel est donc borné par
 `timeout 15`, et un échec répond `-1` plutôt qu'un faux zéro ; les noms d'outils
 sont au premier niveau du JSON, comptés à leur indentation de deux espaces.
 
-**Garanties** : aucun réseau pour pacman et flatpak, un seul appel borné pour
-mise, environ une seconde avec un cache de registre chaud. Le processus tourne
-sur son propre timer de 15 minutes, seulement tant que la source Paquets est
-cochée : une vérification de mises à jour n'a rien à faire sur un tick de 10 s.
+**Garanties** : une synchro miroir (le téléchargement de la base n'a lieu que
+si le miroir en a publié une nouvelle) et un appel de registre borné pour mise,
+environ une seconde avec un cache chaud. Le processus tourne sur son propre
+timer **horaire**, seulement tant que la source Paquets est cochée : une
+vérification de mises à jour n'a rien à faire sur un tick de 10 s, ni sur une
+boucle de 15 minutes qui martèlerait les miroirs.
 
 ---
 

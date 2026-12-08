@@ -462,19 +462,22 @@ flatpak 0
 mise    1
 ```
 
-**Flow**: `pacman -Qu` compares the installed packages with the **synced**
-databases, so it reads the disk only — a pending update shows up once
-`pacman -Sy` has refreshed them, which the update procedure does anyway.
+**Flow**: `checkupdates --nocolor` syncs into a throwaway database, so the
+real `/var/lib/pacman/sync` is left untouched — a plain `pacman -Qu` would only
+know what the last real sync brought, which can be days old. Exit code 2 means
+"nothing to upgrade"; any other failure answers `-1`. Without pacman-contrib
+the script falls back to `pacman -Qu` rather than dropping the reading.
 `flatpak remote-ls --updates` answers from the cached summary, user and system
 installations added together, applications only. `mise outdated --json` asks
 the registries, so that call is bounded by `timeout 15` and a failure answers
 `-1` rather than a wrong zero; the tool names sit at the top level of the JSON,
 counted by their two-space indentation.
 
-**Guarantees**: no network for pacman and flatpak, one bounded call for mise,
-about one second on a warm registry cache. The process runs on its own
-15-minute timer, only while the Packages source is checked: an upgrade check
-does not belong on a 10-second tick.
+**Guarantees**: one mirror sync (the database download happens only when the
+mirror published a new one) and one bounded registry call for mise, about a
+second on a warm cache. The process runs on its own **hourly** timer, only
+while the Packages source is checked: an upgrade check belongs neither on a
+10-second tick nor on a 15-minute loop that would hammer the mirrors.
 
 ---
 

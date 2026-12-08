@@ -336,7 +336,7 @@ pour les piles de bureau par défaut.
   système), puis les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
   et la date de la dernière mise à jour que la bulle Démarrage connaît déjà.
-  Cette vérification a sa propre cadence de 15 minutes. Un outil absent affiche
+  Cette vérification a sa propre cadence horaire. Un outil absent affiche
   un tiret ; le clic ne fait rien.
 - **Uptime** : temps depuis le démarrage et date d'installation ; âge
   d'installation et date de la dernière mise à jour des paquets (étendu).

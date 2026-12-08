@@ -6,10 +6,11 @@ shopt -s inherit_errexit
 # Counts the pending upgrades, one "<key>\t<count>" per line, with -1 when the
 # check cannot be made (tool missing, registry unreachable, timeout).
 #
-#   pacman   packages the synced databases list as upgradable. `pacman -Qu`
-#            reads the local databases only: a pending update appears once
-#            `pacman -Sy` refreshed them, which is what the update procedure
-#            does anyway.
+#   pacman   packages a refresh against the mirrors lists as upgradable.
+#            `checkupdates` syncs into a throwaway database, so the real
+#            `/var/lib/pacman/sync` is left alone -- a local `pacman -Qu` only
+#            knows what the last real sync brought, which can be days old.
+#            Without pacman-contrib, fall back to it.
 #   flatpak  applications with an update, user and system installations added
 #            together. `flatpak remote-ls --updates` answers from the cached
 #            summary, no network.
@@ -23,10 +24,24 @@ count_lines() {
 	awk 'NF > 0' <<<"${text}" | wc -l | tr -d ' '
 }
 
-if command -v pacman >/dev/null 2>&1; then
-	# -Qu exits 1 when nothing is upgradable, which is a valid answer.
-	pacman_updates=$(pacman -Qu 2>/dev/null || true)
-	pacman_count=$(count_lines "${pacman_updates}")
+if command -v checkupdates >/dev/null 2>&1; then
+	# 0: listings on stdout, 2: nothing to upgrade, anything else (mirror
+	# unreachable, blocked lock): the answer is unknown, not zero.
+	pacman_status=0
+	pacman_listing=$(timeout 60 checkupdates --nocolor 2>/dev/null) || pacman_status=$?
+
+	if ((pacman_status == 0)); then
+		pacman_count=$(count_lines "${pacman_listing}")
+		printf 'pacman\t%s\n' "${pacman_count}"
+	elif ((pacman_status == 2)); then
+		printf 'pacman\t0\n'
+	else
+		printf 'pacman\t-1\n'
+	fi
+elif command -v pacman >/dev/null 2>&1; then
+	# Local database only: it answers what the last real sync brought.
+	pacman_listing=$(pacman -Qu 2>/dev/null || true)
+	pacman_count=$(count_lines "${pacman_listing}")
 	printf 'pacman\t%s\n' "${pacman_count}"
 else
 	printf 'pacman\t-1\n'

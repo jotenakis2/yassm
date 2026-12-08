@@ -9,10 +9,11 @@ the current HEAD; pick a tag to stay on a version.
   pacman (explicit and total), flatpak applications (user and system) and mise
   tools (user and system configs), and its tooltip repeats the last update date
   the Uptime bubble already knows. The same block also counts the **pending
-  upgrades** of the three ecosystems — `pacman -Qu` against the synced
-  databases, `flatpak remote-ls --updates`, `mise outdated` — on a 15-minute
-  timer of their own, since that check talks to registries; a row with nothing
-  to do stays dim, and a check that cannot answer shows a dash. A missing tool
+  upgrades** of the three ecosystems — `checkupdates` (which syncs into a
+  throwaway database and leaves the real one alone), `flatpak remote-ls
+  --updates`, `mise outdated` — on an hourly timer of their own, since that
+  check talks to mirrors and registries; a row with nothing to do stays dim,
+  and a check that cannot answer shows a dash. A missing tool
   shows a dash, the bar segment is off by default, and the click is inert.
 
 - **The LOAD bubble can show pressure tables.** Settings → Bar tooltips and

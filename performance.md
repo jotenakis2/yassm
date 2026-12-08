@@ -135,7 +135,7 @@ On demand only:
 | `ping omarchy.org` | one packet | only with **External latency probe (omarchy.org)** enabled; same cadence |
 | `system-age.sh` | 12 ms | once at startup (Uptime tooltip, install and last-update dates) |
 | `packages.sh` | 150 ms | Slow tick, only while the Packages source is checked (mostly `mise`) |
-| `updates.sh` | ~1 s (up to 15 s with a cold `mise` registry cache) | every 15 minutes, only while the Packages source is checked |
+| `updates.sh` | ~1 s (a mirror database download when one changed; up to 15 s with a cold `mise` registry cache) | hourly, only while the Packages source is checked |
 | `deps.sh` | 3 ms | once at startup (Settings warning) |
 | `getent passwd` | 1 ms | once at startup (process owners) |
 

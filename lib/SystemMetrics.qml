@@ -700,10 +700,11 @@ Singleton {
     property int updatesPacman: -1
     property int updatesFlatpak: -1
     property int updatesMise: -1
-    // The upgrade check talks to registries, so it gets a cadence of its own
-    // instead of the slow tick: a quarter of an hour is enough for a package
-    // count nobody watches second by second.
-    readonly property int updatesIntervalMs: 15 * 60 * 1000
+    // The upgrade check refreshes against the mirrors (`checkupdates`) and
+    // asks the mise registries, so it gets a cadence of its own instead of the
+    // slow tick: an hour is enough for a count nobody watches second by second,
+    // and it keeps the mirrors and the registries out of a 15-minute loop.
+    readonly property int updatesIntervalMs: 60 * 60 * 1000
 
     readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []

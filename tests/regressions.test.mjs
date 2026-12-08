@@ -12,6 +12,8 @@ const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8"
 const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8");
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 const rails = readFileSync(new URL("../scripts/power-rails.sh", import.meta.url), "utf8");
+const updatesScript = readFileSync(new URL("../scripts/updates.sh", import.meta.url), "utf8");
+const packagesScript = readFileSync(new URL("../scripts/packages.sh", import.meta.url), "utf8");
 const loadHistory = readFileSync(new URL("../scripts/load-history.sh", import.meta.url), "utf8");
 const powerState = readFileSync(new URL("../scripts/power-state.sh", import.meta.url), "utf8");
 const netSession = readFileSync(new URL("../scripts/net-session.sh", import.meta.url), "utf8");
@@ -280,7 +282,12 @@ checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages"
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");
 checkFor("The upgrade counts are parsed", metrics, "function applyUpdates(content)");
 checkFor("Upgrades have their own timer", metrics, "interval: metrics.updatesIntervalMs");
-checkFor("The upgrade timer waits fifteen minutes", metrics, "readonly property int updatesIntervalMs: 15 * 60 * 1000");
+checkFor("The upgrade timer waits an hour", metrics, "readonly property int updatesIntervalMs: 60 * 60 * 1000");
+checkFor("The pacman count refreshes against the mirrors", updatesScript, "checkupdates --nocolor");
+checkFor("A failed check is unknown, not zero", updatesScript, "printf 'pacman\\t-1\\n'");
+checkFor("Flatpak counts both installations", updatesScript, "for scope in --user --system; do");
+checkFor("The mise check is bounded", updatesScript, "timeout 15 mise outdated --json");
+checkFor("The counts script answers -1 for a missing tool", packagesScript, "printf 'mise_user\\t-1\\n'");
 checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");
 checkFor("Desktop samplers follow what is on screen", bar, "return root.desktopExposure[String(key)] === true;");
