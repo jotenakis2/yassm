@@ -334,7 +334,11 @@ défauts.
 
 ### 3.10 `net-session.sh`
 
-**Rôle** : conserver les totaux réseau d'une session (pas d'un reboot).
+**Rôle** : conserver les totaux réseau cumulés d'un démarrage (pas au-delà).
+Les totaux suivent les compteurs d'interface que lit aussi le panneau réseau
+d'Omarchy, donc les deux surfaces affichent le même nombre ; le fichier ne sert
+qu'à traverser les redémarrages du shell et à empêcher le total de reculer
+quand un lien se réinitialise.
 
 **Entrée** :
 
