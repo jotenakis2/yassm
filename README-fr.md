@@ -331,9 +331,10 @@ pour les piles de bureau par défaut.
   bureau ne garde que le graphe batterie : l'en-tête machine reste, ses lignes
   restent appariées, mais son graphe s'efface jusqu'à ce que le pack soit au
   repos sur secteur (une machine sans batterie le garde toujours) ;
-- **Paquets** : paquets pacman explicites et total, flatpak (utilisateur et
-  système, applications seules) et outils mise (configs utilisateur et
-  système), puis les mises à jour en attente des trois écosystèmes — atténuées
+- **Paquets** : paquets pacman explicites, total et hors dépôt (`-Qm`, les
+  paquets AUR et construits à la main), flatpak (utilisateur et système,
+  applications seules) et outils mise (configs utilisateur et système), puis
+  les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
   et la date de la dernière mise à jour que la bulle Démarrage connaît déjà.
   Cette vérification a sa propre cadence horaire. Un outil absent affiche

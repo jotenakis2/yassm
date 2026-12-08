@@ -691,6 +691,7 @@ Singleton {
     readonly property string packagesScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/packages.sh").toString().replace("file://", ""))
     property int pacmanExplicit: -1
     property int pacmanTotal: -1
+    property int pacmanForeign: -1
     property int flatpakUser: -1
     property int flatpakSystem: -1
     property int miseUser: -1
@@ -2440,6 +2441,7 @@ Singleton {
         const next = {
             pacman_explicit: -1,
             pacman_total: -1,
+            pacman_foreign: -1,
             flatpak_user: -1,
             flatpak_system: -1,
             mise_user: -1,
@@ -2461,6 +2463,7 @@ Singleton {
 
         metrics.pacmanExplicit = next.pacman_explicit;
         metrics.pacmanTotal = next.pacman_total;
+        metrics.pacmanForeign = next.pacman_foreign;
         metrics.flatpakUser = next.flatpak_user;
         metrics.flatpakSystem = next.flatpak_system;
         metrics.miseUser = next.mise_user;

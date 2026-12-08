@@ -9,6 +9,8 @@ shopt -s inherit_errexit
 #
 #   pacman_explicit   packages the user asked for (`pacman -Qe`)
 #   pacman_total      everything in the local database, dependencies included
+#   pacman_foreign    packages no repository provides (`pacman -Qm`): AUR
+#                     builds and local packages
 #   flatpak_user      applications installed per user (runtimes excluded)
 #   flatpak_system    applications installed system-wide
 #   mise_user         tools a user config declares
@@ -28,11 +30,14 @@ count_lines() {
 if command -v pacman >/dev/null 2>&1; then
 	explicit=$(count_lines "$(pacman -Qe 2>/dev/null || true)")
 	total=$(count_lines "$(pacman -Q 2>/dev/null || true)")
+	foreign=$(count_lines "$(pacman -Qm 2>/dev/null || true)")
 	printf 'pacman_explicit\t%s\n' "${explicit}"
 	printf 'pacman_total\t%s\n' "${total}"
+	printf 'pacman_foreign\t%s\n' "${foreign}"
 else
 	printf 'pacman_explicit\t-1\n'
 	printf 'pacman_total\t-1\n'
+	printf 'pacman_foreign\t-1\n'
 fi
 
 if command -v flatpak >/dev/null 2>&1; then

@@ -437,14 +437,16 @@ n'est pas installé :
 ```text
 pacman_explicit 277
 pacman_total    1056
+pacman_foreign  8
 flatpak_user    0
 flatpak_system  1
 mise_user       55
 mise_system     0
 ```
 
-**Déroulé** : `pacman -Qe` et `pacman -Q` pour les comptes explicite et
-complet ; `flatpak list --user|--system --app` filtré sur les applications,
+**Déroulé** : `pacman -Qe`, `pacman -Q` et `pacman -Qm` pour les comptes
+explicite, complet et hors dépôt (`-Qm` liste ce qu'aucun dépôt ne fournit :
+constructions AUR et paquets installés depuis un fichier) ; `flatpak list --user|--system --app` filtré sur les applications,
 ses runtimes étant des dépendances et non des paquets choisis ; `mise ls
 --global` pour les outils, ce qui ignore le projet du répertoire courant et
 compte chaque outil une fois, en `système` quand une de ses entrées vient d'un

@@ -2436,6 +2436,15 @@ QtObject {
                     secondUnit: Yassm.I18n.t("packages.total")
                 },
                 {
+                    // `pacman -Qm`: the packages no repository provides. Its
+                    // own row keeps the table narrow instead of a third column.
+                    label: Yassm.I18n.t("packages.pacman"),
+                    first: metrics.pacmanForeign,
+                    firstUnit: Yassm.I18n.t("packages.foreign"),
+                    second: null,
+                    secondUnit: ""
+                },
+                {
                     label: Yassm.I18n.t("packages.flatpak"),
                     first: metrics.flatpakUser,
                     firstUnit: Yassm.I18n.t("packages.user"),
@@ -2478,6 +2487,13 @@ QtObject {
                 const left = rows[i].label.padEnd(labelWidth)
                     + "  " + count(rows[i].first).padStart(countWidth)
                     + " " + rows[i].firstUnit.padEnd(leftUnitWidth);
+                // A row with a single reading stops after it: padding it out
+                // to the bubble edge would look like a missing value.
+                if (rows[i].second === null) {
+                    lines.push(left);
+                    continue;
+                }
+
                 const right = count(rows[i].second).padStart(countWidth)
                     + " " + rows[i].secondUnit.padEnd(rightUnitWidth);
 

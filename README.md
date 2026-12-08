@@ -304,8 +304,9 @@ stacks by default.
   bubble keeps only the battery plot: the machine heading stays, its rows stay
   paired, but its graph yields until the pack rests on mains (a machine with no
   battery always keeps it);
-- **Packages**: pacman explicit and total counts, flatpak (user and system,
-  applications only) and mise tools (user and system configs), then the pending
+- **Packages**: pacman explicit, total and repository-less counts (`-Qm`, the
+  AUR and hand-built packages), flatpak (user and system, applications only)
+  and mise tools (user and system configs), then the pending
   upgrades of the three ecosystems — dimmed when there is nothing to do, a dash
   when the check could not answer — and the date of the last package update the
   Uptime bubble already knows. The upgrade check has its own hourly cadence.

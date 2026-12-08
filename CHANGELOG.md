@@ -6,7 +6,8 @@ the current HEAD; pick a tag to stay on a version.
 ## 2.2.0
 
 - **The package counts are a data source.** Settings → Data → Packages counts
-  pacman (explicit and total), flatpak applications (user and system) and mise
+  pacman (explicit, total and repository-less `-Qm`), flatpak applications
+  (user and system) and mise
   tools (user and system configs), and its tooltip repeats the last update date
   the Uptime bubble already knows. The same block also counts the **pending
   upgrades** of the three ecosystems — `checkupdates` (which syncs into a

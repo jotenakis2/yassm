@@ -431,13 +431,16 @@ not installed:
 ```text
 pacman_explicit 277
 pacman_total    1056
+pacman_foreign  8
 flatpak_user    0
 flatpak_system  1
 mise_user       55
 mise_system     0
 ```
 
-**Flow**: `pacman -Qe` and `pacman -Q` for the explicit and complete counts;
+**Flow**: `pacman -Qe`, `pacman -Q` and `pacman -Qm` for the explicit,
+complete and repository-less counts (`-Qm` lists what no repository provides:
+AUR builds and packages installed from a file);
 `flatpak list --user|--system --app` filtered to applications, because its
 runtimes are dependencies rather than packages the user picked; `mise ls
 --global` for the tools, which ignores the project in the current directory
