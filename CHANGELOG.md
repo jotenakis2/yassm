@@ -8,7 +8,8 @@ the current HEAD; pick a tag to stay on a version.
 - **The package counts are a data source.** Settings → Data → Packages counts
   pacman (explicit, total and repository-less `-Qm`, starred), flatpak packages
   (user and system, runtimes included) and mise tools (user and system
-  configs); the bar segment shows the grand total of the three ecosystems, and
+  configs); the bar segment shows the grand total of the three ecosystems, its
+  carton switches to a carton with an up arrow while an upgrade is waiting, and
   the tooltip repeats the last update date the Uptime bubble already knows. The same block also counts the **pending
   upgrades** of the three ecosystems — `checkupdates` (which syncs into a
   throwaway database and leaves the real one alone), `flatpak remote-ls

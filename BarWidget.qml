@@ -855,8 +855,11 @@ BarWidget {
     readonly property string iconDisk: String.fromCodePoint(0xF02CA)
     readonly property string iconAlert: String.fromCodePoint(0xF071)
     readonly property string iconUptime: String.fromCodePoint(0xF017)
-    // Font Awesome "box": a closed carton, for the package counts.
-    readonly property string iconPackage: String.fromCodePoint(0xF187)
+    // Material "package": an isometric carton. Its "package-up" variant draws
+    // the same carton with an up arrow, so the two states share their ink box
+    // and the segment does not move when an upgrade appears.
+    readonly property string iconPackage: String.fromCodePoint(0xF03D4)
+    readonly property string iconPackageUpdate: String.fromCodePoint(0xF03D5)
 
     // Battery with the bolt inside the outline: one compact glyph, unlike the
     // per-level charging icons whose bolt sticks out past the cell.
@@ -947,7 +950,7 @@ BarWidget {
             // cells wide: the grand total already reads four digits, so a
             // four-cell field would leave no padding cell and the icon gap
             // would collapse against the neighbouring segments.
-            segments.push(makeSegment("packages", iconPackage, metrics.packagesInstalled, "", "packages", 5));
+            segments.push(makeSegment("packages", root.packageIcon(), metrics.packagesInstalled, "", "packages", 5));
         }
 
         if (showCpu && collected["cpu"] !== false) {
@@ -1129,6 +1132,10 @@ BarWidget {
         return map;
     }
 
+    function packageIcon() {
+        return Yassm.SystemMetrics.packagesPending > 0 ? root.iconPackageUpdate : root.iconPackage;
+    }
+
     function segmentIcon(key) {
         return segmentMap[key] ? segmentMap[key].icon : "";
     }
@@ -1147,6 +1154,10 @@ BarWidget {
             return 0.97;
         case "memory":
             return 0.92;
+        case "packages":
+            // The Material carton is drawn smaller than the Font Awesome set:
+            // 1.1 brings its ink in line with its neighbours.
+            return 1.1;
         default:
             return 1.0;
         }
@@ -1394,7 +1405,7 @@ BarWidget {
         case "uptime":
             return root.iconUptime;
         case "packages":
-            return root.iconPackage;
+            return root.packageIcon();
         case "cpu":
             return root.iconCpu;
         case "load":

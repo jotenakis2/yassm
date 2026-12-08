@@ -307,7 +307,8 @@ stacks by default.
 - **Packages**: pacman explicit, total and repository-less counts (`-Qm`, the
   AUR and hand-built packages, starred), flatpak (user and system, runtimes
   included) and mise tools (user and system configs) — the bar segment shows
-  the grand total of the three ecosystems — then the pending
+  the grand total of the three ecosystems, and its carton grows an up arrow
+  while an upgrade is waiting — then the pending
   upgrades of the three ecosystems — dimmed when there is nothing to do, a dash
   when the check could not answer — and the date of the last package update the
   Uptime bubble already knows. The upgrade check has its own hourly cadence.

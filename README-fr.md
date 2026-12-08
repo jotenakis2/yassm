@@ -334,7 +334,8 @@ pour les piles de bureau par défaut.
 - **Paquets** : paquets pacman explicites, total et hors dépôt (`-Qm`, les
   paquets AUR et construits à la main, étoilés), flatpak (utilisateur et
   système, runtimes compris) et outils mise (configs utilisateur et
-  système) — le segment de barre affiche le total des trois écosystèmes — puis
+  système) — le segment de barre affiche le total des trois écosystèmes, et
+  son carton gagne une flèche vers le haut quand une mise à jour attend — puis
   les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
   et la date de la dernière mise à jour que la bulle Démarrage connaît déjà.
