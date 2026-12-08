@@ -1156,6 +1156,16 @@ BarWidget {
         return segmentMap[key] ? segmentMap[key].valueText : "";
     }
 
+    // A raised mark after the value: the packages segment stars its count when
+    // the machine carries packages no repository provides.
+    function segmentMark(key) {
+        if (key === "packages" && Yassm.SystemMetrics.pacmanForeign > 0) {
+            return "*";
+        }
+
+        return "";
+    }
+
     // The value a desktop widget repeats from the collected sample, whether
     // or not the bar shows the module.
     function moduleValue(key) {
@@ -2799,6 +2809,25 @@ BarWidget {
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
                             visible: !root.barVertical && root.segmentValue(segmentBox.metricKey) !== ""
+                        }
+
+                        // The mark rides above the baseline: a one-cell Item
+                        // keeps the Row's layout, the Text inside it is lifted.
+                        Item {
+                            width: segmentMarkText.implicitWidth
+                            height: 1
+                            visible: segmentMarkText.text !== ""
+
+                            Text {
+                                id: segmentMarkText
+
+                                text: root.segmentMark(segmentBox.metricKey)
+                                y: -Math.round(button.fontSize * 0.40)
+                                color: root.segmentColor(segmentBox.metricKey)
+                                font.family: button.fontFamily
+                                font.pixelSize: Math.round(button.fontSize * 0.66)
+                                renderType: Text.NativeRendering
+                            }
                         }
                     }
                 }

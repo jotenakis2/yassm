@@ -2436,15 +2436,6 @@ QtObject {
                     secondUnit: Yassm.I18n.t("packages.total")
                 },
                 {
-                    // `pacman -Qm`: the packages no repository provides. Its
-                    // own row keeps the table narrow instead of a third column.
-                    label: Yassm.I18n.t("packages.pacman"),
-                    first: metrics.pacmanForeign,
-                    firstUnit: Yassm.I18n.t("packages.foreign"),
-                    second: null,
-                    secondUnit: ""
-                },
-                {
                     label: Yassm.I18n.t("packages.flatpak"),
                     first: metrics.flatpakUser,
                     firstUnit: Yassm.I18n.t("packages.user"),
@@ -2487,18 +2478,18 @@ QtObject {
                 const left = rows[i].label.padEnd(labelWidth)
                     + "  " + count(rows[i].first).padStart(countWidth)
                     + " " + rows[i].firstUnit.padEnd(leftUnitWidth);
-                // A row with a single reading stops after it: padding it out
-                // to the bubble edge would look like a missing value.
-                if (rows[i].second === null) {
-                    lines.push(left);
-                    continue;
-                }
-
                 const right = count(rows[i].second).padStart(countWidth)
                     + " " + rows[i].secondUnit.padEnd(rightUnitWidth);
 
                 lines.push(spreadCells(left, right));
             }
+
+            const width = Math.max(Number(model.blockWidthChars) || 0, linesFloor(lines));
+
+            // `pacman -Qm`: the packages no repository provides. A footnote
+            // under the table, right-aligned like the date above it, rather
+            // than a third column that would widen the bubble.
+            lines.push(dimMark + (count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign")).padStart(width, " ") + dimEndMark);
 
             // Pending upgrades: the count when the check answered, a dash
             // otherwise, and the whole row recedes when there is nothing to do.
@@ -2529,16 +2520,14 @@ QtObject {
                 lines.push(dimWhen(text, pending[i].value === 0));
             }
 
-            // The upgrade date is context, not a reading: small and dim, at the
-            // top right above the table rather than below it, where it read
-            // like one more count. It is prepended once the table exists, so
-            // the bubble width it aligns to is the final one.
+            // The upgrade date is context, not a reading: dim, right-aligned
+            // above the table rather than below it, where it read like one
+            // more count. It is prepended once the table exists, so the width
+            // it aligns to is the final one.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
-            const caption = Yassm.I18n.t("packages.last_update") + "  " + update;
-            const width = Math.max(Number(model.blockWidthChars) || 0, linesFloor(lines));
 
             lines.unshift("");
-            lines.unshift(dimMark + smallMark + caption.padStart(width, " ") + smallEndMark + dimEndMark);
+            lines.unshift(dimMark + (Yassm.I18n.t("packages.last_update") + "  " + update).padStart(width, " ") + dimEndMark);
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
