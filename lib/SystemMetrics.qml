@@ -695,6 +695,15 @@ Singleton {
     property int flatpakSystem: -1
     property int miseUser: -1
     property int miseSystem: -1
+    // Pending upgrades per ecosystem: -1 means the check did not answer.
+    readonly property string updatesScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/updates.sh").toString().replace("file://", ""))
+    property int updatesPacman: -1
+    property int updatesFlatpak: -1
+    property int updatesMise: -1
+    // The upgrade check talks to registries, so it gets a cadence of its own
+    // instead of the slow tick: a quarter of an hour is enough for a package
+    // count nobody watches second by second.
+    readonly property int updatesIntervalMs: 15 * 60 * 1000
 
     readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []
@@ -2457,6 +2466,33 @@ Singleton {
         metrics.miseSystem = next.mise_system;
     }
 
+    function applyUpdates(content) {
+        // updates.sh prints "<key>\t<count>", one line per ecosystem, with -1
+        // when the check could not be made.
+        const lines = String(content || "").split("\n");
+        const next = {
+            pacman: -1,
+            flatpak: -1,
+            mise: -1
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].trim().split("\t");
+
+            if (fields.length !== 2 || !Object.prototype.hasOwnProperty.call(next, fields[0])) {
+                continue;
+            }
+
+            const value = Number(fields[1]);
+
+            next[fields[0]] = Number.isFinite(value) && value >= -1 && value <= 99999 ? Math.round(value) : -1;
+        }
+
+        metrics.updatesPacman = next.pacman;
+        metrics.updatesFlatpak = next.flatpak;
+        metrics.updatesMise = next.mise;
+    }
+
     function setPackagesUser(widget, enabled) {
         const wasEnabled = metrics.packagesEnabled;
 
@@ -3115,6 +3151,33 @@ Singleton {
             id: packagesOutput
             waitForEnd: true
             onStreamFinished: metrics.applyPackages(packagesOutput.text)
+        }
+    }
+
+    Process {
+        id: updatesProcess
+
+        // The script bounds its own registry call (15 s); the outer timeout
+        // only protects the tick from a wedged flatpak or pacman.
+        command: ["timeout", "60", "bash", metrics.updatesScriptPath]
+
+        stdout: StdioCollector {
+            id: updatesOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyUpdates(updatesOutput.text)
+        }
+    }
+
+    Timer {
+        interval: metrics.updatesIntervalMs
+        running: metrics.packagesEnabled
+        repeat: true
+        triggeredOnStart: true
+
+        onTriggered: {
+            if (!updatesProcess.running) {
+                updatesProcess.running = true;
+            }
         }
     }
 

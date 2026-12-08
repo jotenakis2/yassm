@@ -26,6 +26,7 @@ Quickshell (QML)
 │   ├── wan-lookup.sh         public address (opt-in)
 │   ├── system-age.sh         install date / last update
 │   ├── packages.sh           package counts (pacman, flatpak, mise)
+│   ├── updates.sh            pending upgrades per ecosystem
 │   ├── deps.sh               missing tools
 │   ├── net-session.sh        read/write network totals
 │   └── power-state.sh        read/write battery timestamps
@@ -447,6 +448,33 @@ file under `/etc/mise`.
 shows a dash instead of a count that reads as "none". The process runs on the
 slow tick (10 s by default, 30 s at most) and only while the Packages source is
 checked; the three tools together cost about 150 ms, mostly `mise`.
+
+### 3.15 `updates.sh`
+
+**Purpose**: count the pending upgrades of the three ecosystems.
+
+**Output**: `<key><TAB><count>`, one line per ecosystem, `-1` when the check
+could not be made:
+
+```text
+pacman  0
+flatpak 0
+mise    1
+```
+
+**Flow**: `pacman -Qu` compares the installed packages with the **synced**
+databases, so it reads the disk only — a pending update shows up once
+`pacman -Sy` has refreshed them, which the update procedure does anyway.
+`flatpak remote-ls --updates` answers from the cached summary, user and system
+installations added together, applications only. `mise outdated --json` asks
+the registries, so that call is bounded by `timeout 15` and a failure answers
+`-1` rather than a wrong zero; the tool names sit at the top level of the JSON,
+counted by their two-space indentation.
+
+**Guarantees**: no network for pacman and flatpak, one bounded call for mise,
+about one second on a warm registry cache. The process runs on its own
+15-minute timer, only while the Packages source is checked: an upgrade check
+does not belong on a 10-second tick.
 
 ---
 

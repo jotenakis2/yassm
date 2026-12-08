@@ -2479,8 +2479,35 @@ QtObject {
                 lines.push(spreadCells(left, count(rows[i].second).padStart(countWidth) + " " + rows[i].secondUnit));
             }
 
+            // Pending upgrades: the count when the check answered, a dash
+            // otherwise, and the whole row recedes when there is nothing to do.
+            const pending = [
+                {
+                    label: Yassm.I18n.t("packages.pacman"),
+                    value: metrics.updatesPacman
+                },
+                {
+                    label: Yassm.I18n.t("packages.flatpak"),
+                    value: metrics.updatesFlatpak
+                },
+                {
+                    label: Yassm.I18n.t("packages.mise"),
+                    value: metrics.updatesMise
+                }
+            ];
+
+            lines.push("");
+            lines.push(centeredMark + ctx.iconPackage + " " + Yassm.I18n.t("packages.updates"));
+
+            for (let i = 0; i < pending.length; i++) {
+                const text = spreadCells(pending[i].label, count(pending[i].value));
+
+                lines.push(dimWhen(text, pending[i].value === 0));
+            }
+
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
 
+            lines.push("");
             lines.push(dimWhen(spreadCells(Yassm.I18n.t("uptime.update"), update), true));
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));

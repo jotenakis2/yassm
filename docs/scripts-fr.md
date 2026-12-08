@@ -26,6 +26,7 @@ Quickshell (QML)
 │   ├── wan-lookup.sh         adresse publique (opt-in)
 │   ├── system-age.sh         installation / dernière mise à jour
 │   ├── packages.sh           comptes de paquets (pacman, flatpak, mise)
+│   ├── updates.sh            mises à jour en attente par écosystème
 │   ├── deps.sh               outils manquants
 │   ├── net-session.sh        lecture/écriture des totaux réseau
 │   └── power-state.sh        lecture/écriture des horodatages batterie
@@ -454,6 +455,33 @@ l'infobulle affiche un tiret au lieu d'un compte qui se lirait « aucun ». Le
 processus tourne sur le tick lent (10 s par défaut, 30 s au plus) et seulement
 tant que la source Paquets est cochée ; les trois outils coûtent environ
 150 ms ensemble, surtout `mise`.
+
+### 3.15 `updates.sh`
+
+**Rôle** : compter les mises à jour en attente des trois écosystèmes.
+
+**Sortie** : `<clé><TAB><nombre>`, une ligne par écosystème, `-1` quand la
+vérification n'a pas pu aboutir :
+
+```text
+pacman  0
+flatpak 0
+mise    1
+```
+
+**Déroulé** : `pacman -Qu` compare les paquets installés aux bases **synchronisées**,
+donc il ne lit que le disque — une mise à jour apparaît une fois que
+`pacman -Sy` a rafraîchi ces bases, ce que la procédure de mise à jour fait de
+toute façon. `flatpak remote-ls --updates` répond depuis le résumé en cache,
+installations utilisateur et système additionnées, applications seulement.
+`mise outdated --json` interroge les registres : l'appel est donc borné par
+`timeout 15`, et un échec répond `-1` plutôt qu'un faux zéro ; les noms d'outils
+sont au premier niveau du JSON, comptés à leur indentation de deux espaces.
+
+**Garanties** : aucun réseau pour pacman et flatpak, un seul appel borné pour
+mise, environ une seconde avec un cache de registre chaud. Le processus tourne
+sur son propre timer de 15 minutes, seulement tant que la source Paquets est
+cochée : une vérification de mises à jour n'a rien à faire sur un tick de 10 s.
 
 ---
 

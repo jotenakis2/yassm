@@ -277,6 +277,11 @@ checkFor("The packages block is titled", tooltip, 'Yassm.I18n.t("title.packages"
 checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)');
 checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');
 checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages") {');
+checkFor("Pending upgrades come from their script", metrics, "updates.sh");
+checkFor("The upgrade counts are parsed", metrics, "function applyUpdates(content)");
+checkFor("Upgrades have their own timer", metrics, "interval: metrics.updatesIntervalMs");
+checkFor("The upgrade timer waits fifteen minutes", metrics, "readonly property int updatesIntervalMs: 15 * 60 * 1000");
+checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");
 checkFor("Desktop samplers follow what is on screen", bar, "return root.desktopExposure[String(key)] === true;");
 checkFor("Exposure changes resubscribe the samplers", bar, "onDesktopExposureChanged: root.syncMetricsSubscriptions()");

@@ -333,8 +333,11 @@ pour les piles de bureau par défaut.
   repos sur secteur (une machine sans batterie le garde toujours) ;
 - **Paquets** : paquets pacman explicites et total, flatpak (utilisateur et
   système, applications seules) et outils mise (configs utilisateur et
-  système), plus la date de la dernière mise à jour que la bulle Démarrage
-  connaît déjà. Un outil absent affiche un tiret ; le clic ne fait rien.
+  système), puis les mises à jour en attente des trois écosystèmes — atténuées
+  quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
+  et la date de la dernière mise à jour que la bulle Démarrage connaît déjà.
+  Cette vérification a sa propre cadence de 15 minutes. Un outil absent affiche
+  un tiret ; le clic ne fait rien.
 - **Uptime** : temps depuis le démarrage et date d'installation ; âge
   d'installation et date de la dernière mise à jour des paquets (étendu).
   Dans l'infobulle de barre, les lignes n'ont plus de deux-points et les

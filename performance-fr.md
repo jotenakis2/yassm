@@ -137,6 +137,7 @@ Aucun de ces processus ne survit entre deux exécutions.
 | `ping omarchy.org` | un paquet | uniquement si **Sonde de latence externe (omarchy.org)** est activé ; même cadence |
 | `system-age.sh` | 12 ms | une fois au démarrage (tooltip Uptime, installation et dernière mise à jour) |
 | `packages.sh` | 150 ms | tick lent, seulement tant que la source Paquets est cochée (surtout `mise`) |
+| `updates.sh` | ~1 s (jusqu'à 15 s avec un cache de registre `mise` froid) | toutes les 15 minutes, seulement tant que la source Paquets est cochée |
 | `deps.sh` | 3 ms | une fois au démarrage (avertissement Settings) |
 | `getent passwd` | 1 ms | une fois au démarrage (propriétaires des processus) |
 
