@@ -185,6 +185,7 @@ Singleton {
     property var batteryUsers: []
     property var uptimeUsers: []
     property var pressureUsers: []
+    property var packagesUsers: []
     property var cpuFreqUsers: []
     property var diskIoUsers: []
     property var swapDetailUsers: []
@@ -200,6 +201,7 @@ Singleton {
     readonly property bool batteryEnabled: batteryUsers.length > 0
     readonly property bool uptimeEnabled: uptimeUsers.length > 0
     readonly property bool pressureEnabled: pressureUsers.length > 0
+    readonly property bool packagesEnabled: packagesUsers.length > 0
     readonly property bool cpuFreqEnabled: cpuFreqUsers.length > 0
     readonly property bool diskIoEnabled: diskIoUsers.length > 0
     readonly property bool swapDetailEnabled: swapDetailUsers.length > 0
@@ -683,6 +685,16 @@ Singleton {
     property string installDate: ""
     property string updateDate: ""
     property real installEpoch: 0
+
+    // Package counts: -1 means the tool is not installed, so the tooltip can
+    // show a dash instead of a zero that would read as "none".
+    readonly property string packagesScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/packages.sh").toString().replace("file://", ""))
+    property int pacmanExplicit: -1
+    property int pacmanTotal: -1
+    property int flatpakUser: -1
+    property int flatpakSystem: -1
+    property int miseUser: -1
+    property int miseSystem: -1
 
     readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []
@@ -2411,6 +2423,50 @@ Singleton {
         metrics.updateDate = update !== "" && update.length <= 24 ? update : "";
     }
 
+    function applyPackages(content) {
+        // packages.sh prints "<key>\t<count>", one line per reading, with -1
+        // for a missing tool.
+        const lines = String(content || "").split("\n");
+        const next = {
+            pacman_explicit: -1,
+            pacman_total: -1,
+            flatpak_user: -1,
+            flatpak_system: -1,
+            mise_user: -1,
+            mise_system: -1
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].trim().split("\t");
+
+            if (fields.length !== 2 || !Object.prototype.hasOwnProperty.call(next, fields[0])) {
+                continue;
+            }
+
+            const value = Number(fields[1]);
+
+            // Guard against a garbled line: the tooltip prints the number.
+            next[fields[0]] = Number.isFinite(value) && value >= -1 && value <= 99999 ? Math.round(value) : -1;
+        }
+
+        metrics.pacmanExplicit = next.pacman_explicit;
+        metrics.pacmanTotal = next.pacman_total;
+        metrics.flatpakUser = next.flatpak_user;
+        metrics.flatpakSystem = next.flatpak_system;
+        metrics.miseUser = next.mise_user;
+        metrics.miseSystem = next.mise_system;
+    }
+
+    function setPackagesUser(widget, enabled) {
+        const wasEnabled = metrics.packagesEnabled;
+
+        metrics.packagesUsers = withUser(metrics.packagesUsers, widget, enabled);
+
+        if (enabled && !wasEnabled && !packagesProcess.running) {
+            packagesProcess.running = true;
+        }
+    }
+
     function applyBatteryTemperature(content) {
         const value = Number(String(content || "").trim());
 
@@ -2619,17 +2675,21 @@ Singleton {
 
     // Slow loop: the bar values beyond the fast ones (disk usage, temperature,
     // uptime) plus the tooltip details that do not need Fast (swap devices,
-    // zram/zswap). Alerts keep their own 60 s timer and battery cycles their
-    // hourly one.
+    // zram/zswap, package counts). Alerts keep their own 60 s timer and
+    // battery cycles their hourly one.
     Timer {
         interval: metrics.slowIntervalMs
-        running: metrics.diskEnabled || metrics.temperatureEnabled || metrics.uptimeEnabled || metrics.swapDetailEnabled || metrics.networkEnabled
+        running: metrics.diskEnabled || metrics.temperatureEnabled || metrics.uptimeEnabled || metrics.swapDetailEnabled || metrics.networkEnabled || metrics.packagesEnabled
         repeat: true
         triggeredOnStart: true
 
         onTriggered: {
             if (metrics.diskEnabled) {
                 mountProcess.running = true;
+            }
+
+            if (metrics.packagesEnabled && !packagesProcess.running) {
+                packagesProcess.running = true;
             }
 
             if (metrics.swapDetailEnabled) {
@@ -3043,6 +3103,18 @@ Singleton {
             id: installDateOutput
             waitForEnd: true
             onStreamFinished: metrics.applyInstallDate(installDateOutput.text)
+        }
+    }
+
+    Process {
+        id: packagesProcess
+
+        command: ["timeout", "10", "bash", metrics.packagesScriptPath]
+
+        stdout: StdioCollector {
+            id: packagesOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyPackages(packagesOutput.text)
         }
     }
 

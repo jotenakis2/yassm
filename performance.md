@@ -134,6 +134,7 @@ On demand only:
 | `ping` the gateway | one packet | NET tooltip open, at the Slow interval |
 | `ping omarchy.org` | one packet | only with **External latency probe (omarchy.org)** enabled; same cadence |
 | `system-age.sh` | 12 ms | once at startup (Uptime tooltip, install and last-update dates) |
+| `packages.sh` | 150 ms | Slow tick, only while the Packages source is checked (mostly `mise`) |
 | `deps.sh` | 3 ms | once at startup (Settings warning) |
 | `getent passwd` | 1 ms | once at startup (process owners) |
 

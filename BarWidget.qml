@@ -309,6 +309,7 @@ BarWidget {
         iconServer: root.iconServer,
         iconGhost: root.iconGhost,
         iconUptime: root.iconUptime,
+        iconPackage: root.iconPackage,
         iconFan: root.iconFan,
         iconGraph: root.iconGraph,
         setMountsWidth: function (width) {
@@ -394,6 +395,7 @@ BarWidget {
         iconServer: root.iconServer,
         iconGhost: root.iconGhost,
         iconUptime: root.iconUptime,
+        iconPackage: root.iconPackage,
         iconFan: root.iconFan,
         iconGraph: root.iconGraph
     })
@@ -438,6 +440,7 @@ BarWidget {
     property bool showPower: setting("showPower", setting("showBattery", true))
     property bool showAlerts: setting("showAlerts", true)
     property bool showUptime: setting("showUptime", true)
+    property bool showPackages: setting("showPackages", false)
     property bool showExtended: setting("extendedTooltips", true)
     property bool showNet: setting("showNet", true)
     // Public-address lookup is a separate opt-in; the provider is named in
@@ -495,7 +498,7 @@ BarWidget {
             return result;
         }
 
-        const all = ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"];
+        const all = ["uptime", "packages", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"];
         const migrated = {};
 
         for (let i = 0; i < all.length; i++) {
@@ -642,7 +645,8 @@ BarWidget {
             net: "preset:speedtest",
             swap: "preset:monitor",
             temp: "preset:sensors",
-            uptime: "preset:power"
+            uptime: "preset:power",
+            packages: "none"
         })
 
     // Which mouse button opens the settings panel; the other one triggers the
@@ -851,6 +855,8 @@ BarWidget {
     readonly property string iconDisk: String.fromCodePoint(0xF02CA)
     readonly property string iconAlert: String.fromCodePoint(0xF071)
     readonly property string iconUptime: String.fromCodePoint(0xF017)
+    // Font Awesome "box": a closed carton, for the package counts.
+    readonly property string iconPackage: String.fromCodePoint(0xF187)
 
     // Battery with the bolt inside the outline: one compact glyph, unlike the
     // per-level charging icons whose bolt sticks out past the cell.
@@ -933,6 +939,19 @@ BarWidget {
                 text: iconUptime + " " + uptimeText,
                 value: metrics.uptimeSeconds,
                 kind: "uptime"
+            });
+        }
+
+        if (showPackages && collected["packages"] !== false && metrics.pacmanExplicit >= 0) {
+            const packageText = String(metrics.pacmanExplicit);
+
+            segments.push({
+                key: "packages",
+                icon: iconPackage,
+                valueText: packageText,
+                text: iconPackage + " " + packageText,
+                value: metrics.pacmanExplicit,
+                kind: "packages"
             });
         }
 
@@ -1029,7 +1048,7 @@ BarWidget {
     // User-visible module order (Settings, drag & drop). "net" expands to the
     // three network segment keys; unknown or missing keys are repaired here so
     // an old config, a removed module or a future addition never breaks the bar.
-    readonly property var defaultModuleOrder: ["uptime", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"]
+    readonly property var defaultModuleOrder: ["uptime", "packages", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"]
     readonly property var moduleOrder: {
         // Values loaded from shell.json arrive as a QVariantList, for which
         // Array.isArray() is false even though it behaves like an array;
@@ -1157,6 +1176,8 @@ BarWidget {
         switch (key) {
         case "uptime":
             return Yassm.Format.formatUptime(metrics.uptimeSeconds);
+        case "packages":
+            return metrics.pacmanExplicit >= 0 ? String(metrics.pacmanExplicit) : "--";
         case "cpu":
             return pad(Math.round(metrics.cpuPercent), "%");
         case "load":
@@ -1274,6 +1295,11 @@ BarWidget {
             return button.foreground;
         }
 
+        // A package count is not a ratio: thresholds do not apply to it.
+        if (segment.kind === "packages") {
+            return button.foreground;
+        }
+
         if (segment.value === null || !Number.isFinite(segment.value)) {
             return button.foreground;
         }
@@ -1359,6 +1385,8 @@ BarWidget {
         switch (String(key)) {
         case "uptime":
             return root.iconUptime;
+        case "packages":
+            return root.iconPackage;
         case "cpu":
             return root.iconCpu;
         case "load":
@@ -2084,6 +2112,7 @@ BarWidget {
         delete entry.showBattery;
         entry.showAlerts = root.showAlerts;
         entry.showUptime = root.showUptime;
+        entry.showPackages = root.showPackages;
         entry.extendedTooltips = root.showExtended;
         entry.showNet = root.showNet;
         entry.showTemp = root.showTemp;
@@ -2280,6 +2309,7 @@ BarWidget {
         metrics.setWanLookupUser(root, root.wanLookup);
         metrics.setBatteryUser(root, root.collects("power"));
         metrics.setUptimeUser(root, root.collects("uptime"));
+        metrics.setPackagesUser(root, root.collects("packages"));
         metrics.setGpuUser(root, root.collects("gpu"));
         metrics.setGpuActiveUser(root, root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu")));
         metrics.setGpuMemoryUser(root, root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu")));

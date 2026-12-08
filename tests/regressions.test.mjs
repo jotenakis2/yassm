@@ -269,6 +269,14 @@ checkFor("CPU pressure reads left, centre, right", tooltip, "pressureLine(metric
 checkFor("DISK pressure reads three columns", tooltip, "metrics.ioPressureFull300, true, diskFloor)");
 checkFor("RAM pressure reads the same table", tooltip, "metrics.memoryPressureFull300, true, ramPressureWidth)");
 checkFor("PSI is sampled on the fast tick", metrics, "running: metrics.fastEnabled || metrics.pressureEnabled");
+checkFor("Package counts come from their script", metrics, "packages.sh");
+checkFor("The package counts are parsed", metrics, "function applyPackages(content)");
+checkFor("Packages run on the slow tick", metrics, "if (metrics.packagesEnabled && !packagesProcess.running)");
+checkFor("The packages tooltip has its block", tooltip, 'if (key === "packages") {');
+checkFor("The packages block is titled", tooltip, 'Yassm.I18n.t("title.packages")');
+checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)');
+checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');
+checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages") {');
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");
 checkFor("Desktop samplers follow what is on screen", bar, "return root.desktopExposure[String(key)] === true;");
 checkFor("Exposure changes resubscribe the samplers", bar, "onDesktopExposureChanged: root.syncMetricsSubscriptions()");

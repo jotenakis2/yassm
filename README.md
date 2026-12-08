@@ -14,8 +14,8 @@ Version 2.2.0
 **English** | [Français](README-fr.md)
 
 A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
-sensors, power (battery and machine rails), uptime and alerts, each with a
-detailed tooltip. With desktop widgets since YASSM 2.0.
+sensors, power (battery and machine rails), uptime, package counts and alerts,
+each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
 ## Screenshots
 
@@ -79,6 +79,7 @@ vertical bar's slot width, and the tooltips open on the side of the bar.
 | Sensors | hottest sensor °C |
 | Power | the battery level with its state icon; the machine's draw when there is no battery |
 | Uptime | minutes below one hour, then `hMM` |
+| Packages | explicit pacman package count; flatpak and mise counts in the tooltip |
 | Alerts | icon only, when an alert is active |
 
 Each display (bar widgets, desktop widgets) chooses its own modules and order;
@@ -303,6 +304,10 @@ stacks by default.
   bubble keeps only the battery plot: the machine heading stays, its rows stay
   paired, but its graph yields until the pack rests on mains (a machine with no
   battery always keeps it);
+- **Packages**: pacman explicit and total counts, flatpak (user and system,
+  applications only) and mise tools (user and system configs), plus the date of
+  the last package update the Uptime bubble already knows. A missing tool shows
+  a dash. The click is inert: nothing to open.
 - **Uptime**: time since boot and the installation date; installation age and
   the date of the last package update (extended). In the bar tooltip the rows
   drop the colon, right-align their values and read `Time since install` for

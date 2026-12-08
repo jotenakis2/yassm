@@ -136,6 +136,7 @@ Aucun de ces processus ne survit entre deux exécutions.
 | `ping` la passerelle | un paquet | tooltip NET ouvert, à l'intervalle lent |
 | `ping omarchy.org` | un paquet | uniquement si **Sonde de latence externe (omarchy.org)** est activé ; même cadence |
 | `system-age.sh` | 12 ms | une fois au démarrage (tooltip Uptime, installation et dernière mise à jour) |
+| `packages.sh` | 150 ms | tick lent, seulement tant que la source Paquets est cochée (surtout `mise`) |
 | `deps.sh` | 3 ms | une fois au démarrage (avertissement Settings) |
 | `getent passwd` | 1 ms | une fois au démarrage (propriétaires des processus) |
 

@@ -538,6 +538,12 @@ PanelWindow {
             defaultValue: true
         },
         {
+            key: "showPackages",
+            icon: 0xF187,
+            label: Yassm.I18n.t("module.packages"),
+            defaultValue: false
+        },
+        {
             key: "showCpu",
             icon: 0xF4BC,
             label: Yassm.I18n.t("module.cpu")

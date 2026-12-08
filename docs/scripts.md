@@ -25,6 +25,7 @@ Quickshell (QML)
 │   ├── alerts.sh             failed units + zombies
 │   ├── wan-lookup.sh         public address (opt-in)
 │   ├── system-age.sh         install date / last update
+│   ├── packages.sh           package counts (pacman, flatpak, mise)
 │   ├── deps.sh               missing tools
 │   ├── net-session.sh        read/write network totals
 │   └── power-state.sh        read/write battery timestamps
@@ -418,6 +419,34 @@ closes it, so a process name cannot forge them; each file is read once.
 **Flow**: for every readable `/proc/<pid>`, read `/proc/<pid>/io` (only the
 `read_bytes`/`write_bytes` keys) and `/proc/<pid>/comm`. Processes owned by
 other users are skipped (unreadable files).
+
+### 3.14 `packages.sh`
+
+**Purpose**: count the packages the machine carries.
+
+**Output**: `<key><TAB><count>`, one line per reading, `-1` when the tool is
+not installed:
+
+```text
+pacman_explicit 277
+pacman_total    1056
+flatpak_user    0
+flatpak_system  1
+mise_user       55
+mise_system     0
+```
+
+**Flow**: `pacman -Qe` and `pacman -Q` for the explicit and complete counts;
+`flatpak list --user|--system --app` filtered to applications, because its
+runtimes are dependencies rather than packages the user picked; `mise ls
+--global` for the tools, which ignores the project in the current directory
+and counts each tool once, as `system` when any of its entries comes from a
+file under `/etc/mise`.
+
+**Guarantees**: a missing binary prints `-1` rather than zero, so the tooltip
+shows a dash instead of a count that reads as "none". The process runs on the
+slow tick (10 s by default, 30 s at most) and only while the Packages source is
+checked; the three tools together cost about 150 ms, mostly `mise`.
 
 ---
 

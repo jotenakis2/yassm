@@ -15,6 +15,8 @@ checks=(
 	"required|systemctl|Alerts module"
 	"required|timeout|command guards"
 	"optional|curl|public address and country flag in the NET tooltip"
+	"optional|flatpak|flatpak package counts"
+	"optional|mise|mise tool counts"
 	"optional|zenity|settings export/import file picker"
 	"optional|sensors|temperature report in a floating terminal"
 	"optional|grc|colours in the sensors report"

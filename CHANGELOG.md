@@ -5,6 +5,12 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The package counts are a data source.** Settings → Data → Packages counts
+  pacman (explicit and total), flatpak applications (user and system) and mise
+  tools (user and system configs), and its tooltip repeats the last update date
+  the Uptime bubble already knows. A missing tool shows a dash, the bar segment
+  is off by default, and the click is inert.
+
 - **The LOAD bubble can show pressure tables.** Settings → Bar tooltips and
   Settings → Desktop widgets each get a **LOAD pressure table** toggle: the
   CPU, RAM and disk PSI **some** averages (10 s, 60 s, 300 s) under the load

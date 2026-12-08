@@ -25,6 +25,7 @@ Quickshell (QML)
 │   ├── alerts.sh             unités en échec + zombies
 │   ├── wan-lookup.sh         adresse publique (opt-in)
 │   ├── system-age.sh         installation / dernière mise à jour
+│   ├── packages.sh           comptes de paquets (pacman, flatpak, mise)
 │   ├── deps.sh               outils manquants
 │   ├── net-session.sh        lecture/écriture des totaux réseau
 │   └── power-state.sh        lecture/écriture des horodatages batterie
@@ -424,6 +425,35 @@ fichier est lu une seule fois.
 **Déroulé** : pour chaque `/proc/<pid>` lisible, lit `/proc/<pid>/io` (seules
 les clés `read_bytes`/`write_bytes`) et `/proc/<pid>/comm`. Les processus des
 autres utilisateurs sont ignorés (fichiers illisibles).
+
+### 3.14 `packages.sh`
+
+**Rôle** : compter les paquets que porte la machine.
+
+**Sortie** : `<clé><TAB><nombre>`, une ligne par lecture, `-1` quand l'outil
+n'est pas installé :
+
+```text
+pacman_explicit 277
+pacman_total    1056
+flatpak_user    0
+flatpak_system  1
+mise_user       55
+mise_system     0
+```
+
+**Déroulé** : `pacman -Qe` et `pacman -Q` pour les comptes explicite et
+complet ; `flatpak list --user|--system --app` filtré sur les applications,
+ses runtimes étant des dépendances et non des paquets choisis ; `mise ls
+--global` pour les outils, ce qui ignore le projet du répertoire courant et
+compte chaque outil une fois, en `système` quand une de ses entrées vient d'un
+fichier sous `/etc/mise`.
+
+**Garanties** : un binaire absent imprime `-1` et non zéro, pour que
+l'infobulle affiche un tiret au lieu d'un compte qui se lirait « aucun ». Le
+processus tourne sur le tick lent (10 s par défaut, 30 s au plus) et seulement
+tant que la source Paquets est cochée ; les trois outils coûtent environ
+150 ms ensemble, surtout `mise`.
 
 ---
 

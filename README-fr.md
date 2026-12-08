@@ -14,8 +14,8 @@ Version 2.2.0
 [English](README.md) | **Français**
 
 Un widget compact pour la barre d'Omarchy : CPU, RAM, swap, charge, GPU,
-disque, réseau, capteurs, puissance (batterie et rails machine), uptime et
-alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
+disque, réseau, capteurs, puissance (batterie et rails machine), uptime,
+paquets et alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
 YASSM 2.0.
 
 ## Captures
@@ -81,6 +81,7 @@ s'ouvrent sur le côté de la barre.
 | Capteurs | capteur le plus chaud en °C |
 | Puissance | le niveau de batterie avec son icône d'état ; la consommation machine quand il n'y a pas de batterie |
 | Uptime | minutes sous une heure, puis `hMM` |
+| Paquets | nombre de paquets pacman explicites ; comptes flatpak et mise dans l'infobulle |
 | Alertes | icône seule, quand une alerte est active |
 
 Chaque affichage (widgets de barre, widgets de bureau) choisit ses modules et
@@ -330,6 +331,10 @@ pour les piles de bureau par défaut.
   bureau ne garde que le graphe batterie : l'en-tête machine reste, ses lignes
   restent appariées, mais son graphe s'efface jusqu'à ce que le pack soit au
   repos sur secteur (une machine sans batterie le garde toujours) ;
+- **Paquets** : paquets pacman explicites et total, flatpak (utilisateur et
+  système, applications seules) et outils mise (configs utilisateur et
+  système), plus la date de la dernière mise à jour que la bulle Démarrage
+  connaît déjà. Un outil absent affiche un tiret ; le clic ne fait rien.
 - **Uptime** : temps depuis le démarrage et date d'installation ; âge
   d'installation et date de la dernière mise à jour des paquets (étendu).
   Dans l'infobulle de barre, les lignes n'ont plus de deux-points et les

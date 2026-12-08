@@ -2423,6 +2423,69 @@ QtObject {
             return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
         }
 
+        if (key === "packages") {
+            // Counts, not measurements: one row per ecosystem with its two
+            // readings, then the upgrade date the Uptime bubble already
+            // carries. A missing tool answers -1, drawn as a dash.
+            const rows = [
+                {
+                    label: Yassm.I18n.t("packages.pacman"),
+                    first: metrics.pacmanExplicit,
+                    firstUnit: Yassm.I18n.t("packages.explicit"),
+                    second: metrics.pacmanTotal,
+                    secondUnit: Yassm.I18n.t("packages.total")
+                },
+                {
+                    label: Yassm.I18n.t("packages.flatpak"),
+                    first: metrics.flatpakUser,
+                    firstUnit: Yassm.I18n.t("packages.user"),
+                    second: metrics.flatpakSystem,
+                    secondUnit: Yassm.I18n.t("packages.system")
+                },
+                {
+                    label: Yassm.I18n.t("packages.mise"),
+                    first: metrics.miseUser,
+                    firstUnit: Yassm.I18n.t("packages.user"),
+                    second: metrics.miseSystem,
+                    secondUnit: Yassm.I18n.t("packages.system")
+                }
+            ];
+            let labelWidth = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                labelWidth = Math.max(labelWidth, rows[i].label.length);
+            }
+
+            const count = function (value) {
+                return value >= 0 ? String(value) : "--";
+            };
+            // Fixed fields: the counts and the upper-case-free units never
+            // shift when a digit or a longer word appears, so the two columns
+            // line up row after row.
+            const countWidth = 4;
+            let unitWidth = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                unitWidth = Math.max(unitWidth, rows[i].firstUnit.length);
+            }
+
+            const lines = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const left = rows[i].label.padEnd(labelWidth)
+                    + "  " + count(rows[i].first).padStart(countWidth)
+                    + " " + rows[i].firstUnit.padEnd(unitWidth);
+
+                lines.push(spreadCells(left, count(rows[i].second).padStart(countWidth) + " " + rows[i].secondUnit));
+            }
+
+            const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
+
+            lines.push(dimWhen(spreadCells(Yassm.I18n.t("uptime.update"), update), true));
+
+            return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
+        }
+
         if (key === "temp") {
             const temperatures = metrics.temperatures || [];
             const fans = metrics.fans || [];

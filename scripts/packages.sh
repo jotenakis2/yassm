@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# shellcheck enable=all
+set -euo pipefail
+shopt -s inherit_errexit
+
+# Counts the packages this machine carries. One "<key>\t<count>" per line, and
+# -1 for a tool that is not installed, so the tooltip can show a dash instead
+# of a fake zero.
+#
+#   pacman_explicit   packages the user asked for (`pacman -Qe`)
+#   pacman_total      everything in the local database, dependencies included
+#   flatpak_user      applications installed per user (runtimes excluded)
+#   flatpak_system    applications installed system-wide
+#   mise_user         tools a user config declares
+#   mise_system       tools only /etc/mise declares
+#
+# Flatpak runtimes are dependencies, not packages the user picked, so the
+# listings are filtered to applications. `mise ls --global` ignores the project
+# in the current directory: the counts are about the machine, not about where
+# the shell happens to stand.
+
+count_lines() {
+	local text=${1-}
+
+	awk 'NF > 0' <<<"${text}" | wc -l | tr -d ' '
+}
+
+if command -v pacman >/dev/null 2>&1; then
+	explicit=$(count_lines "$(pacman -Qe 2>/dev/null || true)")
+	total=$(count_lines "$(pacman -Q 2>/dev/null || true)")
+	printf 'pacman_explicit\t%s\n' "${explicit}"
+	printf 'pacman_total\t%s\n' "${total}"
+else
+	printf 'pacman_explicit\t-1\n'
+	printf 'pacman_total\t-1\n'
+fi
+
+if command -v flatpak >/dev/null 2>&1; then
+	flatpak_user=$(count_lines "$(flatpak list --user --app --columns=application 2>/dev/null || true)")
+	flatpak_system=$(count_lines "$(flatpak list --system --app --columns=application 2>/dev/null || true)")
+	printf 'flatpak_user\t%s\n' "${flatpak_user}"
+	printf 'flatpak_system\t%s\n' "${flatpak_system}"
+else
+	printf 'flatpak_user\t-1\n'
+	printf 'flatpak_system\t-1\n'
+fi
+
+if command -v mise >/dev/null 2>&1; then
+	mise_listing=$(mise ls --global 2>/dev/null || true)
+	mise_counts=$(awk '
+		# "<tool> <version> [<source> [<requested>]]": a tool counts once, and
+		# it counts as system when any of its entries is declared by a file
+		# under /etc.
+		NF >= 2 {
+			tool = $1
+			scope = "user"
+
+			for (i = 3; i <= NF; i++) {
+				if ($i ~ /^\/etc\//) {
+					scope = "system"
+				}
+			}
+
+			if (!(tool in seen) || scope == "system") {
+				seen[tool] = scope
+			}
+		}
+
+		END {
+			user = 0
+			sys = 0
+
+			for (tool in seen) {
+				if (seen[tool] == "system") {
+					sys++
+				} else {
+					user++
+				}
+			}
+
+			print user + 0, sys + 0
+		}
+	' <<<"${mise_listing}")
+	read -r mise_user mise_system <<<"${mise_counts:-0 0}"
+	printf 'mise_user\t%s\n' "${mise_user:-0}"
+	printf 'mise_system\t%s\n' "${mise_system:-0}"
+else
+	printf 'mise_user\t-1\n'
+	printf 'mise_system\t-1\n'
+fi
