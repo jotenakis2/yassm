@@ -1777,6 +1777,12 @@ Singleton {
             metrics.networkTxKib = txDelta / seconds;
             metrics.networkRxSessionKb += rxDelta;
             metrics.networkTxSessionKb += txDelta;
+            // The interface counters are the reference the Omarchy network
+            // panel reads: keep the total at least equal to them, so a sample
+            // missed across a shell restart cannot leave the bubble behind.
+            // A counter that rewound (link reset) never lowers the total.
+            metrics.networkRxSessionKb = Math.max(metrics.networkRxSessionKb, rx / 1024);
+            metrics.networkTxSessionKb = Math.max(metrics.networkTxSessionKb, tx / 1024);
             metrics.pushRateHistory("netRxHistory", metrics.networkRxKib);
             metrics.pushRateHistory("netTxHistory", metrics.networkTxKib);
         } else {

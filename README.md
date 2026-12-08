@@ -239,10 +239,11 @@ stacks by default.
   while its threshold colour still uses the raw figure;
 - **Network**: a five-minute throughput graph (down + up, logarithmic by
   default, linear on request; the upload part is stacked on top and dimmed),
-  rates and session totals (kept
-  across shell restarts, reset on reboot; the cum totals follow the unit:
-  tens in MiB, whole GiB, one decimal below ten), LAN and WAN addresses and
-  SSID. The WAN address and its country flag are opt-in: until **Public
+  rates and cumulative totals — the interface counters the Omarchy network
+  panel also shows, so both read the same number; they never go back when a
+  link resets, and are kept across shell restarts, reset on reboot (the cum
+  totals follow the unit: tens in MiB, whole GiB, one decimal below ten), LAN
+  and WAN addresses and SSID. The WAN address and its country flag are opt-in: until **Public
   address lookup (ipinfo.io)** is enabled in Settings → Data, the WAN row
   reads `--` and everything else stays local. The choice belongs to the
   widget that opened the tooltip: another bar or desktop instance with the
