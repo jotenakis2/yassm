@@ -165,7 +165,7 @@ checkFor("The pulse keeps the per-core frequency", tooltip, "const hasFrequency 
 checkFor("The pulse is centred in the bubble", tooltip, "const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth - unitWidth) / 2));");
 checkFor("The pulse labels sit under their bars", tooltip, "lines.push(dimMark + offset + labels + dimEndMark);");
 checkFor("Twelve cores keep one line", tooltip, "const fitAll = cores.length <= 12 ? cores.length : maxPerLine;");
-checkFor("The GHz unit ends the frequency line", tooltip, 'freqs += " ".repeat(gap) + smallMark + "GHz" + smallEndMark;');
+checkFor("The GHz unit ends the frequency line", tooltip, 'freqs += smallMark + "GHz" + smallEndMark;');
 checkFor("Pulse core numbers use subscripts", tooltip, "const subscripts = \"₀₁₂₃₄₅₆₇₈₉\";");
 checkFor("Settings exposes the core display", panel, "settings.core_display");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");

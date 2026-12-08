@@ -1323,10 +1323,6 @@ QtObject {
                     // Two rows of blocks per core: sixteen levels instead of
                     // eight, so a mid-range core is not flattened to one cell.
                     const blocks = " ▁▂▃▄▅▆▇█";
-                    // TooltipView renders the small style at 0.78 of the body
-                    // font; the frequency line uses that width to place each
-                    // value under its cell with normal-size gaps.
-                    const smallFont = 0.78;
                     const target = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), cpuMinWidth);
                     const labelWidth = cores.length >= 100 ? 3 : 2;
                     const subscripts = "₀₁₂₃₄₅₆₇₈₉";
@@ -1370,23 +1366,20 @@ QtObject {
                         let freqs = "";
 
                         if (hasFrequency) {
-                            let cursor = 0;
-
                             for (let i = start; i < end; i++) {
                                 const mhz = Number(frequencies[i]);
                                 const text = Number.isFinite(mhz) && mhz > 0 ? (mhz / 1000).toFixed(1) : "--";
-                                const width = text.length * smallFont;
-                                const desired = (i - start) * cellWidth + (cellWidth - width) / 2;
-                                const gap = Math.max(0, Math.round(desired - cursor));
+                                // Subscript digits are small but keep the body
+                                // advance: every value stays in its cell.
+                                const smallText = text.replace(/[0-9]/g, function (digit) {
+                                    return subscripts.charAt(Number(digit));
+                                });
 
-                                freqs += " ".repeat(gap) + smallMark + text + smallEndMark;
-                                cursor = desired + width;
+                                freqs += smallText + " ".repeat(Math.max(0, cellWidth - smallText.length));
                             }
 
                             if (lastGroup) {
-                                const gap = Math.max(1, Math.round(count * cellWidth - cursor));
-
-                                freqs += " ".repeat(gap) + smallMark + "GHz" + smallEndMark;
+                                freqs += smallMark + "GHz" + smallEndMark;
                             }
                         }
 
