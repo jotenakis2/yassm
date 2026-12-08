@@ -736,6 +736,7 @@ Singleton {
     // slow tick: an hour is enough for a count nobody watches second by second,
     // and it keeps the mirrors and the registries out of a 15-minute loop.
     readonly property int updatesIntervalMs: 60 * 60 * 1000
+    property real updatesCheckedAt: 0
 
     readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []
@@ -2525,6 +2526,21 @@ Singleton {
         metrics.updatesPacman = next.pacman;
         metrics.updatesFlatpak = next.flatpak;
         metrics.updatesMise = next.mise;
+        metrics.updatesCheckedAt = Date.now();
+    }
+
+    // Ask for a fresh upgrade picture. `throttleMs` keeps a repeated request
+    // (every hover of the packages segment) away from the mirrors.
+    function refreshUpdates(throttleMs) {
+        if (updatesProcess.running) {
+            return;
+        }
+
+        if (Date.now() - metrics.updatesCheckedAt < Math.max(0, Number(throttleMs) || 0)) {
+            return;
+        }
+
+        updatesProcess.running = true;
     }
 
     function setPackagesUser(widget, enabled) {

@@ -855,10 +855,10 @@ BarWidget {
     readonly property string iconDisk: String.fromCodePoint(0xF02CA)
     readonly property string iconAlert: String.fromCodePoint(0xF071)
     readonly property string iconUptime: String.fromCodePoint(0xF017)
-    // Material "package": an isometric carton. Its "package-up" variant draws
-    // the same carton with an up arrow, so the two states share their ink box
-    // and the segment does not move when an upgrade appears.
-    readonly property string iconPackage: String.fromCodePoint(0xF03D4)
+    // Material "package": a closed carton with its label. Its "package-up"
+    // variant draws the same carton with an up arrow, so the two states share
+    // their ink box and the segment does not move when an upgrade appears.
+    readonly property string iconPackage: String.fromCodePoint(0xF03D3)
     readonly property string iconPackageUpdate: String.fromCodePoint(0xF03D5)
 
     // Battery with the bolt inside the outline: one compact glyph, unlike the
@@ -3272,5 +3272,14 @@ BarWidget {
         }
     }
 
-    onHoveredSegmentChanged: root.syncMetricsSubscriptions()
+    onHoveredSegmentChanged: {
+        // Opening the packages bubble is when its numbers are actually read:
+        // take a fresh upgrade picture instead of an hour-old one. The check
+        // throttles itself, so passing over the segment cannot hammer mirrors.
+        if (root.hoveredSegment === "packages") {
+            Yassm.SystemMetrics.refreshUpdates(60000);
+        }
+
+        root.syncMetricsSubscriptions();
+    }
 }
