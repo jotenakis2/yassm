@@ -242,6 +242,7 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
+        loadPressure: root.loadPressure,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -332,6 +333,7 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
+        loadPressure: root.desktopLoadPressure,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -419,6 +421,9 @@ BarWidget {
     // Cores as text (01 -> 18%) or as one vertical bar per core, per surface.
     readonly property string coreDisplay: setting("coreDisplay", "text") === "pulse" ? "pulse" : "text"
     readonly property string desktopCoreDisplay: setting("desktopCoreDisplay", "text") === "pulse" ? "pulse" : "text"
+    // PSI table on the LOAD tooltip, per surface.
+    readonly property bool loadPressure: setting("loadPressure", false) === true
+    readonly property bool desktopLoadPressure: setting("desktopLoadPressure", false) === true
     property bool showTemp: setting("showTemp", true)
     property bool showLoad: setting("showLoad", true)
     property bool showDisk: setting("showDisk", true)
@@ -2249,7 +2254,9 @@ BarWidget {
         metrics.setGpuUser(root, root.collects("gpu"));
         metrics.setGpuActiveUser(root, root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu")));
         metrics.setGpuMemoryUser(root, root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu")));
-        metrics.setPressureUser(root, wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
+        const loadPressureReads = (root.loadPressure && root.hoveredSegment === "load") || (root.desktopLoadPressure && desktop("load"));
+
+        metrics.setPressureUser(root, loadPressureReads || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
         metrics.setCpuFreqUser(root, wants("cpu", root.hoveredSegment === "cpu"));
@@ -3153,6 +3160,8 @@ BarWidget {
     onHistoryScopeChanged: Yassm.SystemMetrics.setHistoryModules(root.historyScope)
     onWanLookupChanged: root.syncMetricsSubscriptions()
     onExternalPingChanged: root.syncMetricsSubscriptions()
+    onLoadPressureChanged: root.syncMetricsSubscriptions()
+    onDesktopLoadPressureChanged: root.syncMetricsSubscriptions()
     onShowTempChanged: root.syncMetricsSubscriptions()
     onShowDiskChanged: root.syncMetricsSubscriptions()
     onShowAlertsChanged: root.syncMetricsSubscriptions()

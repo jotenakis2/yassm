@@ -349,7 +349,9 @@ pour les piles de bureau par défaut.
   de barre, chaque moyenne occupe une ligne, son libellé au bord gauche et sa
   lecture au bord droit du graphe, tandis que les bulles de bureau placent les
   valeurs 1 min et 5 min côte à côte (à gauche et à droite), la moyenne 15 min
-  étant étendue ; **Alertes** :
+  étant étendue. Un **tableau de pression LOAD** optionnel (Réglages →
+  Infobulles de barre / Widgets de bureau) ajoute sous le graphe les moyennes
+  PSI CPU, RAM et disque ; **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM, santé de la batterie sous 20 %).
 
@@ -482,13 +484,11 @@ quand c'est utile :
   **Couleurs** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
-  affichage des cœurs (Texte ou Pulse ; Pulse masque la fréquence par cœur
-  et passe un cœur à 90 % ou plus en rouge du thème), opacité, opacité du texte secondaire
+  affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, opacité, opacité du texte secondaire
   et processus affichés ;
 - **Widgets de bureau** : écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
-  affichage des cœurs (Texte ou Pulse ; un cœur à 90 % ou plus est en rouge
-  du thème), séparateurs de sections, opacité,
+  affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
   opacité du texte secondaire et nombre de capteurs affichés.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Une

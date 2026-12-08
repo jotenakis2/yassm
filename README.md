@@ -319,7 +319,9 @@ stacks by default.
 - **Load**: a five-minute braille graph; in the bar tooltip each average is a
   row, its label at the left edge and its reading on the graph's right edge,
   while the desktop bubbles put the 1- and 5-minute values side by side (flush
-  left and right), and the 15-minute average is extended; **Alerts**: a short
+  left and right), and the 15-minute average is extended. An optional
+  **LOAD pressure table** (Settings → Bar tooltips / Desktop widgets) adds the
+  CPU, RAM and disk PSI averages under the graph; **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).
 
@@ -441,12 +443,11 @@ groups, one open at a time, with collapsible sub-sections where useful:
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and is hidden while **Colors** is off);
 - **Bar tooltips**: mask addresses (only while the bar has NET), section
-  separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency and
-  turns a core at 90 % or more theme red),
+  separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
   opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, core display (Text or
-  Pulse; a core at 90 % or more is theme red), section separators, opacity, secondary text opacity and how many
+  Pulse), section separators, opacity, secondary text opacity and how many
   sensors the Capteurs bubble lists.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of

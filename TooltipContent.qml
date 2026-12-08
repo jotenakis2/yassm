@@ -30,10 +30,6 @@ QtObject {
     readonly property string faintEndMark: "\u0009"
     readonly property string smallMark: "\u0006"
     readonly property string smallEndMark: "\u0007"
-    readonly property string hotMark: "\u000E"
-    readonly property string hotEndMark: "\u000F"
-    readonly property string runMark: "\u000C"
-    readonly property string runEndMark: "\u000D"
 
     function content(segment, withProcesses) {
         if (!segment) {
@@ -184,7 +180,7 @@ QtObject {
 
         // The dim markers are control characters: the ruler takes the visible
         // width, or it would grow and shift as the second series appears.
-        const visibleWidth = graph[0].replace(/[\u0001-\u0009\u000C-\u000F]/g, "").length;
+        const visibleWidth = graph[0].replace(/[\u0001-\u0009]/g, "").length;
 
         lines.splice(index + offset + graph.length, 0, centeredMark + dimMark + graphRuler(visibleWidth) + dimEndMark);
         lines.splice(index + offset + graph.length + 1, 0, "");
@@ -424,7 +420,7 @@ QtObject {
         let floor = 0;
 
         for (let i = 0; i < lines.length; i++) {
-            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u0009\u000C-\u000F]/g, "").length);
+            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u0009]/g, "").length);
         }
 
         return floor;
@@ -438,7 +434,7 @@ QtObject {
     function spreadCells(left, right, floorWidth, minGap) {
         const plain = function (text) {
             // A surrogate pair (a flag) is one cell, as in the text renderer.
-            return text.replace(/[\u0001-\u0009\u000C-\u000F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         // The block is as wide as its widest line, not always as wide as the
         // shared bubble width: another line (the IO row) can be wider, and the
@@ -455,7 +451,7 @@ QtObject {
     // the widest existing line of the bar tooltip.
     function spreadThree(left, middle, right, targetWidth) {
         const plain = function (text) {
-            return text.replace(/[\u0001-\u0009\u000C-\u000F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         const l = plain(left);
         const m = plain(middle);
@@ -633,7 +629,7 @@ QtObject {
         // raw string length made a dimmed line count two characters more than
         // it draws, which widened the whole bubble.
         function visibleLength(text) {
-            return text.replace(/[\u0001-\u0009\u000C-\u000F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         }
 
         let width = Math.max(visibleLength(title), Number(minWidth) || 0, Number(model.blockWidthChars) || 0);
@@ -882,7 +878,7 @@ QtObject {
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
         const visible = function (text) {
-            return text.replace(/[\u0001-\u0009\u000C-\u000F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         let width = visible(Yassm.I18n.t("title.disk"));
 
@@ -979,6 +975,50 @@ QtObject {
                     // The one-minute value is the live reading; the averages
                     // are context and stay in the background.
                     lines.push(dimWhen(spreadCells(labels[i], loadReading(loads[i]), floor), i > 0));
+                }
+            }
+
+            if (ctx.loadPressure === true) {
+                // Optional PSI table in the LOAD bubble: one row per resource,
+                // the three average windows as columns.
+                lines.push("");
+                lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
+
+                const resources = [
+                    {
+                        label: Yassm.I18n.t("title.cpu"),
+                        values: [metrics.cpuPressure10, metrics.cpuPressure60, metrics.cpuPressure300]
+                    },
+                    {
+                        label: Yassm.I18n.t("title.ram"),
+                        values: [metrics.memoryPressure10, metrics.memoryPressure60, metrics.memoryPressure300]
+                    },
+                    {
+                        label: Yassm.I18n.t("title.disk"),
+                        values: [metrics.ioPressure10, metrics.ioPressure60, metrics.ioPressure300]
+                    }
+                ];
+                let labelWidth = 0;
+
+                for (let i = 0; i < resources.length; i++) {
+                    labelWidth = Math.max(labelWidth, resources[i].label.length);
+                }
+
+                const valueWidth = 6;
+                const gap = 2;
+                const windows = ["10s", "60s", "300s"];
+                const header = " ".repeat(labelWidth + gap) + windows.map(function (value) {
+                    return value.padStart(valueWidth);
+                }).join(" ".repeat(gap));
+
+                lines.push(dimMark + header + dimEndMark);
+
+                for (let i = 0; i < resources.length; i++) {
+                    const values = resources[i].values.map(function (value) {
+                        return (Number(value || 0).toFixed(1) + "%").padStart(valueWidth);
+                    });
+
+                    lines.push(resources[i].label.padEnd(labelWidth) + " ".repeat(gap) + values.join(" ".repeat(gap)));
                 }
             }
 
@@ -1358,15 +1398,8 @@ QtObject {
                                 return subscripts.charAt(Number(digit));
                             });
 
-                            const hot = percent >= 90;
-
-                            // Fixed runs: the hot toggle changes the colour
-                            // of the glyph run, never the shape of the line,
-                            // so the tooltip cannot resize when a core heats.
-                            topBars += runMark + (hot ? hotMark : "") + blocks.charAt(Math.max(0, level - 8)) + (hot ? hotEndMark : "") + runEndMark;
-                            topBars += runMark + " ".repeat(cellWidth - 1) + runEndMark;
-                            bottomBars += runMark + (hot ? hotMark : "") + blocks.charAt(Math.min(8, level)) + (hot ? hotEndMark : "") + runEndMark;
-                            bottomBars += runMark + " ".repeat(cellWidth - 1) + runEndMark;
+                            topBars += blocks.charAt(Math.max(0, level - 8)) + " ".repeat(cellWidth - 1);
+                            bottomBars += blocks.charAt(Math.min(8, level)) + " ".repeat(cellWidth - 1);
                             labels += label + " ".repeat(cellWidth - label.length);
                         }
 
@@ -1412,7 +1445,7 @@ QtObject {
                 // edge and the last ending at the right one. The pipe stays
                 // between the columns.
                 const visible = function (text) {
-                    return text.replace(/[\u0001-\u0009\u000C-\u000F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                    return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
                 };
                 const coreTarget = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth);
                 const gapWidth = ctx.showExtended ? 3 : 2;
@@ -1693,7 +1726,7 @@ QtObject {
             }
 
             const netWidth = function (text) {
-                return String(text).replace(/[\u0001-\u0009\u000C-\u000F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                return String(text).replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
             };
             let barLabelWidth = 0;
             let barValueWidth = 0;
@@ -2145,7 +2178,7 @@ QtObject {
             // digit must not resize the tooltip, and the battery state can be
             // shorter than the pair. The reserve only grows.
             const visible = function (text) {
-                return text.replace(/[\u0001-\u0009\u000C-\u000F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                return text.replace(/[\u0001-\u0009]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
             };
             let powerWidth = visible(Yassm.I18n.t("title.power"));
 

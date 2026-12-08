@@ -5,6 +5,10 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The LOAD bubble can show a pressure table.** Settings → Bar tooltips and
+  Settings → Desktop widgets each get a **LOAD pressure table** toggle: the
+  CPU, RAM and disk PSI averages (10 s, 60 s, 300 s) under the load graph. The
+  LOAD tooltip registers for the pressure samplers while the table is on.
 - **Settings can be exported and imported.** Two icons at the top right of the
   panel write the plugin entry to a JSON file you choose, or read one back.
   The file is a regular 256 KiB maximum; the import validates it, asks before
@@ -16,10 +20,8 @@ the current HEAD; pick a tag to stay on a version.
   tooltips and in Settings → Desktop widgets switches the core section
   between the text grid and one vertical bar per core (two characters tall,
   sixteen levels); a wider core set spreads over balanced rows, still one bar
-  per core. A core at 90 % or more draws its bar in the theme red; the bar
-  line keeps a fixed run shape, so the tooltip does not resize when a core
-  crosses the threshold. Pulse hides the per-core frequency; the text grid keeps it when extended data is on, and
-  the setting tooltip says so.
+  per core. Pulse hides the per-core frequency; the text grid keeps it when
+  extended data is on, and the setting tooltip says so.
   Up to twelve cores stay on one line, the chart is centred in the bubble, and
   the core numbers sit in the normal grid so they stay directly under their bar.
   The two surfaces choose independently.

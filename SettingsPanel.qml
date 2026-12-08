@@ -4210,6 +4210,36 @@ PanelWindow {
                     }
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: tooltipLoadPressureHover
+                        }
+
+                        PanelToolTip {
+                            visible: tooltipLoadPressureHover.hovered
+                            text: Yassm.I18n.t("settings.load_pressure_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.load_pressure")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadPressure : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadPressure", !checked);
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
 
@@ -5085,6 +5115,36 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.desktopCoreDisplay) {
                                     root.hostWidget.updateSetting("desktopCoreDisplay", value);
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: desktopLoadPressureHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopLoadPressureHover.hovered
+                            text: Yassm.I18n.t("settings.load_pressure_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.load_pressure")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadPressure : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadPressure", !checked);
                                 }
                             }
                         }
