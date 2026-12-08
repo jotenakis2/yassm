@@ -943,16 +943,10 @@ BarWidget {
         }
 
         if (showPackages && collected["packages"] !== false && metrics.pacmanExplicit >= 0) {
-            const packageText = String(metrics.pacmanExplicit);
-
-            segments.push({
-                key: "packages",
-                icon: iconPackage,
-                valueText: packageText,
-                text: iconPackage + " " + packageText,
-                value: metrics.pacmanExplicit,
-                kind: "packages"
-            });
+            // Same builder as every other segment: the value goes through the
+            // shared three-cell pad, so the icon gap is the one set in Bar
+            // widgets and the digits keep a stable field.
+            segments.push(makeSegment("packages", iconPackage, metrics.pacmanExplicit, "", "packages"));
         }
 
         if (showCpu && collected["cpu"] !== false) {

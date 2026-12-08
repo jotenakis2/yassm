@@ -2459,14 +2459,17 @@ QtObject {
             const count = function (value) {
                 return value >= 0 ? String(value) : "--";
             };
-            // Fixed fields: the counts and the upper-case-free units never
-            // shift when a digit or a longer word appears, so the two columns
-            // line up row after row.
+            // Four fixed fields so the grid holds whatever the numbers and the
+            // words do: label, count, first unit, then the second group. A
+            // unit is padded to its column, otherwise the right-hand counts
+            // drift with the longer word ("explicit" against "user").
             const countWidth = 4;
-            let unitWidth = 0;
+            let leftUnitWidth = 0;
+            let rightUnitWidth = 0;
 
             for (let i = 0; i < rows.length; i++) {
-                unitWidth = Math.max(unitWidth, rows[i].firstUnit.length);
+                leftUnitWidth = Math.max(leftUnitWidth, rows[i].firstUnit.length);
+                rightUnitWidth = Math.max(rightUnitWidth, rows[i].secondUnit.length);
             }
 
             const lines = [];
@@ -2474,9 +2477,11 @@ QtObject {
             for (let i = 0; i < rows.length; i++) {
                 const left = rows[i].label.padEnd(labelWidth)
                     + "  " + count(rows[i].first).padStart(countWidth)
-                    + " " + rows[i].firstUnit.padEnd(unitWidth);
+                    + " " + rows[i].firstUnit.padEnd(leftUnitWidth);
+                const right = count(rows[i].second).padStart(countWidth)
+                    + " " + rows[i].secondUnit.padEnd(rightUnitWidth);
 
-                lines.push(spreadCells(left, count(rows[i].second).padStart(countWidth) + " " + rows[i].secondUnit));
+                lines.push(spreadCells(left, right));
             }
 
             // Pending upgrades: the count when the check answered, a dash
@@ -2499,8 +2504,11 @@ QtObject {
             lines.push("");
             lines.push(centeredMark + ctx.iconPackage + " " + Yassm.I18n.t("packages.updates"));
 
+            // Same label and count columns as the table above, so the eye can
+            // read the pending count straight down from the installed one.
             for (let i = 0; i < pending.length; i++) {
-                const text = spreadCells(pending[i].label, count(pending[i].value));
+                const text = pending[i].label.padEnd(labelWidth)
+                    + "  " + count(pending[i].value).padStart(countWidth);
 
                 lines.push(dimWhen(text, pending[i].value === 0));
             }
