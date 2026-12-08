@@ -241,6 +241,7 @@ BarWidget {
         rateScale: root.rateScale,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
+        coreDisplay: root.coreDisplay,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -330,6 +331,7 @@ BarWidget {
         rateScale: root.desktopRateScale,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
+        coreDisplay: root.coreDisplay,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -414,6 +416,8 @@ BarWidget {
     // External latency probe: a second, separate opt-in. Off means the latency
     // row pings the local gateway and nothing leaves the machine.
     readonly property bool externalPing: setting("externalPing", false) === true
+    // Cores as text (01 -> 18%) or as one vertical bar per core.
+    readonly property string coreDisplay: setting("coreDisplay", "text") === "pulse" ? "pulse" : "text"
     property bool showTemp: setting("showTemp", true)
     property bool showLoad: setting("showLoad", true)
     property bool showDisk: setting("showDisk", true)

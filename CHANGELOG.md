@@ -3,6 +3,14 @@
 The releases after 1.5.1, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.2.0
+
+- **The CPU cores can draw as a pulse.** Settings → Data → **Core display**
+  switches the core section between the text grid and one vertical bar per
+  core (an eight-level sparkline); a wider core set wraps onto several lines,
+  still one bar per core. The setting applies to the bar tooltip and the
+  desktop bubble.
+
 ## 2.1.0
 
 - **The runtime scripts now live in `scripts/`.** The QML paths, tests,

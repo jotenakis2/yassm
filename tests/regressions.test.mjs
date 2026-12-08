@@ -155,6 +155,11 @@ checkNotFor("The power state is not copied whole", powerState, 'cat "${state_fil
 checkFor("The net session read is capped", netSession, "iflag=nofollow bs=1024 count=1");
 checkFor("The history scope is computed by the bar", bar, "readonly property var historyScope");
 checkFor("The bar publishes the history scope", bar, "Yassm.SystemMetrics.setHistoryModules(root.historyScope)");
+checkFor("Core display is a setting", bar, 'setting("coreDisplay", "text")');
+checkFor("The tooltip context carries the core display", bar, "coreDisplay: root.coreDisplay,");
+checkFor("Cores can draw as a pulse", tooltip, 'ctx.coreDisplay === "pulse"');
+checkFor("The pulse uses one bar per core", tooltip, "const glyphs = \"\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588\";");
+checkFor("Settings exposes the core display", panel, "settings.core_display");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");
 checkFor("The snapshot skips an unused GPU", metrics, 'metrics.gpuKind !== "none"');
 checkFor("A disabled source clears its history", metrics, "if (!metrics.cpuEnabled) {");

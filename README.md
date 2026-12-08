@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.1.0
+Version 2.2.0
 
 **English** | [Français](README-fr.md)
 
@@ -427,7 +427,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
   DISK scale on each; plus a **Public address lookup (ipinfo.io)** toggle,
   off by default, the only path to the WAN query, and an **External latency
   probe (omarchy.org)** toggle, also off by default, that swaps the gateway
-  latency row for an external ping; plus
+  latency row for an external ping, and a **Core display** choice (Text, or
+  Pulse with one vertical bar per core); plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
   **Hide all / Show all**, and a pencil to rename a sensor; the pencil keeps
   its column on every row, so the boxes stay the same width; the label is the

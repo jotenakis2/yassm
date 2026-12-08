@@ -1310,6 +1310,48 @@ QtObject {
             if (cores.length > 0) {
                 lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cores"));
 
+                if (ctx.coreDisplay === "pulse") {
+                    // One height-coded bar per core on a sparkline; a wider
+                    // core set wraps into several lines, still one bar each.
+                    const glyphs = "▁▂▃▄▅▆▇█";
+                    const target = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), cpuMinWidth);
+                    const spaced = cores.length * 2 - 1 <= target;
+                    const perLine = spaced ? Math.max(1, Math.floor((target + 1) / 2)) : Math.max(1, target);
+
+                    for (let start = 0; start < cores.length; start += perLine) {
+                        const end = Math.min(cores.length, start + perLine);
+                        const count = end - start;
+                        const extra = spaced ? Math.max(0, target - (count * 2 - 1)) : 0;
+                        const per = count > 1 ? Math.floor(extra / (count - 1)) : 0;
+                        let rest = count > 1 ? extra - per * (count - 1) : 0;
+                        let line = "";
+
+                        for (let i = start; i < end; i++) {
+                            const percent = Math.max(0, Math.min(100, Number(cores[i]) || 0));
+                            const level = Math.round(percent * 7 / 100);
+
+                            line += glyphs.charAt(level);
+
+                            if (spaced && i + 1 < end) {
+                                line += " ".repeat(1 + per + (rest > 0 ? 1 : 0));
+
+                                if (rest > 0) {
+                                    rest -= 1;
+                                }
+                            }
+                        }
+
+                        lines.push(line);
+
+                        if (cores.length > 1) {
+                            const first = String(start + 1);
+                            const last = String(end);
+                            const gap = Math.max(1, line.length - first.length - last.length);
+
+                            lines.push(dimMark + first + " ".repeat(gap) + last + dimEndMark);
+                        }
+                    }
+                } else {
                 const frequencies = ctx.showExtended ? (metrics.coreFreqMhz || []) : [];
                 let frequencyWidth = 0;
 
@@ -1380,6 +1422,7 @@ QtObject {
                     }
 
                     lines.push(coreRow(cells));
+                }
                 }
             }
 

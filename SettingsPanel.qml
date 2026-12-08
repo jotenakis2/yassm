@@ -2001,6 +2001,57 @@ PanelWindow {
                     Layout.leftMargin: Style.space(18)
                     Layout.fillWidth: true
                     visible: root.openSection === "data"
+                    Layout.preferredHeight: Style.space(32)
+                    spacing: Style.space(8)
+
+                    HoverHandler {
+                        id: coreDisplayHover
+                    }
+
+                    PanelToolTip {
+                        visible: coreDisplayHover.hovered
+                        text: Yassm.I18n.t("settings.core_display_tip")
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: Yassm.I18n.t("settings.core_display")
+                        elide: Text.ElideRight
+                        palette.windowText: Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                    }
+
+                    Dropdown {
+                        Layout.preferredWidth: Style.space(200)
+                        Layout.alignment: Qt.AlignVCenter
+                        value: root.hostWidget ? root.hostWidget.coreDisplay : "text"
+                        options: [
+                            {
+                                value: "text",
+                                label: Yassm.I18n.t("settings.core_text")
+                            },
+                            {
+                                value: "pulse",
+                                label: Yassm.I18n.t("settings.core_pulse")
+                            }
+                        ]
+                        foreground: Commons.Color.popups.text
+                        background: Commons.Color.popups.background
+                        fontFamily: Style.font.family
+
+                        onChanged: function (value) {
+                            if (root.hostWidget && value !== root.hostWidget.coreDisplay) {
+                                root.hostWidget.updateSetting("coreDisplay", value);
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.leftMargin: Style.space(18)
+                    Layout.fillWidth: true
+                    visible: root.openSection === "data"
                     Layout.topMargin: Style.space(10)
                     Layout.bottomMargin: Style.space(2)
                     spacing: Style.space(4)
