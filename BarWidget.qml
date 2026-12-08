@@ -1302,9 +1302,10 @@ BarWidget {
             return button.foreground;
         }
 
-        // A package count is not a ratio: thresholds do not apply to it.
+        // A package count is not a ratio, so the thresholds do not apply to
+        // it; the one colour it takes is the red of a pending upgrade.
         if (segment.kind === "packages") {
-            return button.foreground;
+            return Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red : button.foreground;
         }
 
         if (segment.value === null || !Number.isFinite(segment.value)) {

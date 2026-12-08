@@ -698,6 +698,20 @@ Singleton {
     property int miseSystem: -1
     // Everything the machine carries, the three ecosystems together; a source
     // that did not answer (-1) is left out rather than counted as zero.
+    // Pending upgrades, the three ecosystems together; a source that did not
+    // answer (-1) does not count as "up to date".
+    readonly property int packagesPending: {
+        let total = 0;
+        const values = [updatesPacman, updatesFlatpak, updatesMise];
+
+        for (let i = 0; i < values.length; i++) {
+            if (values[i] > 0) {
+                total += values[i];
+            }
+        }
+
+        return total;
+    }
     readonly property int packagesInstalled: {
         let total = 0;
         let known = false;
@@ -3177,7 +3191,7 @@ Singleton {
     Process {
         id: updatesProcess
 
-        // The script bounds its own registry call (15 s); the outer timeout
+        // The script bounds its own registry call (30 s); the outer timeout
         // only protects the tick from a wedged flatpak or pacman.
         command: ["timeout", "60", "bash", metrics.updatesScriptPath]
 

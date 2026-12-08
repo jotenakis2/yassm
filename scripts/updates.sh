@@ -62,7 +62,9 @@ else
 fi
 
 if command -v mise >/dev/null 2>&1; then
-	mise_json=$(timeout 15 mise outdated --json 2>/dev/null || true)
+	# The first call after a boot refreshes the registries: bound it generously
+	# enough that a cold cache still answers, without letting it run away.
+	mise_json=$(timeout 30 mise outdated --json 2>/dev/null || true)
 
 	if [[ -z ${mise_json} ]]; then
 		printf 'mise\t-1\n'

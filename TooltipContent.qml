@@ -2529,14 +2529,12 @@ QtObject {
                 lines.push(dimWhen(text, pending[i].value === 0));
             }
 
-            // The upgrade date is context, not a reading: dim, right-aligned
-            // above the table rather than below it, where it read like one
-            // more count. It is prepended once the table exists, so the width
-            // it aligns to is the final one.
+            // The upgrade date closes the block, faint and right-aligned like
+            // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
 
-            lines.unshift("");
-            lines.unshift(dimMark + (Yassm.I18n.t("packages.last_update") + "  " + update).padStart(width, " ") + dimEndMark);
+            lines.push("");
+            lines.push(faintMark + (Yassm.I18n.t("packages.last_update") + "  " + update).padStart(width, " ") + faintEndMark);
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }

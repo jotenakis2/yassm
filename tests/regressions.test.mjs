@@ -284,6 +284,8 @@ checkFor("The bar total spans the three ecosystems", metrics, "readonly property
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
 checkFor("The bar stars the repository-less count", bar, "function segmentMark(key) {");
+checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red");
+checkFor("The pending total sums the three ecosystems", metrics, "readonly property int packagesPending: {");
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");
 checkFor("The upgrade counts are parsed", metrics, "function applyUpdates(content)");
 checkFor("Upgrades have their own timer", metrics, "interval: metrics.updatesIntervalMs");
@@ -291,7 +293,7 @@ checkFor("The upgrade timer waits an hour", metrics, "readonly property int upda
 checkFor("The pacman count refreshes against the mirrors", updatesScript, "checkupdates --nocolor");
 checkFor("A failed check is unknown, not zero", updatesScript, "printf 'pacman\\t-1\\n'");
 checkFor("Flatpak counts both installations", updatesScript, "for scope in --user --system; do");
-checkFor("The mise check is bounded", updatesScript, "timeout 15 mise outdated --json");
+checkFor("The mise check is bounded", updatesScript, "timeout 30 mise outdated --json");
 checkFor("The counts script answers -1 for a missing tool", packagesScript, "printf 'mise_user\\t-1\\n'");
 checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");

@@ -413,9 +413,11 @@ normal bar colour. Thresholds apply to the rounded value shown in the bar:
 | Network | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
 | Power (battery) | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
 | Sensors | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
+| Packages | normal | — | — | an upgrade is pending |
 
 The power segment uses an inverted scale: the lower the battery, the more
-alarming.
+alarming. The packages segment is a count, not a ratio: it only turns red while
+one of the three ecosystems has an upgrade waiting.
 Thresholds are editable per family in Settings. With Colors on, the battery
 icon turns green on mains power while the value keeps the normal bar colour.
 

@@ -451,6 +451,7 @@ normale de la barre. Les seuils s'appliquent à la valeur arrondie affichée :
 | Réseau | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
 | Puissance (batterie) | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
 | Capteurs | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
+| Paquets | normale | — | — | une mise à jour attend |
 
 Le segment puissance suit une logique inversée : plus la batterie baisse, plus la couleur
 est alarmante. Les seuils sont modifiables par famille dans les Réglages. Avec
