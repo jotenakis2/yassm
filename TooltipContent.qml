@@ -1313,7 +1313,7 @@ QtObject {
                     return Number(value) > 0;
                 });
 
-                lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cores") + (hasFrequency ? " · GHz" : ""));
+                lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cores"));
 
                 if (ctx.coreDisplay === "pulse") {
                     // One height-coded bar per core on a sparkline; a wider
@@ -1377,9 +1377,13 @@ QtObject {
                         // The block is the cell grid; centre it in the bubble
                         // instead of hugging the left edge.
                         // A twelve-core line may be a little wider than the
-                        // graph; centre it on the wider of the two.
-                        const groupTarget = Math.max(target, count * cellWidth);
-                        const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));
+                        // graph; centre it on the wider of the two. The last
+                        // frequency line reserves room for the GHz unit at its
+                        // far end.
+                        const lastGroup = end >= cores.length;
+                        const unitWidth = lastGroup && hasFrequency ? 4 : 0;
+                        const groupTarget = Math.max(target, count * cellWidth + unitWidth);
+                        const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth - unitWidth) / 2));
                         const offset = " ".repeat(indent);
 
                         lines.push(offset + topBars);
@@ -1387,7 +1391,7 @@ QtObject {
                         lines.push(dimMark + offset + labels + dimEndMark);
 
                         if (hasFrequency) {
-                            lines.push(dimMark + offset + freqs + dimEndMark);
+                            lines.push(dimMark + offset + freqs + (lastGroup ? " GHz" : "") + dimEndMark);
                         }
                     }
                 } else {
