@@ -36,6 +36,9 @@ QtObject {
     // The critical type (alert lines): a line that must be seen at once.
     readonly property string criticalMark: "\u000B"
     readonly property string criticalEndMark: "\u000C"
+    // Prefix of a line the renderer aligns to the bubble's right edge: no
+    // character padding can be exact, since a small run draws narrower cells.
+    readonly property string rightMark: "\u000E"
 
     function content(segment, withProcesses) {
         if (!segment) {
@@ -631,7 +634,7 @@ QtObject {
                     continue;
                 }
 
-                if (character >= "\u0001" && character <= "\u000C") {
+                if (character < " ") {
                     continue;
                 }
 
@@ -655,6 +658,12 @@ QtObject {
             // NBSP padding keeps every line the same width, so the bar's
             // centered Text lines up their left edges in a monospace font.
             const visible = visibleLength(line);
+
+            // A right-aligned line carries its own placement: padding it would
+            // push the text away from the edge it must reach.
+            if (line.startsWith(rightMark)) {
+                return line;
+            }
 
             if (line.startsWith(centeredMark)) {
                 const body = line.slice(1);
@@ -2494,14 +2503,11 @@ QtObject {
 
             // A small run draws 0.78 cell per character: the check lines pad
             // against their drawn width, or they stop short of the bubble edge.
-            // Padding OUTSIDE the small run: inside it, the padding would be
-            // drawn at the small ratio too and the line would stop short.
-            const padSmall = function (text) {
-                const cells = Math.max(0, width - Math.round(String(text).length * (Number(model.smallRatio) || 0.78)));
-
-                // NBSP: a run made only of spaces is measured as empty by Qt,
-                // which collapsed the padding and pulled the line left.
-                return "\u00A0".repeat(cells) + smallMark + text + smallEndMark;
+            // The renderer aligns these to the right edge: padding them in
+            // characters never lands exactly, because a small run draws
+            // narrower cells than the grid it is measured in.
+            const rightLine = function (text) {
+                return rightMark + smallMark + text + smallEndMark;
             };
 
             // `pacman -Qm`: the packages no repository provides. A footnote on
@@ -2510,7 +2516,7 @@ QtObject {
             if (metrics.pacmanForeign >= 0) {
                 const footnote = String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
 
-                lines.push(padSmall(footnote));
+                lines.push(rightLine(footnote));
             }
 
             // Pending upgrades: the count when the check answered, a dash
@@ -2546,7 +2552,7 @@ QtObject {
             // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
 
-            lines.push(padSmall(Yassm.I18n.t("packages.last_update") + "  " + update));
+            lines.push(rightLine(Yassm.I18n.t("packages.last_update") + "  " + update));
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }

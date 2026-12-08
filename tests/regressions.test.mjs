@@ -343,7 +343,7 @@ checkFor("Network details need no extended toggle", metrics, "function refreshNe
 checkFor("Desktop keeps the Wi-Fi details fresh", metrics, "// A desktop NET bubble stays open");
 checkFor("Desktop NET registers the ping sampler", bar, 'const netReads = root.collects("net")');
 checkFor("The htop column stays bar-only", tooltip, "ctx.showExtended && ctx.desktop !== true");
-checkFor("Runs follow the text binding", view, "readonly property var runs: split ? root.splitRuns(lineText) : []");
+checkFor("Runs follow the text binding", view, "readonly property var runs: split ? root.splitRuns(body) : []");
 checkFor("Run model follows the runs binding", view, "onRunsChanged: syncRuns()");
 
 if (failures > 0) {

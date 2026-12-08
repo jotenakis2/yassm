@@ -39,6 +39,7 @@ Item {
     readonly property string faintEndMark: "\u0009"
     readonly property string criticalMark: "\u000B"
     readonly property string criticalEndMark: "\u000C"
+    readonly property string rightMark: "\u000E"
 
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
@@ -223,18 +224,24 @@ Item {
                 // plain lines stay one Text. The run model is updated in place
                 // so a changing percentage does not recreate every Text
                 // delegate on each tick.
-                readonly property bool split: root.hasRuns(lineText)
+                // A right-aligned line is placed against the bubble's right
+                // edge by the renderer: padding it in characters never lands
+                // exactly, since a small run draws narrower cells.
+                readonly property bool alignRight: lineText.startsWith(root.rightMark)
+                readonly property string body: alignRight ? lineText.slice(1) : lineText
+                readonly property bool split: root.hasRuns(body)
                 // The runs follow the text through a binding, never through a
                 // handler of `lineText`: such a handler runs before `split` is
                 // re-evaluated, so reading it there returned false, the run
                 // model stayed empty, and the row drew at height 0. A line
                 // whose text never changed again never came back, which hid
                 // every static rule, scale and section title.
-                readonly property var runs: split ? root.splitRuns(lineText) : []
+                readonly property var runs: split ? root.splitRuns(body) : []
                 readonly property color textColor: lineHeading ? Commons.Color.tooltip.text : Commons.Color.muted
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
                 implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
+                width: alignRight ? column.width : implicitWidth
 
                 ListModel {
                     id: runModel
@@ -276,7 +283,7 @@ Item {
 
                     visible: !tooltipLine.split
                     textFormat: Text.PlainText
-                    text: tooltipLine.lineText
+                    text: tooltipLine.body
                     color: tooltipLine.textColor
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
@@ -288,6 +295,7 @@ Item {
                     id: runRow
 
                     visible: tooltipLine.split
+                    x: tooltipLine.alignRight ? tooltipLine.width - width : 0
 
                     Repeater {
                         model: runModel

@@ -54,6 +54,7 @@ function build(blockWidthChars, ruleStyle) {
         dimEndMark: dimEndMark,
         smallMark: smallMark,
         smallEndMark: smallEndMark,
+        rightMark: "\u000E",
         Yassm: { ThemePalette: { smallRatio: 0.78 } }
     });
 

@@ -425,6 +425,7 @@ BarWidget {
         ? smallMetrics.averageCharacterWidth / bodyMetrics.averageCharacterWidth
         : 0.78
 
+
     TooltipContent {
         id: tooltipModel
 
