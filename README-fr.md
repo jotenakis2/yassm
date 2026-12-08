@@ -32,6 +32,9 @@ YASSM 2.0.
 
 ![Les widgets de bureau de YASSM sur un thème clair](docs/screenshots/desktop-light.png)
 
+*Le panneau de réglages, section par section : Données, Widgets de barre,
+Infobulles de barre et Widgets de bureau.*
+
 <table>
   <tr>
     <td><img src="docs/screenshots/settings-data.png" alt="Réglages : Données" width="340"></td>

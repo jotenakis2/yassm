@@ -31,6 +31,9 @@ detailed tooltip. With desktop widgets since YASSM 2.0.
 
 ![YASSM desktop widgets on a light theme](docs/screenshots/desktop-light.png)
 
+*The settings panel, one section at a time: Data, Bar widgets, Bar tooltips
+and Desktop widgets.*
+
 <table>
   <tr>
     <td><img src="docs/screenshots/settings-data.png" alt="Settings: Data" width="340"></td>
