@@ -458,6 +458,7 @@ PanelWindow {
                     // A column draws every bubble at the shared width; a row
                     // keeps the natural widths, so the block stays its own size.
                     blockWidthChars: root.blockWidthChars
+                    smallRatio: root.host ? root.host.smallRatio : 0.78
                 }
 
                 function refresh() {

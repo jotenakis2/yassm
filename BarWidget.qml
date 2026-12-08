@@ -402,8 +402,33 @@ BarWidget {
         iconGraph: root.iconGraph
     })
 
+    // The small run is drawn at 0.78 of the body size, but the advance does
+    // not scale exactly with it: measure both cells instead of assuming, or a
+    // right-aligned small line stops short of the bubble edge.
+    // Measured on the tooltip font (Style.font.body), not on the bar font: this
+    // is the size the bubble actually draws with.
+    FontMetrics {
+        id: bodyMetrics
+
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+    }
+
+    FontMetrics {
+        id: smallMetrics
+
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body * 0.78
+    }
+
+    readonly property real smallRatio: bodyMetrics.averageCharacterWidth > 0
+        ? smallMetrics.averageCharacterWidth / bodyMetrics.averageCharacterWidth
+        : 0.78
+
     TooltipContent {
         id: tooltipModel
+
+        smallRatio: root.smallRatio
 
         ctx: root.tooltipContext
     }

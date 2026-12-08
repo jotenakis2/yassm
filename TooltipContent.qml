@@ -20,6 +20,9 @@ QtObject {
     // a short section rule while its bubble was widened to the stack: set the
     // shared width here, in characters, and the rules fill the bubble.
     property int blockWidthChars: 0
+    // Measured advance of the small run, in cells of the body font (the caller
+    // owns the font metrics). 0,78 is only the nominal size ratio.
+    property real smallRatio: 0.78
 
     readonly property string sectionMark: "\u0001"
     readonly property string centeredMark: "\u0002"
@@ -609,7 +612,7 @@ QtObject {
         // run draws 0.78 cell per character: counting it as a full cell made
         // the bubble as wide as if the small text were normal size, and kept a
         // right-aligned small line from reaching the edge.
-        const smallFactor = 0.78;
+        const smallFactor = Number(model.smallRatio) || 0.78;
 
         function visibleLength(text) {
             let cells = 0;
@@ -2492,9 +2495,11 @@ QtObject {
             // A small run draws 0.78 cell per character: the check lines pad
             // against their drawn width, or they stop short of the bubble edge.
             const padSmall = function (text) {
-                const cells = Math.max(0, width - Math.round(String(text).length * 0.78));
+                const cells = Math.max(0, width - Math.round(String(text).length * (Number(model.smallRatio) || 0.78)));
 
-                return " ".repeat(cells) + text;
+                // NBSP: a run made only of spaces is measured as empty by Qt,
+                // which collapsed the padding and pulled the line left.
+                return "\u00A0".repeat(cells) + text;
             };
 
             // `pacman -Qm`: the packages no repository provides. A footnote on

@@ -53,7 +53,8 @@ function build(blockWidthChars, ruleStyle) {
         dimMark: dimMark,
         dimEndMark: dimEndMark,
         smallMark: smallMark,
-        smallEndMark: smallEndMark
+        smallEndMark: smallEndMark,
+        Yassm: { ThemePalette: { smallRatio: 0.78 } }
     });
 
     vm.runInContext(`${functions}\nthis.api = { tooltipBlock };`, context);
