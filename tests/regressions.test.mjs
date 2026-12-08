@@ -284,7 +284,6 @@ checkFor("The packages icon follows the upgrade state", bar, "function packageIc
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
-checkFor("The bar stars the repository-less count", bar, "function segmentMark(key) {");
 checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red");
 checkFor("The pending total sums the three ecosystems", metrics, "readonly property int packagesPending: {");
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");

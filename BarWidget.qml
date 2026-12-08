@@ -1167,18 +1167,6 @@ BarWidget {
         return segmentMap[key] ? segmentMap[key].valueText : "";
     }
 
-    // A raised mark after the value: the packages segment stars its count when
-    // the machine carries packages no repository provides. Six-pointed black
-    // star (U+2736) rather than the asterisk: it stays a star at the reduced
-    // size, and the font ships it (no fallback to another family).
-    function segmentMark(key) {
-        if (key === "packages" && Yassm.SystemMetrics.pacmanForeign > 0) {
-            return String.fromCodePoint(0x2736);
-        }
-
-        return "";
-    }
-
     // The value a desktop widget repeats from the collected sample, whether
     // or not the bar shows the module.
     function moduleValue(key) {
@@ -2823,25 +2811,6 @@ BarWidget {
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
                             visible: !root.barVertical && root.segmentValue(segmentBox.metricKey) !== ""
-                        }
-
-                        // The mark rides above the baseline: a one-cell Item
-                        // keeps the Row's layout, the Text inside it is lifted.
-                        Item {
-                            width: segmentMarkText.implicitWidth
-                            height: 1
-                            visible: segmentMarkText.text !== ""
-
-                            Text {
-                                id: segmentMarkText
-
-                                text: root.segmentMark(segmentBox.metricKey)
-                                y: -Math.round(button.fontSize * 0.40)
-                                color: root.segmentColor(segmentBox.metricKey)
-                                font.family: button.fontFamily
-                                font.pixelSize: Math.round(button.fontSize * 0.66)
-                                renderType: Text.NativeRendering
-                            }
                         }
                     }
                 }
