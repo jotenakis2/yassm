@@ -115,62 +115,76 @@ only a module's own box triggers its action.
 
 ## Desktop widgets
 
-Settings → Desktop widgets can keep module tooltips on the desktop as
-permanent, click-through surfaces: on the wallpaper, below every window, on
-the screen chosen there. Add a widget with the **+** button; each one takes
-one of the six corners offered for the current **Stacking** direction: with a
-vertical stack, left, centre or right, at the top or bottom; with a horizontal
-stack, left or right, at the top, middle or bottom. The modules of a corner
-share one surface. **Stacking** lays them out in a column (vertical) or a row
-(horizontal). Screen, opacity, margin and spacing are shared by the stacks.
-**Workspace** keeps the stacks on every workspace (the default) or on one
-chosen number only: the numbers are the slots the bar shows, ten per monitor,
-so `2` is the second workspace of the screen even when Hyprland gives it the
-id 12. Since Hyprland binds no layer surface to a workspace, the surface is
-unmapped elsewhere rather than moved, and it comes back with fresh content.
-In a column every bubble of a stack uses its widest width, capped at 450 px;
-in a row every bubble of a stack uses its tallest height. Each stack is
-scaled down as one block when it does not fit, independently of the other
-stacks. In a column the section rules fill that shared width: a bubble whose
-own lines are narrow (GPU, swap) still draws its rules edge to edge, with the
-plot centred inside, instead of keeping a short rule from its natural width.
+Module tooltips can stay on the desktop as permanent, click-through surfaces:
+on the wallpaper, below every window, on the screen chosen in **Settings →
+Desktop widgets**.
 
-**Extended data on the desktop**, in the Data section, adds the extended rows
-to the stacks. It is independent from the bar tooltip's **Extended data**
-setting just above it, is off by default, and changing it resizes the stacks
-immediately, even while a window covers them.
+### Placement
 
-The two graph rows in the Data section — **Bar tooltip graphs** and
-**Desktop widget graphs** — each carry their own **Scale**: turning one off
-removes that surface's history only.
+- **+** adds a widget. Each one takes one of the six corners offered for the
+  current **Stacking** direction: vertical gives left, centre or right at the
+  top or bottom; horizontal gives top, middle or bottom on the left or right.
+- The modules of a corner share one surface; **Stacking** lays them out in a
+  column (vertical) or a row (horizontal).
+- Screen, opacity, margin and spacing are shared by all the stacks.
+- **Workspace** keeps the stacks on every workspace (the default) or on one
+  chosen number. The numbers are the slots the bar shows, ten per monitor, so
+  `2` is the screen's second workspace even when Hyprland gives it the id 12.
+  Hyprland binds no layer surface to a workspace: the surface is unmapped
+  elsewhere rather than moved, and comes back with fresh content.
 
-The desktop widgets' display rows also have their own address mask (shown only
-while a NET bubble is on the desktop; the value is kept when it leaves),
-section separators and secondary-text opacity; **Text title** and **Logo
-title** choose whether a bubble's title shows the module name, the bar
-segment's icon (a bolt for Power), or both; and a slider keeps only the X hottest
-selected sensors in a **Capteurs** bubble (0 = all, capped by how many are
-selected), so what the stacks show can differ from the bar tooltip. The bar
-tooltip always lists every selected sensor.
+### Sizing
 
-The stacks leave the space the bar reserves, so a top-right stack starts under
-a top bar, and a vertical bar pushes it sideways. They show the module tooltip
-content without the process tables. Each bubble repeats the module's current
-value at the right end of its title (`21%`, `7.3 GiB`, `61 °C`); it follows the
-collected sample, whether or not the module is shown in the bar. For Network
-and Disk the title carries an oriented rate instead: Network shows the busier
-of the two directions (`↓ 32M/s`, `↑ 4.1M/s`), Disk the instantaneous I/O rate
-with its direction (`↓` write, `↑` read). Each stack
-follows the fast interval while it is visible; once a mapped window covers it
-entirely, it pulls its content once a minute. The sampler keeps running, so the five-minute graphs stay
-complete and the stacks are current as soon as they are revealed. A partial
-overlap leaves them at the fast interval.
+- In a column, every bubble of a stack uses its widest width, capped at
+  450 px; in a row, every bubble uses its tallest height.
+- Each stack is scaled down as one block when it does not fit, independently
+  of the other stacks.
+- In a column, the section rules fill the shared width: a bubble whose own
+  lines are narrow (GPU, swap) still draws its rules edge to edge, with the
+  plot centred inside, instead of keeping a short rule from its natural
+  width.
 
-A source is sampled while it is checked in Data, even if the bar hides it;
-unchecking it hides its desktop widget too. YASSM stays in the bar, though:
-the Bar widgets list keeps at least one consumer enabled, so an instance
-always exists and the stacks have content to draw from. The stacks take no
-clicks; remove a module or all of them in the same place.
+### Extended data and graphs
+
+- **Extended data on the desktop**, in the Data section, adds the extended
+  rows to the stacks. It is independent from the bar tooltip's **Extended
+  data** setting, off by default, and resizes the stacks immediately, even
+  while a window covers them.
+- **Bar tooltip graphs** and **Desktop widget graphs** each carry their own
+  **Scale**: turning one off removes that surface's history only.
+
+### Display
+
+- The desktop widgets have their own address mask (shown only while a NET
+  bubble is on the desktop; the value is kept when it leaves), section
+  separators and secondary-text opacity.
+- **Text title** and **Logo title** choose whether a bubble's title shows the
+  module name, the bar segment's icon (a bolt for Power), or both.
+- A slider keeps only the X hottest selected sensors in a **Sensors** bubble
+  (0 = all, capped by how many are selected); the bar tooltip always lists
+  every selected sensor.
+
+### Behaviour
+
+- The stacks leave the space the bar reserves: a top-right stack starts under
+  a top bar, and a vertical bar pushes it sideways.
+- Each bubble shows the module tooltip content without the process tables,
+  and repeats the current value at the right end of its title (`21%`,
+  `7.3 GiB`, `61 °C`). It follows the collected sample whether or not the
+  module is shown in the bar.
+- For Network and Disk the title carries an oriented rate instead: Network
+  shows the busier direction (`↓ 32M/s`, `↑ 4.1M/s`), Disk the instantaneous
+  I/O rate with its direction (`↓` write, `↑` read).
+- A visible stack follows the fast interval. Once a mapped window covers it
+  entirely, it pulls its content once a minute; the sampler keeps running, so
+  the five-minute graphs stay complete and the stack is current as soon as it
+  is revealed. A partial overlap keeps the fast interval.
+- A source is sampled while it is checked in Data, even if the bar hides it;
+  unchecking it hides its desktop widget too.
+- YASSM stays in the bar (the Bar widgets list keeps at least one consumer),
+  so an instance always exists and the stacks have content to draw from.
+- The stacks take no clicks; remove a module, or all of them, in the same
+  place.
 
 ## Tooltips
 

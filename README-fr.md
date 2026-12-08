@@ -119,65 +119,84 @@ déclenche son action.
 
 ## Widgets de bureau
 
-**Réglages → Widgets de bureau** peut garder les infobulles des modules sur le
-bureau, comme des surfaces permanentes et transparentes aux clics : sur le
-papier peint, sous toutes les fenêtres, sur l'écran choisi. On ajoute un widget
-avec le bouton **+** ; il prend l'un des six coins proposés pour le sens
-d'**Empilement** courant : en colonne, à gauche, au milieu ou à droite, en
-haut ou en bas ; en ligne, à gauche ou à droite, en haut, au milieu ou en bas.
-Les modules d'un même coin partagent une seule surface. **Empilement** les
-dispose en colonne (vertical) ou en ligne (horizontal). L'écran, l'opacité, la
-marge et l'espacement sont partagés par les piles. **Espace de travail** garde les piles sur tous les espaces (par défaut) ou sur un seul numéro ; ce sont les numéros que la barre affiche, dix par écran, donc « 2 » désigne le deuxième espace de l'écran même si Hyprland lui donne l'id 12. Hyprland ne liant aucune surface layer à un espace, la surface est démontée ailleurs plutôt que déplacée, et elle revient avec un contenu à jour. En colonne, chaque bulle
-d'une pile prend sa largeur la plus large, plafonnée à 450 px ; en ligne,
-chaque bulle d'une pile prend sa hauteur la plus haute. Chaque pile est
-réduite d'un bloc quand elle ne tient pas, indépendamment des autres. En
-colonne, les séparateurs de section remplissent cette largeur partagée : une
-bulle dont les lignes sont étroites (GPU, swap) trace quand même ses filets
-d'un bord à l'autre, avec le graphe centré dedans, au lieu de garder un filet
-court à sa largeur naturelle.
+Les infobulles des modules peuvent rester sur le bureau comme des surfaces
+permanentes et transparentes aux clics : sur le papier peint, sous toutes les
+fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 
-**Données étendues sur le bureau**, dans la section Données, ajoute les lignes
-étendues aux piles. Elle est indépendante du réglage **Données étendues** de
-l'infobulle de la barre, juste au-dessus, est désactivée par défaut, et un
-changement redimensionne les piles immédiatement, même sous une fenêtre.
+### Emplacement
 
-Les deux lignes de graphes de la section Données — **Graphes des infobulles
-de barre** et **Graphes des widgets de bureau** — ont chacune leur
-**Échelle** : en désactiver une ne retire l'historique que de cette surface.
+- **+** ajoute un widget. Il prend l'un des six coins proposés pour le sens
+  d'**Empilement** courant : en colonne, à gauche, au milieu ou à droite, en
+  haut ou en bas ; en ligne, à gauche ou à droite, en haut, au milieu ou en
+  bas.
+- Les modules d'un même coin partagent une seule surface ; **Empilement** les
+  dispose en colonne (vertical) ou en ligne (horizontal).
+- L'écran, l'opacité, la marge et l'espacement sont partagés par les piles.
+- **Espace de travail** garde les piles sur tous les espaces (par défaut) ou
+  sur un seul numéro. Ce sont les numéros que la barre affiche, dix par
+  écran : « 2 » désigne donc le deuxième espace de l'écran même si Hyprland
+  lui donne l'id 12. Hyprland ne lie aucune surface layer à un espace : la
+  surface est démontée ailleurs plutôt que déplacée, et revient avec un
+  contenu à jour.
 
-Les lignes d'affichage des widgets de bureau ont aussi leur propre masquage
-des adresses (affiché seulement tant qu'une bulle NET est sur le bureau ; la
-valeur est conservée quand elle part), leurs propres séparateurs de sections
-et leur propre opacité du texte secondaire, indépendants de ceux de
-l'infobulle de la barre ; **Titre texte** et **Titre logo** choisissent si le
-titre d'une bulle montre le nom du module, l'icône du segment de barre (un
-éclair pour Puissance), ou les deux. Un curseur
-limite une bulle **Capteurs** aux X capteurs sélectionnés les plus chauds
-(0 = tous, plafonné au nombre sélectionné) ; l'infobulle de barre, elle, liste
-toujours tous les capteurs sélectionnés.
+### Dimensions
 
-Les piles laissent la place réservée par la barre : une pile en haut à droite
-commence sous une barre haute, et une barre verticale la décale sur le côté.
-Elles affichent le contenu de l'infobulle du module, sans les tables de
-processus. Chaque bulle répète la valeur courante du module à droite de son
-titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le
-module soit affiché ou non dans la barre. Pour le réseau et le disque, le
-titre affiche un débit orienté : le réseau la direction la plus active des
-deux (`↓ 32M/s`, `↑ 4,1M/s`), le disque le débit instantané d'E/S avec sa
-direction (`↓` écriture, `↑` lecture). Chaque
-pile suit l'intervalle
-rapide tant qu'elle est visible ; dès
-qu'une fenêtre la recouvre entièrement, elle ne tire son contenu qu'une fois
-par minute. L'échantillonneur continue, donc les graphes de cinq minutes
-restent complets et les piles sont à jour dès qu'elles sont révélées. Un
-recouvrement partiel les laisse à l'intervalle rapide.
+- En colonne, chaque bulle d'une pile prend sa largeur la plus large,
+  plafonnée à 450 px ; en ligne, chaque bulle prend sa hauteur la plus haute.
+- Chaque pile est réduite d'un bloc quand elle ne tient pas, indépendamment
+  des autres.
+- En colonne, les séparateurs de section remplissent cette largeur partagée :
+  une bulle dont les lignes sont étroites (GPU, swap) trace quand même ses
+  filets d'un bord à l'autre, avec le graphe centré dedans, au lieu de garder
+  un filet court à sa largeur naturelle.
 
-Une source est échantillonnée tant qu'elle est cochée dans Données, même si
-la barre la cache ; la décocher masque aussi son widget de bureau. YASSM reste
-dans la barre, en revanche : la liste Widgets de barre garde au moins un
-consommateur, donc une instance existe toujours et les piles ont du contenu à
-afficher. Les piles ne prennent aucun clic ; on retire un module ou tous au
-même endroit.
+### Données étendues et graphes
+
+- **Données étendues sur le bureau**, dans la section Données, ajoute les
+  lignes étendues aux piles. Elle est indépendante du réglage **Données
+  étendues** de l'infobulle de la barre, désactivée par défaut, et un
+  changement redimensionne les piles immédiatement, même sous une fenêtre.
+- **Graphes des infobulles de barre** et **Graphes des widgets de bureau** ont
+  chacune leur **Échelle** : en désactiver une ne retire l'historique que de
+  cette surface.
+
+### Affichage
+
+- Les widgets de bureau ont leur propre masquage des adresses (affiché
+  seulement tant qu'une bulle NET est sur le bureau ; la valeur est conservée
+  quand elle part), leurs propres séparateurs de sections et leur propre
+  opacité du texte secondaire.
+- **Titre texte** et **Titre logo** choisissent si le titre d'une bulle montre
+  le nom du module, l'icône du segment de barre (un éclair pour Puissance), ou
+  les deux.
+- Un curseur limite une bulle **Capteurs** aux X capteurs sélectionnés les
+  plus chauds (0 = tous, plafonné au nombre sélectionné) ; l'infobulle de
+  barre, elle, liste toujours tous les capteurs sélectionnés.
+
+### Comportement
+
+- Les piles laissent la place réservée par la barre : une pile en haut à
+  droite commence sous une barre haute, et une barre verticale la décale sur
+  le côté.
+- Chaque bulle affiche le contenu de l'infobulle du module, sans les tables de
+  processus, et répète la valeur courante à droite de son titre (`21 %`,
+  `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le module soit
+  affiché ou non dans la barre.
+- Pour le réseau et le disque, le titre affiche un débit orienté : le réseau
+  la direction la plus active des deux (`↓ 32M/s`, `↑ 4,1M/s`), le disque le
+  débit instantané d'E/S avec sa direction (`↓` écriture, `↑` lecture).
+- Une pile visible suit l'intervalle rapide. Dès qu'une fenêtre la recouvre
+  entièrement, elle ne tire son contenu qu'une fois par minute ;
+  l'échantillonneur continue, donc les graphes de cinq minutes restent
+  complets et la pile est à jour dès qu'elle est révélée. Un recouvrement
+  partiel la laisse à l'intervalle rapide.
+- Une source est échantillonnée tant qu'elle est cochée dans Données, même si
+  la barre la cache ; la décocher masque aussi son widget de bureau.
+- YASSM reste dans la barre (la liste Widgets de barre garde au moins un
+  consommateur), donc une instance existe toujours et les piles ont du
+  contenu à afficher.
+- Les piles ne prennent aucun clic ; on retire un module, ou tous, au même
+  endroit.
 
 ## Infobulles
 
