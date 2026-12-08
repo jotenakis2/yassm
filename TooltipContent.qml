@@ -1007,21 +1007,24 @@ QtObject {
                 const valueWidth = 6;
                 const gap = 2;
                 const windows = ["10s", "60s", "300s"];
-                const header = " ".repeat(labelWidth + gap) + windows.map(function (value) {
+                const blockWidth = windows.length * valueWidth + (windows.length - 1) * gap;
+                const tableTarget = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), labelWidth + 1 + blockWidth);
+                // The resource labels sit at the block's left edge, like every
+                // other row of the bubble; the three windows stay one centred
+                // group over the bubble's width.
+                const columnStart = Math.max(labelWidth + 1, Math.floor((tableTarget - blockWidth) / 2));
+                const header = " ".repeat(columnStart) + windows.map(function (value) {
                     return value.padStart(valueWidth);
                 }).join(" ".repeat(gap));
-                const tableWidth = labelWidth + gap + windows.length * valueWidth + (windows.length - 1) * gap;
-                const tableTarget = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), tableWidth);
-                const tableIndent = " ".repeat(Math.max(0, Math.floor((tableTarget - tableWidth) / 2)));
 
-                lines.push(dimMark + tableIndent + header + dimEndMark);
+                lines.push(dimMark + header + dimEndMark);
 
                 for (let i = 0; i < resources.length; i++) {
                     const values = resources[i].values.map(function (value) {
                         return (Number(value || 0).toFixed(1) + "%").padStart(valueWidth);
                     });
 
-                    lines.push(tableIndent + resources[i].label.padEnd(labelWidth) + " ".repeat(gap) + values.join(" ".repeat(gap)));
+                    lines.push(resources[i].label.padEnd(columnStart) + values.join(" ".repeat(gap)));
                 }
             }
 
