@@ -7,7 +7,8 @@ the current HEAD; pick a tag to stay on a version.
 
 - **The LOAD bubble can show a pressure table.** Settings → Bar tooltips and
   Settings → Desktop widgets each get a **LOAD pressure table** toggle: the
-  CPU, RAM and disk PSI averages (10 s, 60 s, 300 s) under the load graph. The
+  CPU, RAM and disk PSI **some** averages (10 s, 60 s, 300 s) under the load
+  graph, centred in the bubble. The
   LOAD tooltip registers for the pressure samplers while the table is on.
 - **Settings can be exported and imported.** Two icons at the top right of the
   panel write the plugin entry to a JSON file you choose, or read one back.

@@ -170,6 +170,8 @@ checkFor("Desktop LOAD pressure is a setting", bar, 'setting("desktopLoadPressur
 checkFor("The LOAD table follows the widget opt-in", tooltip, "if (ctx.loadPressure === true) {");
 checkFor("LOAD pressure registers its sampler", bar, "const loadPressureReads = (root.loadPressure && root.hoveredSegment === \"load\")");
 checkFor("The pressure table has one row per resource", tooltip, 'label: Yassm.I18n.t("title.ram"),');
+checkFor("The pressure table says some", tooltip, 'Yassm.I18n.t("head.pressure") + " · " + Yassm.I18n.t("psi.some")');
+checkFor("The pressure table is centred", tooltip, "const tableIndent = \" \".repeat(Math.max(0, Math.floor((tableTarget - tableWidth) / 2)));");
 checkFor("Pulse core numbers use subscripts", tooltip, "const subscripts = \"₀₁₂₃₄₅₆₇₈₉\";");
 checkFor("Settings exposes the core display", panel, "settings.core_display");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");

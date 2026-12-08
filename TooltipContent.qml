@@ -982,7 +982,7 @@ QtObject {
                 // Optional PSI table in the LOAD bubble: one row per resource,
                 // the three average windows as columns.
                 lines.push("");
-                lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
+                lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure") + " · " + Yassm.I18n.t("psi.some"));
 
                 const resources = [
                     {
@@ -1010,15 +1010,18 @@ QtObject {
                 const header = " ".repeat(labelWidth + gap) + windows.map(function (value) {
                     return value.padStart(valueWidth);
                 }).join(" ".repeat(gap));
+                const tableWidth = labelWidth + gap + windows.length * valueWidth + (windows.length - 1) * gap;
+                const tableTarget = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), tableWidth);
+                const tableIndent = " ".repeat(Math.max(0, Math.floor((tableTarget - tableWidth) / 2)));
 
-                lines.push(dimMark + header + dimEndMark);
+                lines.push(dimMark + tableIndent + header + dimEndMark);
 
                 for (let i = 0; i < resources.length; i++) {
                     const values = resources[i].values.map(function (value) {
                         return (Number(value || 0).toFixed(1) + "%").padStart(valueWidth);
                     });
 
-                    lines.push(resources[i].label.padEnd(labelWidth) + " ".repeat(gap) + values.join(" ".repeat(gap)));
+                    lines.push(tableIndent + resources[i].label.padEnd(labelWidth) + " ".repeat(gap) + values.join(" ".repeat(gap)));
                 }
             }
 
