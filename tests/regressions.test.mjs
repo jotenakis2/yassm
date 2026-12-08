@@ -264,6 +264,9 @@ checkFor("Sizes keep a decimal below ten", format, "Math.round(number * 10) / 10
 checkFor("RAM and swap follow the GiB rule", format, "roundSize(value, \"GiB\") + \" GiB\"");
 checkFor("CPU pressure reads left, centre, right", tooltip, "pressureLine(metrics.cpuPressure10");
 checkFor("DISK pressure reads three columns", tooltip, "metrics.ioPressureFull300, true, diskFloor)");
+checkFor("RAM pressure reads the same table", tooltip, "metrics.memoryPressureFull300, true, ramPressureWidth)");
+checkFor("The RAM and DISK labels sit at the left edge", tooltip, "const columnStart = Math.max(labelWidth + 1, Math.floor((target - blockWidth) / 2));");
+checkFor("The RAM and DISK columns stay one centred group", tooltip, "return label.padEnd(columnStart) + values.map(function (value) {");
 checkFor("Process owners are right-aligned", tooltip, "row.owner.padStart(ow)");
 checkFor("Process owners sit on the block edge", tooltip, "spreadCells(left, owner, floor)");
 checkFor("The bar disk rows right-align their values", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");

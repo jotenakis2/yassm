@@ -570,24 +570,20 @@ QtObject {
         });
         const labelWidth = 4;
         // Fixed columns: PSI values never shift when a digit appears.
-        const valueWidth = 7;
+        const valueWidth = 6;
 
         if (wide === true) {
-            // DISK: the three intervals are the columns, some and full the
-            // rows. The value columns are spread across the available width,
-            // so the table fills the block instead of hugging the left edge.
-            const target = Math.max(Number(width) || 0, labelWidth + 2 + valueWidth * 3 + 4);
-            const first = labelWidth + 2;
-            const last = target - valueWidth;
-            const middle = Math.round((first + last) / 2);
+            // DISK and RAM: the three intervals are the columns, some and full
+            // the rows. The labels sit at the left edge like the other rows of
+            // the bubble; the columns stay one block centred over its width.
+            const gap = 2;
+            const blockWidth = labels.length * valueWidth + (labels.length - 1) * gap;
+            const target = Math.max(Number(width) || 0, labelWidth + 1 + blockWidth);
+            const columnStart = Math.max(labelWidth + 1, Math.floor((target - blockWidth) / 2));
             const row = function (label, values) {
-                let line = label.padEnd(first);
-
-                line += values[0].padEnd(middle - first);
-                line += values[1].padEnd(last - middle);
-                line += values[2];
-
-                return line;
+                return label.padEnd(columnStart) + values.map(function (value) {
+                    return value.padStart(valueWidth);
+                }).join(" ".repeat(gap));
             };
             const head = row("", labels);
             const someLine = row(Yassm.I18n.t("psi.some"), some);
