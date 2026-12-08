@@ -451,6 +451,13 @@ groups, one open at a time, with collapsible sub-sections where useful:
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.
 
+**Export settings** and **Import settings** sit at the top right of the panel.
+Export writes the plugin entry to a JSON file you choose; import validates it
+and asks before replacing anything. The import never runs a click command: the
+file's commands are listed and skipped unless you confirm them separately.
+Both paths are limited to a regular 256 KiB file, and the importer never
+executes what it reads.
+
 ### Floating windows
 
 YASSM leaves window rules to you. It opens its helper windows (custom command,
@@ -473,8 +480,9 @@ Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` and `systemd`. Optional:
 `btop` or `htop` (left-click target), `ip` (network addresses), `curl` only for
 the opt-in WAN lookup (public address and country flag),
 `iw` or `nmcli` (Wi-Fi detail), `ping` (NET latency), `nvidia-smi` (NVIDIA GPU),
-`less` (alerts and sensors reports), `sensors` (sensors report), UPower and
-NetworkManager (battery and SSID). A missing
+`less` (alerts and sensors reports), `sensors` (sensors report), `zenity`
+(settings export/import file picker), UPower and NetworkManager (battery and
+SSID). A missing
 optional tool simply hides the corresponding field.
 
 ## Update

@@ -172,6 +172,11 @@ checkFor("The snapshot filters on the history scope", metrics, "const scope = me
 checkFor("The snapshot skips an unused GPU", metrics, 'metrics.gpuKind !== "none"');
 checkFor("A disabled source clears its history", metrics, "if (!metrics.cpuEnabled) {");
 checkFor("An empty snapshot is not written", bar, "Object.keys(snapshot.series).length === 0");
+checkFor("Settings export uses the guarded script", panel, 'resolvedUrl("scripts/settings-export.sh")');
+checkFor("Settings import uses the guarded script", panel, 'resolvedUrl("scripts/settings-import.sh")');
+checkFor("Imported click commands are separated", panel, 'value[id].indexOf("cmd:") === 0');
+checkFor("Imported commands need a second confirmation", panel, "root.commandText = Yassm.I18n.tf(\"settings.import_commands_question\"");
+checkNotFor("Import never executes the file", panel, "execDetached");
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
 checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), ifaceFloor)");
 checkFor("Desktop disk rows share one width", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");

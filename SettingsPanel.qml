@@ -39,6 +39,350 @@ PanelWindow {
         }
     }
 
+    // Export / import of the plugin entry, through a file the user picks.
+    // The import never runs a click command: command entries are only written
+    // after a second, explicit confirmation.
+    readonly property string exportScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/settings-export.sh").toString().replace("file://", ""))
+    readonly property string importScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/settings-import.sh").toString().replace("file://", ""))
+    readonly property string defaultExportPath: (Quickshell.env("HOME") || "") + "/yassm-settings.json"
+    property string exportPath: ""
+    property string importPath: ""
+    property var pendingImport: null
+    property string confirmText: ""
+    property string commandText: ""
+
+    function notify(text) {
+        infoProcess.message = text;
+        infoProcess.running = true;
+    }
+
+    function fail(text) {
+        errorProcess.message = text;
+        errorProcess.running = true;
+    }
+
+    function startExport(path) {
+        if (path === "" || !root.hostWidget) {
+            return;
+        }
+
+        const settings = root.hostWidget.settingsEntry();
+        const payload = JSON.stringify({
+            plugin: "io.github.jotenakis2.yassm",
+            format: 1,
+            settings: settings
+        }, null, 2);
+
+        root.exportPath = path;
+        exportWriter.payload = payload;
+        exportWriter.running = true;
+    }
+
+    function startImport(path) {
+        if (path === "" || !root.hostWidget) {
+            return;
+        }
+
+        root.importPath = path;
+        importReader.running = true;
+    }
+
+    function settingValueAllowed(value) {
+        if (Array.isArray(value)) {
+            return value.every(function (entry) {
+                return typeof entry === "string" || typeof entry === "number" || typeof entry === "boolean";
+            });
+        }
+
+        if (value !== null && typeof value === "object") {
+            return true;
+        }
+
+        if (typeof value === "boolean" || typeof value === "string") {
+            return true;
+        }
+
+        return typeof value === "number" && Number.isFinite(value);
+    }
+
+    function parseImport(content) {
+        if (String(content).trim() === "") {
+            return;
+        }
+
+        let data;
+
+        try {
+            data = JSON.parse(content);
+        } catch (error) {
+            root.fail(Yassm.I18n.t("settings.file_error"));
+            return;
+        }
+
+        if (data === null || typeof data !== "object" || data.plugin !== "io.github.jotenakis2.yassm" || data.format !== 1 || data.settings === null || typeof data.settings !== "object" || Array.isArray(data.settings)) {
+            root.fail(Yassm.I18n.t("settings.import_invalid"));
+            return;
+        }
+
+        const apply = {};
+        const commands = {};
+        let skipped = 0;
+        let keys = 0;
+
+        for (const key in data.settings) {
+            keys += 1;
+
+            if (keys > 512) {
+                skipped += 1;
+                continue;
+            }
+
+            if (key === "id" || key === "settingsEntry" || key === "__proto__" || key === "constructor" || key === "prototype") {
+                continue;
+            }
+
+            const value = data.settings[key];
+
+            if (key === "clickApps") {
+                if (value === null || typeof value !== "object" || Array.isArray(value)) {
+                    skipped += 1;
+                    continue;
+                }
+
+                const safe = {};
+
+                for (const id in value) {
+                    if (typeof value[id] !== "string") {
+                        skipped += 1;
+                    } else if (value[id].indexOf("cmd:") === 0) {
+                        commands[id] = value[id];
+                    } else {
+                        safe[id] = value[id];
+                    }
+                }
+
+                if (Object.keys(safe).length > 0) {
+                    apply.clickApps = safe;
+                }
+
+                continue;
+            }
+
+            if (!root.settingValueAllowed(value)) {
+                skipped += 1;
+                continue;
+            }
+
+            if (key === "dataModules" || key === "desktopWidgets" || key === "sensorNames" || key === "mounts" || key === "hiddenSensors") {
+                if (value === null || typeof value !== "object") {
+                    skipped += 1;
+                    continue;
+                }
+            }
+
+            apply[key] = value;
+        }
+
+        const appliedCount = Object.keys(apply).length;
+        const commandCount = Object.keys(commands).length;
+
+        if (appliedCount === 0 && commandCount === 0) {
+            root.notify(Yassm.I18n.t("settings.import_nothing"));
+            return;
+        }
+
+        root.pendingImport = {
+            apply: apply,
+            commands: commands,
+            skipped: skipped
+        };
+
+        if (appliedCount === 0) {
+            // Only commands: ask the command question straight away.
+            root.commandText = Yassm.I18n.tf("settings.import_commands_question", [commandCount]);
+            commandConfirm.running = true;
+            return;
+        }
+
+        let text = Yassm.I18n.tf("settings.import_confirm", [appliedCount, root.importPath]);
+
+        if (skipped > 0) {
+            text += "\n\n" + Yassm.I18n.tf("settings.import_skipped", [skipped]);
+        }
+
+        if (commandCount > 0) {
+            text += "\n\n" + Yassm.I18n.tf("settings.import_commands_warning", [commandCount]);
+        }
+
+        root.confirmText = text;
+        importConfirm.running = true;
+    }
+
+    function applyImport(withCommands) {
+        const pending = root.pendingImport;
+
+        root.pendingImport = null;
+
+        if (!pending || !root.hostWidget) {
+            return;
+        }
+
+        const host = root.hostWidget;
+        const stored = host.settingsEntry().clickApps;
+        const clickApps = Object.assign({}, stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {});
+        let count = 0;
+
+        if (pending.apply.clickApps) {
+            Object.assign(clickApps, pending.apply.clickApps);
+        }
+
+        if (withCommands && Object.keys(pending.commands).length > 0) {
+            Object.assign(clickApps, pending.commands);
+        }
+
+        for (const key in pending.apply) {
+            if (key === "clickApps") {
+                continue;
+            }
+
+            host.updateSetting(key, pending.apply[key]);
+            count += 1;
+        }
+
+        if (pending.apply.clickApps || (withCommands && Object.keys(pending.commands).length > 0)) {
+            host.updateSetting("clickApps", clickApps);
+            count += 1;
+        }
+
+        root.notify(Yassm.I18n.tf("settings.import_done", [count]));
+    }
+
+    Process {
+        id: exportPicker
+
+        command: ["timeout", "120", "zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=" + Yassm.I18n.t("settings.export_title"), "--filename=" + root.defaultExportPath, "--file-filter=JSON | *.json"]
+
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.startExport(text.trim())
+        }
+
+        onExited: function (exitCode) {
+            if (exitCode !== 0 && exitCode !== 1) {
+                console.warn("yassm: export picker exited with", exitCode);
+            }
+        }
+    }
+
+    Process {
+        id: importPicker
+
+        command: ["timeout", "120", "zenity", "--file-selection", "--open", "--title=" + Yassm.I18n.t("settings.import_title"), "--file-filter=JSON | *.json"]
+
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.startImport(text.trim())
+        }
+
+        onExited: function (exitCode) {
+            if (exitCode !== 0 && exitCode !== 1) {
+                console.warn("yassm: import picker exited with", exitCode);
+            }
+        }
+    }
+
+    Process {
+        id: exportWriter
+
+        property string payload: ""
+
+        command: ["timeout", "5", "bash", root.exportScriptPath, root.exportPath]
+        stdinEnabled: true
+        running: false
+
+        onStarted: {
+            if (exportWriter.payload !== "") {
+                exportWriter.write(exportWriter.payload);
+                exportWriter.payload = "";
+            }
+
+            exportWriter.stdinEnabled = false;
+        }
+
+        onExited: function (exitCode) {
+            exportWriter.stdinEnabled = true;
+
+            if (exitCode === 0) {
+                root.notify(Yassm.I18n.tf("settings.export_done", [root.exportPath]));
+            } else {
+                root.fail(Yassm.I18n.t("settings.file_error"));
+            }
+        }
+    }
+
+    Process {
+        id: importReader
+
+        command: ["timeout", "5", "bash", root.importScriptPath, root.importPath]
+
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.parseImport(text)
+        }
+
+        onExited: function (exitCode) {
+            if (exitCode !== 0 && exitCode !== 124) {
+                root.fail(Yassm.I18n.t("settings.file_error"));
+            }
+        }
+    }
+
+    Process {
+        id: importConfirm
+
+        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.confirmText]
+
+        onExited: function (exitCode) {
+            if (exitCode !== 0) {
+                root.pendingImport = null;
+                return;
+            }
+
+            if (root.pendingImport && Object.keys(root.pendingImport.commands).length > 0) {
+                root.commandText = Yassm.I18n.tf("settings.import_commands_question", [Object.keys(root.pendingImport.commands).length]);
+                commandConfirm.running = true;
+            } else {
+                root.applyImport(false);
+            }
+        }
+    }
+
+    Process {
+        id: commandConfirm
+
+        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.commandText]
+
+        onExited: function (exitCode) {
+            root.applyImport(exitCode === 0);
+        }
+    }
+
+    Process {
+        id: infoProcess
+
+        property string message: ""
+
+        command: ["timeout", "120", "zenity", "--info", "--title=YASSM", "--text=" + message]
+    }
+
+    Process {
+        id: errorProcess
+
+        property string message: ""
+
+        command: ["timeout", "120", "zenity", "--error", "--title=YASSM", "--text=" + message]
+    }
+
     readonly property var missingDeps: Yassm.SystemMetrics.missingDeps
     readonly property var missingRequired: root.missingDeps.filter(function (dep) {
         return dep.kind === "required";
@@ -1351,6 +1695,31 @@ PanelWindow {
                 text: root.pluginVersion !== "" ? Yassm.I18n.t("settings.gear") + " · " + root.pluginVersion : Yassm.I18n.t("settings.gear")
                 x: settingsPanel.width - width - root.panelPadding
                 y: gearIcon.y + gearIcon.height + Style.space(4)
+            }
+        }
+
+        Row {
+            id: settingsFileButtons
+
+            x: gearIcon.x - implicitWidth - Style.space(6)
+            y: gearIcon.y + Math.round((gearIcon.height - implicitHeight) / 2)
+            spacing: Style.space(2)
+            z: 3
+
+            PanelActionButton {
+                iconText: "\uF019"
+                tooltipText: Yassm.I18n.t("settings.export")
+                foreground: Commons.Color.popups.text
+                hoverColor: Commons.Color.accent
+                onClicked: exportPicker.running = true
+            }
+
+            PanelActionButton {
+                iconText: "\uF093"
+                tooltipText: Yassm.I18n.t("settings.import")
+                foreground: Commons.Color.popups.text
+                hoverColor: Commons.Color.accent
+                onClicked: importPicker.running = true
             }
         }
 

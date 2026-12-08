@@ -12,7 +12,7 @@ fail() {
 
 omarchy plugin validate .
 
-bash -n check.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/proc-snapshot.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
+bash -n check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/proc-snapshot.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
 
 # `shellcheck` must be the real ShellCheck: until 2026-11-19 the name was
 # served by shuck's compatibility engine, which omits the optional style rules
@@ -33,7 +33,7 @@ fi
 
 if [[ -n ${shellcheck_bin} ]]; then
 	# Every script must pass all ShellCheck checks, including style ones.
-	"${shellcheck_bin}" --enable=all check.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/proc-snapshot.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
+	"${shellcheck_bin}" --enable=all check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/proc-snapshot.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
 fi
 
 # The graph geometry and the trend are plain functions: node runs the same
@@ -115,6 +115,35 @@ grep -q '"probe":false' "${history_tmp}/yassm/history.json" \
 	|| fail "save-history.sh did not store the argument payload"
 
 rm -rf -- "${history_tmp}"
+
+# Settings transfer: export is atomic and private, import refuses a link or an
+# oversized file.
+settings_tmp=$(mktemp -d "${TMPDIR:-/tmp}/yassm-settings.XXXXXX")
+
+printf '%s' '{"plugin":"probe","format":1,"settings":{"refreshInterval":2}}' >"${settings_tmp}/in.json"
+printf '%s' '{"probe":true}' | bash scripts/settings-export.sh "${settings_tmp}/out.json" \
+	|| fail "settings-export.sh refused a valid payload"
+
+[[ -f ${settings_tmp}/out.json ]] || fail "settings-export.sh did not write the file"
+settings_mode=$(stat -c %a "${settings_tmp}/out.json") || fail "settings-export.sh produced no mode"
+[[ ${settings_mode} == 600 ]] || fail "settings-export.sh did not make the file private"
+grep -q '"probe":true' "${settings_tmp}/out.json" || fail "settings-export.sh lost the payload"
+
+settings_out=$(bash scripts/settings-import.sh "${settings_tmp}/out.json") \
+	|| fail "settings-import.sh could not read the file"
+[[ ${settings_out} == *'"probe":true'* ]] || fail "settings-import.sh did not print the file"
+
+ln -s "${settings_tmp}/out.json" "${settings_tmp}/link.json"
+if bash scripts/settings-import.sh "${settings_tmp}/link.json" >/dev/null 2>&1; then
+	fail "settings-import.sh followed a link"
+fi
+
+truncate -s 300000 "${settings_tmp}/big.json"
+if bash scripts/settings-import.sh "${settings_tmp}/big.json" >/dev/null 2>&1; then
+	fail "settings-import.sh accepted an oversized file"
+fi
+
+rm -rf -- "${settings_tmp}"
 
 # Installation date: a truncated log must not become the install fingerprint,
 # while an intact log keeps its first transaction.

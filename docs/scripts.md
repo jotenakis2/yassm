@@ -40,6 +40,9 @@ Quickshell (QML)
 │   ├── command-view.sh       run it, then "Press Enter"
 │   ├── sensors-open.sh       open the sensors report
 │   └── alerts-view.sh        alerts report in a pager
+├── SettingsPanel.qml ── settings transfer
+│   ├── settings-export.sh    writes a chosen settings JSON
+│   └── settings-import.sh    reads a chosen settings JSON
 ├── sensors-view.sh           (launched by sensors-open.sh)
 └── check.sh                  local quality gate (not used at runtime)
 ```
@@ -82,6 +85,8 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | `save-history.sh` | writes `history.json` | `BarWidget` | 15 s | — |
 | `load-history.sh` | reads `history.json` | `BarWidget` | startup | JSON |
 | `alerts-log.sh` | appends an alert | `BarWidget` | per alert (10 min/kind) | — |
+| `settings-export.sh` | writes the settings file | `SettingsPanel` | on export | — |
+| `settings-import.sh` | reads the settings file | `SettingsPanel` | on import | JSON |
 | `proc-snapshot.sh` | process table | `BarWidget` | CPU tooltip | two sections |
 | `disk-io.sh` | per-process I/O | `BarWidget` | DISK tooltip | `pid<TAB>comm<TAB>read<TAB>write` |
 | `list-apps.sh` | installed applications | `SettingsPanel` | picker opened | `id<TAB>name` |
@@ -481,6 +486,34 @@ series by the downtime and keeps the newest sample on the right.
 
 **Limits**: `flock` is advisory (only cooperating writers are serialised); the
 lock is opened after an `-L` check, inside a 700 directory.
+
+### 4.4 `settings-export.sh`
+
+**Purpose**: write the exported settings JSON to the file the user chose.
+
+**Input**: `<path>`, payload on stdin.
+
+**Flow**: refuse an empty or trailing-slash path, a link, a directory or an
+existing special file; require the parent directory; cap the payload at
+256 KiB; write through an exclusively created file in the target directory,
+`chmod 600`, then `mv -f` (atomic rename).
+
+**Guarantees**: a user-selected path, no unbounded payload, no link followed,
+private file, atomic replacement.
+
+### 4.5 `settings-import.sh`
+
+**Purpose**: read the settings file the user chose.
+
+**Input**: `<path>`.
+
+**Output**: the JSON on stdout.
+
+**Flow**: refuse empty, linked or non-regular paths; refuse a file over
+256 KiB; read with `timeout 5 dd iflag=nofollow bs=65536 count=4`.
+
+**Guarantees**: O_NOFOLLOW, regular file, bounded size. QML validates the JSON
+schema, applies only after confirmation, and never executes imported commands.
 
 ---
 

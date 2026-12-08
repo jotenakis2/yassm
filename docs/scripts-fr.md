@@ -40,6 +40,9 @@ Quickshell (QML)
 │   ├── command-view.sh       exécution + « Appuyez sur Entrée »
 │   ├── sensors-open.sh       ouvre le rapport capteurs
 │   └── alerts-view.sh        rapport d'alertes dans un pager
+├── SettingsPanel.qml ── transfert des réglages
+│   ├── settings-export.sh    écrit le fichier de réglages choisi
+│   └── settings-import.sh    lit le fichier de réglages choisi
 ├── sensors-view.sh           (lancé par sensors-open.sh)
 └── check.sh                  qualité locale (hors exécution du plugin)
 ```
@@ -82,6 +85,8 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | `save-history.sh` | écrit `history.json` | `BarWidget` | 15 s | — |
 | `load-history.sh` | relit `history.json` | `BarWidget` | démarrage | JSON |
 | `alerts-log.sh` | ajoute une alerte | `BarWidget` | à l'alerte (10 min/type) | — |
+| `settings-export.sh` | écrit le fichier de réglages | `SettingsPanel` | à l'export | — |
+| `settings-import.sh` | lit le fichier de réglages | `SettingsPanel` | à l'import | JSON |
 | `proc-snapshot.sh` | table des processus | `BarWidget` | tooltip CPU | 2 sections |
 | `disk-io.sh` | E/S par processus | `BarWidget` | tooltip DISK | `pid<TAB>comm<TAB>lire<TAB>écrire` |
 | `list-apps.sh` | applications installées | `SettingsPanel` | ouverture du sélecteur | `id<TAB>nom` |
@@ -489,6 +494,35 @@ décale les séries du temps d'arrêt et garde la plus récente à droite.
 **Limites** : `flock` est consultatif (seuls les écrivains coopératifs sont
 sérialisés) ; le verrou lui-même est ouvert après un contrôle `-L`, dans un
 répertoire 700.
+
+### 4.4 `settings-export.sh`
+
+**Rôle** : écrire le JSON des réglages dans le fichier choisi.
+
+**Entrée** : `<chemin>`, payload sur stdin.
+
+**Déroulé** : refuse un chemin vide ou terminé par `/`, un lien, un répertoire
+ou un fichier spécial existant ; exige le répertoire parent ; plafonne le
+payload à 256 Kio ; écrit via un fichier exclusivement créé dans le répertoire
+cible, `chmod 600`, puis `mv -f` (rename atomique).
+
+**Garanties** : chemin choisi par l'utilisateur, payload borné, lien non suivi,
+fichier privé, remplacement atomique.
+
+### 4.5 `settings-import.sh`
+
+**Rôle** : lire le fichier de réglages choisi.
+
+**Entrée** : `<chemin>`.
+
+**Sortie** : le JSON sur stdout.
+
+**Déroulé** : refuse un chemin vide, lié ou non régulier ; refuse un fichier de
+plus de 256 Kio ; lit avec `timeout 5 dd iflag=nofollow bs=65536 count=4`.
+
+**Garanties** : O_NOFOLLOW, fichier régulier, taille bornée. QML valide le
+schéma, n'applique qu'après confirmation et n'exécute jamais les commandes
+importées.
 
 ---
 

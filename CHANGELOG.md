@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **Settings can be exported and imported.** Two icons at the top right of the
+  panel write the plugin entry to a JSON file you choose, or read one back.
+  The file is a regular 256 KiB maximum; the import validates it, asks before
+  applying and never runs its click commands unless you confirm them
+  separately.
 - **The CPU cores can draw as a pulse.** **Core display** in Settings → Bar
   tooltips and in Settings → Desktop widgets switches the core section
   between the text grid and one vertical bar per core (two characters tall,

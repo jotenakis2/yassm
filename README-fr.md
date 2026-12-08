@@ -493,6 +493,13 @@ Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Une
 poignée en haut du panneau permet de le déplacer ; la position revient à sa
 place à la réouverture.
 
+**Exporter les réglages** et **Importer les réglages** sont en haut à droite du
+panneau. L'export écrit l'entrée du plugin dans un fichier JSON choisi ;
+l'import le valide et demande confirmation avant de remplacer quoi que ce soit.
+L'import n'exécute jamais une commande de clic : celles du fichier sont
+listées et ignorées sauf confirmation séparée. Les deux chemins sont limités à
+un fichier régulier de 256 Kio, et l'import n'exécute jamais ce qu'il lit.
+
 ### Fenêtres flottantes
 
 YASSM laisse les règles de fenêtres à vous. Il ouvre ses fenêtres d'aide
@@ -518,8 +525,9 @@ Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` et `systemd`. En option 
 uniquement pour la recherche WAN optionnelle (adresse publique et drapeau),
 `iw` ou `nmcli` (détails Wi-Fi), `ping` (latence NET), `nvidia-smi` (GPU NVIDIA),
 `less` (rapports des alertes et des capteurs), `sensors` (rapport des
-capteurs), UPower et NetworkManager (batterie et SSID). Un
-outil optionnel manquant masque simplement le champ correspondant.
+capteurs), `zenity` (sélecteur de fichier pour exporter/importer les réglages),
+UPower et NetworkManager (batterie et SSID). Un outil optionnel manquant masque
+simplement le champ correspondant.
 
 ## Mise à jour
 
