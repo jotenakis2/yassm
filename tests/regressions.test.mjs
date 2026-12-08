@@ -156,7 +156,9 @@ checkFor("The net session read is capped", netSession, "iflag=nofollow bs=1024 c
 checkFor("The history scope is computed by the bar", bar, "readonly property var historyScope");
 checkFor("The bar publishes the history scope", bar, "Yassm.SystemMetrics.setHistoryModules(root.historyScope)");
 checkFor("Core display is a setting", bar, 'setting("coreDisplay", "text")');
+checkFor("Desktop core display is a setting", bar, 'setting("desktopCoreDisplay", "text")');
 checkFor("The tooltip context carries the core display", bar, "coreDisplay: root.coreDisplay,");
+checkFor("The desktop context carries its own core display", bar, "coreDisplay: root.desktopCoreDisplay,");
 checkFor("Cores can draw as a pulse", tooltip, 'ctx.coreDisplay === "pulse"');
 checkFor("The pulse uses one bar per core", tooltip, "const glyphs = \"\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588\";");
 checkFor("Settings exposes the core display", panel, "settings.core_display");

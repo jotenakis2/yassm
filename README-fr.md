@@ -464,9 +464,8 @@ quand c'est utile :
   DISK sur chacune, plus un interrupteur **Adresse publique (ipinfo.io)**,
   désactivé par défaut, seul chemin vers la requête WAN, et un interrupteur
   **Sonde de latence externe (omarchy.org)**, également désactivé par défaut,
-  qui remplace la latence de la passerelle par un ping externe, et un choix
-  **Affichage des cœurs** (Texte, ou Pulse avec une barre verticale par
-  cœur) ; plus **Capteurs** (un
+  qui remplace la latence de la passerelle par un ping externe ; plus
+  **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
   interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
   renommer ; le crayon garde sa colonne sur chaque ligne, donc toutes les
@@ -483,11 +482,12 @@ quand c'est utile :
   **Couleurs** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
-  opacité, opacité du texte secondaire et processus affichés ;
+  affichage des cœurs (Texte ou Pulse), opacité, opacité du texte secondaire
+  et processus affichés ;
 - **Widgets de bureau** : écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
-  séparateurs de sections, opacité, opacité du texte secondaire et nombre de
-  capteurs affichés.
+  affichage des cœurs (Texte ou Pulse), séparateurs de sections, opacité,
+  opacité du texte secondaire et nombre de capteurs affichés.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Une
 poignée en haut du panneau permet de le déplacer ; la position revient à sa

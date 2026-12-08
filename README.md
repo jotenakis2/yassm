@@ -427,8 +427,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
   DISK scale on each; plus a **Public address lookup (ipinfo.io)** toggle,
   off by default, the only path to the WAN query, and an **External latency
   probe (omarchy.org)** toggle, also off by default, that swaps the gateway
-  latency row for an external ping, and a **Core display** choice (Text, or
-  Pulse with one vertical bar per core); plus
+  latency row for an external ping; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
   **Hide all / Show all**, and a pencil to rename a sensor; the pencil keeps
   its column on every row, so the boxes stay the same width; the label is the
@@ -442,11 +441,12 @@ groups, one open at a time, with collapsible sub-sections where useful:
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and is hidden while **Colors** is off);
 - **Bar tooltips**: mask addresses (only while the bar has NET), section
-  separators (none, solid, dashed or dots), opacity, secondary text opacity
-  and processes shown;
+  separators (none, solid, dashed or dots), core display (Text or Pulse),
+  opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: screen, stacking, the widgets with their drag handle
-  and corner, then margin, spacing, address mask, section separators, opacity,
-  secondary text opacity and how many sensors the Capteurs bubble lists.
+  and corner, then margin, spacing, address mask, core display (Text or
+  Pulse), section separators, opacity, secondary text opacity and how many
+  sensors the Capteurs bubble lists.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.
