@@ -301,7 +301,7 @@ PanelWindow {
 
         onStarted: root.hideForDialog()
 
-        command: ["timeout", "120", "zenity", "--file-selection", "--open", "--title=" + Yassm.I18n.t("settings.import_title"), "--file-filter=JSON | *.json"]
+        command: ["timeout", "120", "zenity", "--file-selection", "--title=" + Yassm.I18n.t("settings.import_title"), "--file-filter=JSON | *.json"]
 
         stdout: StdioCollector {
             waitForEnd: true
