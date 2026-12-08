@@ -1206,10 +1206,15 @@ Singleton {
             .concat(values.slice(Math.max(0, values.length - target)));
 
         if (gap > 0) {
+            // The outage is a rest, not a drop to zero: repeat the last known
+            // sample across it, otherwise every graph dives to the floor for
+            // the seconds the shell was restarting.
+            const last = out.length > 0 ? out[out.length - 1] : 0;
+
             out.splice(0, Math.min(gap, out.length));
 
             for (let i = 0; i < gap; i++) {
-                out.push(0);
+                out.push(last);
             }
         }
 

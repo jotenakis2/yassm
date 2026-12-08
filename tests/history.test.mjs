@@ -90,6 +90,30 @@ console.log("same boot");
     check("history consumed", metrics.pendingHistory, null);
 }
 
+console.log("outage");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+
+    // A full window saved twenty seconds ago: the shell was down for a while.
+    // The outage is a rest, not a drop to zero.
+    const window = [];
+
+    for (let i = 1; i <= 300; i++) {
+        window.push(i);
+    }
+
+    api.restoreHistories({ savedAt: Date.now() - 20000, boot: "boot-a", series: { cpu: window } });
+
+    check("the newest sample survives the outage", metrics.cpuHistory[299], 300);
+    check("the outage repeats the last sample", metrics.cpuHistory.slice(-20).filter(function (value) {
+        return value === 300;
+    }).length, 20);
+    check("the outage holds no zero", metrics.cpuHistory.filter(function (value) {
+        return value === 0;
+    }).length, 0);
+}
+
 console.log("other boot");
 {
     const metrics = freshMetrics("boot-b");
