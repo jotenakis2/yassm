@@ -5544,10 +5544,12 @@ PanelWindow {
                             }
                         }
 
-                        PanelSectionHeader {
+                        Text {
                             text: Yassm.I18n.t("settings.theme_bar")
-                            foreground: Commons.Color.popups.text
-                            fontFamily: Style.font.family
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                            font.bold: true
 
                             HoverHandler {
                                 id: themeBarHeaderHover
@@ -5646,10 +5648,12 @@ PanelWindow {
                             }
                         }
 
-                        PanelSectionHeader {
+                        Text {
                             text: Yassm.I18n.t("settings.theme_tooltip")
-                            foreground: Commons.Color.popups.text
-                            fontFamily: Style.font.family
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                            font.bold: true
 
                             HoverHandler {
                                 id: themeTooltipHeaderHover
@@ -5760,10 +5764,12 @@ PanelWindow {
                             }
                         }
 
-                        PanelSectionHeader {
+                        Text {
                             text: Yassm.I18n.t("settings.theme_desktop")
-                            foreground: Commons.Color.popups.text
-                            fontFamily: Style.font.family
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                            font.bold: true
 
                             HoverHandler {
                                 id: themeDesktopHeaderHover
