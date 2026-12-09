@@ -387,9 +387,9 @@ checkFor("Desktop mount names cap at nine cells", tooltip, "const nameCap = 9;")
 checkFor("Desktop mounts keep their last component", tooltip, '"/…/" + parts[parts.length - 1]');
 checkFor("Desktop NET I/O drops the cum parentheses", tooltip, "formatSessionCompact(total, Yassm.I18n.t(\"common.cum\"))");
 checkFor("NET labels drop the IP prefix", tooltip, 'Yassm.I18n.t("net.lan")');
-checkFor("Desktop NET I/O tightens its gap", tooltip, 'ioCell("↑", metrics.networkTxKib, metrics.networkTxSessionKb) + dimEndMark, 0, 1)');
-checkFor("The NET upload row takes the plot's dim run", tooltip, 'lines.push(dimMark + spreadCells("↑ "');
-checkFor("The desktop NET upload cell takes the plot's dim run", tooltip, 'dimMark + ioCell("↑"');
+checkFor("Desktop NET I/O tightens its gap", tooltip, 'ioCell(dimMark + "↑" + dimEndMark, metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1)');
+checkFor("The NET upload arrow takes the plot's dim run", tooltip, 'dimMark + "↑" + dimEndMark + " "');
+checkFor("The desktop NET upload arrow takes the plot's dim run", tooltip, 'ioCell(dimMark + "↑" + dimEndMark,');
 checkFor("NET uses the band formatter", tooltip, "Yassm.Format.formatBand(metrics.wifiFreqMhz)");
 checkFor("Desktop latency is justified", tooltip, 'spreadCells(latencyHost, latency, netFloor())');
 checkFor("Desktop mounts pair two per line", tooltip, 'i + 1 < mounts.length ? spreadCells(left, cell(i + 1), 0, 1) : left');
