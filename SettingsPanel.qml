@@ -5555,30 +5555,16 @@ PanelWindow {
                             Layout.fillWidth: true
                         }
 
-                        Text {
+                        PillButton {
                             id: themeBarReset
 
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.reset")
-                            color: themeBarResetArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.bodySmall
-                            font.bold: true
+                            tip: Yassm.I18n.t("settings.reset_tip")
+                            fontFamily: Style.font.family
+                            foreground: Commons.Color.popups.text
 
-                            MouseArea {
-                                id: themeBarResetArea
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.resetThemeSurface("bar")
-                            }
-
-                            PanelToolTip {
-                                visible: themeBarResetArea.containsMouse
-                                text: Yassm.I18n.t("settings.reset_tip")
-                            }
+                            onClicked: root.resetThemeSurface("bar")
                         }
                     }
 
@@ -5671,56 +5657,28 @@ PanelWindow {
                             Layout.fillWidth: true
                         }
 
-                        Text {
+                        PillButton {
                             id: themeTooltipCopy
 
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.copy_from_desktop")
-                            color: themeTooltipCopyArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.bodySmall
-                            font.bold: true
+                            tip: Yassm.I18n.t("settings.copy_from_desktop_tip")
+                            fontFamily: Style.font.family
+                            foreground: Commons.Color.popups.text
 
-                            MouseArea {
-                                id: themeTooltipCopyArea
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.copyThemeSurface("desktop")
-                            }
-
-                            PanelToolTip {
-                                visible: themeTooltipCopyArea.containsMouse
-                                text: Yassm.I18n.t("settings.copy_from_desktop_tip")
-                            }
+                            onClicked: root.copyThemeSurface("desktop")
                         }
 
-                        Text {
+                        PillButton {
                             id: themeTooltipReset
 
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.reset")
-                            color: themeTooltipResetArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.bodySmall
-                            font.bold: true
+                            tip: Yassm.I18n.t("settings.reset_tip")
+                            fontFamily: Style.font.family
+                            foreground: Commons.Color.popups.text
 
-                            MouseArea {
-                                id: themeTooltipResetArea
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.resetThemeSurface("tooltip")
-                            }
-
-                            PanelToolTip {
-                                visible: themeTooltipResetArea.containsMouse
-                                text: Yassm.I18n.t("settings.reset_tip")
-                            }
+                            onClicked: root.resetThemeSurface("tooltip")
                         }
                     }
 
@@ -5813,56 +5771,28 @@ PanelWindow {
                             Layout.fillWidth: true
                         }
 
-                        Text {
+                        PillButton {
                             id: themeDesktopCopy
 
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.copy_from_tooltip")
-                            color: themeDesktopCopyArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.bodySmall
-                            font.bold: true
+                            tip: Yassm.I18n.t("settings.copy_from_tooltip_tip")
+                            fontFamily: Style.font.family
+                            foreground: Commons.Color.popups.text
 
-                            MouseArea {
-                                id: themeDesktopCopyArea
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.copyThemeSurface("tooltip")
-                            }
-
-                            PanelToolTip {
-                                visible: themeDesktopCopyArea.containsMouse
-                                text: Yassm.I18n.t("settings.copy_from_tooltip_tip")
-                            }
+                            onClicked: root.copyThemeSurface("tooltip")
                         }
 
-                        Text {
+                        PillButton {
                             id: themeDesktopReset
 
                             Layout.alignment: Qt.AlignVCenter
                             text: Yassm.I18n.t("settings.reset")
-                            color: themeDesktopResetArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.bodySmall
-                            font.bold: true
+                            tip: Yassm.I18n.t("settings.reset_tip")
+                            fontFamily: Style.font.family
+                            foreground: Commons.Color.popups.text
 
-                            MouseArea {
-                                id: themeDesktopResetArea
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.resetThemeSurface("desktop")
-                            }
-
-                            PanelToolTip {
-                                visible: themeDesktopResetArea.containsMouse
-                                text: Yassm.I18n.t("settings.reset_tip")
-                            }
+                            onClicked: root.resetThemeSurface("desktop")
                         }
                     }
 

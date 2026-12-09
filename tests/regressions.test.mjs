@@ -13,6 +13,7 @@ const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8"
 const roleTable = readFileSync(new URL("../ThemeRoleTable.qml", import.meta.url), "utf8");
 const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.meta.url), "utf8");
 const compactToggle = readFileSync(new URL("../CompactToggle.qml", import.meta.url), "utf8");
+const pillButton = readFileSync(new URL("../PillButton.qml", import.meta.url), "utf8");
 const openSettings = readFileSync(new URL("../scripts/open-settings.sh", import.meta.url), "utf8");
 const settingsDesktop = readFileSync(new URL("../scripts/yassm-settings.desktop", import.meta.url), "utf8");
 const installOpeners = readFileSync(new URL("../scripts/install-open-settings.sh", import.meta.url), "utf8");
@@ -287,6 +288,9 @@ checkFor("The compact toggle is narrow", compactToggle, "trackWidth: 30");
 checkFor("The compact toggle fills with the accent when on", compactToggle, "color: root.checked ? root.accent : \"transparent\"");
 checkFor("The compact toggle picks a readable knob", compactToggle, "accentLuminance > 0.45");
 checkFor("The compact toggle owns the row click", compactToggle, "root.clicked();");
+checkFor("Reset and copy are pill buttons", panel, 'text: Yassm.I18n.t("settings.reset")\n                            tip:');
+checkFor("The pill button has a rounded wash", pillButton, "radius: height / 2");
+checkFor("The pill button carries its tooltip", pillButton, "PanelToolTip {");
 checkFor("The CLI opens the settings", openSettings, "io.github.jotenakis2.yassm open");
 checkFor("The desktop entry opens the settings", settingsDesktop, "Exec=omarchy-shell io.github.jotenakis2.yassm open");
 checkFor("The installer installs the desktop entry", installOpeners, "yassm-settings.desktop");

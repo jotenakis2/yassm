@@ -216,7 +216,7 @@ fi
 # those categories; anything else is a real issue and fails the check.
 lint_log=${qml_root}/bar-widget.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml DesktopWindow.qml CompactToggle.qml >"${lint_log}" 2>&1 || true
+	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml DesktopWindow.qml CompactToggle.qml PillButton.qml >"${lint_log}" 2>&1 || true
 
 if grep -q '^Error:' "${lint_log}"; then
 	cat "${lint_log}" >&2
