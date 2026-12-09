@@ -457,9 +457,9 @@ PanelWindow {
 
     readonly property int panelWidth: Math.min(Style.space(640), Math.max(Style.space(320), (root.screen ? root.screen.width : Style.space(640)) - root.panelMargin * 2))
     readonly property int panelPadding: Style.space(16)
-    // The scrollbar gets its own gutter: 6 px of track plus a one-centimetre
+    // The scrollbar gets its own gutter: 12 px of track plus a one-centimetre
     // gap from the text, so a right-aligned value never runs under it.
-    readonly property int scrollGutter: Style.space(44)
+    readonly property int scrollGutter: Style.space(50)
     // The banner spans the header, but at half its native ratio: the image is
     // cropped vertically rather than squashed, and the card keeps a compact
     // strip. `panelHeaderHeight` includes the one-pixel rule below it.
@@ -5887,9 +5887,9 @@ PanelWindow {
             id: scrollTrack
 
             visible: root.needsScroll
-            x: settingsFlick.x + settingsFlick.width - Style.space(6)
+            x: settingsFlick.x + settingsFlick.width - Style.space(12)
             y: settingsFlick.y
-            width: Style.space(6)
+            width: Style.space(12)
             height: settingsFlick.height
             radius: width / 2
             color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08)
@@ -5902,16 +5902,16 @@ PanelWindow {
             readonly property real handleHeight: Math.max(Style.space(24), settingsFlick.height * settingsFlick.height / Math.max(1, settingsFlick.contentHeight))
 
             visible: root.needsScroll
-            width: Style.space(6)
+            width: Style.space(12)
             height: handleHeight
             radius: width / 2
             color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.5)
             x: settingsFlick.x + settingsFlick.width - width
             y: settingsFlick.y + (settingsFlick.height - height) * (settingsFlick.contentY / maxOffset)
 
-            // A wider invisible target than the 6 px handle: easy to grab.
+            // A wider invisible target than the 12 px handle: easy to grab.
             MouseArea {
-                width: Style.space(16)
+                width: Style.space(20)
                 height: parent.height
                 x: (parent.width - width) / 2
                 cursorShape: Qt.PointingHandCursor
