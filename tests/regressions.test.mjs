@@ -182,10 +182,11 @@ checkFor("The pulse bar repeats the block at its label width", tooltip, "blocks.
 checkFor("The pulse labels sit under their bars", tooltip, "lines.push(offset + labels);");
 checkFor("Twelve cores keep one line", tooltip, "const fitAll = cores.length <= 12 ? cores.length : maxPerLine;");
 checkNotFor("Pulse does not draw the frequency", tooltip, "freqs += smallMark");
-checkFor("LOAD pressure is a per-surface setting", bar, 'setting("loadPressure", false)');
-checkFor("Desktop LOAD pressure is a setting", bar, 'setting("desktopLoadPressure", false)');
-checkFor("The LOAD table follows the widget opt-in", tooltip, "if (ctx.loadPressure === true) {");
-checkFor("LOAD pressure registers its sampler", bar, "const loadPressureReads = (root.loadPressure && root.hoveredSegment === \"load\")");
+checkFor("LOAD pressure is extended data", panel, '["cpu", "load", "memory"');
+checkFor("The LOAD pressure table follows extended", tooltip, "if (ctx.showExtended === true) {");
+checkFor("LOAD pressure registers its sampler through extended", bar, 'wants("load", root.hoveredSegment === "load")');
+checkFor("Subscriptions follow the per-module flag", bar, "root.extendedFor(module) && hovered");
+checkFor("Disk I/O follows the disk extended flag", bar, 'root.extendedFor("disk") && root.collects("disk")');
 checkFor("The pressure table has one row per resource", tooltip, 'label: Yassm.I18n.t("title.ram"),');
 checkFor("The pressure table says some", tooltip, 'lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.some"));');
 checkFor("The LOAD bubble also shows the full table", tooltip, 'lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.full"));');
@@ -513,8 +514,8 @@ checkFor("The settings show per-module switches", panel, 'root.extendedModuleOn(
 checkFor("The extended module maps are exported", bar, "entry.desktopExtendedModules = root.desktopExtendedModules;");
 checkTrue("Extended data sits in the bar tooltip content", panel.indexOf('text: Yassm.I18n.t("settings.extended")') < panel.indexOf('label: Yassm.I18n.t("settings.mask_addresses")'));
 checkTrue("Extended data sits in the desktop content", panel.indexOf('Yassm.I18n.t("settings.desktop")') < panel.indexOf('text: Yassm.I18n.t("settings.desktop_extended")') && panel.indexOf('text: Yassm.I18n.t("settings.desktop_extended")') < panel.indexOf('Yassm.I18n.t("settings.theme")'));
-checkTrue("Bar tooltip order: extended, mask, load, plot", panel.indexOf('text: Yassm.I18n.t("settings.extended")') < panel.indexOf('label: Yassm.I18n.t("settings.mask_addresses")') && panel.indexOf('label: Yassm.I18n.t("settings.mask_addresses")') < panel.indexOf('label: Yassm.I18n.t("settings.load_pressure")') && panel.indexOf('label: Yassm.I18n.t("settings.load_pressure")') < panel.indexOf('label: Yassm.I18n.t("settings.graphs_bar")'));
-checkTrue("Desktop order: extended, mask, load, plot", panel.indexOf('text: Yassm.I18n.t("settings.desktop_extended")') < panel.lastIndexOf('label: Yassm.I18n.t("settings.mask_addresses")') && panel.lastIndexOf('label: Yassm.I18n.t("settings.mask_addresses")') < panel.lastIndexOf('label: Yassm.I18n.t("settings.load_pressure")') && panel.lastIndexOf('label: Yassm.I18n.t("settings.load_pressure")') < panel.indexOf('label: Yassm.I18n.t("settings.graphs_desktop")'));
+checkTrue("Bar tooltip order: extended, mask, load, plot", panel.indexOf('text: Yassm.I18n.t("settings.extended")') < panel.indexOf('label: Yassm.I18n.t("settings.mask_addresses")') && panel.indexOf('label: Yassm.I18n.t("settings.mask_addresses")') < panel.indexOf('label: Yassm.I18n.t("settings.graphs_bar")'));
+checkTrue("Desktop order: extended, mask, load, plot", panel.indexOf('text: Yassm.I18n.t("settings.desktop_extended")') < panel.lastIndexOf('label: Yassm.I18n.t("settings.mask_addresses")') && panel.lastIndexOf('label: Yassm.I18n.t("settings.mask_addresses")') < panel.indexOf('label: Yassm.I18n.t("settings.graphs_desktop")'));
 checkFor("The panel fits its folded menus", panel, "settingsColumn.implicitHeight + root.panelHeaderHeight + root.panelPadding");
 checkFor("The scrollbar only shows when needed", panel, "settingsFlick.contentHeight > settingsFlick.height + 1");
 checkFor("The scrollbar leaves a text gutter", panel, "settingsFlick.width - root.scrollGutter");

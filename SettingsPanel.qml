@@ -756,12 +756,14 @@ PanelWindow {
     // Modules whose content grows with extended data, in the order the theme
     // submenu lists them. Sensors, load and alerts have no extended block of
     // their own (pressure and sensors each have their own switch).
-    readonly property var extendedModuleKeys: ["cpu", "memory", "swap", "gpu", "disk", "net", "power", "packages", "uptime"]
+    readonly property var extendedModuleKeys: ["cpu", "load", "memory", "swap", "gpu", "disk", "net", "power", "packages", "uptime"]
 
     function extendedModuleLabel(module) {
         switch (String(module)) {
         case "cpu":
             return Yassm.I18n.t("title.cpu");
+        case "load":
+            return Yassm.I18n.t("title.load");
         case "memory":
             return Yassm.I18n.t("title.ram");
         case "swap":
@@ -4312,38 +4314,6 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        HoverHandler {
-                            id: tooltipLoadPressureHover
-                        }
-
-                        PanelToolTip {
-                            visible: tooltipLoadPressureHover.hovered
-                            text: Yassm.I18n.t("settings.load_pressure_tip")
-                        }
-
-                        CompactToggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.load_pressure")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.loadPressure : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("loadPressure", !checked);
-                                }
-                            }
-                        }
-                    }
-
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
 
                         CompactToggle {
                             Layout.fillWidth: true
@@ -5487,37 +5457,6 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        HoverHandler {
-                            id: desktopLoadPressureHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopLoadPressureHover.hovered
-                            text: Yassm.I18n.t("settings.load_pressure_tip")
-                        }
-
-                        CompactToggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.load_pressure")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopLoadPressure : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopLoadPressure", !checked);
                                 }
                             }
                         }

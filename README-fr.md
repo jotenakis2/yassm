@@ -359,8 +359,8 @@ pour les piles de bureau par défaut.
 - **Charge** : un graphe braille des cinq dernières minutes ; le bloc de
   données utilise les colonnes centrées du tableau de pression : 1 min, 5 min
   et 15 min en en-têtes, puis la moyenne de charge et le pourcentage normalisé
-  CPU. Un **tableau de pression LOAD** optionnel (Réglages →
-  Infobulles de barre / Widgets de bureau) ajoute sous le graphe les moyennes
+  CPU. Les données étendues (**Charge** dans Réglages → Infobulles de barre /
+  Widgets de bureau → Données étendues) ajoutent sous le graphe les moyennes
   PSI « some » (partiel) CPU, RAM et disque, puis les moyennes « full »
   (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
   restent au bord gauche et les trois fenêtres forment un bloc centré ;

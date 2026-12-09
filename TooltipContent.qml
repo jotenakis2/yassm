@@ -1092,11 +1092,11 @@ QtObject {
             lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));
             lines.push(loadRow("", cpuValues.slice(0, count)));
 
-            if (ctx.loadPressure === true) {
-                // Optional PSI tables in the LOAD bubble: the three average
-                // windows are the columns, one row per resource. The kernel
-                // exposes no `full` line for the CPU, so that table stops at
-                // RAM and disk.
+            if (ctx.showExtended === true) {
+                // Extended data adds the PSI tables to the LOAD bubble: the
+                // three average windows are the columns, one row per resource.
+                // The kernel exposes no `full` line for the CPU, so that table
+                // stops at RAM and disk.
                 const resources = [
                     {
                         label: Yassm.I18n.t("title.cpu"),

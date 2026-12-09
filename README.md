@@ -328,10 +328,10 @@ stacks by default.
   objects and driver share one line at the bubble edges;
 - **Load**: a five-minute braille graph; the data block uses the pressure
   table's centred columns: 1 min, 5 min and 15 min are the headers, with the
-  load average and the CPU-normalised percentage underneath. An optional
-  **LOAD pressure table** (Settings → Bar tooltips / Desktop widgets) adds the
-  CPU, RAM and disk PSI `some` averages under the graph, then the RAM and disk
-  `full` averages (the CPU has no `full` line); the labels sit at the left
+  load average and the CPU-normalised percentage underneath. Extended data
+  (**Load** in Settings → Bar tooltips / Desktop widgets → Extended data) adds
+  the CPU, RAM and disk PSI `some` averages under the graph, then the RAM and
+  disk `full` averages (the CPU has no `full` line); the labels sit at the left
   edge and the three windows stay one block centred over the bubble; **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).

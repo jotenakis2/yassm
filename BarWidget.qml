@@ -273,7 +273,6 @@ BarWidget {
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
         accentFigures: root.accentFigures,
-        loadPressure: root.loadPressure,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -333,6 +332,20 @@ BarWidget {
 
         return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
     }
+
+    // The effective extended flag of one module on each surface: a stored
+    // per-module choice wins, otherwise the old global switch still decides.
+    function extendedFor(module) {
+        const key = String(module);
+
+        return Object.prototype.hasOwnProperty.call(root.extendedModules, key) ? root.extendedModules[key] === true : root.showExtended === true;
+    }
+
+    function desktopExtendedFor(module) {
+        const key = String(module);
+
+        return Object.prototype.hasOwnProperty.call(root.desktopExtendedModules, key) ? root.desktopExtendedModules[key] === true : root.desktopExtended === true;
+    }
     readonly property bool desktopCompact: root.setting("desktopCompact", false) === true
     // The stacks have their own privacy mask: what is on the wallpaper need
     // not match what the bar tooltip shows.
@@ -375,7 +388,6 @@ BarWidget {
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
         accentFigures: root.desktopAccentFigures,
-        loadPressure: root.desktopLoadPressure,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
@@ -512,9 +524,6 @@ BarWidget {
     property bool accentFigures: setting("accentFigures", true)
     readonly property string coreDisplay: setting("coreDisplay", "text") === "pulse" ? "pulse" : "text"
     readonly property string desktopCoreDisplay: setting("desktopCoreDisplay", "text") === "pulse" ? "pulse" : "text"
-    // PSI table on the LOAD tooltip, per surface.
-    readonly property bool loadPressure: setting("loadPressure", false) === true
-    readonly property bool desktopLoadPressure: setting("desktopLoadPressure", false) === true
     property bool showTemp: setting("showTemp", true)
     property bool showLoad: setting("showLoad", true)
     property bool showDisk: setting("showDisk", true)
@@ -2410,8 +2419,6 @@ BarWidget {
 
     function syncMetricsSubscriptions() {
         const metrics = Yassm.SystemMetrics;
-        const extended = root.showExtended;
-        const desktopExtended = root.desktopExtended;
         // The desktop widget is a second consumer of the pinned module, but
         // only while the screen can show it: a stack unmapped on another
         // workspace, hidden by a window, off (DPMS) or behind the lock screen
@@ -2421,7 +2428,7 @@ BarWidget {
             return root.desktopExposure[String(key)] === true;
         };
         const wants = function (module, hovered) {
-            return root.collects(module) && ((extended && hovered) || (desktopExtended && desktop(module)));
+            return root.collects(module) && ((root.extendedFor(module) && hovered) || (root.desktopExtendedFor(module) && desktop(module)));
         };
 
         // Collection is the master switch: a checked data source samples even
@@ -2444,15 +2451,13 @@ BarWidget {
         metrics.setGpuUser(root, root.collects("gpu"));
         metrics.setGpuActiveUser(root, root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu")));
         metrics.setGpuMemoryUser(root, root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu")));
-        const loadPressureReads = (root.loadPressure && root.hoveredSegment === "load") || (root.desktopLoadPressure && desktop("load"));
-
-        metrics.setPressureUser(root, loadPressureReads || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
+        metrics.setPressureUser(root, wants("load", root.hoveredSegment === "load") || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
         metrics.setCpuFreqUser(root, wants("cpu", root.hoveredSegment === "cpu"));
         // Per-process I/O stays tooltip-only: the desktop widget shows the
         // module content without the process tables.
-        metrics.setDiskIoUser(root, extended && root.collects("disk") && root.hoveredSegment === "disk");
+        metrics.setDiskIoUser(root, root.extendedFor("disk") && root.collects("disk") && root.hoveredSegment === "disk");
         metrics.setNetworkMountUser(root, root.collects("disk") && (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
         metrics.setSwapDetailUser(root, wants("swap", root.hoveredSegment === "swap"));
         // The SSID, the frequency and the latency are default rows now: the
@@ -3384,8 +3389,8 @@ BarWidget {
     onHistoryScopeChanged: Yassm.SystemMetrics.setHistoryModules(root.historyScope)
     onWanLookupChanged: root.syncMetricsSubscriptions()
     onExternalPingChanged: root.syncMetricsSubscriptions()
-    onLoadPressureChanged: root.syncMetricsSubscriptions()
-    onDesktopLoadPressureChanged: root.syncMetricsSubscriptions()
+    onExtendedModulesChanged: root.syncMetricsSubscriptions()
+    onDesktopExtendedModulesChanged: root.syncMetricsSubscriptions()
     onShowTempChanged: root.syncMetricsSubscriptions()
     onShowDiskChanged: root.syncMetricsSubscriptions()
     onShowAlertsChanged: root.syncMetricsSubscriptions()
