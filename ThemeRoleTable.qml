@@ -77,6 +77,8 @@ ColumnLayout {
 
             Layout.fillWidth: true
             Layout.preferredHeight: Style.space(34)
+            // The rows belong to the heading above: indent them as one block.
+            Layout.leftMargin: Style.space(14)
             spacing: Style.space(6)
 
             WheelHandler {
