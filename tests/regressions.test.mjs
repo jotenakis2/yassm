@@ -296,7 +296,7 @@ checkFor("The packages display is chosen in settings", panel, 'root.hostWidget.u
 checkFor("The desktop packages display is a setting", bar, 'setting("desktopPackagesDisplay", "total")');
 checkFor("The desktop packages display is exported", bar, "entry.desktopPackagesDisplay = root.desktopPackagesDisplay;");
 checkFor("The desktop packages choice is in settings", panel, 'root.hostWidget.updateSetting("desktopPackagesDisplay", value)');
-checkFor("Pending counts meet the table edge", tooltip, "spreadCells(pending[i].label, count(pending[i].value)");
+checkFor("Pending counts sit in the table grid", tooltip, "spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth)");
 checkFor("The packages icon follows the upgrade state", bar, "function packageIcon() {");
 checkFor("The resting package icon carries no arrow", bar, "iconPackage: String.fromCodePoint(0xF03D3)");
 checkFor("Opening the packages bubble refreshes the check", bar, "Yassm.SystemMetrics.refreshUpdates(60000)");
@@ -443,6 +443,7 @@ checkFor("The minute ruler is not a section rule", tooltip, "body.startsWith(axi
 checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
 checkFor("Section rules use the normal weight", tooltip, "normalMark + before + body + after + normalEndMark");
 checkFor("Pressure interval labels are label runs", tooltip, "labelMark + label.padStart");
+checkFor("Pending counts sit in the total column", tooltip, "count(value).padStart(countWidth) + \" \" + \"\".padEnd(rightUnitWidth)");
 checkFor("The renderer keeps label runs whole", view, "if (state.labelText)");
 checkFor("The renderer honours the normal rule runs", view, "!runNormal");
 checkFor("The axis is never split", view, "if (state.axis) {");

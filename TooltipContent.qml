@@ -2494,9 +2494,10 @@ QtObject {
                     firstUnit: Yassm.I18n.t("packages.explicit"),
                     second: metrics.pacmanTotal,
                     secondUnit: Yassm.I18n.t("packages.total"),
-                    // The star ties the explicit count to the repository-less
-                    // footnote; it sits in the count field's padding cell.
-                    mark: metrics.pacmanForeign > 0 ? String.fromCodePoint(0x2736) : ""
+                    // The asterisk ties the explicit count to the
+                    // repository-less footnote; it sits in the count field's
+                    // padding cell. ASCII keeps the body font's advance.
+                    mark: metrics.pacmanForeign > 0 ? "*" : ""
                 },
                 {
                     label: Yassm.I18n.t("packages.flatpak"),
@@ -2587,7 +2588,7 @@ QtObject {
             // `pacman -Qm`: the packages no repository provides. A footnote on
             // its own line under the table, fainter than the rest and carrying
             // the same star as the count it explains.
-            const footnote = metrics.pacmanForeign >= 0 ? String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign") : "";
+            const footnote = metrics.pacmanForeign >= 0 ? "*" + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign") : "";
             // The upgrade date closes the block, faint and right-aligned like
             // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
@@ -2598,8 +2599,15 @@ QtObject {
                 blockWidth = Math.max(blockWidth, visibleCells(tableRows[i].left) + 3 + visibleCells(tableRows[i].right));
             }
 
+            const pendingLeft = function (label) {
+                return label.padEnd(labelWidth) + "  " + "".padStart(countWidth) + " " + "".padEnd(leftUnitWidth);
+            };
+            const pendingRight = function (value) {
+                return count(value).padStart(countWidth) + " " + "".padEnd(rightUnitWidth);
+            };
+
             for (let i = 0; i < pending.length; i++) {
-                blockWidth = Math.max(blockWidth, visibleCells(pending[i].label) + 3 + countWidth);
+                blockWidth = Math.max(blockWidth, visibleCells(pendingLeft(pending[i].label)) + 3 + visibleCells(pendingRight(pending[i].value)));
             }
 
             if (footnote !== "") {
@@ -2645,7 +2653,7 @@ QtObject {
             // Same label column as the table above, with the count meeting
             // the block's right edge.
             for (let i = 0; i < pending.length; i++) {
-                lines.push(spreadCells(pending[i].label, count(pending[i].value).padStart(countWidth), blockWidth));
+                lines.push(spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth));
             }
 
             lines.push(rightLine(updateText));
