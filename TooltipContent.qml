@@ -1497,8 +1497,13 @@ QtObject {
                                 return subscripts.charAt(Number(digit));
                             });
 
-                            topBars += blocks.charAt(Math.max(0, level - 8)) + " ".repeat(cellWidth - 1);
-                            bottomBars += blocks.charAt(Math.min(8, level)) + " ".repeat(cellWidth - 1);
+                            // A bar spans the label width, so a two-digit core
+                            // number stays centred over its bar; the cell adds
+                            // one separating space.
+                            const barWidth = labelWidth;
+
+                            topBars += blocks.charAt(Math.max(0, level - 8)).repeat(barWidth) + " ".repeat(cellWidth - barWidth);
+                            bottomBars += blocks.charAt(Math.min(8, level)).repeat(barWidth) + " ".repeat(cellWidth - barWidth);
                             labels += label + " ".repeat(cellWidth - label.length);
                         }
 
