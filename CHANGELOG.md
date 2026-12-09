@@ -5,6 +5,18 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **One appearance model for the bar and its bubbles.** The bar widget, the
+  bar tooltips and the desktop widgets now read one shared role table: titles,
+  headings, labels, small notes, alerts, numbers, units, table headers, the
+  graph scale/peak/ruler/plot, the core readings and bars, icons, boxes, and
+  the bubble surface and border. Settings → THEME lists every role with a
+  colour droplist over the theme's closed token list and an absolute opacity
+  slider; per-line dimming and the old surface opacity keys
+  (`tooltipOpacity`, `boxOpacity`, `secondaryOpacity`, `desktopOpacity`,
+  `desktopSecondaryOpacity`) are gone. SSIDs and dates are single value runs,
+  the right-aligned small notes meet the table edge, and the settings panel
+  gains a fixed header strip and a compact one-row-per-role THEME list.
+
 - **The package counts are a data source.** Settings → Data → Packages counts
   pacman (explicit, total and repository-less `-Qm`, starred), flatpak packages
   (user and system, runtimes included) and mise tools (user and system
