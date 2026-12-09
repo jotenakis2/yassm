@@ -2110,7 +2110,7 @@ PanelWindow {
                         text: Yassm.I18n.t("settings.wan_lookup_tip")
                     }
 
-                    Toggle {
+                    CompactToggle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         label: Yassm.I18n.t("settings.wan_lookup")
@@ -2145,7 +2145,7 @@ PanelWindow {
                         text: Yassm.I18n.t("settings.external_ping_tip")
                     }
 
-                    Toggle {
+                    CompactToggle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         label: Yassm.I18n.t("settings.external_ping")
@@ -2221,7 +2221,7 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             // Master toggle: "Hide all" while everything is
@@ -2252,7 +2252,7 @@ PanelWindow {
                                 Layout.preferredHeight: root.toggleRowHeight
                                 spacing: Style.space(6)
 
-                                Toggle {
+                                CompactToggle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: root.toggleRowHeight
                                     label: sensorRow.modelData.label
@@ -2980,7 +2980,7 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.boxes")
@@ -4041,7 +4041,7 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.extended")
@@ -4064,7 +4064,7 @@ PanelWindow {
                         spacing: Style.space(6)
                         visible: root.barNetBubble
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.mask_addresses")
@@ -4095,7 +4095,7 @@ PanelWindow {
                             text: Yassm.I18n.t("settings.load_pressure_tip")
                         }
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.load_pressure")
@@ -4119,7 +4119,7 @@ PanelWindow {
                         spacing: Style.space(6)
 
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.graphs_bar")
@@ -4330,7 +4330,7 @@ PanelWindow {
                             text: Yassm.I18n.t("settings.compact_tip")
                         }
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.compact")
@@ -4855,7 +4855,7 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.desktop_title_text")
@@ -4877,7 +4877,7 @@ PanelWindow {
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.desktop_title_logo")
@@ -5132,7 +5132,7 @@ PanelWindow {
                         spacing: Style.space(6)
 
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.desktop_extended")
@@ -5155,7 +5155,7 @@ PanelWindow {
                         spacing: Style.space(6)
                         visible: root.desktopNetBubble
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.mask_addresses")
@@ -5186,7 +5186,7 @@ PanelWindow {
                             text: Yassm.I18n.t("settings.load_pressure_tip")
                         }
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.load_pressure")
@@ -5209,7 +5209,7 @@ PanelWindow {
                         spacing: Style.space(6)
 
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.graphs_desktop")
@@ -5430,7 +5430,7 @@ PanelWindow {
                             text: Yassm.I18n.t("settings.compact_tip")
                         }
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.compact")
@@ -5588,7 +5588,7 @@ PanelWindow {
                         visible: root.openSection === "theme" && root.openSubsection === "themeBar"
                         spacing: Style.space(2)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.colors")
@@ -5730,7 +5730,7 @@ PanelWindow {
                         visible: root.openSection === "theme" && root.openSubsection === "themeTooltip"
                         spacing: Style.space(2)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.accent_figures")
@@ -5872,7 +5872,7 @@ PanelWindow {
                         visible: root.openSection === "theme" && root.openSubsection === "themeDesktop"
                         spacing: Style.space(2)
 
-                        Toggle {
+                        CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.accent_figures")
