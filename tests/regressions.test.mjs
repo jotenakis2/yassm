@@ -263,6 +263,7 @@ checkFor("GPU memory pairs on both surfaces", tooltip, "memoryRows.length === 2"
 checkFor("Swap rows use two columns", tooltip, "spreadCells(rows[i].name, valueGroup(rows[i]), swapTable)");
 checkFor("Swap compression lines close on the table column", tooltip, "target > 0 ? target - visibleCells(left) - visibleCells(right)");
 checkFor("Swap zram lines use the swap table width", tooltip, "compressionLine(zramEntries[i].originalKb");
+checkFor("Swap summaries close on the shared bubble width", tooltip, "const swapLineWidth = Math.max(swapTable, Number(blockWidthChars) || 0");
 checkFor("Swap zeros have no unit", tooltip, "const swapSize = function (kib) {");
 checkFor("A sub-GiB swap reading is a bare zero", tooltip, 'Number(String(text).replace(" GiB", "")) === 0 ? "0" : text');
 checkNotFor("Swap rows have no colon", tooltip, 'rows[i].name.padEnd(nameWidth) + " :"');

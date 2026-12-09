@@ -1436,9 +1436,10 @@ QtObject {
                 });
             }
 
-            // The compression summaries close on the swap table's percentage
-            // column, not on their own natural width.
-            const swapLineWidth = swapTable > 0 ? swapTable : Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+            // The compression summaries close on the bubble's right edge: on
+            // the desktop the bubble may be shared wider than this table, so
+            // the shared block width wins over the table's own column.
+            const swapLineWidth = Math.max(swapTable, Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines));
 
             if (zramEntries.length > 0) {
                 lines.push("");
