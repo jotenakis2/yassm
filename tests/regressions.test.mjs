@@ -419,6 +419,11 @@ checkFor("Export carries the desktop role map", bar, "entry.desktopThemeRoles = 
 checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');
 checkFor("The settings height uses the bar-excluded surface", panel, "root.height - root.panelMargin * 2)");
 checkFor("The settings panel is wider", panel, "Style.space(640)");
+checkFor("The plot toggles are named Show plot", i18n, '"settings.graphs_bar": "Show plot"');
+checkFor("The desktop plot toggle is named Show plot", i18n, '"settings.graphs_desktop": "Show plot"');
+checkFor("Extended data has its short name", i18n, '"settings.extended": "Extended data"');
+checkTrue("Extended data sits in the bar tooltip content", panel.indexOf('label: Yassm.I18n.t("settings.extended")') < panel.indexOf('label: Yassm.I18n.t("settings.mask_addresses")'));
+checkTrue("Extended data sits in the desktop content", panel.indexOf('label: Yassm.I18n.t("settings.desktop_extended")') < panel.indexOf('text: Yassm.I18n.t("settings.desktop_screen")'));
 checkFor("The panel fits its folded menus", panel, "settingsColumn.implicitHeight + root.panelHeaderHeight + root.panelPadding");
 checkFor("The scrollbar only shows when needed", panel, "settingsFlick.contentHeight > settingsFlick.height + 1");
 checkFor("The scrollbar leaves a text gutter", panel, "settingsFlick.width - root.scrollGutter");

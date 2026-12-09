@@ -50,9 +50,9 @@ for (let i = 0; i < lines.length; i++) {
     }
 }
 
-if (panels !== 12) {
+if (panels !== 11) {
     failures += 1;
-    console.error(`FAIL ${panels} content panels found, expected 12`);
+    console.error(`FAIL ${panels} content panels found, expected 11`);
 }
 
 if (failures > 0) {

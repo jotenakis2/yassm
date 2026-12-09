@@ -147,12 +147,11 @@ Desktop widgets**.
 
 ### Extended data and graphs
 
-- **Extended data on the desktop**, in the Data section, adds the extended
-  rows to the stacks. It is independent from the bar tooltip's **Extended
-  data** setting, off by default, and resizes the stacks immediately, even
-  while a window covers them.
-- **Bar tooltip graphs** and **Desktop widget graphs** each carry their own
-  **Scale**: turning one off removes that surface's history only.
+- **Extended data** has its own switch in **Bar tooltips** and in **Desktop
+  widgets**. The desktop switch adds the extended rows to the stacks, is off
+  by default, and resizes them immediately, even while a window covers them.
+- **Show plot** in **Bar tooltips** and in **Desktop widgets** each carries
+  its own **Scale**; turning one off removes that surface's history only.
 
 ### Display
 
@@ -367,9 +366,9 @@ it reaches 50 %, the straight arrows marking a fast move. The rate graphs
 (NET, DISK) read steady below 1000 KiB/s: at idle, the percentages would only
 follow the noise.
 The graphs can be switched off, and their scale chosen, in
-**Settings → Data** (one pair for the bar tooltips, one for the desktop
-widgets; the NET and DISK throughput graphs also choose logarithmic or linear
-there, per surface).
+**Settings → Bar tooltips** and **Settings → Desktop widgets** (one pair each;
+the NET and DISK throughput graphs also choose logarithmic or linear there,
+per surface).
 
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
@@ -461,10 +460,12 @@ groups, one open at a time, with collapsible sub-sections where useful:
   radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and is hidden while **Adaptive colors** is off);
-- **Bar tooltips**: mask addresses (only while the bar has NET), section
+- **Bar tooltips**: extended data, show plot with its scale and network & disk
+  scale, mask addresses (only while the bar has NET), section
   separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
   opacity, secondary text opacity and processes shown;
-- **Desktop widgets**: screen, stacking, the widgets with their drag handle
+- **Desktop widgets**: extended data, show plot with its scale and network &
+  disk scale, screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, core display (Text or
   Pulse), section separators, opacity, secondary text opacity and how many
   sensors the Capteurs bubble lists.

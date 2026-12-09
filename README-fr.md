@@ -153,13 +153,13 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 
 ### Données étendues et graphes
 
-- **Données étendues sur le bureau**, dans la section Données, ajoute les
-  lignes étendues aux piles. Elle est indépendante du réglage **Données
-  étendues** de l'infobulle de la barre, désactivée par défaut, et un
-  changement redimensionne les piles immédiatement, même sous une fenêtre.
-- **Graphes des infobulles de barre** et **Graphes des widgets de bureau** ont
-  chacune leur **Échelle** : en désactiver une ne retire l'historique que de
-  cette surface.
+- **Données étendues** a son propre interrupteur dans **Infobulles de barre**
+  et dans **Widgets de bureau**. Celui du bureau ajoute les lignes étendues
+  aux piles, est désactivé par défaut, et redimensionne les piles
+  immédiatement, même sous une fenêtre.
+- **Afficher le graphique** dans **Infobulles de barre** et dans **Widgets de
+  bureau** a chaque fois son **Échelle** : en désactiver un ne retire
+  l'historique que de cette surface.
 
 ### Affichage
 
@@ -396,8 +396,8 @@ Les graphes de débit (NET, DISK) restent stables sous 1000 KiB/s : au repos, le
 pourcentages ne suivraient que le bruit.
 
 Les graphes peuvent être désactivés, et leur échelle choisie, dans
-**Réglages → Données** (une paire pour les infobulles de barre, une pour les
-widgets de bureau ; les graphes de débit NET et DISK y choisissent aussi
+**Réglages → Infobulles de barre** et **Réglages → Widgets de bureau** (une
+paire chacun ; les graphes de débit NET et DISK y choisissent aussi
 logarithmique ou linéaire, par surface).
 
 Les historiques sont conservés dans `~/.local/state/yassm/history.json` :
@@ -502,11 +502,13 @@ quand c'est utile :
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
   disque, charge, réseau, la batterie et température ; il est masqué tant que
   **Couleurs adaptatives** est désactivé) ;
-- **Infobulles de barre** : masquer les adresses (seulement tant que la barre
+- **Infobulles de barre** : données étendues, afficher le graphique avec son
+  échelle et l'échelle réseau et disque, masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, opacité, opacité du texte secondaire
   et processus affichés ;
-- **Widgets de bureau** : écran, empilement, les widgets avec leur poignée de
+- **Widgets de bureau** : données étendues, afficher le graphique avec son
+  échelle et l'échelle réseau et disque, écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
   opacité du texte secondaire et nombre de capteurs affichés.
