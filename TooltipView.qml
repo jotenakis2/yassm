@@ -364,7 +364,11 @@ Item {
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
                 implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
-                width: alignRight ? column.width : implicitWidth
+                // Never size the line from the Column: a right-aligned line
+                // that feeds column.width back into its own width makes the
+                // Column grow-only, so its footer keeps the width of the
+                // previous tooltip while the padded rows shrink.
+                width: implicitWidth
 
                 ListModel {
                     id: runModel
@@ -430,7 +434,7 @@ Item {
                     id: runRow
 
                     visible: tooltipLine.split
-                    x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0
+                    x: tooltipLine.alignRight ? column.width - runRow.implicitWidth : 0
 
                     Repeater {
                         model: runModel

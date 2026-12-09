@@ -456,7 +456,9 @@ checkFor("The banner spans the header", panel, "readonly property real bannerWid
 checkFor("The banner strip is half its native height", panel, "360 / 1600 / 2");
 checkFor("The banner drops its tagline", panel, "sourceClipRect: Qt.rect(0, 60, 1600, 180)");
 checkFor("The banner is masked to the card corners", panel, "maskSource: headerMask");
-checkFor("Right-aligned lines use the drawn row width", view, "x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0");
+checkFor("Right-aligned lines use the Column edge", view, "x: tooltipLine.alignRight ? column.width - runRow.implicitWidth : 0");
+checkFor("Right-aligned lines never size the Column", view, "width: implicitWidth");
+checkNotFor("The right-aligned width no longer reads the Column", view, "width: alignRight ? column.width");
 checkFor("The bubble sizes from the block width", view, "implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)");
 checkFor("The content carries its block width", tooltip, "widthChars: widthChars");
 checkFor("The PACKAGES second unit closes the table", tooltip, "rows[i].secondUnit.padStart(rightUnitWidth)");
