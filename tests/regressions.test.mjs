@@ -249,7 +249,8 @@ checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(l
 checkFor("Desktop load values are paired at the edges", tooltip, "spreadCells(left, cell(i + 1), 0, 2)");
 checkFor("Desktop load keeps the 15-minute value extended", tooltip, "const count = ctx.showExtended ? loads.length : 2;");
 checkFor("The load labels share one width", tooltip, "return label.padEnd(loadLabelWidth) + \" \" + loadReading(value);");
-checkFor("Swap default reports an active compression pool", tooltip, 'lines.push(spreadCells(usage, cells.join("  "), swapFloor));');
+checkFor("Swap default reports an active compression pool", tooltip, "lines.push(spreadCells(usage, badges, swapFloor));");
+checkFor("Compression badges wear the small type", tooltip, 'const badges = smallMark + cells.join("  ") + smallEndMark;');
 checkFor("Swap column belongs to the default view", tooltip, "Only the default view takes the column: with extended data");
 checkFor("Desktop network pairs the two directions", tooltip, 'ioCell("↓", metrics.networkRxKib');
 checkFor("The desktop keeps the NET IO pair when extended", tooltip, "// Two columns on the desktop bubble, extended or not: download");

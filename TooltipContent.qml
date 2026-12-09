@@ -483,9 +483,11 @@ QtObject {
     // tooltip has no shared width (blockWidthChars 0) and keeps its compact
     // separator.
     function spreadCells(left, right, floorWidth, minGap) {
+        // A small run draws narrower than a cell: count it at its drawn ratio,
+        // or a right part placed in small starts too far left and stops short
+        // of the edge it is meant to meet.
         const plain = function (text) {
-            // A surrogate pair (a flag) is one cell, as in the text renderer.
-            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return visibleCells(text);
         };
         // The block is as wide as its widest line, not always as wide as the
         // shared bubble width: another line (the IO row) can be wider, and the
@@ -1309,10 +1311,12 @@ QtObject {
 
                 if (cells.length > 0) {
                     // The badge ends on the graph's right edge in the bar, and
-                    // on the bubble edge on the desktop.
+                    // on the bubble edge on the desktop. It is context, not a
+                    // reading: the small type, like the note lines.
                     const swapFloor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
+                    const badges = smallMark + cells.join("  ") + smallEndMark;
 
-                    lines.push(spreadCells(usage, cells.join("  "), swapFloor));
+                    lines.push(spreadCells(usage, badges, swapFloor));
                 } else {
                     lines.push(usage);
                 }
