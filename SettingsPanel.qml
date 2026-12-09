@@ -476,7 +476,9 @@ PanelWindow {
     property string barPosition: "top"
     readonly property int barThickness: root.hostBar ? Math.max(0, Number(root.hostBar.barSize) || 0) : 0
     readonly property int panelEdge: (root.barPosition === "left" || root.barPosition === "right") ? root.barThickness + root.panelMargin : Style.space(8)
-    readonly property int panelTopEdge: root.barPosition === "top" ? root.barThickness + root.panelMargin : Style.space(8)
+    // The layer surface already sits inside the bar's exclusive zone: for a
+    // top bar its own y is the bar's bottom edge, so the card starts at 0.
+    readonly property int panelTopEdge: root.barPosition === "top" ? 0 : Style.space(8)
 
     function refreshHostBar() {
         const widget = root.hostWidget;
@@ -500,7 +502,9 @@ PanelWindow {
         root.syncDetectedSensors();
         root.syncMountOptions();
     }
-    readonly property int maxPanelHeight: Math.max(Style.space(160), root.height - root.panelMargin * 2 - root.barThickness)
+    // The layer surface already excludes the bar, so the usable height is the
+    // full window height minus the margins.
+    readonly property int maxPanelHeight: Math.max(Style.space(160), root.height - root.panelMargin * 2)
     // The flickable sits below the header strip and keeps the bottom padding:
     // size the card to the content plus both, or even the folded menu list
     // overflows by the header height and opens with a useless scrollbar.
@@ -1650,7 +1654,7 @@ PanelWindow {
         antialiasing: true
         smooth: true
 
-        readonly property real baseY: root.barPosition === "bottom" ? Math.max(root.panelMargin, root.height - root.panelHeight - root.panelMargin - root.barThickness) : (root.barPosition === "left" || root.barPosition === "right") ? Math.max(root.panelMargin, Math.round((root.height - root.panelHeight) / 2)) : root.barThickness + root.panelMargin + Style.space(4)
+        readonly property real baseY: root.barPosition === "bottom" ? Math.max(root.panelMargin, root.height - root.panelHeight - root.panelMargin) : (root.barPosition === "left" || root.barPosition === "right") ? Math.max(root.panelMargin, Math.round((root.height - root.panelHeight) / 2)) : 0
         x: Math.max(root.panelEdge, Math.min(root.panelX + root.panelOffsetX, root.width - width - root.panelEdge))
         // The top panel sits below the bar: the grip and the top border must
         // stay clickable and visible.

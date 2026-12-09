@@ -363,6 +363,8 @@ checkFor("The opacity slider keeps the chosen token", roleTable, "root.roleOf(ro
 checkFor("The role table names its surface", roleTable, "property string surface: \"bar\"");
 checkFor("Each surface stores its own roles", bar, "property: \"desktopOverrides\"");
 checkFor("The settings open folded", panel, 'property string openSection: ""');
+checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');
+checkFor("The settings height uses the bar-excluded surface", panel, "root.height - root.panelMargin * 2)");
 checkFor("The settings panel is wider", panel, "Style.space(640)");
 checkFor("The panel fits its folded menus", panel, "settingsColumn.implicitHeight + root.panelHeaderHeight + root.panelPadding");
 checkFor("The scrollbar only shows when needed", panel, "settingsFlick.contentHeight > settingsFlick.height + 1");
