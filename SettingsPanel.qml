@@ -3856,6 +3856,186 @@ PanelWindow {
                     spacing: Style.space(4)
                     visible: root.openSection === "tooltip"
 
+
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        HoverHandler {
+                            id: tooltipCoreDisplayHover
+                        }
+
+                        PanelToolTip {
+                            visible: tooltipCoreDisplayHover.hovered
+                            text: Yassm.I18n.t("settings.core_display_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.core_display")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.coreDisplay : "text"
+                            options: [
+                                {
+                                    value: "text",
+                                    label: Yassm.I18n.t("settings.core_text")
+                                },
+                                {
+                                    value: "pulse",
+                                    label: Yassm.I18n.t("settings.core_pulse")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.coreDisplay) {
+                                    root.hostWidget.updateSetting("coreDisplay", value);
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: sectionRuleHover
+                        }
+
+                        PanelToolTip {
+                            visible: sectionRuleHover.hovered
+                            text: Yassm.I18n.t("settings.section_rules_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.section_rules")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.sectionRuleStyle : "solid"
+                            options: [
+                                {
+                                    value: "none",
+                                    label: Yassm.I18n.t("settings.section_rule_none")
+                                },
+                                {
+                                    value: "solid",
+                                    label: Yassm.I18n.t("settings.section_rule_solid")
+                                },
+                                {
+                                    value: "dashed",
+                                    label: Yassm.I18n.t("settings.section_rule_dashed")
+                                },
+                                {
+                                    value: "dots",
+                                    label: Yassm.I18n.t("settings.section_rule_dots")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.sectionRuleStyle) {
+                                    root.hostWidget.setSectionRuleStyle(value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: maxProcessesHover
+                        }
+
+                        PanelToolTip {
+                            visible: maxProcessesHover.hovered
+                            text: Yassm.I18n.t("settings.processes_shown_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.processes_shown")
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Text {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            horizontalAlignment: Text.AlignRight
+                            text: String(Math.round(maxProcessesSlider.liveValue))
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: maxProcessesSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 20
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.maxProcesses : 10
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("maxProcesses", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
@@ -4079,185 +4259,6 @@ PanelWindow {
                             }
                         }
                     }
-
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        HoverHandler {
-                            id: tooltipCoreDisplayHover
-                        }
-
-                        PanelToolTip {
-                            visible: tooltipCoreDisplayHover.hovered
-                            text: Yassm.I18n.t("settings.core_display_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.core_display")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(200)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.coreDisplay : "text"
-                            options: [
-                                {
-                                    value: "text",
-                                    label: Yassm.I18n.t("settings.core_text")
-                                },
-                                {
-                                    value: "pulse",
-                                    label: Yassm.I18n.t("settings.core_pulse")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.coreDisplay) {
-                                    root.hostWidget.updateSetting("coreDisplay", value);
-                                }
-                            }
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: sectionRuleHover
-                        }
-
-                        PanelToolTip {
-                            visible: sectionRuleHover.hovered
-                            text: Yassm.I18n.t("settings.section_rules_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.section_rules")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(200)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.sectionRuleStyle : "solid"
-                            options: [
-                                {
-                                    value: "none",
-                                    label: Yassm.I18n.t("settings.section_rule_none")
-                                },
-                                {
-                                    value: "solid",
-                                    label: Yassm.I18n.t("settings.section_rule_solid")
-                                },
-                                {
-                                    value: "dashed",
-                                    label: Yassm.I18n.t("settings.section_rule_dashed")
-                                },
-                                {
-                                    value: "dots",
-                                    label: Yassm.I18n.t("settings.section_rule_dots")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.sectionRuleStyle) {
-                                    root.hostWidget.setSectionRuleStyle(value);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: maxProcessesHover
-                        }
-
-                        PanelToolTip {
-                            visible: maxProcessesHover.hovered
-                            text: Yassm.I18n.t("settings.processes_shown_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.processes_shown")
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Style.space(30)
-                            Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(maxProcessesSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        PanelSlider {
-                            id: maxProcessesSlider
-
-                            Layout.preferredWidth: Style.space(162)
-                            Layout.alignment: Qt.AlignVCenter
-                            bar: root.hostBar
-                            minimum: 1
-                            maximum: 20
-                            step: 1
-                            integer: true
-                            value: root.hostWidget ? root.hostWidget.maxProcesses : 10
-
-                            onReleased: function (value) {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("maxProcesses", Math.round(value));
-                                }
-                            }
-                        }
-                    }
                 }
 
                 Rectangle {
@@ -4319,235 +4320,6 @@ PanelWindow {
                     spacing: Style.space(4)
                     visible: root.openSection === "desktop"
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.desktop_extended")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopExtended : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopExtended", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-                        visible: root.desktopNetBubble
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.mask_addresses")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("desktopMaskAddresses", true) === true : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        HoverHandler {
-                            id: desktopLoadPressureHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopLoadPressureHover.hovered
-                            text: Yassm.I18n.t("settings.load_pressure_tip")
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.load_pressure")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopLoadPressure : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopLoadPressure", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.graphs_desktop")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopShowGraphs", !checked);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Item {
-                            Layout.preferredWidth: Style.space(42)
-                        }
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: desktopGraphScaleHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopGraphScaleHover.hovered
-                            text: Yassm.I18n.t("settings.graphs_desktop_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.graph_scale")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(200)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopGraphScale : "absolute"
-                            options: [
-                                {
-                                    value: "absolute",
-                                    label: Yassm.I18n.t("settings.graph_absolute")
-                                },
-                                {
-                                    value: "auto",
-                                    label: Yassm.I18n.t("settings.graph_auto")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopGraphScale) {
-                                    root.hostWidget.updateSetting("desktopGraphScale", value);
-                                }
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
-
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        Item {
-                            Layout.preferredWidth: Style.space(42)
-                        }
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: desktopRateScaleHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopRateScaleHover.hovered
-                            text: Yassm.I18n.t("settings.rate_scale_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.rate_scale")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(200)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopRateScale : "log"
-                            options: [
-                                {
-                                    value: "log",
-                                    label: Yassm.I18n.t("settings.rate_log")
-                                },
-                                {
-                                    value: "linear",
-                                    label: Yassm.I18n.t("settings.rate_linear")
-                                }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopRateScale) {
-                                    root.hostWidget.updateSetting("desktopRateScale", value);
-                                }
-                            }
-                        }
-                    }
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
@@ -5194,6 +4966,236 @@ PanelWindow {
                             onReleased: function (value) {
                                 if (root.hostWidget && Number.isFinite(Number(value))) {
                                     root.hostWidget.updateSetting("desktopSensorCount", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.desktop_extended")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopExtended : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopExtended", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+                        visible: root.desktopNetBubble
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.mask_addresses")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("desktopMaskAddresses", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: desktopLoadPressureHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopLoadPressureHover.hovered
+                            text: Yassm.I18n.t("settings.load_pressure_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.load_pressure")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadPressure : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadPressure", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.graphs_desktop")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopShowGraphs", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(42)
+                        }
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopGraphScaleHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopGraphScaleHover.hovered
+                            text: Yassm.I18n.t("settings.graphs_desktop_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.graph_scale")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopGraphScale : "absolute"
+                            options: [
+                                {
+                                    value: "absolute",
+                                    label: Yassm.I18n.t("settings.graph_absolute")
+                                },
+                                {
+                                    value: "auto",
+                                    label: Yassm.I18n.t("settings.graph_auto")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopGraphScale) {
+                                    root.hostWidget.updateSetting("desktopGraphScale", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(42)
+                        }
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopRateScaleHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopRateScaleHover.hovered
+                            text: Yassm.I18n.t("settings.rate_scale_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.rate_scale")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopRateScale : "log"
+                            options: [
+                                {
+                                    value: "log",
+                                    label: Yassm.I18n.t("settings.rate_log")
+                                },
+                                {
+                                    value: "linear",
+                                    label: Yassm.I18n.t("settings.rate_linear")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopRateScale) {
+                                    root.hostWidget.updateSetting("desktopRateScale", value);
                                 }
                             }
                         }
