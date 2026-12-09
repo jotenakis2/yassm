@@ -46,12 +46,10 @@ QtObject {
     // Structural types the content assigns line by line (see `THEME`).
     readonly property string headerMark: "\u0011"
     readonly property string headerEndMark: "\u0012"
-    readonly property string axisXMark: "\u0015"
-    readonly property string axisXEndMark: "\u0016"
-    readonly property string axisYMark: "\u0017"
-    readonly property string axisYEndMark: "\u0018"
-    readonly property string maxItemMark: "\u0019"
-    readonly property string maxItemEndMark: "\u001A"
+    // Everything in a graph that is not the braille plot: the scale, the peak
+    // and the minute ruler. One marker for the whole line, one theme role.
+    readonly property string axisMark: "\u0015"
+    readonly property string axisEndMark: "\u0016"
     // A graph row: centred like a section title but typed as the plot.
     readonly property string plotMark: "\u001B"
     readonly property string coreValueMark: "\u001C"
@@ -236,18 +234,18 @@ QtObject {
         lines.splice(index, 0, centeredMark + ctx.iconGraph + " " + (trendLabel || Yassm.I18n.t("head.trend")) + " " + arrow);
 
         // The top of the scale at the left of the plot, and the peak of the
-        // window at its right, both dimmed like the ruler: the row keeps the
-        // graph's width, so nothing moves.
+        // window at its right, on the one axis role: the row keeps the graph's
+        // width, so nothing moves.
         const scale = graphScaleText(graph.topValue, unit || "");
         const peakValueText = graphScaleText(graph.peakValue, unit || "").trim();
         const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
         const caption = peakText !== ""
-            ? scale.padEnd(Math.max(scale.length + 1, width - peakText.length)) + maxItemMark + peakText + maxItemEndMark
+            ? scale.padEnd(Math.max(scale.length + 1, width - peakText.length)) + peakText
             : scale.padEnd(width);
         let offset = 1;
 
         if (scale !== "") {
-            lines.splice(index + offset, 0, centeredMark + dimMark + caption + dimEndMark);
+            lines.splice(index + offset, 0, centeredMark + axisMark + caption + axisEndMark);
             offset += 1;
         }
 
@@ -259,7 +257,7 @@ QtObject {
         // width, or it would grow and shift as the second series appears.
         const visibleWidth = graph[0].replace(/[\u0001-\u001F]/g, "").length;
 
-        lines.splice(index + offset + graph.length, 0, centeredMark + axisXMark + graphRuler(visibleWidth) + axisXEndMark);
+        lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
         lines.splice(index + offset + graph.length + 1, 0, "");
     }
 
@@ -703,11 +701,9 @@ QtObject {
                 const prefix = line.startsWith(plotMark) ? plotMark : centeredMark;
 
                 // Section titles become a dim rule across the bubble, like the
-                // alerts report's sections. The graph rows (braille), its
-                // dimmed scale and the minute ruler stay centred: they are the
-                // plot, not a title. The ruler carries its own axis marker, so
-                // the dim markers alone do not identify it.
-                const plotted = line.startsWith(plotMark) || body.startsWith(dimMark) || body.startsWith(axisXMark) || /^[\u2800-\u28FF]/.test(body);
+                // alerts report's sections. The graph rows (braille) and its
+                // axis stay centred: they are the plot, not a title.
+                const plotted = line.startsWith(plotMark) || body.startsWith(axisMark) || /^[\u2800-\u28FF]/.test(body);
 
                 if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();

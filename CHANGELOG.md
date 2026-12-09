@@ -8,12 +8,14 @@ the current HEAD; pick a tag to stay on a version.
 - **One appearance model for the bar and its bubbles.** The bar widget, the
   bar tooltips and the desktop widgets now read one shared role table: titles,
   headings, labels, small notes, alerts, numbers, units, table headers, the
-  graph scale/peak/ruler/plot, the core readings and bars, icons, boxes, and
+  graph braille plot and its axis, the core readings and bars, icons, boxes, and
   the bubble surface and border. Settings → THEME lists every role with a
   colour droplist over the theme's closed token list and an absolute opacity
   slider; per-line dimming and the old surface opacity keys
   (`tooltipOpacity`, `boxOpacity`, `secondaryOpacity`, `desktopOpacity`,
-  `desktopSecondaryOpacity`) are gone. SSIDs and dates are single value runs,
+  `desktopSecondaryOpacity`) are gone. The graph block has two roles only:
+  `braille` for the plot and `axis` for the scale, the peak and the minute
+  ruler, drawn as one run. SSIDs and dates are single value runs,
   the right-aligned small notes meet the table edge, and the settings panel
   gains a fixed header strip and a compact one-row-per-role THEME list.
 

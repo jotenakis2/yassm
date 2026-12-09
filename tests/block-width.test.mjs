@@ -56,7 +56,7 @@ function build(blockWidthChars, ruleStyle) {
         smallEndMark: smallEndMark,
         rightMark: "\u000E",
         plotMark: "\u001B",
-        axisXMark: "\u0015",
+        axisMark: "\u0015",
         Yassm: { ThemePalette: { smallRatio: 0.78 } }
     });
 

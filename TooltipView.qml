@@ -51,12 +51,8 @@ Item {
     readonly property string valueEndMark: "\u0010"
     readonly property string headerMark: "\u0011"
     readonly property string headerEndMark: "\u0012"
-    readonly property string axisXMark: "\u0015"
-    readonly property string axisXEndMark: "\u0016"
-    readonly property string axisYMark: "\u0017"
-    readonly property string axisYEndMark: "\u0018"
-    readonly property string maxItemMark: "\u0019"
-    readonly property string maxItemEndMark: "\u001A"
+    readonly property string axisMark: "\u0015"
+    readonly property string axisEndMark: "\u0016"
     readonly property string coreValueMark: "\u001C"
     readonly property string coreValueEndMark: "\u001D"
     readonly property string coreBarMark: "\u001E"
@@ -92,9 +88,7 @@ Item {
             faint: false,
             critical: false,
             header: false,
-            axisX: false,
-            axisY: false,
-            maxItem: false,
+            axis: false,
             coreValue: false,
             coreBar: false,
             valueText: false
@@ -109,9 +103,7 @@ Item {
                 faint: state.faint,
                 critical: state.critical,
                 header: state.header,
-                axisX: state.axisX,
-                axisY: state.axisY,
-                maxItem: state.maxItem,
+                axis: state.axis,
                 coreValue: state.coreValue,
                 coreBar: state.coreBar,
                 value: isValue === true,
@@ -129,6 +121,13 @@ Item {
 
             if (state.valueText) {
                 push(chunk, true, false);
+                return;
+            }
+
+            // The axis is one string: its numbers are part of the scale, not
+            // readings to tint, so it is never split into value and unit runs.
+            if (state.axis) {
+                push(chunk, false, false);
                 return;
             }
 
@@ -175,12 +174,8 @@ Item {
         toggle[root.criticalEndMark] = ["critical", false];
         toggle[root.headerMark] = ["header", true];
         toggle[root.headerEndMark] = ["header", false];
-        toggle[root.axisXMark] = ["axisX", true];
-        toggle[root.axisXEndMark] = ["axisX", false];
-        toggle[root.axisYMark] = ["axisY", true];
-        toggle[root.axisYEndMark] = ["axisY", false];
-        toggle[root.maxItemMark] = ["maxItem", true];
-        toggle[root.maxItemEndMark] = ["maxItem", false];
+        toggle[root.axisMark] = ["axis", true];
+        toggle[root.axisEndMark] = ["axis", false];
         toggle[root.coreValueMark] = ["coreValue", true];
         toggle[root.coreValueEndMark] = ["coreValue", false];
         toggle[root.coreBarMark] = ["coreBar", true];
@@ -215,7 +210,7 @@ Item {
             return true;
         }
 
-        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.axisXMark, root.axisYMark, root.maxItemMark, root.coreValueMark, root.coreBarMark];
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.axisMark, root.coreValueMark, root.coreBarMark];
 
         for (let i = 0; i < markers.length; i++) {
             if (source.indexOf(markers[i]) >= 0) {
@@ -342,7 +337,7 @@ Item {
                 // whose text never changed again never came back, which hid
                 // every static rule, scale and section title.
                 readonly property var runs: split ? root.splitRuns(body) : []
-                readonly property color textColor: lineHeading ? Yassm.Roles.color("heading") : (linePlot ? Yassm.Roles.color("plot") : Yassm.Roles.color("label"))
+                readonly property color textColor: lineHeading ? Yassm.Roles.color("heading") : (linePlot ? Yassm.Roles.color("braille") : Yassm.Roles.color("label"))
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
                 implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
@@ -369,9 +364,7 @@ Item {
                                 runCritical: false,
                                 runValue: false,
                                 runHeader: false,
-                                runAxisX: false,
-                                runAxisY: false,
-                                runMaxItem: false,
+                                runAxis: false,
                                 runCoreValue: false,
                                 runCoreBar: false,
                                 runUnit: false
@@ -385,9 +378,7 @@ Item {
                         runModel.setProperty(i, "runValue", next[i].value === true);
                         runModel.setProperty(i, "runCritical", next[i].critical === true);
                         runModel.setProperty(i, "runHeader", next[i].header === true);
-                        runModel.setProperty(i, "runAxisX", next[i].axisX === true);
-                        runModel.setProperty(i, "runAxisY", next[i].axisY === true);
-                        runModel.setProperty(i, "runMaxItem", next[i].maxItem === true);
+                        runModel.setProperty(i, "runAxis", next[i].axis === true);
                         runModel.setProperty(i, "runCoreValue", next[i].coreValue === true);
                         runModel.setProperty(i, "runCoreBar", next[i].coreBar === true);
                         runModel.setProperty(i, "runUnit", next[i].unit === true);
@@ -427,9 +418,7 @@ Item {
                             required property bool runValue
                             required property bool runCritical
                             required property bool runHeader
-                            required property bool runAxisX
-                            required property bool runAxisY
-                            required property bool runMaxItem
+                            required property bool runAxis
                             required property bool runCoreValue
                             required property bool runCoreBar
                             required property bool runUnit
@@ -437,19 +426,19 @@ Item {
                             textFormat: Text.PlainText
                             text: runText
                             // Each run carries its own type; the most specific
-                            // one wins (an alert over a number, a peak over the
-                            // dim caption it sits in, a core bar over a value).
+                            // one wins (an alert over a number, a core bar over
+                            // a value). The axis is one run by construction.
                             color: runCritical ? Yassm.Roles.color("critical")
                                 : runSmall ? Yassm.Roles.color("small")
                                 : runHeader ? Yassm.Roles.color("header")
+                                : runAxis ? Yassm.Roles.color("axis")
                                 : runCoreBar ? Yassm.Roles.color("coreBar")
                                 : runCoreValue ? Yassm.Roles.color("coreValue")
-                                : runMaxItem ? Yassm.Roles.color("maxItem")
-                                : runAxisX ? Yassm.Roles.color("axisX")
-                                : runAxisY ? Yassm.Roles.color("axisY")
                                 : runUnit ? Yassm.Roles.color("unit")
                                 : runFaint ? Yassm.Roles.color("rule")
-                                : runDim ? Yassm.Roles.color("axisY")
+                                // A dim run is the second braille series or a
+                                // cool sensor row: the type's colour, thinned.
+                                : runDim ? Yassm.Roles.color(tooltipLine.linePlot ? "braille" : "label", 0.45)
                                 : (runValue && root.accentFigures ? Yassm.Roles.color("value") : tooltipLine.textColor)
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
