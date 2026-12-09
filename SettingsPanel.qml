@@ -2236,117 +2236,125 @@ PanelWindow {
                         }
                     }
 
-                    Repeater {
-                        model: root.detectedSensors
+                    Flow {
+                        id: sensorsFlow
 
-                        ColumnLayout {
-                            id: sensorRow
+                        Layout.fillWidth: true
+                        spacing: Style.space(8)
 
-                            required property var modelData
+                        Repeater {
+                            model: root.detectedSensors
 
-                            Layout.fillWidth: true
-                            spacing: Style.space(2)
+                            ColumnLayout {
+                                id: sensorRow
 
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: root.toggleRowHeight
-                                spacing: Style.space(6)
+                                required property var modelData
 
-                                CompactToggle {
+                                // Two sensors per line: half the row, less the gap.
+                                width: (sensorsFlow.width - sensorsFlow.spacing) / 2
+                                spacing: Style.space(2)
+
+                                RowLayout {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: root.toggleRowHeight
-                                    label: sensorRow.modelData.label
-                                    fontFamily: Style.font.family
-                                    titleSize: Style.font.body
+                                    spacing: Style.space(6)
+
+                                    CompactToggle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: root.toggleRowHeight
+                                        label: sensorRow.modelData.label
+                                        fontFamily: Style.font.family
+                                        titleSize: Style.font.body
+                                        foreground: Commons.Color.popups.text
+                                        checked: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
+
+                                        onClicked: {
+                                            root.setSensorVisible(sensorRow.modelData.key, !checked, sensorRow.modelData.sensorName);
+                                        }
+                                    }
+
+                                    // Only a shown sensor can be renamed: a hidden
+                                    // row has no tooltip entry to carry the name.
+                                    // The pencil keeps its column even then, so every
+                                    // sensor box has the same width whether it shows
+                                    // the pencil or not.
+                                    Text {
+                                        id: renameIcon
+
+                                        readonly property bool renamable: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
+
+                                        Layout.preferredWidth: Style.space(16)
+                                        Layout.alignment: Qt.AlignVCenter
+                                        opacity: renamable ? 1 : 0
+                                        enabled: renamable
+                                        text: String.fromCodePoint(0xF03EB)
+                                        color: renameArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                                        font.family: Style.font.family
+                                        font.pixelSize: Style.font.body
+
+                                        MouseArea {
+                                            id: renameArea
+
+                                            anchors.fill: parent
+                                            anchors.margins: -Style.space(4)
+                                            enabled: renameIcon.renamable
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.startSensorRename(sensorRow.modelData.key)
+                                        }
+
+                                        PanelToolTip {
+                                            visible: renameArea.containsMouse
+                                            text: Yassm.I18n.t("settings.sensors_rename")
+                                        }
+                                    }
+                                }
+
+                                TextField {
+                                    id: sensorNameField
+
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: Style.space(24)
+                                    Layout.preferredHeight: Style.space(28)
+                                    visible: root.renamingSensor === sensorRow.modelData.key
+                                    opacity: activeFocus ? 1.0 : 0.45
+                                    verticalPadding: Style.space(1)
+                                    placeholderText: sensorRow.modelData.defaultLabel
                                     foreground: Commons.Color.popups.text
-                                    checked: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
-
-                                    onClicked: {
-                                        root.setSensorVisible(sensorRow.modelData.key, !checked, sensorRow.modelData.sensorName);
-                                    }
-                                }
-
-                                // Only a shown sensor can be renamed: a hidden
-                                // row has no tooltip entry to carry the name.
-                                // The pencil keeps its column even then, so every
-                                // sensor box has the same width whether it shows
-                                // the pencil or not.
-                                Text {
-                                    id: renameIcon
-
-                                    readonly property bool renamable: !root.sensorIsHidden(sensorRow.modelData.key, sensorRow.modelData.sensorName)
-
-                                    Layout.preferredWidth: Style.space(16)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    opacity: renamable ? 1 : 0
-                                    enabled: renamable
-                                    text: String.fromCodePoint(0xF03EB)
-                                    color: renameArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                                    accent: Commons.Color.accent
                                     font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
 
-                                    MouseArea {
-                                        id: renameArea
+                                    onVisibleChanged: {
+                                        if (!visible) {
+                                            return;
+                                        }
 
-                                        anchors.fill: parent
-                                        anchors.margins: -Style.space(4)
-                                        enabled: renameIcon.renamable
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.startSensorRename(sensorRow.modelData.key)
+                                        text = root.sensorName(sensorRow.modelData.key, "", sensorRow.modelData.sensorName);
+                                        Qt.callLater(function () {
+                                            sensorNameField.forceActiveFocus();
+                                        });
                                     }
+                                    onActiveFocusChanged: {
+                                        root.commandEditing = activeFocus;
 
-                                    PanelToolTip {
-                                        visible: renameArea.containsMouse
-                                        text: Yassm.I18n.t("settings.sensors_rename")
+                                        if (activeFocus) {
+                                            root.revealItem(sensorNameField);
+                                        }
                                     }
-                                }
-                            }
-
-                            TextField {
-                                id: sensorNameField
-
-                                Layout.fillWidth: true
-                                Layout.leftMargin: Style.space(24)
-                                Layout.preferredHeight: Style.space(28)
-                                visible: root.renamingSensor === sensorRow.modelData.key
-                                opacity: activeFocus ? 1.0 : 0.45
-                                verticalPadding: Style.space(1)
-                                placeholderText: sensorRow.modelData.defaultLabel
-                                foreground: Commons.Color.popups.text
-                                accent: Commons.Color.accent
-                                font.family: Style.font.family
-
-                                onVisibleChanged: {
-                                    if (!visible) {
-                                        return;
+                                    // Enter and clicking away both commit; Esc
+                                    // clears the key first, so editingFinished sees
+                                    // no open field and leaves the name alone.
+                                    onAccepted: sensorNameField.focus = false
+                                    onEditingFinished: {
+                                        if (root.renamingSensor === sensorRow.modelData.key) {
+                                            root.setSensorName(sensorRow.modelData.key, sensorNameField.text, sensorRow.modelData.sensorName);
+                                        }
                                     }
-
-                                    text = root.sensorName(sensorRow.modelData.key, "", sensorRow.modelData.sensorName);
-                                    Qt.callLater(function () {
-                                        sensorNameField.forceActiveFocus();
-                                    });
-                                }
-                                onActiveFocusChanged: {
-                                    root.commandEditing = activeFocus;
-
-                                    if (activeFocus) {
-                                        root.revealItem(sensorNameField);
+                                    Keys.onEscapePressed: function (event) {
+                                        root.renamingSensor = "";
+                                        sensorNameField.focus = false;
+                                        event.accepted = true;
                                     }
-                                }
-                                // Enter and clicking away both commit; Esc
-                                // clears the key first, so editingFinished sees
-                                // no open field and leaves the name alone.
-                                onAccepted: sensorNameField.focus = false
-                                onEditingFinished: {
-                                    if (root.renamingSensor === sensorRow.modelData.key) {
-                                        root.setSensorName(sensorRow.modelData.key, sensorNameField.text, sensorRow.modelData.sensorName);
-                                    }
-                                }
-                                Keys.onEscapePressed: function (event) {
-                                    root.renamingSensor = "";
-                                    sensorNameField.focus = false;
-                                    event.accepted = true;
                                 }
                             }
                         }

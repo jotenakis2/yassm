@@ -127,6 +127,8 @@ checkFor("Clicks lists only the bar modules", panel, "root.clickModulesVisible")
 checkFor("Clicks keeps the target of a hidden module", panel, "byKey[root.barWidgetRows[i].module]");
 checkFor("The Clicks command field shares the dropdown line", panel, "Layout.fillWidth: !clickRow.commandVisible");
 checkFor("The sensor pencil keeps its column", panel, "readonly property bool renamable");
+checkFor("The settings sensors pair two per line", panel, "width: (sensorsFlow.width - sensorsFlow.spacing) / 2");
+checkFor("The settings sensor label elides", compactToggle, "elide: Text.ElideRight");
 checkFor("The address mask waits for a NET bubble", panel, "visible: root.barNetBubble");
 checkFor("The desktop title can show the module logo", bar, "desktopTitleLogo");
 checkFor("The desktop power title uses the bolt", bar, "iconElectric");
