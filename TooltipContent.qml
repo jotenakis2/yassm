@@ -2409,9 +2409,9 @@ QtObject {
         }
 
         if (key === "uptime") {
-            // The desktop default line is a bubble of its own: the title
-            // already says UPTIME, so the short label keeps the column at 49.
-            const bootLabel = ctx.desktop === true && !ctx.showExtended ? Yassm.I18n.t("uptime.boot_short") : Yassm.I18n.t("uptime.boot");
+            // The desktop default line is a bubble of its own and keeps the
+            // same "time since boot" wording as the bar tooltip.
+            const bootLabel = Yassm.I18n.t("uptime.boot");
             const dateLabel = Yassm.I18n.t("uptime.date");
             const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
 
