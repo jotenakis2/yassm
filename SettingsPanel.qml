@@ -1722,6 +1722,9 @@ PanelWindow {
 
                 anchors.fill: parent
                 source: "docs/media/banner.png"
+                // Keep the logo, the wordmark and the subtitle; drop the
+                // tagline and its gradient rule below them.
+                sourceClipRect: Qt.rect(0, 60, 1600, 180)
                 fillMode: Image.PreserveAspectCrop
                 opacity: 0.5
                 smooth: true

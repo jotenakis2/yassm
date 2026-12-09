@@ -386,6 +386,7 @@ checkFor("The panel header sits on its own strip", panel, "anchors.topMargin: ro
 checkFor("The header carries the YASSM banner", panel, 'source: "docs/media/banner.png"');
 checkFor("The banner spans the header", panel, "readonly property real bannerWidth");
 checkFor("The banner strip is half its native height", panel, "360 / 1600 / 2");
+checkFor("The banner drops its tagline", panel, "sourceClipRect: Qt.rect(0, 60, 1600, 180)");
 checkFor("The banner is masked to the card corners", panel, "maskSource: headerMask");
 checkFor("Right-aligned lines use the drawn row width", view, "x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0");
 checkFor("The bubble sizes from the block width", view, "implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)");
