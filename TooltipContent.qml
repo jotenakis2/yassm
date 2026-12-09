@@ -80,7 +80,18 @@ QtObject {
             };
         }
 
-        return parseContent(moduleTooltip(segment, withProcesses));
+        // One module can opt into extended data while the rest keep the
+        // surface default: the map holds the per-module choices, and the
+        // network's three segment keys share the net module.
+        let context = model.ctx || {};
+        const module = segment === "netDown" || segment === "netUp" || segment === "netOffline" ? "net" : segment;
+        const modules = context.extendedModules;
+
+        if (modules && Object.prototype.hasOwnProperty.call(modules, module)) {
+            context = Object.assign({}, context, { showExtended: modules[module] === true });
+        }
+
+        return parseContent(moduleTooltip(segment, withProcesses, context));
     }
 
     function safeText(value) {
@@ -771,7 +782,8 @@ QtObject {
         return padded.join("\n");
     }
 
-    function mountsTooltip(withProcesses) {
+    function mountsTooltip(withProcesses, context) {
+        const ctx = context || model.ctx;
         if (withProcesses === undefined) {
             withProcesses = true;
         }
@@ -1004,7 +1016,8 @@ QtObject {
         return Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage");
     }
 
-    function moduleTooltip(key, withProcesses) {
+    function moduleTooltip(key, withProcesses, context) {
+        const ctx = context || model.ctx;
         // The desktop widget shows the same content without the process
         // tables: they are the expensive, interactive-only part.
         if (withProcesses === undefined) {
@@ -1450,7 +1463,7 @@ QtObject {
         }
 
         if (key === "disk") {
-            return mountsTooltip(withProcesses);
+            return mountsTooltip(withProcesses, ctx);
         }
 
         if (key === "cpu") {

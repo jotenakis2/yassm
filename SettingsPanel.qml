@@ -708,6 +708,67 @@ PanelWindow {
         return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
     }
 
+    // Modules whose content grows with extended data, in the order the theme
+    // submenu lists them. Sensors, load and alerts have no extended block of
+    // their own (pressure and sensors each have their own switch).
+    readonly property var extendedModuleKeys: ["cpu", "memory", "swap", "gpu", "disk", "net", "power", "packages", "uptime"]
+
+    function extendedModuleLabel(module) {
+        switch (String(module)) {
+        case "cpu":
+            return Yassm.I18n.t("title.cpu");
+        case "memory":
+            return Yassm.I18n.t("title.ram");
+        case "swap":
+            return Yassm.I18n.t("title.swap");
+        case "gpu":
+            return Yassm.I18n.t("title.gpu");
+        case "disk":
+            return Yassm.I18n.t("title.disk");
+        case "net":
+            return Yassm.I18n.t("title.net");
+        case "power":
+            return Yassm.I18n.t("title.power");
+        case "packages":
+            return Yassm.I18n.t("title.packages");
+        case "uptime":
+            return Yassm.I18n.t("title.uptime");
+        }
+        return String(module);
+    }
+
+    function extendedMap(surface) {
+        const name = surface === "desktop" ? "desktopExtendedModules" : "extendedModules";
+        const stored = root.hostWidget ? root.hostWidget.setting(name, {}) : ({});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
+
+    function extendedModuleOn(surface, module) {
+        const map = root.extendedMap(surface);
+
+        if (Object.prototype.hasOwnProperty.call(map, module)) {
+            return map[module] === true;
+        }
+
+        if (!root.hostWidget) {
+            return surface !== "desktop";
+        }
+
+        return surface === "desktop" ? root.hostWidget.desktopExtended === true : root.hostWidget.showExtended === true;
+    }
+
+    function setExtendedModule(surface, module, on) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        const next = Object.assign({}, root.extendedMap(surface));
+
+        next[String(module)] = on === true;
+        root.hostWidget.updateSetting(surface === "desktop" ? "desktopExtendedModules" : "extendedModules", next);
+    }
+
     // Stable model: Yassm.SystemMetrics reassigns temperatures/fans on every
     // slow tick. Rebuilding the Repeater there destroyed an open rename field
     // and reordered rows under the pointer. Only publish a new array when the
@@ -4098,21 +4159,77 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
+                        spacing: Style.space(4)
 
-                        CompactToggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.extended")
+                        Text {
+                            id: extendedBarChevron
+
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Style.space(10)
+                            text: String.fromCodePoint(root.openSubsection === "extended" ? 0xF0140 : 0xF0142)
+                            color: extendedBarChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            MouseArea {
+                                id: extendedBarChevronArea
+
+                                anchors.fill: parent
+                                anchors.margins: -Style.space(4)
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("extended")
+                            }
+                        }
+
+                        PanelSectionHeader {
+                            text: Yassm.I18n.t("settings.extended")
                             fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("extendedTooltips", true) : true
 
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("extendedTooltips", !checked);
-                                }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("extended")
+                            }
+
+                            HoverHandler {
+                                id: extendedBarHeaderHover
+                            }
+
+                            PanelToolTip {
+                                visible: extendedBarHeaderHover.hovered
+                                text: Yassm.I18n.t("settings.extended_modules_tip")
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(18)
+                        visible: root.openSection === "tooltip" && root.openSubsection === "extended"
+                        spacing: Style.space(2)
+
+                        Repeater {
+                            model: root.extendedModuleKeys
+
+                            CompactToggle {
+                                required property string modelData
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: root.toggleRowHeight
+                                label: root.extendedModuleLabel(modelData)
+                                fontFamily: Style.font.family
+                                titleSize: Style.font.body
+                                foreground: Commons.Color.popups.text
+                                checked: root.extendedModuleOn("tooltip", modelData)
+
+                                onClicked: root.setExtendedModule("tooltip", modelData, !checked)
                             }
                         }
                     }
@@ -5226,22 +5343,77 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
+                        spacing: Style.space(4)
 
+                        Text {
+                            id: extendedDesktopChevron
 
-                        CompactToggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.desktop_extended")
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Style.space(10)
+                            text: String.fromCodePoint(root.openSubsection === "extended" ? 0xF0140 : 0xF0142)
+                            color: extendedDesktopChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            MouseArea {
+                                id: extendedDesktopChevronArea
+
+                                anchors.fill: parent
+                                anchors.margins: -Style.space(4)
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("extended")
+                            }
+                        }
+
+                        PanelSectionHeader {
+                            text: Yassm.I18n.t("settings.desktop_extended")
                             fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopExtended : false
 
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopExtended", !checked);
-                                }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("extended")
+                            }
+
+                            HoverHandler {
+                                id: extendedDesktopHeaderHover
+                            }
+
+                            PanelToolTip {
+                                visible: extendedDesktopHeaderHover.hovered
+                                text: Yassm.I18n.t("settings.extended_modules_tip")
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(18)
+                        visible: root.openSection === "desktop" && root.openSubsection === "extended"
+                        spacing: Style.space(2)
+
+                        Repeater {
+                            model: root.extendedModuleKeys
+
+                            CompactToggle {
+                                required property string modelData
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: root.toggleRowHeight
+                                label: root.extendedModuleLabel(modelData)
+                                fontFamily: Style.font.family
+                                titleSize: Style.font.body
+                                foreground: Commons.Color.popups.text
+                                checked: root.extendedModuleOn("desktop", modelData)
+
+                                onClicked: root.setExtendedModule("desktop", modelData, !checked)
                             }
                         }
                     }

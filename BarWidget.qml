@@ -263,6 +263,7 @@ BarWidget {
     // so the model follows the widget's state.
     readonly property var tooltipContext: ({
         showExtended: root.showExtended,
+        extendedModules: root.extendedModules,
         compact: root.compact,
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
@@ -325,6 +326,13 @@ BarWidget {
     // Extended data for the desktop widgets, independent from the bar popup.
     // The content model and the extra samplers read this, not `showExtended`.
     readonly property bool desktopExtended: root.setting("desktopExtended", false) === true
+    // Per-module extended flags for the desktop bubbles: a module present in
+    // the map overrides the global switch above.
+    readonly property var desktopExtendedModules: {
+        const stored = root.setting("desktopExtendedModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
     readonly property bool desktopCompact: root.setting("desktopCompact", false) === true
     // The stacks have their own privacy mask: what is on the wallpaper need
     // not match what the bar tooltip shows.
@@ -357,6 +365,7 @@ BarWidget {
     readonly property var desktopTooltipContext: ({
         desktop: true,
         showExtended: root.desktopExtended,
+        extendedModules: root.desktopExtendedModules,
         compact: root.desktopCompact,
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
@@ -476,6 +485,13 @@ BarWidget {
     readonly property string packagesDisplay: setting("packagesDisplay", "total") === "updates" ? "updates" : "total"
     readonly property string desktopPackagesDisplay: setting("desktopPackagesDisplay", "total") === "updates" ? "updates" : "total"
     property bool showExtended: setting("extendedTooltips", true)
+    // Per-module extended flags for the bar tooltips: a module present in the
+    // map overrides the global switch above.
+    readonly property var extendedModules: {
+        const stored = root.setting("extendedModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
     // Compact tooltips drop the empty line above each section.
     readonly property bool compact: setting("compact", false) === true
     // Bar tooltips can repeat the module's bar reading at the right of their
@@ -2201,6 +2217,9 @@ BarWidget {
         entry.packagesDisplay = root.packagesDisplay;
         entry.desktopPackagesDisplay = root.desktopPackagesDisplay;
         entry.extendedTooltips = root.showExtended;
+        entry.extendedModules = root.extendedModules;
+        entry.desktopExtended = root.desktopExtended;
+        entry.desktopExtendedModules = root.desktopExtendedModules;
         entry.compact = root.compact;
         entry.desktopCompact = root.desktopCompact;
         entry.tooltipTitleValue = root.tooltipTitleValue;
