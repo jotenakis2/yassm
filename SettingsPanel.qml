@@ -460,12 +460,11 @@ PanelWindow {
     // The scrollbar gets its own gutter: 6 px of track plus a one-centimetre
     // gap from the text, so a right-aligned value never runs under it.
     readonly property int scrollGutter: Style.space(44)
-    // The banner spans the header: its height follows the 1600x360 asset, so
-    // the image is never cropped or squashed.
+    // The banner spans the header, but at half its native ratio: the image is
+    // cropped vertically rather than squashed, and the card keeps a compact
+    // strip. `panelHeaderHeight` includes the one-pixel rule below it.
     readonly property real bannerWidth: Math.max(1, root.panelWidth - 2)
-    // The gear and the export/import buttons sit on their own strip: the
-    // scrolled content starts below it instead of running under the icons.
-    readonly property int panelHeaderHeight: Math.max(root.panelPadding * 2, Math.round(root.bannerWidth * 360 / 1600) + 1)
+    readonly property int panelHeaderHeight: Math.max(root.panelPadding * 2, Math.round(root.bannerWidth * 360 / 1600 / 2) + 1)
     // The banner is always dark; keep the header controls readable on it.
     readonly property color headerInk: "#fbf9fd"
     readonly property int toggleRowHeight: Style.space(34)
@@ -1715,15 +1714,15 @@ PanelWindow {
                 z: 2
             }
 
-            // The repository banner spans the header. The multi-effect mask
-            // follows the card's rounded corners, so the square raster never
-            // bleeds outside the top edge.
+            // The repository banner spans the header, cropped to the compact
+            // strip. The multi-effect mask follows the card's rounded corners,
+            // so the square raster never bleeds outside the top edge.
             Image {
                 id: settingsBanner
 
                 anchors.fill: parent
                 source: "docs/media/banner.png"
-                fillMode: Image.Stretch
+                fillMode: Image.PreserveAspectCrop
                 opacity: 0.5
                 smooth: true
                 layer.enabled: true
