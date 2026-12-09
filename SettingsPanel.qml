@@ -495,7 +495,13 @@ PanelWindow {
         root.syncMountOptions();
     }
     readonly property int maxPanelHeight: Math.max(Style.space(160), root.height - root.panelMargin * 2 - root.barThickness)
-    readonly property int panelHeight: Math.min(settingsColumn.implicitHeight + root.panelPadding * 2, root.maxPanelHeight)
+    // The flickable sits below the header strip and keeps the bottom padding:
+    // size the card to the content plus both, or even the folded menu list
+    // overflows by the header height and opens with a useless scrollbar.
+    readonly property int panelHeight: Math.min(settingsColumn.implicitHeight + root.panelHeaderHeight + root.panelPadding, root.maxPanelHeight)
+    // A one-pixel tolerance: rounding must not turn an exactly-fitting panel
+    // into a scrolling one.
+    readonly property bool needsScroll: settingsFlick.contentHeight > settingsFlick.height + 1
 
     function scrollPanel(deltaY) {
         const max = Math.max(0, settingsFlick.contentHeight - settingsFlick.height);
@@ -5412,7 +5418,7 @@ PanelWindow {
         Rectangle {
             id: scrollTrack
 
-            visible: settingsFlick.contentHeight > settingsFlick.height
+            visible: root.needsScroll
             x: settingsFlick.x + settingsFlick.width - Style.space(6)
             y: settingsFlick.y
             width: Style.space(6)
@@ -5427,7 +5433,7 @@ PanelWindow {
             readonly property real maxOffset: Math.max(1, settingsFlick.contentHeight - settingsFlick.height)
             readonly property real handleHeight: Math.max(Style.space(24), settingsFlick.height * settingsFlick.height / Math.max(1, settingsFlick.contentHeight))
 
-            visible: settingsFlick.contentHeight > settingsFlick.height
+            visible: root.needsScroll
             width: Style.space(6)
             height: handleHeight
             radius: width / 2

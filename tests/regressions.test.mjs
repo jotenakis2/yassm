@@ -364,6 +364,8 @@ checkFor("The role table names its surface", roleTable, "property string surface
 checkFor("Each surface stores its own roles", bar, "property: \"desktopOverrides\"");
 checkFor("The settings open folded", panel, 'property string openSection: ""');
 checkFor("The settings panel is wider", panel, "Style.space(640)");
+checkFor("The panel fits its folded menus", panel, "settingsColumn.implicitHeight + root.panelHeaderHeight + root.panelPadding");
+checkFor("The scrollbar only shows when needed", panel, "settingsFlick.contentHeight > settingsFlick.height + 1");
 checkFor("The scrollbar leaves a text gutter", panel, "settingsFlick.width - root.scrollGutter");
 checkFor("THEME has a bar-widget subtree", panel, 'root.toggleSubsection("themeBar")');
 checkFor("THEME has a desktop subtree", panel, 'root.toggleSubsection("themeDesktop")');
