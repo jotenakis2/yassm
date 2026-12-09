@@ -412,7 +412,8 @@ Item {
                                 runAxis: false,
                                 runCoreValue: false,
                                 runCoreBar: false,
-                                runUnit: false
+                                runUnit: false,
+                                runPackage: false
                             });
                         }
 
@@ -428,6 +429,7 @@ Item {
                         runModel.setProperty(i, "runCoreValue", next[i].coreValue === true);
                         runModel.setProperty(i, "runCoreBar", next[i].coreBar === true);
                         runModel.setProperty(i, "runUnit", next[i].unit === true);
+                        runModel.setProperty(i, "runPackage", next[i].package === true);
                     }
                 }
 

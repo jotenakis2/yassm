@@ -386,6 +386,8 @@ checkFor("Packages have their own type", tooltip, 'readonly property string pack
 checkFor("The packages role has a default", rolesFile, 'package: { token: "muted", opacity: 100 }');
 checkFor("The packages role is in the theme table", roleTable, '"label", "package"');
 checkFor("The renderer paints the package type", view, 'runPackage ? Yassm.Roles.color("package"');
+checkFor("Every run role is initialised", view, "runPackage: false");
+checkFor("Every run role is updated", view, 'runModel.setProperty(i, "runPackage", next[i].package === true);');
 checkFor("The counts script answers -1 for a missing tool", packagesScript, "printf 'mise_user\\t-1\\n'");
 checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");
