@@ -90,7 +90,7 @@ ColumnLayout {
 
             Label {
                 Layout.fillWidth: true
-                Layout.minimumWidth: Style.space(80)
+                Layout.minimumWidth: Style.space(70)
                 Layout.alignment: Qt.AlignVCenter
                 text: roleRow.modelData === "border" && root.surface === "bar" ? Yassm.I18n.t("theme.role.bar_border") : (roleRow.modelData === "value" && root.surface === "bar" ? Yassm.I18n.t("settings.accent_figures") : Yassm.I18n.t("theme.role." + roleRow.modelData))
                 elide: Text.ElideRight
@@ -100,7 +100,9 @@ ColumnLayout {
             }
 
             ThemeColorDropdown {
-                Layout.preferredWidth: Style.space(118)
+                Layout.preferredWidth: Style.space(104)
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: Style.space(120)
                 Layout.alignment: Qt.AlignVCenter
                 visible: roleRow.tokenUsed
                 value: root.roleOf(roleRow.modelData).token
@@ -131,7 +133,8 @@ ColumnLayout {
             }
 
             PanelSlider {
-                Layout.preferredWidth: Style.space(122)
+                Layout.preferredWidth: Style.space(120)
+                Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
                 bar: root.hostWidget ? root.hostWidget.bar : null
                 minimum: 0
@@ -146,7 +149,9 @@ ColumnLayout {
             }
 
             Text {
-                Layout.preferredWidth: Style.space(34)
+                Layout.preferredWidth: Style.space(40)
+                Layout.minimumWidth: Style.space(36)
+                Layout.maximumWidth: Style.space(44)
                 Layout.alignment: Qt.AlignVCenter
                 horizontalAlignment: Text.AlignRight
                 text: root.opacityOf(roleRow.modelData) + "%"

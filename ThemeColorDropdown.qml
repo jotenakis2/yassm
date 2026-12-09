@@ -22,7 +22,7 @@ Item {
 
     signal changed(string value)
 
-    implicitWidth: Style.space(240)
+    implicitWidth: Style.space(120)
     implicitHeight: Style.space(28)
 
     function optionValue(option) {
@@ -129,7 +129,7 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: Style.space(8)
             anchors.verticalCenter: parent.verticalCenter
-            text: "\uF0140"
+            text: String.fromCodePoint(0xF0140)
             color: Qt.darker(root.foreground, 1.2)
             font.family: root.fontFamily
             font.pixelSize: Style.font.body

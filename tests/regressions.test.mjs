@@ -371,6 +371,8 @@ checkFor("The token choices carry a swatch", roleTable, "color: Yassm.Roles.swat
 checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdown {");
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
 checkFor("The colour selector paints each option", colorDropdown, "color: root.optionColor(optionRow.modelData)");
+checkFor("The colour dropdown uses the chevron glyph", colorDropdown, "String.fromCodePoint(0xF0140)");
+checkFor("The role row caps the colour choice", roleTable, "Layout.maximumWidth: Style.space(120)");
 checkFor("Each surface stores its own roles", bar, "property: \"desktopOverrides\"");
 checkFor("The settings open folded", panel, 'property string openSection: ""');
 checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');
