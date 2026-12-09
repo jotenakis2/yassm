@@ -536,6 +536,7 @@ checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
 checkFor("Section rules use the normal weight", tooltip, "normalMark + before + body + after + normalEndMark");
 checkFor("Pressure interval labels are label runs", tooltip, "labelRun(label.padStart");
 checkFor("Pending counts sit in the total column", tooltip, "count(value).padStart(countWidth) + \" \" + \"\".padEnd(rightUnitWidth)");
+checkFor("The update line aligns with the pending counts", tooltip, 'rightLine(updateText) + " ".repeat(rightUnitWidth + 1)');
 checkFor("Fan names are label runs", tooltip, "labelRun(fanRows[i].name)");
 checkFor("The fan grid types its names", tooltip, "typedName ? labelRun(name.padEnd(field))");
 checkFor("Labels keep their digits", tooltip, "function labelRun(text)");

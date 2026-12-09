@@ -2686,6 +2686,9 @@ QtObject {
                 return label.padEnd(labelWidth) + "  " + "".padStart(countWidth) + " " + "".padEnd(leftUnitWidth);
             };
             const pendingRight = function (value) {
+                // The count stays in the table's total column: the unit column
+                // after it is reserved, so the pending figures line up under
+                // the installed totals above.
                 return count(value).padStart(countWidth) + " " + "".padEnd(rightUnitWidth);
             };
 
@@ -2697,7 +2700,9 @@ QtObject {
                 blockWidth = Math.max(blockWidth, visibleCells(rightLine(footnote)));
             }
 
-            blockWidth = Math.max(blockWidth, visibleCells(rightLine(updateText)));
+            // The update line keeps the pending counts' column: reserve the
+            // cells after it, or a long date would widen the block.
+            blockWidth = Math.max(blockWidth, visibleCells(rightLine(updateText)) + rightUnitWidth + 1);
 
             if (ctx.showExtended) {
                 blockWidth = Math.max(blockWidth, namesWidth);
@@ -2753,7 +2758,10 @@ QtObject {
                 lines.push(smallMark + "  … +" + moreNames + smallEndMark);
             }
 
-            lines.push(rightLine(updateText));
+            // The last line belongs to the updates block: it ends where the
+            // pending counts end, not out at the block edge under the units.
+            // The cells are body-sized, so they sit outside the small run.
+            lines.push(rightLine(updateText) + " ".repeat(rightUnitWidth + 1));
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
