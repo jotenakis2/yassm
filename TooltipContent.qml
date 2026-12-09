@@ -1010,11 +1010,11 @@ QtObject {
 
             lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
 
-            // The data block uses the same centred interval columns as the
-            // pressure some/full tables: 1 min, 5 min and 15 min are the
-            // headers, then the load average row and the CPU-normalised
-            // percentages without a CPU label. The three columns fit the graph
-            // width, so 15 min is never hidden.
+            // The data block and the pressure some/full tables share one
+            // column grid: 1 min, 5 min and 15 min are the headers, then the
+            // load average row and the CPU-normalised percentages without a
+            // CPU label. The three columns fit the graph width, so 15 min is
+            // never hidden.
             const count = loads.length;
             const loadValues = loads.map(function (value) {
                 return Yassm.Format.formatLoad(value);
@@ -1022,18 +1022,31 @@ QtObject {
             const cpuValues = loads.map(function (value) {
                 return String(Math.round(100 * Number(value) / cores)).padStart(3, " ") + "%";
             });
-            const loadLabelsWidth = Yassm.I18n.t("module.load").length;
-            const loadValueWidth = 6;
-            const loadGap = 2;
-            const loadBlockWidth = count * loadValueWidth + (count - 1) * loadGap;
-            const loadTarget = Math.max(Number(ctx.graphWidthChars) || 0, loadLabelsWidth + 1 + loadBlockWidth);
-            const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));
+            // The data table and both pressure tables share one column grid,
+            // so their three value columns land on the same cells. The widest
+            // row label of the three tables sets the label column.
+            const valueWidth = 6;
+            const gap = 2;
+            const blockWidth = count * valueWidth + (count - 1) * gap;
+            const labelWidth = Math.max(
+                Yassm.I18n.t("module.load").length,
+                Yassm.I18n.t("title.cpu").length,
+                Yassm.I18n.t("title.ram").length,
+                Yassm.I18n.t("title.disk").length
+            );
+            const columnTarget = Math.max(
+                Number(blockWidthChars) || 0,
+                Number(ctx.graphWidthChars) || 0,
+                linesFloor(lines),
+                labelWidth + 1 + blockWidth
+            );
+            const columnStart = Math.max(labelWidth + 1, Math.floor((columnTarget - blockWidth) / 2));
             const loadRow = function (label, values, typedLabel) {
-                return label.padEnd(loadColumnStart) + values.map(function (value) {
-                    const text = value.padStart(loadValueWidth);
+                return label.padEnd(columnStart) + values.map(function (value) {
+                    const text = value.padStart(valueWidth);
 
                     return typedLabel ? labelRun(text) : text;
-                }).join(" ".repeat(loadGap));
+                }).join(" ".repeat(gap));
             };
 
             lines.push(loadRow("", labels.slice(0, count), true));
@@ -1069,22 +1082,9 @@ QtObject {
                         values: [metrics.ioPressureFull10, metrics.ioPressureFull60, metrics.ioPressureFull300]
                     }
                 ];
-                let labelWidth = 0;
-
-                for (let i = 0; i < resources.length; i++) {
-                    labelWidth = Math.max(labelWidth, resources[i].label.length);
-                }
-
-                const valueWidth = 6;
-                const gap = 2;
+                // Both tables reuse the data table's column grid, so the
+                // pressure values sit under the load values.
                 const windows = ["10s", "60s", "300s"];
-                const blockWidth = windows.length * valueWidth + (windows.length - 1) * gap;
-                const tableTarget = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), labelWidth + 1 + blockWidth);
-                // The resource labels sit at the block's left edge, like every
-                // other row of the bubble; the three windows stay one centred
-                // group over the bubble's width. Both tables share the same
-                // geometry, so their columns line up.
-                const columnStart = Math.max(labelWidth + 1, Math.floor((tableTarget - blockWidth) / 2));
                 const header = headerMark + " ".repeat(columnStart) + windows.map(function (value) {
                     return value.padStart(valueWidth);
                 }).join(" ".repeat(gap)) + headerEndMark;

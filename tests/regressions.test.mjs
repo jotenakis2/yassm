@@ -183,7 +183,7 @@ checkFor("The pressure table says some", tooltip, 'lines.push(centeredMark + pre
 checkFor("The LOAD bubble also shows the full table", tooltip, 'lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.full"));');
 checkFor("The full table has no CPU row", tooltip, "const fullResources = [");
 checkFor("Both LOAD tables keep one geometry", tooltip, "const someTable = table(resources);");
-checkFor("The pressure labels sit at the left edge", tooltip, "const columnStart = Math.max(labelWidth + 1, Math.floor((tableTarget - blockWidth) / 2));");
+checkFor("The pressure labels sit at the left edge", tooltip, "const columnStart = Math.max(labelWidth + 1, Math.floor((columnTarget - blockWidth) / 2));");
 checkFor("The pressure columns stay one centred group", tooltip, "rows[i].label.padEnd(columnStart) + values.join(\" \".repeat(gap))");
 checkFor("Pulse core numbers use subscripts", tooltip, "const subscripts = \"₀₁₂₃₄₅₆₇₈₉\";");
 checkFor("Settings exposes the core display", panel, "settings.core_display");
@@ -260,7 +260,7 @@ checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.av
 checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(left, gridCell(i + 1))");
 checkFor("Desktop load uses the shared data table", tooltip, "lines.push(loadRow(Yassm.I18n.t(\"module.load\"), loadValues.slice(0, count)));");
 checkFor("Load always shows the 15-minute column", tooltip, "const count = loads.length;");
-checkFor("Load data shares the pressure column layout", tooltip, "const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));");
+checkFor("Load data shares the pressure column grid", tooltip, 'const header = headerMark + " ".repeat(columnStart)');
 checkFor("The LOAD data keeps the CPU values", tooltip, 'loadRow("", cpuValues.slice(0, count))');
 checkNotFor("The LOAD data has no CPU label", tooltip, 'loadRow(Yassm.I18n.t("module.cpu")');
 checkFor("Graph height is a bar setting", bar, 'setting("graphRows", 4)');
