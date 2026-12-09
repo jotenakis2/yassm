@@ -4900,10 +4900,6 @@ PanelWindow {
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
 
-                        Item {
-                            Layout.preferredWidth: Style.space(42)
-                        }
-
                         WheelHandler {
                             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 
