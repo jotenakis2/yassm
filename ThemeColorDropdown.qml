@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -19,6 +20,21 @@ Item {
     property color accent: Commons.Color.accent
     property string fontFamily: Style.font.family
     readonly property var popupBorderSpec: Border.localOrSurfaceSpec("popups", "border", Commons.Color.popups.border, Commons.Color.popups.border, Style.normalBorderWidth)
+    // The whole token list stays visible: the popup flips above the trigger
+    // when it would run off the bottom of the settings surface.
+    readonly property real rowHeight: Style.space(28)
+    readonly property real rowGap: Style.space(4)
+    readonly property real listHeight: root.options.length * root.rowHeight + Math.max(0, root.options.length - 1) * root.rowGap
+    readonly property real popupHeight: root.listHeight + Style.space(2)
+    readonly property real popupY: {
+        const gap = Style.space(2);
+        const below = trigger.height + gap;
+        const above = -root.popupHeight - gap;
+        const screenHeight = trigger.Window.height;
+        const triggerTop = trigger.mapToItem(null, 0, 0).y;
+
+        return triggerTop + below + root.popupHeight <= screenHeight ? below : above;
+    }
 
     signal changed(string value)
 
@@ -149,11 +165,11 @@ Item {
             id: popup
 
             x: 0
-            y: trigger.height + Style.space(2)
+            y: root.popupY
             width: trigger.width
             closePolicy: Popup.CloseOnPressOutsideParent | Popup.CloseOnEscape
             padding: Style.space(1)
-            implicitHeight: Math.min(root.options.length * Style.space(28) + Math.max(0, root.options.length - 1) * Style.space(4), Style.space(28) * 8 + 7 * Style.space(4)) + topPadding + bottomPadding
+            implicitHeight: root.popupHeight
             focus: true
 
             background: BorderSurface {
@@ -170,12 +186,17 @@ Item {
             contentItem: ListView {
                 id: list
 
-                spacing: Style.space(4)
+                spacing: root.rowGap
                 implicitHeight: contentHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.options
                 currentIndex: -1
+
+                WheelScroll {
+                    flickable: list
+                    stepHeight: root.rowHeight
+                }
 
                 Keys.onPressed: function (event) {
                     if (event.key === Qt.Key_Escape) {
@@ -203,7 +224,7 @@ Item {
                     required property int index
 
                     width: list.width
-                    height: Style.space(28)
+                    height: root.rowHeight
                     color: index === list.currentIndex ? Style.hoverFillFor(root.foreground, root.accent) : "transparent"
 
                     Rectangle {
