@@ -134,6 +134,11 @@ QtObject {
 
         return cells;
     }
+    // A text value carries its own type: one `value` run, never split on its
+    // digits (an SSID, a date). The width helpers ignore the markers.
+    function typedValue(row, text) {
+        return row.typed === "value" ? valueMark + text + valueEndMark : text;
+    }
     function sectionRuleChar() {
         if (ctx.sectionRuleStyle === "dots") {
             return "·";
@@ -1791,12 +1796,6 @@ QtObject {
                 });
             }
 
-            // A text value carries its own type: the SSID is one `value` run,
-            // not a label whose digits the renderer tints separately.
-            const typedValue = function (row, text) {
-                return row.typed === "value" ? valueMark + text + valueEndMark : text;
-            };
-
             const netWidth = function (text) {
                 return String(text).replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
             };
@@ -2395,9 +2394,10 @@ QtObject {
             if (ctx.desktop === true && !ctx.showExtended) {
                 // One line on the desktop bubble: the boot time at the left
                 // edge, the installation date at the right. No colon, so the
-                // pair stays inside the bubble width.
+                // pair stays inside the bubble width. The date is one value
+                // run: only its month letters would otherwise stay a label.
                 const left = bootLabel + "  " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds);
-                const right = dateLabel + "  " + dateText;
+                const right = dateLabel + "  " + valueMark + dateText + valueEndMark;
 
                 return tooltipBlock(Yassm.I18n.t("title.uptime"), spreadCells(left, right));
             }
@@ -2424,13 +2424,15 @@ QtObject {
 
             rows.push({
                 label: dateLabel,
-                value: dateText
+                value: dateText,
+                typed: "value"
             });
 
             if (ctx.showExtended) {
                 rows.push({
                     label: Yassm.I18n.t("uptime.update"),
-                    value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown")
+                    value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown"),
+                    typed: "value"
                 });
             }
 
@@ -2443,7 +2445,7 @@ QtObject {
             const lines = [];
 
             for (let i = 0; i < rows.length; i++) {
-                const text = spreadCells(rows[i].label, rows[i].value, width);
+                const text = spreadCells(rows[i].label, typedValue(rows[i], String(rows[i].value)), width);
 
                 lines.push(text);
             }

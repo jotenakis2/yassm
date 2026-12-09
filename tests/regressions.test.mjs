@@ -109,7 +109,7 @@ const batteryRemainingAt = tooltip.indexOf('Yassm.I18n.t("battery.remaining_time
 const batteryExtendedAt = tooltip.indexOf("if (ctx.showExtended) {", batteryRemainingAt);
 checkFor("The desktop battery line carries the runtime", tooltip, 'Yassm.I18n.t("battery.runtime")');
 checkFor("The uptime date is not behind extended", tooltip, "label: dateLabel,");
-checkFor("The bar uptime rows right-align their values", tooltip, "spreadCells(rows[i].label, rows[i].value, width)");
+checkFor("The bar uptime rows right-align their values", tooltip, "spreadCells(rows[i].label, typedValue(rows[i], String(rows[i].value)), width)");
 checkFor("The desktop stacks can be limited to a workspace", desktop, "workspaceFilter");
 checkFor("The workspace filter follows the bar's slot numbers", desktop, "workspaceSlot");
 checkFor("All workspaces is the desktop default", bar, 'setting("desktopWorkspace", "all")');
@@ -192,6 +192,7 @@ checkNotFor("Import never executes the file", panel, "execDetached");
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
 checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor)");
 checkFor("The SSID is one value run", tooltip, 'return row.typed === "value" ? valueMark + text + valueEndMark : text;');
+checkFor("Dates are one value run", tooltip, 'typed: "value"');
 checkFor("The renderer keeps a marked value whole", view, "if (valueText) {");
 checkFor("Desktop disk rows share one width", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");
 checkFor("The desktop keeps the paired mount rows when extended", tooltip, "if (ctx.desktop === true) {\n            // Two columns on the desktop bubble");
@@ -228,7 +229,7 @@ checkFor("Power state waits for the battery", metrics, "!metrics.bootIdLoaded ||
 checkFor("Power state ignores early signals", metrics, "if (!metrics.powerStateLoaded) {");
 checkFor("Discharging wins over UPower's first reading", metrics, 'const pluggedNow = metrics.batteryStatus === "Discharging" ? false : metrics.batteryPlugged;');
 checkFor("The desktop address mask waits for a NET bubble", panel, "visible: root.desktopNetBubble");
-checkFor("The desktop uptime line pairs boot and date", tooltip, 'dateLabel + "  " + dateText');
+checkFor("The desktop uptime line pairs boot and date", tooltip, 'dateLabel + "  " + valueMark + dateText + valueEndMark');
 checkFor("The desktop battery line spans both edges", tooltip, "spreadCells(left, right)");
 checkTrue("The smoothed rate and runtime are extended data",
     batteryExtendedAt > batteryRemainingAt
