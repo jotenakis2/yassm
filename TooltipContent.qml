@@ -697,7 +697,9 @@ QtObject {
     // arrives (the owner split needs two CPU samples), so the bubble opens at
     // its final width instead of growing a second later.
     function tooltipBlock(title, body, minWidth) {
-        const lines = body.split("\n");
+        const raw = body.split("\n");
+        // Compact leaves no empty line between a section and the one above it.
+        const lines = ctx.compact === true ? raw.filter(function (line) { return line !== ""; }) : raw;
 
         let width = Math.max(visibleCells(title), Number(minWidth) || 0, Number(model.blockWidthChars) || 0);
 

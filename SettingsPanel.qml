@@ -4316,6 +4316,37 @@ PanelWindow {
                             }
                         }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: compactHover
+                        }
+
+                        PanelToolTip {
+                            visible: compactHover.hovered
+                            text: Yassm.I18n.t("settings.compact_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.compact")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.compact : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("compact", !checked);
+                                }
+                            }
+                        }
+                    }
+
                 }
 
                 Rectangle {
@@ -5318,6 +5349,37 @@ PanelWindow {
                             }
                         }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: desktopCompactHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopCompactHover.hovered
+                            text: Yassm.I18n.t("settings.compact_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.compact")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopCompact : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopCompact", !checked);
+                                }
+                            }
+                        }
+                    }
+
                 }
 
                 Rectangle {

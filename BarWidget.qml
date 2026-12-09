@@ -263,6 +263,7 @@ BarWidget {
     // so the model follows the widget's state.
     readonly property var tooltipContext: ({
         showExtended: root.showExtended,
+        compact: root.compact,
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
         graphRows: root.graphRows,
@@ -324,6 +325,7 @@ BarWidget {
     // Extended data for the desktop widgets, independent from the bar popup.
     // The content model and the extra samplers read this, not `showExtended`.
     readonly property bool desktopExtended: root.setting("desktopExtended", false) === true
+    readonly property bool desktopCompact: root.setting("desktopCompact", false) === true
     // The stacks have their own privacy mask: what is on the wallpaper need
     // not match what the bar tooltip shows.
     readonly property bool desktopMaskAddresses: root.setting("desktopMaskAddresses", true) === true
@@ -355,6 +357,7 @@ BarWidget {
     readonly property var desktopTooltipContext: ({
         desktop: true,
         showExtended: root.desktopExtended,
+        compact: root.desktopCompact,
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
         graphRows: root.desktopGraphRows,
@@ -473,6 +476,8 @@ BarWidget {
     readonly property string packagesDisplay: setting("packagesDisplay", "total") === "updates" ? "updates" : "total"
     readonly property string desktopPackagesDisplay: setting("desktopPackagesDisplay", "total") === "updates" ? "updates" : "total"
     property bool showExtended: setting("extendedTooltips", true)
+    // Compact tooltips drop the empty line above each section.
+    readonly property bool compact: setting("compact", false) === true
     property bool showNet: setting("showNet", true)
     // Public-address lookup is a separate opt-in; the provider is named in
     // Settings → Data. Off means the WAN row stays local and reads `--`.
@@ -2176,6 +2181,8 @@ BarWidget {
         entry.packagesDisplay = root.packagesDisplay;
         entry.desktopPackagesDisplay = root.desktopPackagesDisplay;
         entry.extendedTooltips = root.showExtended;
+        entry.compact = root.compact;
+        entry.desktopCompact = root.desktopCompact;
         entry.showNet = root.showNet;
         entry.showTemp = root.showTemp;
         entry.showLoad = root.showLoad;
