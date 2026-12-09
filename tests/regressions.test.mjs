@@ -228,6 +228,7 @@ checkFor("Bar tooltip carries its rate scale", bar, "rateScale: root.rateScale,"
 checkFor("Desktop tooltip carries its rate scale", bar, "rateScale: root.desktopRateScale,");
 checkFor("NET graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear"');
 checkFor("DISK graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear"');
+checkFor("The DISK write glyph takes the plot's dim run", tooltip, 'dimMark + "W" + dimEndMark + Yassm.Format.formatRateField(metrics.diskWriteKib)');
 checkFor("Linear rate graphs snap to the rate ceiling", tooltip, "scale = Graph.rateCeiling(peak);");
 checkFor("Rate graphs pass the linear flag", tooltip, 'baseline, window, unit === "rate")');
 checkFor("Graphs carry the window peak", tooltip, "out.peakValue = peak;");

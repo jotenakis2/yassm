@@ -895,7 +895,7 @@ QtObject {
 
         if (ctx.showExtended) {
             lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io"));
-            lines.push(spreadCells("R" + Yassm.Format.formatRateField(metrics.diskReadKib), "W" + Yassm.Format.formatRateField(metrics.diskWriteKib), diskFloor));
+            lines.push(spreadCells("R" + Yassm.Format.formatRateField(metrics.diskReadKib), dimMark + "W" + dimEndMark + Yassm.Format.formatRateField(metrics.diskWriteKib), diskFloor));
             lines.push("");
         }
 
