@@ -33,6 +33,9 @@ if command -v checkupdates >/dev/null 2>&1; then
 	if ((pacman_status == 0)); then
 		pacman_count=$(count_lines "${pacman_listing}")
 		printf 'pacman\t%s\n' "${pacman_count}"
+		# "name old -> new": the first field names the package. The listing
+		# is already in hand, so this costs no extra call.
+		awk 'NF >= 1 && seen < 200 { print "pacman_name\t" $1; seen++ }' <<<"${pacman_listing}"
 	elif ((pacman_status == 2)); then
 		printf 'pacman\t0\n'
 	else
@@ -43,6 +46,7 @@ elif command -v pacman >/dev/null 2>&1; then
 	pacman_listing=$(pacman -Qu 2>/dev/null || true)
 	pacman_count=$(count_lines "${pacman_listing}")
 	printf 'pacman\t%s\n' "${pacman_count}"
+	awk 'NF >= 1 && seen < 200 { print "pacman_name\t" $1; seen++ }' <<<"${pacman_listing}"
 else
 	printf 'pacman\t-1\n'
 fi
@@ -54,6 +58,7 @@ if command -v flatpak >/dev/null 2>&1; then
 		listing=$(flatpak remote-ls --updates "${scope}" --columns=application 2>/dev/null || true)
 		count=$(count_lines "${listing}")
 		flatpak_updates=$((flatpak_updates + count))
+		awk 'NF >= 1 && seen < 200 { print "flatpak_name\t" $1; seen++ }' <<<"${listing}"
 	done
 
 	printf 'flatpak\t%s\n' "${flatpak_updates}"
@@ -73,6 +78,7 @@ if command -v mise >/dev/null 2>&1; then
 		# further, so the two-space prefix only matches those keys.
 		mise_updates=$(awk '/^  "/ { count++ } END { print count + 0 }' <<<"${mise_json}")
 		printf 'mise\t%s\n' "${mise_updates}"
+		awk -F'"' '/^  "/ && seen < 200 { print "mise_name\t" $2; seen++ }' <<<"${mise_json}"
 	fi
 else
 	printf 'mise\t-1\n'

@@ -373,6 +373,15 @@ checkFor("The pacman count refreshes against the mirrors", updatesScript, "check
 checkFor("A failed check is unknown, not zero", updatesScript, "printf 'pacman\\t-1\\n'");
 checkFor("Flatpak counts both installations", updatesScript, "for scope in --user --system; do");
 checkFor("The mise check is bounded", updatesScript, "timeout 30 mise outdated --json");
+checkFor("Pacman names come from the same listing", updatesScript, 'print "pacman_name\\t" $1');
+checkFor("Flatpak names come from the same listing", updatesScript, 'print "flatpak_name\\t" $1');
+checkFor("Mise names come from the same JSON", updatesScript, 'print "mise_name\\t" $2');
+checkFor("The upgrade names are parsed", metrics, 'pacman_name: "pacman"');
+checkFor("Upgrade names drop control characters", metrics, '.replace(/[\\u0000-\\u001F]/g, "")');
+checkFor("The extended packages list their names", tooltip, "const nameLimit = 20;");
+checkFor("The package names stop at twenty", tooltip, "shownCount < nameLimit");
+checkFor("The rest of the packages get a count", tooltip, 'smallMark + "  … +" + moreNames + smallEndMark');
+checkFor("Package names are label runs", tooltip, '"  " + labelRun(shownNames[i][j])');
 checkFor("The counts script answers -1 for a missing tool", packagesScript, "printf 'mise_user\\t-1\\n'");
 checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");

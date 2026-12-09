@@ -731,6 +731,11 @@ Singleton {
     property int updatesPacman: -1
     property int updatesFlatpak: -1
     property int updatesMise: -1
+    // The names behind the pending counts, in the order the check reported
+    // them (the script bounds each list). They are shown in extended mode.
+    property var updatesPacmanNames: []
+    property var updatesFlatpakNames: []
+    property var updatesMiseNames: []
     // The upgrade check refreshes against the mirrors (`checkupdates`) and
     // asks the mise registries, so it gets a cadence of its own instead of the
     // slow tick: an hour is enough for a count nobody watches second by second,
@@ -2514,18 +2519,46 @@ Singleton {
 
     function applyUpdates(content) {
         // updates.sh prints "<key>\t<count>", one line per ecosystem, with -1
-        // when the check could not be made.
+        // when the check could not be made, then "<key>_name\t<name>" lines
+        // for the packages behind those counts.
         const lines = String(content || "").split("\n");
         const next = {
             pacman: -1,
             flatpak: -1,
             mise: -1
         };
+        const names = {
+            pacman: [],
+            flatpak: [],
+            mise: []
+        };
+        const nameKeys = {
+            pacman_name: "pacman",
+            flatpak_name: "flatpak",
+            mise_name: "mise"
+        };
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].trim().split("\t");
 
-            if (fields.length !== 2 || !Object.prototype.hasOwnProperty.call(next, fields[0])) {
+            if (fields.length !== 2) {
+                continue;
+            }
+
+            if (Object.prototype.hasOwnProperty.call(nameKeys, fields[0])) {
+                // A package name is shown as text: drop the control characters
+                // that would otherwise be read as tooltip type markers.
+                const clean = String(fields[1] || "").replace(/[\u0000-\u001F]/g, "").trim().slice(0, 120);
+                const list = names[nameKeys[fields[0]]];
+
+                if (clean !== "" && list.length < 200) {
+                    list.push(clean);
+                }
+
+                continue;
+            }
+
+            if (!Object.prototype.hasOwnProperty.call(next, fields[0])) {
                 continue;
             }
 
@@ -2537,6 +2570,9 @@ Singleton {
         metrics.updatesPacman = next.pacman;
         metrics.updatesFlatpak = next.flatpak;
         metrics.updatesMise = next.mise;
+        metrics.updatesPacmanNames = names.pacman;
+        metrics.updatesFlatpakNames = names.flatpak;
+        metrics.updatesMiseNames = names.mise;
         metrics.updatesCheckedAt = Date.now();
     }
 

@@ -2589,6 +2589,52 @@ QtObject {
                 }
             ];
 
+            // Extended adds the package names behind the counts, in the order
+            // the check reported them, capped at twenty across the three
+            // ecosystems; one last line says how many are left out. A name is
+            // a text value, so a label run keeps digits in names such as
+            // "python3.12" out of the value type.
+            const pendingNameLists = [
+                metrics.updatesPacmanNames || [],
+                metrics.updatesFlatpakNames || [],
+                metrics.updatesMiseNames || []
+            ];
+            const nameLimit = 20;
+            const shownNames = [[], [], []];
+            const clipName = function (name) {
+                const text = String(name);
+
+                return text.length > 30 ? text.slice(0, 29) + "…" : text;
+            };
+            let shownCount = 0;
+            let pendingCount = 0;
+
+            for (let i = 0; i < pending.length; i++) {
+                pendingCount += Math.max(0, Number(pending[i].value) || 0);
+            }
+
+            for (let i = 0; i < pendingNameLists.length; i++) {
+                const list = pendingNameLists[i];
+
+                for (let j = 0; j < list.length && shownCount < nameLimit; j++) {
+                    shownNames[i].push(clipName(list[j]));
+                    shownCount += 1;
+                }
+            }
+
+            const moreNames = Math.max(0, pendingCount - shownCount);
+            let namesWidth = 0;
+
+            for (let i = 0; i < shownNames.length; i++) {
+                for (let j = 0; j < shownNames[i].length; j++) {
+                    namesWidth = Math.max(namesWidth, 2 + visibleCells(shownNames[i][j]));
+                }
+            }
+
+            if (moreNames > 0) {
+                namesWidth = Math.max(namesWidth, 2 + visibleCells("… +" + moreNames));
+            }
+
             // `pacman -Qm`: the packages no repository provides. A footnote on
             // its own line under the table, fainter than the rest and carrying
             // the same star as the count it explains.
@@ -2619,6 +2665,10 @@ QtObject {
             }
 
             blockWidth = Math.max(blockWidth, visibleCells(rightLine(updateText)));
+
+            if (ctx.showExtended) {
+                blockWidth = Math.max(blockWidth, namesWidth);
+            }
 
             const lines = [];
 
@@ -2658,6 +2708,16 @@ QtObject {
             // the block's right edge.
             for (let i = 0; i < pending.length; i++) {
                 lines.push(spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth));
+
+                if (ctx.showExtended) {
+                    for (let j = 0; j < shownNames[i].length; j++) {
+                        lines.push("  " + labelRun(shownNames[i][j]));
+                    }
+                }
+            }
+
+            if (ctx.showExtended && moreNames > 0) {
+                lines.push(smallMark + "  … +" + moreNames + smallEndMark);
             }
 
             lines.push(rightLine(updateText));
