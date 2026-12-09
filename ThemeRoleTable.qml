@@ -102,9 +102,9 @@ ColumnLayout {
             }
 
             ThemeColorDropdown {
-                Layout.preferredWidth: Style.space(104)
-                Layout.minimumWidth: 0
-                Layout.maximumWidth: Style.space(120)
+                Layout.preferredWidth: Style.space(190)
+                Layout.minimumWidth: Style.space(120)
+                Layout.maximumWidth: Style.space(200)
                 Layout.alignment: Qt.AlignVCenter
                 visible: roleRow.tokenUsed
                 value: root.roleOf(roleRow.modelData).token
@@ -135,7 +135,7 @@ ColumnLayout {
             }
 
             PanelSlider {
-                Layout.preferredWidth: Style.space(120)
+                Layout.preferredWidth: Style.space(100)
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
                 bar: root.hostWidget ? root.hostWidget.bar : null

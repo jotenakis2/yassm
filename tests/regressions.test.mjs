@@ -376,7 +376,8 @@ checkFor("The colour dropdown uses the chevron glyph", colorDropdown, "String.fr
 checkFor("The colour popup shows its full list", colorDropdown, "implicitHeight: root.popupHeight");
 checkFor("The colour popup flips above the trigger", colorDropdown, "? below : above");
 checkFor("The colour popup scrolls", colorDropdown, "WheelScroll {");
-checkFor("The role row caps the colour choice", roleTable, "Layout.maximumWidth: Style.space(120)");
+checkFor("The role row caps the colour choice", roleTable, "Layout.maximumWidth: Style.space(200)");
+checkFor("The colour popup keeps the token names whole", colorDropdown, "width: Math.max(trigger.width, Style.space(190))");
 checkFor("The role rows indent under their heading", roleTable, "Layout.leftMargin: Style.space(14)");
 checkTrue("The five top menus use the full-colour header", (panel.match(/SettingsSectionHeader \{/g) || []).length === 5);
 checkFor("The section header keeps the popups text", sectionHeader, "color: root.foreground");

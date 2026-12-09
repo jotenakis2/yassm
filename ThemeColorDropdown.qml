@@ -38,7 +38,7 @@ Item {
 
     signal changed(string value)
 
-    implicitWidth: Style.space(120)
+    implicitWidth: Style.space(190)
     implicitHeight: Style.space(28)
 
     function optionValue(option) {
@@ -166,7 +166,7 @@ Item {
 
             x: 0
             y: root.popupY
-            width: trigger.width
+            width: Math.max(trigger.width, Style.space(190))
             closePolicy: Popup.CloseOnPressOutsideParent | Popup.CloseOnEscape
             padding: Style.space(1)
             implicitHeight: root.popupHeight
