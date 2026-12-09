@@ -216,7 +216,7 @@ fi
 # those categories; anything else is a real issue and fails the check.
 lint_log=${qml_root}/bar-widget.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml DesktopWindow.qml >"${lint_log}" 2>&1 || true
+	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml DesktopWindow.qml >"${lint_log}" 2>&1 || true
 
 if grep -q '^Error:' "${lint_log}"; then
 	cat "${lint_log}" >&2
@@ -225,7 +225,7 @@ fi
 
 # Qt 6.12 also reports Quickshell's PanelWindow as an uncreatable type (no
 # qmltypes shipped); the widget warnings stay otherwise unchanged.
-expected='Member "(text|family|body|bodySmall|background|border|controlHeight|labelGap|hairline|title)" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable'
+expected='Member "(text|family|body|bodySmall|caption|background|border|controlHeight|labelGap|hairline|title)" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable'
 unexpected=$(grep '^Warning:' "${lint_log}" | grep -vE "${expected}" || true)
 
 if [[ -n ${unexpected} ]]; then

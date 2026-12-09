@@ -12,6 +12,7 @@ const desktop = readFileSync(new URL("../DesktopWindow.qml", import.meta.url), "
 const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
 const roleTable = readFileSync(new URL("../ThemeRoleTable.qml", import.meta.url), "utf8");
 const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.meta.url), "utf8");
+const sectionHeader = readFileSync(new URL("../SettingsSectionHeader.qml", import.meta.url), "utf8");
 const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8");
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 const rails = readFileSync(new URL("../scripts/power-rails.sh", import.meta.url), "utf8");
@@ -374,6 +375,9 @@ checkFor("The colour selector paints each option", colorDropdown, "color: root.o
 checkFor("The colour dropdown uses the chevron glyph", colorDropdown, "String.fromCodePoint(0xF0140)");
 checkFor("The role row caps the colour choice", roleTable, "Layout.maximumWidth: Style.space(120)");
 checkFor("The role rows indent under their heading", roleTable, "Layout.leftMargin: Style.space(14)");
+checkTrue("The five top menus use the full-colour header", (panel.match(/SettingsSectionHeader \{/g) || []).length === 5);
+checkFor("The section header keeps the popups text", sectionHeader, "color: root.foreground");
+checkNotFor("The section header never darkens its text", sectionHeader, "Qt.darker");
 checkFor("Each surface stores its own roles", bar, "property: \"desktopOverrides\"");
 checkFor("The settings open folded", panel, 'property string openSection: ""');
 checkFor("The adaptive colour toggle is named", i18n, '"settings.colors": "Adaptive colors"');

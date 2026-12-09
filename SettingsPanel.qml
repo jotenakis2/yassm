@@ -1950,7 +1950,7 @@ PanelWindow {
                         }
                     }
 
-                    PanelSectionHeader {
+                    SettingsSectionHeader {
                         text: Yassm.I18n.t("settings.modules")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -3022,7 +3022,7 @@ PanelWindow {
                         }
                     }
 
-                    PanelSectionHeader {
+                    SettingsSectionHeader {
                         text: Yassm.I18n.t("settings.bar")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -4124,7 +4124,7 @@ PanelWindow {
                         }
                     }
 
-                    PanelSectionHeader {
+                    SettingsSectionHeader {
                         text: Yassm.I18n.t("settings.bar_tooltips")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -4406,7 +4406,7 @@ PanelWindow {
                         }
                     }
 
-                    PanelSectionHeader {
+                    SettingsSectionHeader {
                         text: Yassm.I18n.t("settings.desktop")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -5136,7 +5136,7 @@ PanelWindow {
                         text: Yassm.I18n.t("settings.theme_tip")
                     }
 
-                    PanelSectionHeader {
+                    SettingsSectionHeader {
                         text: Yassm.I18n.t("settings.theme")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
