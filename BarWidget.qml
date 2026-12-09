@@ -338,6 +338,9 @@ BarWidget {
     }
     readonly property string desktopGraphScale: root.setting("desktopGraphScale", "absolute") === "auto" ? "auto" : "absolute"
     readonly property string desktopRateScale: root.setting("desktopRateScale", "log") === "linear" ? "linear" : "log"
+    // Accent figures are a per-surface choice: a desktop bubble can keep its
+    // numbers in the normal tone while the bar tooltip accents them.
+    readonly property bool desktopAccentFigures: root.setting("desktopAccentFigures", true) === true
 
     // Same content settings, but deliberately without the bar-only process
     // tables or the shared mounts width. Keeping those here made every CPU
@@ -352,7 +355,7 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
-        accentFigures: root.accentFigures,
+        accentFigures: root.desktopAccentFigures,
         loadPressure: root.desktopLoadPressure,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,

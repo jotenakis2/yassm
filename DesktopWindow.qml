@@ -530,7 +530,7 @@ PanelWindow {
                     }
                     lines: bubble.content.lines
                     titleValue: root.host ? root.host.desktopModuleValue(bubble.modelData) : ""
-                    accentFigures: root.host ? root.host.accentFigures : true
+                    accentFigures: root.host ? root.host.desktopAccentFigures : true
                     fontFamily: Style.font.family
                     alignTitleLeft: true
                 }
