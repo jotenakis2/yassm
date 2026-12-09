@@ -444,7 +444,7 @@ Les chiffres portent l'accent du thème quand **Chiffres en accent** est coché
 pour la surface — un interrupteur dans THÈME → Thème des infobulles de barre,
 un dans THÈME → Thème des widgets de bureau — et une ligne atténuée ou estompée
 garde son retrait. Le même
-interrupteur couvre les valeurs de la barre ; là, **Couleurs** garde la main
+interrupteur couvre les valeurs de la barre ; là, **Couleurs adaptatives** garde la main
 tant qu'elle est cochée : les seuils l'emportent (vert/orange/rouge), et le
 compte de paquets garde son rouge tant qu'une mise à jour attend. Les seuils
 s'appliquent à la valeur arrondie affichée :
@@ -461,7 +461,7 @@ s'appliquent à la valeur arrondie affichée :
 
 Le segment puissance suit une logique inversée : plus la batterie baisse, plus la couleur
 est alarmante. Les seuils sont modifiables par famille dans les Réglages. Avec
-Couleurs, l'icône de batterie passe au vert sur secteur ; la valeur garde la
+Couleurs adaptatives, l'icône de batterie passe au vert sur secteur ; la valeur garde la
 couleur normale de la barre.
 
 ## Alertes
@@ -501,7 +501,7 @@ quand c'est utile :
   des widgets, bordure, rayon des coins, espacements et écart icône/valeur,
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
   disque, charge, réseau, la batterie et température ; il est masqué tant que
-  **Couleurs** est désactivé) ;
+  **Couleurs adaptatives** est désactivé) ;
 - **Infobulles de barre** : masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, opacité, opacité du texte secondaire

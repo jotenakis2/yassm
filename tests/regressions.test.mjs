@@ -376,6 +376,8 @@ checkFor("The role row caps the colour choice", roleTable, "Layout.maximumWidth:
 checkFor("The role rows indent under their heading", roleTable, "Layout.leftMargin: Style.space(14)");
 checkFor("Each surface stores its own roles", bar, "property: \"desktopOverrides\"");
 checkFor("The settings open folded", panel, 'property string openSection: ""');
+checkFor("The adaptive colour toggle is named", i18n, '"settings.colors": "Adaptive colors"');
+checkFor("The adaptive colour toggle explains itself", panel, 'Yassm.I18n.t("settings.colors_tip")');
 checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');
 checkFor("The settings height uses the bar-excluded surface", panel, "root.height - root.panelMargin * 2)");
 checkFor("The settings panel is wider", panel, "Style.space(640)");

@@ -407,7 +407,7 @@ Numbers wear the theme accent when **Accent figures** is checked for the
 surface — one switch in THEME → Bar tooltips theming, one in THEME → Desktop
 widgets theming — and a dim or
 faint line keeps its receded tone. The same switch covers the bar's own values;
-there, **Colors** owns the colour while it is on: the thresholds win
+there, **Adaptive colors** owns the colour while it is on: the thresholds win
 (green/orange/red), and the packages count keeps its red while an upgrade
 waits. Thresholds apply to the rounded value shown in the bar:
 
@@ -424,7 +424,7 @@ waits. Thresholds apply to the rounded value shown in the bar:
 The power segment uses an inverted scale: the lower the battery, the more
 alarming. The packages segment is a count, not a ratio: it only turns red while
 one of the three ecosystems has an upgrade waiting.
-Thresholds are editable per family in Settings. With Colors on, the battery
+Thresholds are editable per family in Settings. With Adaptive colors on, the battery
 icon turns green on mains power while the value keeps the normal bar colour.
 
 ## Alerts
@@ -460,7 +460,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
   + to add; then boxes, colors, widget background, border width, corner
   radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
-  temperature, and is hidden while **Colors** is off);
+  temperature, and is hidden while **Adaptive colors** is off);
 - **Bar tooltips**: mask addresses (only while the bar has NET), section
   separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
   opacity, secondary text opacity and processes shown;
