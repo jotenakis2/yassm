@@ -56,6 +56,7 @@ function build(blockWidthChars, ruleStyle) {
         smallEndMark: smallEndMark,
         rightMark: "\u000E",
         plotMark: "\u001B",
+        axisXMark: "\u0015",
         Yassm: { ThemePalette: { smallRatio: 0.78 } }
     });
 
@@ -101,6 +102,16 @@ console.log("rules disabled");
 
     check("no rule character", plain(lines[1]).indexOf("╌"), -1);
     check("still padded to the width", visible(lines[1]), 40);
+}
+
+console.log("minute ruler");
+{
+    const ruler = `${centeredMark}\u0015-5m 0m\u0016`;
+    const lines = build(40)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
+
+    check("no rule on the axis", plain(lines[2]).indexOf("╌"), -1);
+    check("axis stays centred", plain(lines[2]).indexOf("\u0015"), 17);
+    check("axis keeps its own type", lines[2].includes("\u0015-5m 0m\u0016"), true);
 }
 
 console.log("plain lines");

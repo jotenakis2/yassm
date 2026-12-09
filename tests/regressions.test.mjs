@@ -357,6 +357,7 @@ checkFor("The token labels are translated", i18n, '"theme.token.accent"');
 checkFor("Graph rows carry the plot type", tooltip, "const plot = line.startsWith(plotMark);");
 checkFor("The renderer paints the plot type", view, 'linePlot ? Yassm.Roles.color("plot")');
 checkFor("Scale and peak are typed apart", tooltip, "maxItemMark + peakText + maxItemEndMark");
+checkFor("The minute ruler is not a section rule", tooltip, "body.startsWith(axisXMark)");
 checkFor("Table headers are typed", tooltip, "const header = headerMark +");
 checkFor("Core readings are typed", tooltip, "coreValueMark + String(percent)");
 checkFor("Core bars are typed", tooltip, "coreBarMark + topBars + coreBarEndMark");

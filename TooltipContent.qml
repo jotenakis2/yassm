@@ -705,8 +705,9 @@ QtObject {
                 // Section titles become a dim rule across the bubble, like the
                 // alerts report's sections. The graph rows (braille), its
                 // dimmed scale and the minute ruler stay centred: they are the
-                // plot, not a title.
-                const plotted = line.startsWith(plotMark) || body.startsWith(dimMark) || /^[\u2800-\u28FF]/.test(body);
+                // plot, not a title. The ruler carries its own axis marker, so
+                // the dim markers alone do not identify it.
+                const plotted = line.startsWith(plotMark) || body.startsWith(dimMark) || body.startsWith(axisXMark) || /^[\u2800-\u28FF]/.test(body);
 
                 if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();
