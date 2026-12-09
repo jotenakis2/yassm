@@ -1876,12 +1876,15 @@ QtObject {
 
                 // One space between the two directions: the arrows and units
                 // already separate them, and the column drops from 45 to 43.
-                lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell("↑", metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1));
+                // Upload takes the plot's dim run, like the bar row.
+                lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), dimMark + ioCell("↑", metrics.networkTxKib, metrics.networkTxSessionKb) + dimEndMark, 0, 1));
             } else {
                 const ioFloor = netFloor();
 
                 lines.push(spreadCells("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib), Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum")), ioFloor));
-                lines.push(spreadCells("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib), Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")), ioFloor));
+                // Upload is the dim half of the braille plot, so its row uses
+                // the same dim run: the legend and the graph read alike.
+                lines.push(dimMark + spreadCells("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib), Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")), ioFloor) + dimEndMark);
             }
 
             // The latency is a default reading, like the addresses: it needs
