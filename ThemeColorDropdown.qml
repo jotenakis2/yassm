@@ -1,0 +1,253 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+
+// A themed single-select whose options carry a colour: the trigger and every
+// popup row paint the swatch beside the token name, so a theme token is
+// chosen by sight, not by remembering its name.
+Item {
+    id: root
+
+    property var options: []
+    property string value: ""
+    property color foreground: Commons.Color.popups.text
+    property color background: Commons.Color.popups.background
+    property color accent: Commons.Color.accent
+    property string fontFamily: Style.font.family
+    readonly property var popupBorderSpec: Border.localOrSurfaceSpec("popups", "border", Commons.Color.popups.border, Commons.Color.popups.border, Style.normalBorderWidth)
+
+    signal changed(string value)
+
+    implicitWidth: Style.space(240)
+    implicitHeight: Style.space(28)
+
+    function optionValue(option) {
+        return (option && typeof option === "object") ? String(option.value) : String(option);
+    }
+
+    function optionLabel(option) {
+        return (option && typeof option === "object") ? String(option.label) : String(option);
+    }
+
+    function optionColor(option) {
+        return (option && typeof option === "object" && option.color !== undefined) ? option.color : "transparent";
+    }
+
+    function indexOfValue(wanted) {
+        for (let i = 0; i < root.options.length; i++) {
+            if (root.optionValue(root.options[i]) === wanted) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    function currentOption() {
+        const index = root.indexOfValue(root.value);
+
+        return index >= 0 ? root.options[index] : null;
+    }
+
+    function currentLabel() {
+        const option = root.currentOption();
+
+        return option ? root.optionLabel(option) : String(root.value);
+    }
+
+    function select(option) {
+        const next = root.optionValue(option);
+
+        root.value = next;
+        root.changed(next);
+        popup.close();
+    }
+
+    BorderSurface {
+        id: trigger
+
+        anchors.fill: parent
+        radius: Style.cornerRadius
+
+        readonly property bool focused: trigger.activeFocus
+        readonly property bool hot: triggerHover.hovered
+        readonly property var controlSpec: Border.controlSpec(trigger.focused ? "focus" : (trigger.hot ? "hover-cursor" : "normal"), root.foreground, root.accent)
+
+        color: Style.controlFill(trigger.focused, trigger.hot, root.foreground, root.accent)
+        borderSpec: trigger.controlSpec
+        activeFocusOnTab: true
+
+        HoverHandler {
+            id: triggerHover
+        }
+
+        Keys.onPressed: function (event) {
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space || event.key === Qt.Key_Down) {
+                popup.opened ? popup.close() : popup.open();
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Escape && popup.opened) {
+                popup.close();
+                event.accepted = true;
+            }
+        }
+
+        Rectangle {
+            id: triggerSwatch
+
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(10)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.space(12)
+            height: width
+            radius: width / 2
+            color: root.optionColor(root.currentOption())
+            border.width: 1
+            border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.35)
+        }
+
+        Text {
+            anchors.left: triggerSwatch.right
+            anchors.leftMargin: Style.space(4)
+            anchors.right: chevron.left
+            anchors.rightMargin: Style.space(6)
+            anchors.verticalCenter: parent.verticalCenter
+            textFormat: Text.PlainText
+            text: root.currentLabel()
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+            elide: Text.ElideRight
+        }
+
+        Text {
+            id: chevron
+
+            anchors.right: parent.right
+            anchors.rightMargin: Style.space(8)
+            anchors.verticalCenter: parent.verticalCenter
+            text: "\uF0140"
+            color: Qt.darker(root.foreground, 1.2)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+
+            onClicked: {
+                trigger.forceActiveFocus();
+                popup.opened ? popup.close() : popup.open();
+            }
+        }
+
+        Popup {
+            id: popup
+
+            x: 0
+            y: trigger.height + Style.space(2)
+            width: trigger.width
+            closePolicy: Popup.CloseOnPressOutsideParent | Popup.CloseOnEscape
+            padding: Style.space(1)
+            implicitHeight: Math.min(root.options.length * Style.space(28) + Math.max(0, root.options.length - 1) * Style.space(4), Style.space(28) * 8 + 7 * Style.space(4)) + topPadding + bottomPadding
+            focus: true
+
+            background: BorderSurface {
+                color: root.background
+                borderSpec: root.popupBorderSpec
+                radius: Style.cornerRadius
+            }
+
+            onOpened: {
+                list.currentIndex = Math.max(0, root.indexOfValue(root.value));
+                list.forceActiveFocus();
+            }
+
+            contentItem: ListView {
+                id: list
+
+                spacing: Style.space(4)
+                implicitHeight: contentHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: root.options
+                currentIndex: -1
+
+                Keys.onPressed: function (event) {
+                    if (event.key === Qt.Key_Escape) {
+                        popup.close();
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Down || event.text === "j") {
+                        list.currentIndex = Math.min(root.options.length - 1, list.currentIndex + 1);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Up || event.text === "k") {
+                        list.currentIndex = Math.max(0, list.currentIndex - 1);
+                        event.accepted = true;
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        if (list.currentIndex >= 0 && list.currentIndex < root.options.length) {
+                            root.select(root.options[list.currentIndex]);
+                        }
+
+                        event.accepted = true;
+                    }
+                }
+
+                delegate: Rectangle {
+                    id: optionRow
+
+                    required property var modelData
+                    required property int index
+
+                    width: list.width
+                    height: Style.space(28)
+                    color: index === list.currentIndex ? Style.hoverFillFor(root.foreground, root.accent) : "transparent"
+
+                    Rectangle {
+                        id: optionSwatch
+
+                        anchors.left: parent.left
+                        anchors.leftMargin: Style.space(10)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Style.space(12)
+                        height: width
+                        radius: width / 2
+                        color: root.optionColor(optionRow.modelData)
+                        border.width: 1
+                        border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.35)
+                    }
+
+                    Text {
+                        anchors.left: optionSwatch.right
+                        anchors.leftMargin: Style.space(4)
+                        anchors.right: parent.right
+                        anchors.rightMargin: Style.space(10)
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: root.optionLabel(optionRow.modelData)
+                        color: optionRow.index === list.currentIndex ? Style.hoverStateColor(root.foreground, root.accent) : root.foreground
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.body
+                        elide: Text.ElideRight
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+
+                        onPositionChanged: function (mouse) {
+                            list.currentIndex = optionRow.index;
+                            mouse.accepted = true;
+                        }
+
+                        onClicked: root.select(optionRow.modelData)
+                    }
+                }
+            }
+        }
+    }
+}

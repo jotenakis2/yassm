@@ -11,6 +11,7 @@ const metrics = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url
 const desktop = readFileSync(new URL("../DesktopWindow.qml", import.meta.url), "utf8");
 const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
 const roleTable = readFileSync(new URL("../ThemeRoleTable.qml", import.meta.url), "utf8");
+const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.meta.url), "utf8");
 const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8");
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 const rails = readFileSync(new URL("../scripts/power-rails.sh", import.meta.url), "utf8");
@@ -366,6 +367,10 @@ checkFor("The bar accent role uses the accent-figures label", roleTable, 'Yassm.
 checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "coreValue", "coreBar", "surface", "border"]');
 checkFor("The bar border keeps its own label", roleTable, 'Yassm.I18n.t("theme.role.bar_border")');
 checkFor("The widget border hides its dead colour", roleTable, "readonly property bool tokenUsed");
+checkFor("The token choices carry a swatch", roleTable, "color: Yassm.Roles.swatchColor(token)");
+checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdown {");
+checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
+checkFor("The colour selector paints each option", colorDropdown, "color: root.optionColor(optionRow.modelData)");
 checkFor("Each surface stores its own roles", bar, "property: \"desktopOverrides\"");
 checkFor("The settings open folded", panel, 'property string openSection: ""');
 checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');

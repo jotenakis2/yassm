@@ -12,8 +12,9 @@ the current HEAD; pick a tag to stay on a version.
   and the bubble surface and border. Each surface keeps its own overrides, so
   tuning one never moves another. Settings → THEME has three subtrees — bar
   widgets, desktop widgets and bar tooltips — each listing its roles with a
-  colour droplist over the theme's closed token list and an absolute opacity
-  slider; the accent-figures switches live there too. Per-line dimming and the
+  colour droplist over the theme's closed token list, every token shown with
+  its swatch, and an absolute opacity slider; the accent-figures switches live
+  there too. Per-line dimming and the
   old surface opacity keys (`tooltipOpacity`, `boxOpacity`, `secondaryOpacity`,
   `desktopOpacity`, `desktopSecondaryOpacity`) are gone. The graph block has two
   roles only: `braille` for the plot and `axis` for the scale, the peak and the

@@ -99,18 +99,7 @@ ColumnLayout {
                 font.pixelSize: Style.font.body
             }
 
-            Rectangle {
-                Layout.alignment: Qt.AlignVCenter
-                Layout.preferredWidth: Style.space(12)
-                Layout.preferredHeight: Style.space(12)
-                radius: Style.space(6)
-                visible: roleRow.tokenUsed
-                color: Yassm.Roles.swatchColor(root.roleOf(roleRow.modelData).token)
-                border.width: 1
-                border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
-            }
-
-            Dropdown {
+            ThemeColorDropdown {
                 Layout.preferredWidth: Style.space(118)
                 Layout.alignment: Qt.AlignVCenter
                 visible: roleRow.tokenUsed
@@ -123,7 +112,8 @@ ColumnLayout {
 
                         list.push({
                             value: token,
-                            label: Yassm.I18n.t("theme.token." + token)
+                            label: Yassm.I18n.t("theme.token." + token),
+                            color: Yassm.Roles.swatchColor(token)
                         });
                     }
 
