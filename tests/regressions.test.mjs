@@ -281,6 +281,8 @@ checkFor("The compact toggle has a hover wash", compactToggle, "root.activeFocus
 checkNotFor("The compact toggle has no border surface", compactToggle, "BorderSurface {");
 checkFor("The compact toggle is small", compactToggle, "trackHeight: 16");
 checkFor("The compact toggle is narrow", compactToggle, "trackWidth: 30");
+checkFor("The compact toggle fills with the accent when on", compactToggle, "color: root.checked ? root.accent : \"transparent\"");
+checkFor("The compact toggle picks a readable knob", compactToggle, "accentLuminance > 0.45");
 checkFor("The compact toggle owns the row click", compactToggle, "root.clicked();");
 checkFor("The CLI opens the settings", openSettings, "io.github.jotenakis2.yassm open");
 checkFor("The desktop entry opens the settings", settingsDesktop, "Exec=omarchy-shell io.github.jotenakis2.yassm open");
