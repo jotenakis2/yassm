@@ -2525,7 +2525,14 @@ QtObject {
                 rightUnitWidth = Math.max(rightUnitWidth, rows[i].secondUnit.length);
             }
 
-            const lines = [];
+            // Build the table rows first: the whole block shares one width,
+            // so the section rule, the installed columns and the pending
+            // counts meet the same right edge. Spreading each line to its own
+            // natural width left the rule short of the table.
+            const rightLine = function (text) {
+                return rightMark + smallMark + text + smallEndMark;
+            };
+            const tableRows = [];
 
             for (let i = 0; i < rows.length; i++) {
                 const mark = rows[i].mark ? rows[i].mark : "";
@@ -2539,27 +2546,10 @@ QtObject {
                 const right = count(rows[i].second).padStart(countWidth)
                     + " " + rows[i].secondUnit.padStart(rightUnitWidth);
 
-                lines.push(spreadCells(left, right));
-            }
-
-            const width = Math.max(Number(model.blockWidthChars) || 0, linesFloor(lines));
-
-            // A small run draws 0.78 cell per character: the check lines pad
-            // against their drawn width, or they stop short of the bubble edge.
-            // The renderer aligns these to the right edge: padding them in
-            // characters never lands exactly, because a small run draws
-            // narrower cells than the grid it is measured in.
-            const rightLine = function (text) {
-                return rightMark + smallMark + text + smallEndMark;
-            };
-
-            // `pacman -Qm`: the packages no repository provides. A footnote on
-            // its own line under the table, fainter than the rest and carrying
-            // the same star as the count it explains.
-            if (metrics.pacmanForeign >= 0) {
-                const footnote = String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign");
-
-                lines.push(rightLine(footnote));
+                tableRows.push({
+                    left: left,
+                    right: right
+                });
             }
 
             // Pending upgrades: the count when the check answered, a dash
@@ -2579,21 +2569,50 @@ QtObject {
                 }
             ];
 
-            lines.push("");
-            lines.push(centeredMark + ctx.iconPackage + " " + Yassm.I18n.t("packages.updates"));
-
-            // Same label column as the table above, but the count meets the
-            // table's right edge: a left-aligned pending count left half the
-            // block empty and read as a different, narrower table.
-            for (let i = 0; i < pending.length; i++) {
-                lines.push(spreadCells(pending[i].label, count(pending[i].value).padStart(countWidth)));
-            }
-
+            // `pacman -Qm`: the packages no repository provides. A footnote on
+            // its own line under the table, fainter than the rest and carrying
+            // the same star as the count it explains.
+            const footnote = metrics.pacmanForeign >= 0 ? String.fromCodePoint(0x2736) + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign") : "";
             // The upgrade date closes the block, faint and right-aligned like
             // the repository-less footnote: context, not a reading.
             const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
+            const updateText = Yassm.I18n.t("packages.last_update") + "  " + update;
+            let blockWidth = Math.max(Number(model.blockWidthChars) || 0, visibleCells(Yassm.I18n.t("title.packages")));
 
-            lines.push(rightLine(Yassm.I18n.t("packages.last_update") + "  " + update));
+            for (let i = 0; i < tableRows.length; i++) {
+                blockWidth = Math.max(blockWidth, visibleCells(tableRows[i].left) + 3 + visibleCells(tableRows[i].right));
+            }
+
+            for (let i = 0; i < pending.length; i++) {
+                blockWidth = Math.max(blockWidth, visibleCells(pending[i].label) + 3 + countWidth);
+            }
+
+            if (footnote !== "") {
+                blockWidth = Math.max(blockWidth, visibleCells(rightLine(footnote)));
+            }
+
+            blockWidth = Math.max(blockWidth, visibleCells(rightLine(updateText)));
+
+            const lines = [];
+
+            for (let i = 0; i < tableRows.length; i++) {
+                lines.push(spreadCells(tableRows[i].left, tableRows[i].right, blockWidth));
+            }
+
+            if (footnote !== "") {
+                lines.push(rightLine(footnote));
+            }
+
+            lines.push("");
+            lines.push(centeredMark + ctx.iconPackage + " " + Yassm.I18n.t("packages.updates"));
+
+            // Same label column as the table above, with the count meeting
+            // the block's right edge.
+            for (let i = 0; i < pending.length; i++) {
+                lines.push(spreadCells(pending[i].label, count(pending[i].value).padStart(countWidth), blockWidth));
+            }
+
+            lines.push(rightLine(updateText));
 
             return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
