@@ -261,6 +261,8 @@ checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(l
 checkFor("Desktop load uses the shared data table", tooltip, "lines.push(loadRow(Yassm.I18n.t(\"module.load\"), loadValues.slice(0, count)));");
 checkFor("Load always shows the 15-minute column", tooltip, "const count = loads.length;");
 checkFor("Load data shares the pressure column layout", tooltip, "const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));");
+checkFor("The LOAD data keeps the CPU values", tooltip, 'loadRow("", cpuValues.slice(0, count))');
+checkNotFor("The LOAD data has no CPU label", tooltip, 'loadRow(Yassm.I18n.t("module.cpu")');
 checkFor("Graph height is a bar setting", bar, 'setting("graphRows", 4)');
 checkFor("Graph height is a desktop setting", bar, 'setting("desktopGraphRows", 4)');
 checkFor("Graph height uses even values", bar, "value % 2 === 0");

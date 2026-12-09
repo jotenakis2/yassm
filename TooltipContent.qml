@@ -1012,8 +1012,9 @@ QtObject {
 
             // The data block uses the same centred interval columns as the
             // pressure some/full tables: 1 min, 5 min and 15 min are the
-            // headers, then the load average and normalized CPU rows. The
-            // three columns fit the graph width, so 15 min is never hidden.
+            // headers, then the load average row and the CPU-normalised
+            // percentages without a CPU label. The three columns fit the graph
+            // width, so 15 min is never hidden.
             const count = loads.length;
             const loadValues = loads.map(function (value) {
                 return Yassm.Format.formatLoad(value);
@@ -1021,7 +1022,7 @@ QtObject {
             const cpuValues = loads.map(function (value) {
                 return String(Math.round(100 * Number(value) / cores)).padStart(3, " ") + "%";
             });
-            const loadLabelsWidth = Math.max(Yassm.I18n.t("module.load").length, Yassm.I18n.t("module.cpu").length);
+            const loadLabelsWidth = Yassm.I18n.t("module.load").length;
             const loadValueWidth = 6;
             const loadGap = 2;
             const loadBlockWidth = count * loadValueWidth + (count - 1) * loadGap;
@@ -1037,7 +1038,7 @@ QtObject {
 
             lines.push(loadRow("", labels.slice(0, count), true));
             lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));
-            lines.push(loadRow(Yassm.I18n.t("module.cpu"), cpuValues.slice(0, count)));
+            lines.push(loadRow("", cpuValues.slice(0, count)));
 
             if (ctx.loadPressure === true) {
                 // Optional PSI tables in the LOAD bubble: the three average
