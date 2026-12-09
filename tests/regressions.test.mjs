@@ -515,6 +515,8 @@ checkFor("The panel fits its folded menus", panel, "settingsColumn.implicitHeigh
 checkFor("The scrollbar only shows when needed", panel, "settingsFlick.contentHeight > settingsFlick.height + 1");
 checkFor("The scrollbar leaves a text gutter", panel, "settingsFlick.width - root.scrollGutter");
 checkFor("The scrollbar is twelve pixels wide", panel, "width: Style.space(12)");
+checkFor("The scrollbar handle takes the accent", panel, "Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.5)");
+checkFor("The scrollbar track takes the accent", panel, "Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.15)");
 checkFor("The scrollbar gutter follows its width", panel, "scrollGutter: Style.space(50)");
 checkFor("THEME has a bar-widget subtree", panel, 'root.toggleSubsection("themeBar")');
 checkFor("THEME has a desktop subtree", panel, 'root.toggleSubsection("themeDesktop")');
