@@ -614,12 +614,18 @@ QtObject {
     // the raw label when nothing meaningful is left ("temp", "temp1").
     // Under 1 MiB a zram/zswap figure is noise: the tooltip reports 0 instead
     // of "0.4 MiB", and the row is treated as empty.
-    function compressionLine(originalKb, compressedKb) {
+    function compressionLine(originalKb, compressedKb, width) {
         const original = Yassm.Format.snapSwapKb(originalKb);
         const compressed = Yassm.Format.snapSwapKb(compressedKb);
         const ratio = compressed > 0 ? original / compressed : 0;
+        const left = Yassm.Format.formatKib(original).padEnd(9, " ") + " →  " + ctx.iconZip + " " + Yassm.Format.formatKib(compressed).padStart(9, " ");
+        const right = ratio > 0 ? "(" + ratio.toFixed(2) + ":1)" : "";
+        const target = Number(width) || 0;
+        // With a target, the ratio ends on the same column as the swap table's
+        // percentages; without one, the line keeps its natural one-space gap.
+        const gap = right !== "" ? Math.max(1, target > 0 ? target - visibleCells(left) - visibleCells(right) : 1) : 0;
 
-        return Yassm.Format.formatKib(original).padEnd(9, " ") + " →  " + ctx.iconZip + " " + Yassm.Format.formatKib(compressed).padStart(9, " ") + (ratio > 0 ? " (" + ratio.toFixed(2) + ":1)" : "");
+        return left + " ".repeat(gap) + right;
     }
 
     function batteryStateLabel(status) {
@@ -1306,6 +1312,7 @@ QtObject {
 
                 return Number(String(text).replace(" GiB", "")) === 0 ? "0" : text;
             };
+            let swapTable = 0;
 
             if (ctx.showExtended && devices.length > 0) {
                 let nameWidth = 0;
@@ -1341,7 +1348,7 @@ QtObject {
                 const valueGroup = function (row) {
                     return row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent.padStart(percentWidth) + "%)";
                 };
-                let swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+                swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
 
                 for (let i = 0; i < rows.length; i++) {
                     swapTable = Math.max(swapTable, rows[i].name.length + 3 + valueGroup(rows[i]).length);
@@ -1424,9 +1431,14 @@ QtObject {
                 // compressed size, so it stands in for it.
                 zramEntries.push({
                     name: base,
-                    text: compressionLine(stats.originalKb, stats.memKb)
+                    originalKb: stats.originalKb,
+                    compressedKb: stats.memKb
                 });
             }
+
+            // The compression summaries close on the swap table's percentage
+            // column, not on their own natural width.
+            const swapLineWidth = swapTable > 0 ? swapTable : Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
 
             if (zramEntries.length > 0) {
                 lines.push("");
@@ -1436,8 +1448,9 @@ QtObject {
                     // With a single zram the name adds nothing; keep it only
                     // when several devices need to be told apart.
                     const prefix = zramEntries.length > 1 ? zramEntries[i].name + "  " : "";
+                    const width = Math.max(1, swapLineWidth - prefix.length);
 
-                    lines.push(prefix + zramEntries[i].text);
+                    lines.push(prefix + compressionLine(zramEntries[i].originalKb, zramEntries[i].compressedKb, width));
                 }
             } else if (zramDevices > 0) {
                 lines.push("");
@@ -1451,7 +1464,7 @@ QtObject {
                 lines.push(centeredMark + ctx.iconZip + " " + Yassm.I18n.t("head.zswap"));
 
                 if (Yassm.Format.snapSwapKb(metrics.zswapCompressedKb) > 0) {
-                    lines.push(compressionLine(metrics.zswapOriginalKb, metrics.zswapCompressedKb));
+                    lines.push(compressionLine(metrics.zswapOriginalKb, metrics.zswapCompressedKb, swapLineWidth));
                 } else {
                     lines.push(smallMark + Yassm.I18n.t("swap.empty") + smallEndMark);
                 }
