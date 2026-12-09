@@ -440,6 +440,9 @@ checkFor("The renderer paints the braille type", view, 'linePlot ? Yassm.Roles.c
 checkFor("The scale and peak ride one axis run", tooltip, "centeredMark + axisMark + caption + axisEndMark");
 checkNotFor("The peak has no type of its own", tooltip, "maxItemMark");
 checkFor("The minute ruler is not a section rule", tooltip, "body.startsWith(axisMark)");
+checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
+checkFor("Section rules use the normal weight", tooltip, "normalMark + before + body + after + normalEndMark");
+checkFor("The renderer honours the normal rule runs", view, "!runNormal");
 checkFor("The axis is never split", view, "if (state.axis) {");
 checkFor("Table headers are typed", tooltip, "const header = headerMark +");
 checkFor("Core readings are typed", tooltip, "coreValueMark + String(percent)");

@@ -46,6 +46,12 @@ QtObject {
     // Structural types the content assigns line by line (see `THEME`).
     readonly property string headerMark: "\u0011"
     readonly property string headerEndMark: "\u0012"
+    // A section-rule line is measured against the table below it. Bold text
+    // can widen the advance in a Nerd Font, so the whole rule line is forced
+    // back to the normal weight: the dots then end exactly where the table
+    // ends.
+    readonly property string normalMark: "\u0013"
+    readonly property string normalEndMark: "\u0014"
     // Everything in a graph that is not the braille plot: the scale, the peak
     // and the minute ruler. One marker for the whole line, one theme role.
     readonly property string axisMark: "\u0015"
@@ -156,7 +162,10 @@ QtObject {
     }
     function sectionRuleChar() {
         if (ctx.sectionRuleStyle === "dots") {
-            return "·";
+            // An ASCII dot shares the body font's advance. The middle dot is
+            // wider in some Nerd Font fallbacks, which made the rule line
+            // outgrow the table it was supposed to frame.
+            return ".";
         }
 
         return ctx.sectionRuleStyle === "dashed" ? "╌" : "─";
@@ -713,7 +722,7 @@ QtObject {
                     const before = left > 0 ? faintMark + ruleChar.repeat(left) + faintEndMark + " " : "";
                     const after = right > 0 ? " " + faintMark + ruleChar.repeat(right) + faintEndMark : "";
 
-                    return prefix + before + body + after;
+                    return prefix + normalMark + before + body + after + normalEndMark;
                 }
 
                 const indent = Math.max(0, Math.floor((width - visible) / 2));

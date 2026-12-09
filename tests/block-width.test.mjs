@@ -34,13 +34,15 @@ function check(label, actual, expected) {
 }
 
 const centeredMark = "\u0002";
+const normalMark = "\u0013";
+const normalEndMark = "\u0014";
 const faintMark = "\u0008";
 const faintEndMark = "\u0009";
 const dimMark = "\u0004";
 const dimEndMark = "\u0005";
 const smallMark = "\u0006";
 const smallEndMark = "\u0007";
-const plain = (line) => line.replace(/[\u0001-\u0009]/g, "");
+const plain = (line) => line.replace(/[\u0001-\u0012\u0013\u0014\u0016-\u001F]/g, "");
 const visible = (line) => plain(line).length;
 
 function build(blockWidthChars, ruleStyle) {
@@ -57,6 +59,8 @@ function build(blockWidthChars, ruleStyle) {
         rightMark: "\u000E",
         plotMark: "\u001B",
         axisMark: "\u0015",
+        normalMark: "\u0013",
+        normalEndMark: "\u0014",
         Yassm: { ThemePalette: { smallRatio: 0.78 } }
     });
 
@@ -85,8 +89,8 @@ console.log("shared desktop width");
 
     check("rule fills the shared width", visible(lines[1]), 40);
     check("label stays centred", plain(lines[1]).indexOf("\uF0A1 tendance ↘"), 14);
-    check("left rule is drawn", lines[1].startsWith(centeredMark + faintMark + "╌"), true);
-    check("right rule is drawn", lines[1].endsWith(faintEndMark), true);
+    check("left rule is drawn", lines[1].startsWith(centeredMark + normalMark + faintMark + "╌"), true);
+    check("right rule is drawn", lines[1].endsWith(faintEndMark + normalEndMark), true);
 }
 
 console.log("narrower than the block");

@@ -55,6 +55,8 @@ Item {
     readonly property string valueEndMark: "\u0010"
     readonly property string headerMark: "\u0011"
     readonly property string headerEndMark: "\u0012"
+    readonly property string normalMark: "\u0013"
+    readonly property string normalEndMark: "\u0014"
     readonly property string axisMark: "\u0015"
     readonly property string axisEndMark: "\u0016"
     readonly property string coreValueMark: "\u001C"
@@ -92,6 +94,7 @@ Item {
             faint: false,
             critical: false,
             header: false,
+            normal: false,
             axis: false,
             coreValue: false,
             coreBar: false,
@@ -107,6 +110,7 @@ Item {
                 faint: state.faint,
                 critical: state.critical,
                 header: state.header,
+                normal: state.normal,
                 axis: state.axis,
                 coreValue: state.coreValue,
                 coreBar: state.coreBar,
@@ -178,6 +182,8 @@ Item {
         toggle[root.criticalEndMark] = ["critical", false];
         toggle[root.headerMark] = ["header", true];
         toggle[root.headerEndMark] = ["header", false];
+        toggle[root.normalMark] = ["normal", true];
+        toggle[root.normalEndMark] = ["normal", false];
         toggle[root.axisMark] = ["axis", true];
         toggle[root.axisEndMark] = ["axis", false];
         toggle[root.coreValueMark] = ["coreValue", true];
@@ -214,7 +220,7 @@ Item {
             return true;
         }
 
-        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.axisMark, root.coreValueMark, root.coreBarMark];
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.axisMark, root.coreValueMark, root.coreBarMark];
 
         for (let i = 0; i < markers.length; i++) {
             if (source.indexOf(markers[i]) >= 0) {
@@ -368,6 +374,7 @@ Item {
                                 runCritical: false,
                                 runValue: false,
                                 runHeader: false,
+                                runNormal: false,
                                 runAxis: false,
                                 runCoreValue: false,
                                 runCoreBar: false,
@@ -382,6 +389,7 @@ Item {
                         runModel.setProperty(i, "runValue", next[i].value === true);
                         runModel.setProperty(i, "runCritical", next[i].critical === true);
                         runModel.setProperty(i, "runHeader", next[i].header === true);
+                        runModel.setProperty(i, "runNormal", next[i].normal === true);
                         runModel.setProperty(i, "runAxis", next[i].axis === true);
                         runModel.setProperty(i, "runCoreValue", next[i].coreValue === true);
                         runModel.setProperty(i, "runCoreBar", next[i].coreBar === true);
@@ -422,6 +430,7 @@ Item {
                             required property bool runValue
                             required property bool runCritical
                             required property bool runHeader
+                            required property bool runNormal
                             required property bool runAxis
                             required property bool runCoreValue
                             required property bool runCoreBar
@@ -446,7 +455,7 @@ Item {
                                 : (runValue && root.accentFigures ? Yassm.Roles.color("value", root.surface) : tooltipLine.textColor)
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
-                            font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot ? Font.Bold : Font.Normal
+                            font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot && !runNormal ? Font.Bold : Font.Normal
                             renderType: Text.NativeRendering
                         }
                     }
