@@ -364,6 +364,7 @@ checkFor("The role table names its surface", roleTable, "property string surface
 checkFor("The bar role table lists only bar types", roleTable, '? ["icon", "box", "border"]');
 checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "coreValue", "coreBar", "surface", "border"]');
 checkFor("The bar border keeps its own label", roleTable, 'Yassm.I18n.t("theme.role.bar_border")');
+checkFor("The widget border hides its dead colour", roleTable, "readonly property bool tokenUsed");
 checkFor("Each surface stores its own roles", bar, "property: \"desktopOverrides\"");
 checkFor("The settings open folded", panel, 'property string openSection: ""');
 checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');

@@ -71,6 +71,10 @@ ColumnLayout {
 
             required property string modelData
 
+            // The bar box border takes the segment's own ink and only its
+            // opacity from the role: a colour droplist there would lie.
+            readonly property bool tokenUsed: !(root.surface === "bar" && roleRow.modelData === "border")
+
             Layout.fillWidth: true
             Layout.preferredHeight: Style.space(34)
             spacing: Style.space(6)
@@ -100,6 +104,7 @@ ColumnLayout {
                 Layout.preferredWidth: Style.space(12)
                 Layout.preferredHeight: Style.space(12)
                 radius: Style.space(6)
+                visible: roleRow.tokenUsed
                 color: Yassm.Roles.swatchColor(root.roleOf(roleRow.modelData).token)
                 border.width: 1
                 border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
@@ -108,6 +113,7 @@ ColumnLayout {
             Dropdown {
                 Layout.preferredWidth: Style.space(118)
                 Layout.alignment: Qt.AlignVCenter
+                visible: roleRow.tokenUsed
                 value: root.roleOf(roleRow.modelData).token
                 options: {
                     const list = [];
