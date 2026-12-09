@@ -400,6 +400,13 @@ checkFor("Desktop NET I/O drops the cum parentheses", tooltip, "formatSessionCom
 checkFor("NET labels drop the IP prefix", tooltip, 'Yassm.I18n.t("net.lan")');
 checkFor("Desktop NET I/O tightens its gap", tooltip, 'ioCell(dimMark + "↑" + dimEndMark, metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1)');
 checkFor("The NET upload arrow takes the plot's dim run", tooltip, 'dimMark + "↑" + dimEndMark + " "');
+checkFor("The bar tooltip can repeat the title value", bar, 'setting("tooltipTitleValue", false)');
+checkFor("The bar tooltip passes its title value", bar, 'titleValue: root.tooltipTitleValue ? root.titleValueFor(root.hoveredSegment) : ""');
+checkFor("NET segments map to the net module value", bar, 'key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key');
+checkFor("The title value is exported", bar, "entry.tooltipTitleValue = root.tooltipTitleValue;");
+checkFor("The title value is in bar tooltips", panel, 'updateSetting("tooltipTitleValue", !checked)');
+checkFor("The title value leaves room for the pin", view, "anchors.rightMargin: root.titleValueMargin");
+checkFor("The bar tooltip reserves the pin in the title row", bar, "titleValueMargin: root.tooltipTitleValue ? Style.space(10) : 0");
 checkFor("The desktop NET upload arrow takes the plot's dim run", tooltip, 'ioCell(dimMark + "↑" + dimEndMark,');
 checkFor("NET uses the band formatter", tooltip, "Yassm.Format.formatBand(metrics.wifiFreqMhz)");
 checkFor("Desktop latency is justified", tooltip, 'spreadCells(latencyHost, latency, netFloor())');

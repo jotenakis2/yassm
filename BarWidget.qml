@@ -478,6 +478,9 @@ BarWidget {
     property bool showExtended: setting("extendedTooltips", true)
     // Compact tooltips drop the empty line above each section.
     readonly property bool compact: setting("compact", false) === true
+    // Bar tooltips can repeat the module's bar reading at the right of their
+    // title, the way a desktop bubble already does.
+    readonly property bool tooltipTitleValue: setting("tooltipTitleValue", false) === true
     property bool showNet: setting("showNet", true)
     // Public-address lookup is a separate opt-in; the provider is named in
     // Settings → Data. Off means the WAN row stays local and reads `--`.
@@ -1276,6 +1279,13 @@ BarWidget {
     // segment drops: the network title reads as an oriented rate ("↓ 32M/s",
     // ↓ download, ↑ upload) and the disk title as an oriented I/O rate
     // (↓ write, ↑ read). A placeholder ("--") stays a placeholder.
+    function titleValueFor(segment) {
+        const key = String(segment);
+        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
+
+        return root.desktopModuleValue(module);
+    }
+
     function desktopModuleValue(key) {
         const value = root.moduleValue(key);
         const metrics = Yassm.SystemMetrics;
@@ -2192,6 +2202,7 @@ BarWidget {
         entry.extendedTooltips = root.showExtended;
         entry.compact = root.compact;
         entry.desktopCompact = root.desktopCompact;
+        entry.tooltipTitleValue = root.tooltipTitleValue;
         entry.showNet = root.showNet;
         entry.showTemp = root.showTemp;
         entry.showLoad = root.showLoad;
@@ -3089,6 +3100,9 @@ BarWidget {
                 widthChars: root.tooltipContent.widthChars || 0
                 accentFigures: root.accentFigures
                 fontFamily: button.fontFamily
+                alignTitleLeft: root.tooltipTitleValue
+                titleValue: root.tooltipTitleValue ? root.titleValueFor(root.hoveredSegment) : ""
+                titleValueMargin: root.tooltipTitleValue ? Style.space(10) : 0
             }
         }
     }

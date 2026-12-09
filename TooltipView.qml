@@ -22,6 +22,8 @@ Item {
     // The bar value repeated at the right end of the title row, in the
     // desktop stacks only.
     property string titleValue: ""
+    // Room kept at the right of the title value for the bar tooltip's pin.
+    property real titleValueMargin: 0
     // Numbers in the theme accent; the caller turns it off from its settings.
     property bool accentFigures: true
     // Which role table this view draws with: "tooltip" (the bar popup) or
@@ -68,7 +70,7 @@ Item {
 
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
-    readonly property real titleRowWidth: tooltipTitle.implicitWidth + (tooltipValue.visible ? tooltipValue.implicitWidth + Style.space(8) : 0)
+    readonly property real titleRowWidth: tooltipTitle.implicitWidth + (tooltipValue.visible ? tooltipValue.implicitWidth + Style.space(8) + root.titleValueMargin : 0)
     // The block width wins even before the runs are built; the measured
     // column takes over once the delegates exist, so a hinting difference
     // cannot clip the last glyph.
@@ -297,6 +299,7 @@ Item {
 
         anchors.top: parent.top
         anchors.right: parent.right
+        anchors.rightMargin: root.titleValueMargin
         visible: root.alignTitleLeft && root.titleValue !== ""
         textFormat: Text.PlainText
         text: root.titleValue

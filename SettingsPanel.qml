@@ -4355,6 +4355,37 @@ PanelWindow {
                         }
                     }
 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: titleValueHover
+                        }
+
+                        PanelToolTip {
+                            visible: titleValueHover.hovered
+                            text: Yassm.I18n.t("settings.title_value_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.title_value")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.tooltipTitleValue : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("tooltipTitleValue", !checked);
+                                }
+                            }
+                        }
+                    }
+
                 }
 
                 Rectangle {
