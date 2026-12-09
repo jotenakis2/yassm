@@ -28,9 +28,49 @@ ColumnLayout {
     readonly property var storedRoles: root.hostWidget ? root.hostWidget.setting(root.settingKey, {}) : ({})
     // A bar widget has icons and boxes, not a bubble title, a graph or a
     // surface. The bubbles have the reverse: no bar icon and no widget box.
-    readonly property var roleNames: root.surface === "bar"
-        ? ["icon", "value", "box", "border"]
-        : ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface", "border"]
+    // The tooltip border row is gone: its colour never reached the bubble
+    // frame (the surface spec supplies the colour and the role only thinned
+    // the alpha).
+    readonly property var roleNames: {
+        if (root.surface === "bar") {
+            return ["icon", "value", "box", "border"];
+        }
+
+        if (root.surface === "tooltip") {
+            return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];
+        }
+
+        return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface", "border"];
+    }
+
+    // The bar table names its own types; the tooltip table says "tooltip"
+    // where the desktop table still says "bubble".
+    function roleLabel(name) {
+        if (root.surface === "bar") {
+            if (name === "border") {
+                return Yassm.I18n.t("theme.role.bar_border");
+            }
+
+            if (name === "value") {
+                return Yassm.I18n.t("settings.accent_figures");
+            }
+        }
+
+        if (root.surface === "tooltip") {
+            switch (String(name)) {
+            case "title":
+                return Yassm.I18n.t("theme.role.tooltip_title");
+            case "heading":
+                return Yassm.I18n.t("theme.role.tooltip_heading");
+            case "rule":
+                return Yassm.I18n.t("theme.role.tooltip_rule");
+            case "surface":
+                return Yassm.I18n.t("theme.role.tooltip_surface");
+            }
+        }
+
+        return Yassm.I18n.t("theme.role." + name);
+    }
 
     function roleOf(name) {
         return Yassm.Roles.role(name, root.surface);
@@ -94,7 +134,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.space(70)
                 Layout.alignment: Qt.AlignVCenter
-                text: roleRow.modelData === "border" && root.surface === "bar" ? Yassm.I18n.t("theme.role.bar_border") : (roleRow.modelData === "value" && root.surface === "bar" ? Yassm.I18n.t("settings.accent_figures") : Yassm.I18n.t("theme.role." + roleRow.modelData))
+                text: root.roleLabel(roleRow.modelData)
                 elide: Text.ElideRight
                 palette.windowText: Commons.Color.popups.text
                 font.family: Style.font.family
