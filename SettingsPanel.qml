@@ -650,6 +650,25 @@ PanelWindow {
             root.loadClickApps();
         }
     }
+
+    // Restore the three THEME subtrees. Each one owns a switch and a role
+    // map; the role map resets to the built-in defaults by becoming empty.
+    function resetThemeSurface(surface) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        if (surface === "bar") {
+            root.hostWidget.updateSetting("showColors", true);
+            root.hostWidget.updateSetting("themeRoles", {});
+        } else if (surface === "tooltip") {
+            root.hostWidget.updateSetting("accentFigures", true);
+            root.hostWidget.updateSetting("tooltipThemeRoles", {});
+        } else if (surface === "desktop") {
+            root.hostWidget.updateSetting("desktopAccentFigures", true);
+            root.hostWidget.updateSetting("desktopThemeRoles", {});
+        }
+    }
     // True while a custom-command field holds the keyboard: the panel key
     // catcher then forwards everything to it instead of eating the keys.
     property bool commandEditing: false
@@ -5198,6 +5217,32 @@ PanelWindow {
                         Item {
                             Layout.fillWidth: true
                         }
+
+                        Text {
+                            id: themeBarReset
+
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.reset")
+                            color: themeBarResetArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.bodySmall
+                            font.bold: true
+
+                            MouseArea {
+                                id: themeBarResetArea
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.resetThemeSurface("bar")
+                            }
+
+                            PanelToolTip {
+                                visible: themeBarResetArea.containsMouse
+                                text: Yassm.I18n.t("settings.reset_tip")
+                            }
+                        }
                     }
 
                     ColumnLayout {
@@ -5288,6 +5333,32 @@ PanelWindow {
                         Item {
                             Layout.fillWidth: true
                         }
+
+                        Text {
+                            id: themeTooltipReset
+
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.reset")
+                            color: themeTooltipResetArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.bodySmall
+                            font.bold: true
+
+                            MouseArea {
+                                id: themeTooltipResetArea
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.resetThemeSurface("tooltip")
+                            }
+
+                            PanelToolTip {
+                                visible: themeTooltipResetArea.containsMouse
+                                text: Yassm.I18n.t("settings.reset_tip")
+                            }
+                        }
                     }
 
                     ColumnLayout {
@@ -5377,6 +5448,32 @@ PanelWindow {
 
                         Item {
                             Layout.fillWidth: true
+                        }
+
+                        Text {
+                            id: themeDesktopReset
+
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.reset")
+                            color: themeDesktopResetArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.bodySmall
+                            font.bold: true
+
+                            MouseArea {
+                                id: themeDesktopResetArea
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.resetThemeSurface("desktop")
+                            }
+
+                            PanelToolTip {
+                                visible: themeDesktopResetArea.containsMouse
+                                text: Yassm.I18n.t("settings.reset_tip")
+                            }
                         }
                     }
 

@@ -80,6 +80,24 @@ ColumnLayout {
         return Math.round(Yassm.Roles.opacity(name, root.surface) * 100);
     }
 
+    // The stored token, or "default" when this surface has no override for the
+    // role. A stored literal "default" keeps its slider opacity.
+    function tokenChoice(name) {
+        const stored = root.storedRoles[String(name)];
+
+        if (stored && typeof stored === "object" && String(stored.token) !== "default") {
+            return String(stored.token);
+        }
+
+        return "default";
+    }
+
+    function defaultColor(name) {
+        const fallback = Yassm.Roles.defaults[String(name)];
+
+        return Yassm.Roles.swatchColor(fallback ? fallback.token : "muted");
+    }
+
     function writeRole(name, token, opacityValue) {
         if (!root.hostWidget) {
             return;
@@ -147,9 +165,13 @@ ColumnLayout {
                 Layout.maximumWidth: Style.space(200)
                 Layout.alignment: Qt.AlignVCenter
                 visible: roleRow.tokenUsed
-                value: root.roleOf(roleRow.modelData).token
+                value: root.tokenChoice(roleRow.modelData)
                 options: {
-                    const list = [];
+                    const list = [{
+                        value: "default",
+                        label: Yassm.I18n.t("theme.token.default"),
+                        color: root.defaultColor(roleRow.modelData)
+                    }];
 
                     for (let i = 0; i < Yassm.Roles.tokens.length; i++) {
                         const token = Yassm.Roles.tokens[i];
@@ -168,7 +190,7 @@ ColumnLayout {
                 fontFamily: Style.font.family
 
                 onChanged: function (value) {
-                    if (value !== root.roleOf(roleRow.modelData).token) {
+                    if (value !== root.tokenChoice(roleRow.modelData)) {
                         root.writeRole(roleRow.modelData, value, root.opacityOf(roleRow.modelData));
                     }
                 }
@@ -186,7 +208,7 @@ ColumnLayout {
                 value: root.opacityOf(roleRow.modelData)
 
                 onReleased: function (value) {
-                    root.writeRole(roleRow.modelData, root.roleOf(roleRow.modelData).token, value);
+                    root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);
                 }
             }
 

@@ -90,6 +90,18 @@ Singleton {
         const stored = root.overridesFor(surface)[key];
 
         if (stored && typeof stored === "object") {
+            // A stored "default" token follows the built-in token but keeps the
+            // chosen opacity: the selector can offer a Default colour without
+            // throwing away the slider.
+            if (String(stored.token) === "default") {
+                const fallback = root.defaults[key] || root.defaults.label;
+
+                return {
+                    token: fallback.token,
+                    opacity: stored.opacity === undefined ? fallback.opacity : stored.opacity
+                };
+            }
+
             return stored;
         }
 
