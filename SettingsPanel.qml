@@ -3878,6 +3878,60 @@ PanelWindow {
                         }
                     }
 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+                        visible: root.barNetBubble
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.mask_addresses")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("maskAddresses", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("maskAddresses", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: tooltipLoadPressureHover
+                        }
+
+                        PanelToolTip {
+                            visible: tooltipLoadPressureHover.hovered
+                            text: Yassm.I18n.t("settings.load_pressure_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.load_pressure")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadPressure : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadPressure", !checked);
+                                }
+                            }
+                        }
+                    }
+
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -4026,28 +4080,6 @@ PanelWindow {
                         }
                     }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-                        visible: root.barNetBubble
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.mask_addresses")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("maskAddresses", true) === true : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("maskAddresses", !checked);
-                                }
-                            }
-                        }
-                    }
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -4094,36 +4126,6 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.coreDisplay) {
                                     root.hostWidget.updateSetting("coreDisplay", value);
-                                }
-                            }
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        HoverHandler {
-                            id: tooltipLoadPressureHover
-                        }
-
-                        PanelToolTip {
-                            visible: tooltipLoadPressureHover.hovered
-                            text: Yassm.I18n.t("settings.load_pressure_tip")
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.load_pressure")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.loadPressure : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("loadPressure", !checked);
                                 }
                             }
                         }
@@ -4335,6 +4337,60 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("desktopExtended", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+                        visible: root.desktopNetBubble
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.mask_addresses")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("desktopMaskAddresses", true) === true : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: desktopLoadPressureHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopLoadPressureHover.hovered
+                            text: Yassm.I18n.t("settings.load_pressure_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.load_pressure")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadPressure : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadPressure", !checked);
                                 }
                             }
                         }
@@ -4987,28 +5043,6 @@ PanelWindow {
                         }
                     }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-                        visible: root.desktopNetBubble
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.mask_addresses")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("desktopMaskAddresses", true) === true : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopMaskAddresses", !checked);
-                                }
-                            }
-                        }
-                    }
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -5055,36 +5089,6 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.desktopCoreDisplay) {
                                     root.hostWidget.updateSetting("desktopCoreDisplay", value);
-                                }
-                            }
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: root.toggleRowHeight
-                        spacing: Style.space(6)
-
-                        HoverHandler {
-                            id: desktopLoadPressureHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopLoadPressureHover.hovered
-                            text: Yassm.I18n.t("settings.load_pressure_tip")
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.load_pressure")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopLoadPressure : false
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopLoadPressure", !checked);
                                 }
                             }
                         }
