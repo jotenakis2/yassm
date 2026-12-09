@@ -242,6 +242,8 @@ checkTrue("The smoothed rate and runtime are extended data",
 checkFor("A no-battery machine still gets a segment", bar, "metrics.hasBattery || metrics.hasPowerRail");
 checkFor("Section rules take the shared width", tooltip, "Number(model.blockWidthChars) || 0");
 checkFor("The core number is a label, same on both surfaces", tooltip, "const nameText = labelRun(name);");
+checkFor("Load interval numbers stay figures", tooltip, 'const labels = ["1 min", "5 min", "15 min"];');
+checkFor("Load labels stay plain", tooltip, "spreadCells(labels[i], loadReading(loads[i]), floor)");
 checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + coreValueMark + String(percent).padStart(3, " ") + "%" + coreValueEndMark');
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor)");
 checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");

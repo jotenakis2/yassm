@@ -999,6 +999,10 @@ QtObject {
             // Load average on the left, CPU-normalised percentage on the
             // right. Both columns are fixed so the tooltip never jitters.
             const loads = [metrics.load1, metrics.load5, metrics.load15];
+            // Exception to the label rule: the 1, 5 and 15 in "1 min", "5 min"
+            // and "15 min" are readings, not parts of a label. These strings
+            // stay plain so the renderer types the digits as values and "min"
+            // as the unit.
             const labels = ["1 min", "5 min", "15 min"];
             const loadLabelWidth = 6;
             const cores = Math.max(1, Number(metrics.nproc) || 1);
