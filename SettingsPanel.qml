@@ -461,7 +461,7 @@ PanelWindow {
     readonly property int scrollGutter: Style.space(44)
     // The gear and the export/import buttons sit on their own strip: the
     // scrolled content starts below it instead of running under the icons.
-    readonly property int panelHeaderHeight: root.panelPadding + Style.space(30)
+    readonly property int panelHeaderHeight: root.panelPadding + Style.space(38)
     readonly property int toggleRowHeight: Style.space(34)
     readonly property int panelMargin: Style.space(4)
     // Plain properties updated once hostWidget is known: binding the sliders
@@ -1701,7 +1701,7 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 height: 1
-                color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.10)
+                color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.05)
             }
 
             // The YASSM lockup, left of the version/file buttons. It is the
@@ -1779,7 +1779,7 @@ PanelWindow {
             font.family: Style.font.family
             font.pixelSize: Style.font.title
             x: settingsPanel.width - width - root.panelPadding
-            y: root.panelPadding - Math.round(Style.space(2) / 2)
+            y: Math.round((root.panelHeaderHeight - 1 - height) / 2)
             z: 2
 
             // Keep the MODULES hint from firing under the icon and give the
