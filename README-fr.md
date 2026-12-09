@@ -523,6 +523,22 @@ L'import n'exécute jamais une commande de clic : celles du fichier sont
 listées et ignorées sauf confirmation séparée. Les deux chemins sont limités à
 un fichier régulier de 256 Kio, et l'import n'exécute jamais ce qu'il lit.
 
+### Ouvrir les réglages
+
+Le panneau s'ouvre par un clic sur un module (droit par défaut), et par trois
+lanceurs :
+
+- **CLI** : lancez une fois `scripts/install-open-settings.sh` pour installer
+  `~/.local/bin/yassm-settings` ; ensuite `yassm-settings` ouvre le panneau.
+  L'appel brut est `omarchy-shell io.github.jotenakis2.yassm open`.
+- **Bureau** : le même installateur écrit
+  `~/.local/share/applications/yassm-settings.desktop` et l'icône YASSM, donc
+  le panneau apparaît dans le lanceur d'applications.
+- **Raccourci** : ajoutez l'exemple de
+  [`docs/examples/yassm-open-settings.lua`](docs/examples/yassm-open-settings.lua)
+  à `~/.config/hypr/bindings.lua` ; il lie `SUPER + SHIFT + S` au panneau.
+  L'installateur ne modifie jamais votre configuration Hyprland.
+
 ### Fenêtres flottantes
 
 YASSM laisse les règles de fenêtres à vous. Il ouvre ses fenêtres d'aide

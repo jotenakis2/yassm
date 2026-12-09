@@ -479,6 +479,22 @@ file's commands are listed and skipped unless you confirm them separately.
 Both paths are limited to a regular 256 KiB file, and the importer never
 executes what it reads.
 
+### Opening the settings
+
+The panel opens from a module click (right by default), and from three
+launchers:
+
+- **CLI**: run `scripts/install-open-settings.sh` once to install
+  `~/.local/bin/yassm-settings`; then `yassm-settings` opens the panel. The raw
+  call is `omarchy-shell io.github.jotenakis2.yassm open`.
+- **Desktop**: the same installer writes
+  `~/.local/share/applications/yassm-settings.desktop` and the YASSM icon, so
+  the panel appears in the application launcher.
+- **Keybinding**: add the example from
+  [`docs/examples/yassm-open-settings.lua`](docs/examples/yassm-open-settings.lua)
+  to `~/.config/hypr/bindings.lua`; it binds `SUPER + SHIFT + S` to the panel.
+  The installer never edits your Hyprland config.
+
 ### Floating windows
 
 YASSM leaves window rules to you. It opens its helper windows (custom command,

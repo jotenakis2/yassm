@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=YASSM settings
+Comment=Open the YASSM settings panel
+Exec=omarchy-shell io.github.jotenakis2.yassm open
+Icon=yassm
+Terminal=false
+Categories=System;Monitor;
