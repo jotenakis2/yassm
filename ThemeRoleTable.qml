@@ -10,8 +10,8 @@ import "lib" as Yassm
 
 // The role table of one surface: one row per type, a swatch, a colour
 // droplist over the theme's closed token list and an absolute opacity slider.
-// The three surfaces read the same names and defaults; each writes its own
-// overrides, keyed in shell.json by `settingKey`.
+// The three surfaces share the defaults; each writes its own overrides,
+// keyed in shell.json by `settingKey`, and lists only the types it draws.
 ColumnLayout {
     id: root
 
@@ -26,6 +26,11 @@ ColumnLayout {
 
     readonly property string settingKey: root.surface === "desktop" ? "desktopThemeRoles" : (root.surface === "tooltip" ? "tooltipThemeRoles" : "themeRoles")
     readonly property var storedRoles: root.hostWidget ? root.hostWidget.setting(root.settingKey, {}) : ({})
+    // A bar widget has icons and boxes, not a bubble title, a graph or a
+    // surface. The bubbles have the reverse: no bar icon and no widget box.
+    readonly property var roleNames: root.surface === "bar"
+        ? ["icon", "box", "border"]
+        : ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface", "border"]
 
     function roleOf(name) {
         return Yassm.Roles.role(name, root.surface);
@@ -59,7 +64,7 @@ ColumnLayout {
     }
 
     Repeater {
-        model: Yassm.Roles.names
+        model: root.roleNames
 
         RowLayout {
             id: roleRow
@@ -83,7 +88,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.space(80)
                 Layout.alignment: Qt.AlignVCenter
-                text: Yassm.I18n.t("theme.role." + roleRow.modelData)
+                text: roleRow.modelData === "border" && root.surface === "bar" ? Yassm.I18n.t("theme.role.bar_border") : Yassm.I18n.t("theme.role." + roleRow.modelData)
                 elide: Text.ElideRight
                 palette.windowText: Commons.Color.popups.text
                 font.family: Style.font.family
