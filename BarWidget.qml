@@ -323,19 +323,9 @@ BarWidget {
     // Extended data for the desktop widgets, independent from the bar popup.
     // The content model and the extra samplers read this, not `showExtended`.
     readonly property bool desktopExtended: root.setting("desktopExtended", false) === true
-    // The stacks have their own privacy mask and section rules: what is on
-    // the wallpaper need not match what the bar tooltip shows.
+    // The stacks have their own privacy mask: what is on the wallpaper need
+    // not match what the bar tooltip shows.
     readonly property bool desktopMaskAddresses: root.setting("desktopMaskAddresses", true) === true
-    readonly property string desktopSectionRuleStyle: {
-        const value = String(root.setting("desktopSectionRuleStyle", "solid"));
-        const valid = value === "none" || value === "dashed" || value === "dots" || value === "solid";
-
-        if (root.setting("desktopSectionRules", true) === false) {
-            return "none";
-        }
-
-        return valid ? value : "solid";
-    }
     // Graphs are a per-surface choice too: the stacks can show them, and use
     // their own scale, without touching the bar tooltip.
     readonly property bool desktopShowGraphs: root.setting("desktopShowGraphs", true) === true
@@ -362,9 +352,9 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
-        accentFigures: root.desktopAccentFigures,
+        accentFigures: root.accentFigures,
         loadPressure: root.desktopLoadPressure,
-        sectionRuleStyle: root.desktopSectionRuleStyle,
+        sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
         maskAddresses: root.desktopMaskAddresses,
@@ -479,8 +469,9 @@ BarWidget {
     // Cores as text (01 -> 18%) or as one vertical bar per core, per surface.
     // Numbers in the theme accent. The bar keeps the thresholds on top of it:
     // with Colors on, the state palette owns the colour.
+    // One switch for the bar and both bubble surfaces: a number is a `value`
+    // wherever it appears.
     property bool accentFigures: setting("accentFigures", true)
-    property bool desktopAccentFigures: setting("desktopAccentFigures", true)
     readonly property string coreDisplay: setting("coreDisplay", "text") === "pulse" ? "pulse" : "text"
     readonly property string desktopCoreDisplay: setting("desktopCoreDisplay", "text") === "pulse" ? "pulse" : "text"
     // PSI table on the LOAD tooltip, per surface.
@@ -2190,15 +2181,14 @@ BarWidget {
         }
     }
 
-    // Section separators are one choice: keep the legacy boolean in sync so an
-    // old sectionRules=false cannot override a newly chosen style.
-    function setSectionRuleStyle(desktop, value) {
+    // Section separators are one choice, shared by the bar tooltip and the
+    // desktop bubbles: keep the legacy boolean in sync so an old
+    // sectionRules=false cannot override a newly chosen style.
+    function setSectionRuleStyle(value) {
         const entry = root.settingsEntry();
-        const styleKey = desktop === true ? "desktopSectionRuleStyle" : "sectionRuleStyle";
-        const flagKey = desktop === true ? "desktopSectionRules" : "sectionRules";
 
-        entry[styleKey] = value;
-        entry[flagKey] = value !== "none";
+        entry.sectionRuleStyle = value;
+        entry.sectionRules = value !== "none";
         root.settings = entry;
 
         if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {

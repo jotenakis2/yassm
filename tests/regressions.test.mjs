@@ -297,9 +297,9 @@ checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.pack
 checkFor("Bar values wear the theme accent", bar, "const accent = Commons.Color.accent;");
 checkFor("Bubble numbers split into their own run", view, "push(parts[i], isNumber, false);");
 checkFor("Accent figures is a bar setting", bar, 'setting("accentFigures", true)');
-checkFor("Desktop accent figures is a setting", bar, 'setting("desktopAccentFigures", true)');
+checkFor("Both surfaces share the accent switch", bar, "accentFigures: root.accentFigures,");
 checkFor("The bubble honours the accent switch", view, "runValue && root.accentFigures ? Yassm.Roles.color(\"value\")");
-checkFor("Both surfaces expose the accent switch", panel, 'updateSetting("desktopAccentFigures", !checked)');
+checkFor("Both surfaces share the section rules", bar, "sectionRuleStyle: root.sectionRuleStyle,");
 checkFor("The pending total sums the three ecosystems", metrics, "readonly property int packagesPending: {");
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");
 checkFor("The upgrade counts are parsed", metrics, "function applyUpdates(content)");
