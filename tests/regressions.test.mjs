@@ -288,7 +288,11 @@ checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)'
 checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');
 checkFor("Packages have a Clicks row", panel, 'key: "packages",');
 checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages") {');
-checkFor("The package count reserves five cells", bar, 'makeSegment("packages", root.packageIcon(), metrics.packagesInstalled, "", "packages", 5)');
+checkFor("The package count reserves five cells", bar, 'makeSegment("packages", root.packageIcon(), packageValue, "", "packages", 5)');
+checkFor("The packages segment can show pending updates", bar, 'const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;');
+checkFor("The packages display is a setting", bar, 'setting("packagesDisplay", "total")');
+checkFor("The packages display is exported", bar, "entry.packagesDisplay = root.packagesDisplay;");
+checkFor("The packages display is chosen in settings", panel, 'root.hostWidget.updateSetting("packagesDisplay", value)');
 checkFor("The packages icon follows the upgrade state", bar, "function packageIcon() {");
 checkFor("The resting package icon carries no arrow", bar, "iconPackage: String.fromCodePoint(0xF03D3)");
 checkFor("Opening the packages bubble refreshes the check", bar, "Yassm.SystemMetrics.refreshUpdates(60000)");

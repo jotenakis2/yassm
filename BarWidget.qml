@@ -461,6 +461,9 @@ BarWidget {
     property bool showAlerts: setting("showAlerts", true)
     property bool showUptime: setting("showUptime", true)
     property bool showPackages: setting("showPackages", false)
+    // Which number the bar Packages segment shows: the installed total or the
+    // pending upgrades. The tooltip always carries both.
+    readonly property string packagesDisplay: setting("packagesDisplay", "total") === "updates" ? "updates" : "total"
     property bool showExtended: setting("extendedTooltips", true)
     property bool showNet: setting("showNet", true)
     // Public-address lookup is a separate opt-in; the provider is named in
@@ -944,12 +947,16 @@ BarWidget {
             });
         }
 
-        if (showPackages && collected["packages"] !== false && metrics.packagesInstalled >= 0) {
+        if (showPackages && collected["packages"] !== false) {
             // Same builder as every other segment, but the field is five
             // cells wide: the grand total already reads four digits, so a
             // four-cell field would leave no padding cell and the icon gap
             // would collapse against the neighbouring segments.
-            segments.push(makeSegment("packages", root.packageIcon(), metrics.packagesInstalled, "", "packages", 5));
+            const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
+
+            if (packageValue >= 0) {
+                segments.push(makeSegment("packages", root.packageIcon(), packageValue, "", "packages", 5));
+            }
         }
 
         if (showCpu && collected["cpu"] !== false) {
@@ -1181,8 +1188,11 @@ BarWidget {
         switch (key) {
         case "uptime":
             return Yassm.Format.formatUptime(metrics.uptimeSeconds);
-        case "packages":
-            return metrics.packagesInstalled >= 0 ? String(metrics.packagesInstalled) : "--";
+        case "packages": {
+            const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
+
+            return packageValue >= 0 ? String(packageValue) : "--";
+        }
         case "cpu":
             return pad(Math.round(metrics.cpuPercent), "%");
         case "load":
@@ -2131,6 +2141,7 @@ BarWidget {
         entry.showAlerts = root.showAlerts;
         entry.showUptime = root.showUptime;
         entry.showPackages = root.showPackages;
+        entry.packagesDisplay = root.packagesDisplay;
         entry.extendedTooltips = root.showExtended;
         entry.showNet = root.showNet;
         entry.showTemp = root.showTemp;
