@@ -669,6 +669,22 @@ PanelWindow {
             root.hostWidget.updateSetting("desktopThemeRoles", {});
         }
     }
+
+    // The two bubble surfaces share the same roles: let one be tuned and
+    // copied onto the other, switch included.
+    function copyThemeSurface(source) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        if (source === "desktop") {
+            root.hostWidget.updateSetting("accentFigures", root.hostWidget.desktopAccentFigures);
+            root.hostWidget.updateSetting("tooltipThemeRoles", Object.assign({}, root.hostWidget.desktopThemeRoles));
+        } else if (source === "tooltip") {
+            root.hostWidget.updateSetting("desktopAccentFigures", root.hostWidget.accentFigures);
+            root.hostWidget.updateSetting("desktopThemeRoles", Object.assign({}, root.hostWidget.tooltipThemeRoles));
+        }
+    }
     // True while a custom-command field holds the keyboard: the panel key
     // catcher then forwards everything to it instead of eating the keys.
     property bool commandEditing: false
@@ -5335,6 +5351,32 @@ PanelWindow {
                         }
 
                         Text {
+                            id: themeTooltipCopy
+
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.copy_from_desktop")
+                            color: themeTooltipCopyArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.bodySmall
+                            font.bold: true
+
+                            MouseArea {
+                                id: themeTooltipCopyArea
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.copyThemeSurface("desktop")
+                            }
+
+                            PanelToolTip {
+                                visible: themeTooltipCopyArea.containsMouse
+                                text: Yassm.I18n.t("settings.copy_from_desktop_tip")
+                            }
+                        }
+
+                        Text {
                             id: themeTooltipReset
 
                             Layout.alignment: Qt.AlignVCenter
@@ -5448,6 +5490,32 @@ PanelWindow {
 
                         Item {
                             Layout.fillWidth: true
+                        }
+
+                        Text {
+                            id: themeDesktopCopy
+
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.copy_from_tooltip")
+                            color: themeDesktopCopyArea.containsMouse ? Commons.Color.accent : Qt.darker(Commons.Color.popups.text, 1.2)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.bodySmall
+                            font.bold: true
+
+                            MouseArea {
+                                id: themeDesktopCopyArea
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.copyThemeSurface("tooltip")
+                            }
+
+                            PanelToolTip {
+                                visible: themeDesktopCopyArea.containsMouse
+                                text: Yassm.I18n.t("settings.copy_from_tooltip_tip")
+                            }
                         }
 
                         Text {

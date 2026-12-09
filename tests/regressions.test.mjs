@@ -399,6 +399,10 @@ checkFor("The tooltip theme subtree resets", panel, 'root.resetThemeSurface("too
 checkFor("The desktop theme subtree resets", panel, 'root.resetThemeSurface("desktop")');
 checkFor("Resetting a subtree empties its role map", panel, 'updateSetting("desktopThemeRoles", {})');
 checkFor("The reset label is translated", i18n, '"settings.reset"');
+checkFor("The tooltip subtree copies from the desktop", panel, 'root.copyThemeSurface("desktop")');
+checkFor("The desktop subtree copies from the tooltip", panel, 'root.copyThemeSurface("tooltip")');
+checkFor("Copying a surface carries its roles", panel, 'updateSetting("tooltipThemeRoles", Object.assign({}, root.hostWidget.desktopThemeRoles))');
+checkFor("The copy labels are translated", i18n, '"settings.copy_from_tooltip"');
 checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');
 checkFor("The settings height uses the bar-excluded surface", panel, "root.height - root.panelMargin * 2)");
 checkFor("The settings panel is wider", panel, "Style.space(640)");
