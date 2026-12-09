@@ -442,6 +442,8 @@ checkNotFor("The peak has no type of its own", tooltip, "maxItemMark");
 checkFor("The minute ruler is not a section rule", tooltip, "body.startsWith(axisMark)");
 checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
 checkFor("Section rules use the normal weight", tooltip, "normalMark + before + body + after + normalEndMark");
+checkFor("Pressure interval labels are label runs", tooltip, "labelMark + label.padStart");
+checkFor("The renderer keeps label runs whole", view, "if (state.labelText)");
 checkFor("The renderer honours the normal rule runs", view, "!runNormal");
 checkFor("The axis is never split", view, "if (state.axis) {");
 checkFor("Table headers are typed", tooltip, "const header = headerMark +");

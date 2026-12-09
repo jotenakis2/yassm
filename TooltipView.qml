@@ -57,6 +57,8 @@ Item {
     readonly property string headerEndMark: "\u0012"
     readonly property string normalMark: "\u0013"
     readonly property string normalEndMark: "\u0014"
+    readonly property string labelMark: "\u0017"
+    readonly property string labelEndMark: "\u0018"
     readonly property string axisMark: "\u0015"
     readonly property string axisEndMark: "\u0016"
     readonly property string coreValueMark: "\u001C"
@@ -95,6 +97,7 @@ Item {
             critical: false,
             header: false,
             normal: false,
+            labelText: false,
             axis: false,
             coreValue: false,
             coreBar: false,
@@ -111,6 +114,7 @@ Item {
                 critical: state.critical,
                 header: state.header,
                 normal: state.normal,
+                label: state.labelText,
                 axis: state.axis,
                 coreValue: state.coreValue,
                 coreBar: state.coreBar,
@@ -135,6 +139,13 @@ Item {
             // The axis is one string: its numbers are part of the scale, not
             // readings to tint, so it is never split into value and unit runs.
             if (state.axis) {
+                push(chunk, false, false);
+                return;
+            }
+
+            // A label run (10s, 60s, 300s) keeps its digits in the label
+            // colour instead of splitting them into value and unit runs.
+            if (state.labelText) {
                 push(chunk, false, false);
                 return;
             }
@@ -184,6 +195,8 @@ Item {
         toggle[root.headerEndMark] = ["header", false];
         toggle[root.normalMark] = ["normal", true];
         toggle[root.normalEndMark] = ["normal", false];
+        toggle[root.labelMark] = ["labelText", true];
+        toggle[root.labelEndMark] = ["labelText", false];
         toggle[root.axisMark] = ["axis", true];
         toggle[root.axisEndMark] = ["axis", false];
         toggle[root.coreValueMark] = ["coreValue", true];
@@ -220,7 +233,7 @@ Item {
             return true;
         }
 
-        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.axisMark, root.coreValueMark, root.coreBarMark];
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.axisMark, root.coreValueMark, root.coreBarMark];
 
         for (let i = 0; i < markers.length; i++) {
             if (source.indexOf(markers[i]) >= 0) {

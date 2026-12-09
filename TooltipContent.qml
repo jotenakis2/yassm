@@ -52,6 +52,10 @@ QtObject {
     // ends.
     readonly property string normalMark: "\u0013"
     readonly property string normalEndMark: "\u0014"
+    // A label run (interval names like 10s) stays one string: its digits must
+    // not be split into the number/unit types.
+    readonly property string labelMark: "\u0017"
+    readonly property string labelEndMark: "\u0018"
     // Everything in a graph that is not the braille plot: the scale, the peak
     // and the minute ruler. One marker for the whole line, one theme role.
     readonly property string axisMark: "\u0015"
@@ -634,7 +638,7 @@ QtObject {
         // Fixed fields: PSI values never shift when a digit appears.
         const valueWidth = 6;
         const cells = labels.map(function (label, index) {
-            return label.padStart(4) + "  " + values[index].padStart(valueWidth);
+            return labelMark + label.padStart(4) + labelEndMark + "  " + values[index].padStart(valueWidth);
         });
 
         return spreadThree(cells[0], cells[1], cells[2], width);
@@ -665,7 +669,9 @@ QtObject {
                     return value.padStart(valueWidth);
                 }).join(" ".repeat(gap));
             };
-            const head = row("", labels);
+            const head = "".padEnd(columnStart) + labels.map(function (label) {
+                return labelMark + label.padStart(valueWidth) + labelEndMark;
+            }).join(" ".repeat(gap));
             const someLine = row(Yassm.I18n.t("psi.some"), some);
             const fullLine = row(Yassm.I18n.t("psi.full"), full);
             return [head, someLine, fullLine];
@@ -674,7 +680,7 @@ QtObject {
         const lines = ["".padEnd(labelWidth) + "  " + Yassm.I18n.t("psi.some").padStart(valueWidth) + "  " + Yassm.I18n.t("psi.full").padStart(valueWidth)];
 
         for (let i = 0; i < labels.length; i++) {
-            const line = labels[i].padStart(labelWidth) + "  " + some[i].padStart(valueWidth) + "  " + full[i].padStart(valueWidth);
+            const line = labelMark + labels[i].padStart(labelWidth) + labelEndMark + "  " + some[i].padStart(valueWidth) + "  " + full[i].padStart(valueWidth);
 
             lines.push(line);
         }
