@@ -1714,6 +1714,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 height: root.panelHeaderHeight - Style.space(6)
                 width: height * 1600 / 360
+                opacity: 0.5
                 source: "docs/media/banner.png"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
