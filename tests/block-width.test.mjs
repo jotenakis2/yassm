@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../TooltipContent.qml", import.meta.url), "utf8");
-const marksStart = source.indexOf("    function sectionRuleChar() {");
+const marksStart = source.indexOf("    function visibleCells(");
 const marksEnd = source.indexOf("    function userSummaryLine(");
 const blockStart = source.indexOf("    function tooltipBlock(title, body, minWidth) {");
 const blockEnd = source.indexOf("    function mountsTooltip(");

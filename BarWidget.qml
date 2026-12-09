@@ -2993,6 +2993,7 @@ BarWidget {
                 anchors.centerIn: parent
                 title: root.tooltipContent.title
                 lines: root.tooltipContent.lines
+                widthChars: root.tooltipContent.widthChars || 0
                 accentFigures: root.accentFigures
                 fontFamily: button.fontFamily
             }

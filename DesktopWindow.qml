@@ -517,6 +517,7 @@ PanelWindow {
                     anchors.leftMargin: Style.space(10)
                     anchors.rightMargin: Style.space(10)
                     anchors.topMargin: Style.space(7)
+                    widthChars: bubble.content.widthChars || 0
                     title: {
                         const text = root.host && !root.host.desktopTitleText ? "" : String(bubble.content.title);
                         const icon = root.host && root.host.desktopTitleLogo ? String(root.host.desktopTitleIcon(bubble.modelData)) : "";

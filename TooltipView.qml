@@ -24,6 +24,19 @@ Item {
     property string titleValue: ""
     // Numbers in the theme accent; the caller turns it off from its settings.
     property bool accentFigures: true
+    // Block width of the content, in cells. The padded lines share it, so the
+    // bubble can take its final size before the run delegates exist: sizing
+    // from the delegates alone opened the popup narrow and clipped the right
+    // edge on the first frame.
+    property int widthChars: 0
+
+    FontMetrics {
+        id: bodyMetrics
+
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+    }
+
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
     readonly property string dimEndMark: "\u0005"
@@ -38,7 +51,16 @@ Item {
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
     readonly property real titleRowWidth: tooltipTitle.implicitWidth + (tooltipValue.visible ? tooltipValue.implicitWidth + Style.space(8) : 0)
-    implicitWidth: Math.max(titleRowWidth, column.implicitWidth)
+    // The block width wins even before the runs are built; the measured
+    // column takes over once the delegates exist, so a hinting difference
+    // cannot clip the last glyph.
+    readonly property real contentWidth: {
+        const cells = Number(root.widthChars);
+        const cell = Number(bodyMetrics.averageCharacterWidth);
+
+        return cells > 0 && cell > 0 ? Math.ceil(cells * cell) + 2 : 0;
+    }
+    implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)
     implicitHeight: tooltipTitle.height + column.implicitHeight
 
     // Split a line on the dim/small markers so the tooltip can draw each run

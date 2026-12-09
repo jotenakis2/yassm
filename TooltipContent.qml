@@ -44,7 +44,8 @@ QtObject {
         if (!segment) {
             return {
                 title: "",
-                lines: []
+                lines: [],
+                widthChars: 0
             };
         }
 
@@ -83,10 +84,51 @@ QtObject {
             }
         }
 
+        let widthChars = 0;
+
+        for (let i = 0; i < lines.length; i++) {
+            widthChars = Math.max(widthChars, visibleCells(lines[i].text));
+        }
+
         return {
             title: title,
-            lines: lines
+            lines: lines,
+            widthChars: widthChars
         };
+    }
+    // Visible cells of one line, small runs at their drawn ratio: the padded
+    // lines all land on the same width, which the renderer can size before a
+    // single delegate exists.
+    function visibleCells(text) {
+        const smallFactor = Number(model.smallRatio) || 0.78;
+        let cells = 0;
+        let small = false;
+
+        for (let i = 0; i < text.length; i++) {
+            const character = text.charAt(i);
+
+            if (character === smallMark) {
+                small = true;
+                continue;
+            }
+
+            if (character === smallEndMark) {
+                small = false;
+                continue;
+            }
+
+            if (character < " ") {
+                continue;
+            }
+
+            if (character >= "\uD800" && character <= "\uDBFF") {
+                i += 1;
+            }
+
+            cells += small ? smallFactor : 1;
+        }
+
+        return cells;
     }
     function sectionRuleChar() {
         if (ctx.sectionRuleStyle === "dots") {
@@ -611,53 +653,16 @@ QtObject {
     function tooltipBlock(title, body, minWidth) {
         const lines = body.split("\n");
 
-        // Control markers and surrogate pairs do not occupy cells, and a small
-        // run draws 0.78 cell per character: counting it as a full cell made
-        // the bubble as wide as if the small text were normal size, and kept a
-        // right-aligned small line from reaching the edge.
-        const smallFactor = Number(model.smallRatio) || 0.78;
-
-        function visibleLength(text) {
-            let cells = 0;
-            let small = false;
-
-            for (let i = 0; i < text.length; i++) {
-                const character = text.charAt(i);
-
-                if (character === smallMark) {
-                    small = true;
-                    continue;
-                }
-
-                if (character === smallEndMark) {
-                    small = false;
-                    continue;
-                }
-
-                if (character < " ") {
-                    continue;
-                }
-
-                if (character >= "\uD800" && character <= "\uDBFF") {
-                    i += 1;
-                }
-
-                cells += small ? smallFactor : 1;
-            }
-
-            return cells;
-        }
-
-        let width = Math.max(visibleLength(title), Number(minWidth) || 0, Number(model.blockWidthChars) || 0);
+        let width = Math.max(visibleCells(title), Number(minWidth) || 0, Number(model.blockWidthChars) || 0);
 
         for (let i = 0; i < lines.length; i++) {
-            width = Math.max(width, visibleLength(lines[i]));
+            width = Math.max(width, visibleCells(lines[i]));
         }
 
         function padLine(line) {
             // NBSP padding keeps every line the same width, so the bar's
             // centered Text lines up their left edges in a monospace font.
-            const visible = visibleLength(line);
+            const visible = visibleCells(line);
 
             // A right-aligned line carries its own placement: padding it would
             // push the text away from the edge it must reach.
@@ -2493,8 +2498,12 @@ QtObject {
                 const left = rows[i].label.padEnd(labelWidth)
                     + "  " + count(rows[i].first).padStart(countWidth)
                     + " " + (rows[i].firstUnit + mark).padEnd(leftUnitWidth);
+                // The second unit closes the table's right edge: pad it on the
+                // left, or "total" stops a cell before "system" and the
+                // right-aligned note lines look past the table instead of
+                // meeting it.
                 const right = count(rows[i].second).padStart(countWidth)
-                    + " " + rows[i].secondUnit.padEnd(rightUnitWidth);
+                    + " " + rows[i].secondUnit.padStart(rightUnitWidth);
 
                 lines.push(spreadCells(left, right));
             }

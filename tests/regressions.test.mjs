@@ -346,6 +346,9 @@ checkFor("The htop column stays bar-only", tooltip, "ctx.showExtended && ctx.des
 checkFor("Runs follow the text binding", view, "readonly property var runs: split ? root.splitRuns(body) : []");
 checkFor("Run model follows the runs binding", view, "onRunsChanged: syncRuns()");
 checkFor("Right-aligned lines use the drawn row width", view, "x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0");
+checkFor("The bubble sizes from the block width", view, "implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)");
+checkFor("The content carries its block width", tooltip, "widthChars: widthChars");
+checkFor("The PACKAGES second unit closes the table", tooltip, "rows[i].secondUnit.padStart(rightUnitWidth)");
 
 if (failures > 0) {
     process.exit(1);
