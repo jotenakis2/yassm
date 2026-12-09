@@ -265,6 +265,7 @@ BarWidget {
         showExtended: root.showExtended,
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
+        graphRows: root.graphRows,
         rateScale: root.rateScale,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
@@ -337,6 +338,11 @@ BarWidget {
         return Number.isFinite(stored) ? Math.max(0, Math.min(10, Math.round(stored))) : 0;
     }
     readonly property string desktopGraphScale: root.setting("desktopGraphScale", "absolute") === "auto" ? "auto" : "absolute"
+    readonly property int desktopGraphRows: {
+        const value = Math.round(Number(root.setting("desktopGraphRows", 4)) || 4);
+
+        return Math.max(2, Math.min(10, value % 2 === 0 ? value : value - 1));
+    }
     readonly property string desktopRateScale: root.setting("desktopRateScale", "log") === "linear" ? "linear" : "log"
     // Accent figures are a per-surface choice: a desktop bubble can keep its
     // numbers in the normal tone while the bar tooltip accents them.
@@ -351,6 +357,7 @@ BarWidget {
         showExtended: root.desktopExtended,
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
+        graphRows: root.desktopGraphRows,
         rateScale: root.desktopRateScale,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
@@ -493,6 +500,13 @@ BarWidget {
     // tooltips, on an absolute 0-100 % scale or one that follows the minute.
     property bool showGraphs: setting("showGraphs", true)
     readonly property string graphScale: setting("graphScale", "absolute") === "auto" ? "auto" : "absolute"
+    // Braille rows per graph: even values only, 2 to 10. An odd stored value
+    // is rounded down, and a missing one keeps the four-row default.
+    readonly property int graphRows: {
+        const value = Math.round(Number(root.setting("graphRows", 4)) || 4);
+
+        return Math.max(2, Math.min(10, value % 2 === 0 ? value : value - 1));
+    }
     // NET and DISK are rates: logarithmic by default, linear on request.
     readonly property string rateScale: setting("rateScale", "log") === "linear" ? "linear" : "log"
 
@@ -2196,6 +2210,8 @@ BarWidget {
         entry.batteryRed = root.batteryRed;
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
+        entry.graphRows = root.graphRows;
+        entry.desktopGraphRows = root.desktopGraphRows;
         // THEME: the three accent switches and the three per-surface role
         // maps. They are copied above too, but naming them keeps an export
         // complete even if the shell settings object is one write behind.

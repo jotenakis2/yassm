@@ -258,6 +258,12 @@ checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(l
 checkFor("Desktop load uses the shared data table", tooltip, "lines.push(loadRow(Yassm.I18n.t(\"module.load\"), loadValues.slice(0, count)));");
 checkFor("Desktop load keeps the 15-minute value extended", tooltip, "const count = ctx.showExtended ? loads.length : 2;");
 checkFor("Load data shares the pressure column layout", tooltip, "const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));");
+checkFor("Graph height is a bar setting", bar, 'setting("graphRows", 4)');
+checkFor("Graph height is a desktop setting", bar, 'setting("desktopGraphRows", 4)');
+checkFor("Graph height uses even values", bar, "value % 2 === 0");
+checkFor("The graph reads the surface height", tooltip, "Number(ctx.graphRows) || 4");
+checkFor("Graph height is in bar tooltips", panel, 'updateSetting("graphRows", Number(value))');
+checkFor("Graph height is in desktop widgets", panel, 'updateSetting("desktopGraphRows", Number(value))');
 checkFor("Swap default reports an active compression pool", tooltip, "lines.push(spreadCells(usage, badges, swapFloor));");
 checkFor("Compression badges wear the small type", tooltip, 'const badges = smallMark + cells.join("  ") + smallEndMark;');
 checkFor("Swap column belongs to the default view", tooltip, "Only the default view takes the column: with extended data");

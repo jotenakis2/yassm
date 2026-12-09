@@ -4138,6 +4138,63 @@ PanelWindow {
 
                     RowLayout {
                         visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: graphRowsHover
+                        }
+
+                        PanelToolTip {
+                            visible: graphRowsHover.hovered
+                            text: Yassm.I18n.t("settings.graph_rows_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.graph_rows")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? String(root.hostWidget.graphRows) : "4"
+                            options: [
+                                { value: "2", label: "2" },
+                                { value: "4", label: "4" },
+                                { value: "6", label: "6" },
+                                { value: "8", label: "8" },
+                                { value: "10", label: "10" }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && Number(value) !== root.hostWidget.graphRows) {
+                                    root.hostWidget.updateSetting("graphRows", Number(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
@@ -5066,6 +5123,67 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("desktopShowGraphs", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        Item {
+                            Layout.preferredWidth: Style.space(42)
+                        }
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopGraphRowsHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopGraphRowsHover.hovered
+                            text: Yassm.I18n.t("settings.graph_rows_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.graph_rows")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? String(root.hostWidget.desktopGraphRows) : "4"
+                            options: [
+                                { value: "2", label: "2" },
+                                { value: "4", label: "4" },
+                                { value: "6", label: "6" },
+                                { value: "8", label: "8" },
+                                { value: "10", label: "10" }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && Number(value) !== root.hostWidget.desktopGraphRows) {
+                                    root.hostWidget.updateSetting("desktopGraphRows", Number(value));
                                 }
                             }
                         }

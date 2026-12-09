@@ -232,7 +232,7 @@ QtObject {
     function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
-        const graph = brailleGraph(history, 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate");
+        const graph = brailleGraph(history, Number(ctx.graphRows) || 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate");
 
         if (graph.length === 0) {
             return;
@@ -290,7 +290,7 @@ QtObject {
         const values0 = history || [];
         const second0 = secondHistory || [];
         const split = secondHistory !== undefined;
-        const rows = Math.max(1, Math.min(6, Math.round(textRows) || 3));
+        const rows = Math.max(2, Math.min(10, (Math.round(textRows) || 4) - ((Math.round(textRows) || 4) % 2)));
         const glyphs = Math.max(8, Math.min(120, Math.round(Number(widthChars) || 30)));
         const columns = glyphs * 2;
 
