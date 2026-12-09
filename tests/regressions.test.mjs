@@ -256,7 +256,7 @@ checkNotFor("GPU driver row is not gated on extended data", tooltip, "ctx.showEx
 checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")]');
 checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(left, gridCell(i + 1))");
 checkFor("Desktop load uses the shared data table", tooltip, "lines.push(loadRow(Yassm.I18n.t(\"module.load\"), loadValues.slice(0, count)));");
-checkFor("Desktop load keeps the 15-minute value extended", tooltip, "const count = ctx.showExtended ? loads.length : 2;");
+checkFor("Load always shows the 15-minute column", tooltip, "const count = loads.length;");
 checkFor("Load data shares the pressure column layout", tooltip, "const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));");
 checkFor("Graph height is a bar setting", bar, 'setting("graphRows", 4)');
 checkFor("Graph height is a desktop setting", bar, 'setting("desktopGraphRows", 4)');

@@ -356,11 +356,10 @@ pour les piles de bureau par défaut.
   graphe. Sur la bulle de bureau, la section utilisation est masquée quand les
   données étendues sont coupées, puisque le titre l'affiche déjà, et objets et
   pilote partagent une seule ligne ;
-- **Charge** : un graphe braille des cinq dernières minutes ; dans l'infobulle
-  de barre, chaque moyenne occupe une ligne, son libellé au bord gauche et sa
-  lecture au bord droit du graphe, tandis que les bulles de bureau placent les
-  valeurs 1 min et 5 min côte à côte (à gauche et à droite), la moyenne 15 min
-  étant étendue. Un **tableau de pression LOAD** optionnel (Réglages →
+- **Charge** : un graphe braille des cinq dernières minutes ; le bloc de
+  données utilise les colonnes centrées du tableau de pression : 1 min, 5 min
+  et 15 min en en-têtes, puis la moyenne de charge et le pourcentage normalisé
+  CPU. Un **tableau de pression LOAD** optionnel (Réglages →
   Infobulles de barre / Widgets de bureau) ajoute sous le graphe les moyennes
   PSI « some » (partiel) CPU, RAM et disque, puis les moyennes « full »
   (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
@@ -369,7 +368,7 @@ pour les piles de bureau par défaut.
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM, santé de la batterie sous 20 %).
 
-Données étendues ajoute les fréquences et PSI CPU, la moyenne de charge 15 min,
+Données étendues ajoute les fréquences et PSI CPU,
 les E/S disque et par processus, les détails swap/zram/zswap, la puissance et
 la bande Wi-Fi, les IP Gateway et WAN (avec leur drapeau), le ping de
 latence NET, la puissance et le pilote GPU, les dates d'installation et de

@@ -326,10 +326,9 @@ stacks by default.
   line, spanning the graph width. On the desktop bubble the usage section is
   omitted when extended data is off, since the title already shows it, and
   objects and driver share one line at the bubble edges;
-- **Load**: a five-minute braille graph; in the bar tooltip each average is a
-  row, its label at the left edge and its reading on the graph's right edge,
-  while the desktop bubbles put the 1- and 5-minute values side by side (flush
-  left and right), and the 15-minute average is extended. An optional
+- **Load**: a five-minute braille graph; the data block uses the pressure
+  table's centred columns: 1 min, 5 min and 15 min are the headers, with the
+  load average and the CPU-normalised percentage underneath. An optional
   **LOAD pressure table** (Settings → Bar tooltips / Desktop widgets) adds the
   CPU, RAM and disk PSI `some` averages under the graph, then the RAM and disk
   `full` averages (the CPU has no `full` line); the labels sit at the left
@@ -337,7 +336,7 @@ stacks by default.
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).
 
-Extended data adds per-core frequencies and PSI, the 15-minute load average,
+Extended data adds per-core frequencies and PSI,
 disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and band,
 the gateway and WAN IPs (with their country flag), the NET latency ping, GPU
 power and driver, the installation and last update dates, and the pack power,

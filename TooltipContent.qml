@@ -1010,8 +1010,9 @@ QtObject {
 
             // The data block uses the same centred interval columns as the
             // pressure some/full tables: 1 min, 5 min and 15 min are the
-            // headers, then the load average and normalized CPU rows.
-            const count = ctx.showExtended ? loads.length : 2;
+            // headers, then the load average and normalized CPU rows. The
+            // three columns fit the graph width, so 15 min is never hidden.
+            const count = loads.length;
             const loadValues = loads.map(function (value) {
                 return Yassm.Format.formatLoad(value);
             });
