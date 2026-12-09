@@ -495,13 +495,13 @@ PanelWindow {
                 implicitWidth: Math.ceil(view.implicitWidth + Style.space(20)) + 2
                 implicitHeight: Math.ceil(view.implicitHeight + Style.space(14)) + 2
                 clip: true
-                color: Yassm.Roles.color("surface")
+                color: Yassm.Roles.color("surface", "desktop")
                 borderSpec: {
                     const spec = Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1);
                     const colour = spec.color;
 
                     return {
-                        color: Qt.rgba(colour.r, colour.g, colour.b, colour.a * Yassm.Roles.opacity("border")),
+                        color: Qt.rgba(colour.r, colour.g, colour.b, colour.a * Yassm.Roles.opacity("border", "desktop")),
                         widths: spec.widths,
                         gradient: spec.gradient
                     };
@@ -531,6 +531,7 @@ PanelWindow {
                     lines: bubble.content.lines
                     titleValue: root.host ? root.host.desktopModuleValue(bubble.modelData) : ""
                     accentFigures: root.host ? root.host.desktopAccentFigures : true
+                    surface: "desktop"
                     fontFamily: Style.font.family
                     alignTitleLeft: true
                 }

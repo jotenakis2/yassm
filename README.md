@@ -404,7 +404,8 @@ linear scale, where the height reads as the value.
 ## Colors
 
 Numbers wear the theme accent when **Accent figures** is checked for the
-surface — one switch in Bar tooltips, one in Desktop widgets — and a dim or
+surface — one switch in THEME → Bar tooltips theming, one in THEME → Desktop
+widgets theming — and a dim or
 faint line keeps its receded tone. The same switch covers the bar's own values;
 there, **Colors** owns the colour while it is on: the thresholds win
 (green/orange/red), and the packages count keeps its red while an upgrade

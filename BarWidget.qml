@@ -2653,13 +2653,30 @@ BarWidget {
         }
     }
 
-    // The role table is shared by every surface and stored in shell.json.
+    // One role table per surface, each stored in shell.json: tuning the bar
+    // widgets never moves the bar tooltip, and the reverse.
     readonly property var themeRoles: setting("themeRoles", {})
+    readonly property var tooltipThemeRoles: setting("tooltipThemeRoles", {})
+    readonly property var desktopThemeRoles: setting("desktopThemeRoles", {})
 
     Binding {
         target: Yassm.Roles
         property: "overrides"
         value: root.themeRoles
+        restoreMode: Binding.RestoreNone
+    }
+
+    Binding {
+        target: Yassm.Roles
+        property: "tooltipOverrides"
+        value: root.tooltipThemeRoles
+        restoreMode: Binding.RestoreNone
+    }
+
+    Binding {
+        target: Yassm.Roles
+        property: "desktopOverrides"
+        value: root.desktopThemeRoles
         restoreMode: Binding.RestoreNone
     }
 
@@ -2942,13 +2959,13 @@ BarWidget {
             // the right border (visible on the NET tooltip).
             implicitWidth: Math.ceil(tooltipColumn.implicitWidth + Style.space(20)) + 2
             implicitHeight: Math.ceil(tooltipColumn.implicitHeight + Style.space(14)) + 2
-            color: Yassm.Roles.color("surface")
+            color: Yassm.Roles.color("surface", "tooltip")
             borderSpec: {
                 const spec = Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1);
                 const colour = spec.color;
 
                 return {
-                    color: Qt.rgba(colour.r, colour.g, colour.b, colour.a * Yassm.Roles.opacity("border")),
+                    color: Qt.rgba(colour.r, colour.g, colour.b, colour.a * Yassm.Roles.opacity("border", "tooltip")),
                     widths: spec.widths,
                     gradient: spec.gradient
                 };

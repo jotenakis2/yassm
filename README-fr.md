@@ -441,8 +441,9 @@ linéaire, où la hauteur se lit comme la valeur.
 ## Couleurs
 
 Les chiffres portent l'accent du thème quand **Chiffres en accent** est coché
-pour la surface — un interrupteur dans Infobulles de barre, un dans Widgets de
-bureau — et une ligne atténuée ou estompée garde son retrait. Le même
+pour la surface — un interrupteur dans THÈME → Thème des infobulles de barre,
+un dans THÈME → Thème des widgets de bureau — et une ligne atténuée ou estompée
+garde son retrait. Le même
 interrupteur couvre les valeurs de la barre ; là, **Couleurs** garde la main
 tant qu'elle est cochée : les seuils l'emportent (vert/orange/rouge), et le
 compte de paquets garde son rouge tant qu'une mise à jour attend. Les seuils

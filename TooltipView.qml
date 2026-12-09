@@ -24,6 +24,10 @@ Item {
     property string titleValue: ""
     // Numbers in the theme accent; the caller turns it off from its settings.
     property bool accentFigures: true
+    // Which role table this view draws with: "tooltip" (the bar popup) or
+    // "desktop" (a desktop bubble). The bar widget itself uses the default
+    // "bar" table.
+    property string surface: "tooltip"
     // Block width of the content, in cells. The padded lines share it, so the
     // bubble can take its final size before the run delegates exist: sizing
     // from the delegates alone opened the popup narrow and clipped the right
@@ -277,7 +281,7 @@ Item {
         visible: root.alignTitleLeft && root.titleValue !== ""
         textFormat: Text.PlainText
         text: root.titleValue
-        color: root.accentFigures ? Yassm.Roles.color("titleValue") : Yassm.Roles.color("title")
+        color: root.accentFigures ? Yassm.Roles.color("titleValue", root.surface) : Yassm.Roles.color("title", root.surface)
         opacity: 1
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
@@ -294,7 +298,7 @@ Item {
         width: root.alignTitleLeft ? root.width : implicitWidth
         textFormat: Text.PlainText
         text: root.title
-        color: Yassm.Roles.color("title")
+        color: Yassm.Roles.color("title", root.surface)
         font.family: root.fontFamily
         font.pixelSize: Style.font.body
         font.weight: Font.Bold
@@ -337,7 +341,7 @@ Item {
                 // whose text never changed again never came back, which hid
                 // every static rule, scale and section title.
                 readonly property var runs: split ? root.splitRuns(body) : []
-                readonly property color textColor: lineHeading ? Yassm.Roles.color("heading") : (linePlot ? Yassm.Roles.color("braille") : Yassm.Roles.color("label"))
+                readonly property color textColor: lineHeading ? Yassm.Roles.color("heading", root.surface) : (linePlot ? Yassm.Roles.color("braille", root.surface) : Yassm.Roles.color("label", root.surface))
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
                 implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
@@ -428,18 +432,18 @@ Item {
                             // Each run carries its own type; the most specific
                             // one wins (an alert over a number, a core bar over
                             // a value). The axis is one run by construction.
-                            color: runCritical ? Yassm.Roles.color("critical")
-                                : runSmall ? Yassm.Roles.color("small")
-                                : runHeader ? Yassm.Roles.color("header")
-                                : runAxis ? Yassm.Roles.color("axis")
-                                : runCoreBar ? Yassm.Roles.color("coreBar")
-                                : runCoreValue ? Yassm.Roles.color("coreValue")
-                                : runUnit ? Yassm.Roles.color("unit")
-                                : runFaint ? Yassm.Roles.color("rule")
+                            color: runCritical ? Yassm.Roles.color("critical", root.surface)
+                                : runSmall ? Yassm.Roles.color("small", root.surface)
+                                : runHeader ? Yassm.Roles.color("header", root.surface)
+                                : runAxis ? Yassm.Roles.color("axis", root.surface)
+                                : runCoreBar ? Yassm.Roles.color("coreBar", root.surface)
+                                : runCoreValue ? Yassm.Roles.color("coreValue", root.surface)
+                                : runUnit ? Yassm.Roles.color("unit", root.surface)
+                                : runFaint ? Yassm.Roles.color("rule", root.surface)
                                 // A dim run is the second braille series or a
                                 // cool sensor row: the type's colour, thinned.
-                                : runDim ? Yassm.Roles.color(tooltipLine.linePlot ? "braille" : "label", 0.45)
-                                : (runValue && root.accentFigures ? Yassm.Roles.color("value") : tooltipLine.textColor)
+                                : runDim ? Yassm.Roles.color(tooltipLine.linePlot ? "braille" : "label", root.surface, 0.45)
+                                : (runValue && root.accentFigures ? Yassm.Roles.color("value", root.surface) : tooltipLine.textColor)
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot ? Font.Bold : Font.Normal

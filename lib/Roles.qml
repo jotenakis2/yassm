@@ -5,19 +5,20 @@ import Quickshell
 import qs.Commons as Commons
 import "." as Yassm
 
-// One role per type of element, and one definition for the whole plugin: the
-// bar, the tooltip bar and the desktop bar read the same table, so an element
-// of a given type looks the same wherever it appears (decision D1/D12 of
-// `yassm-appearance.md`).
+// One role per type of element. The bar widgets, the bar tooltips and the
+// desktop widgets share the role names and the defaults, but each surface
+// keeps its own token/opacity overrides, so tuning one never moves another.
 //
 // A role carries a theme token and an absolute opacity. No free colour: the
 // token list is closed on purpose, so a theme change keeps everything coherent.
 Singleton {
     id: root
 
-    // Storage: role name -> { token, opacity }. Phase 1 ships the defaults of
-    // the uniformised look; the settings panel writes here in phase 2.
+    // Storage: one map per surface, role name -> { token, opacity }. Every
+    // surface starts from the same defaults and then keeps its own overrides.
     property var overrides: ({})
+    property var tooltipOverrides: ({})
+    property var desktopOverrides: ({})
 
     readonly property var defaults: ({
         title: { token: "tooltip.text", opacity: 100 },
@@ -71,9 +72,22 @@ Singleton {
     }
 
 
-    function role(name) {
+    // The override map of one surface. An unknown surface reads the bar's
+    // map, so the bar widget keeps working without naming itself everywhere.
+    function overridesFor(surface) {
+        switch (String(surface)) {
+        case "tooltip":
+            return root.tooltipOverrides;
+        case "desktop":
+            return root.desktopOverrides;
+        default:
+            return root.overrides;
+        }
+    }
+
+    function role(name, surface) {
         const key = String(name);
-        const stored = root.overrides[key];
+        const stored = root.overridesFor(surface)[key];
 
         if (stored && typeof stored === "object") {
             return stored;
@@ -121,33 +135,55 @@ Singleton {
         }
     }
 
-    function opacity(name) {
-        return Math.max(0, Math.min(100, Number(root.role(name).opacity))) / 100;
+    function opacity(name, surface) {
+        return Math.max(0, Math.min(100, Number(root.role(name, surface).opacity))) / 100;
     }
 
-    function color(name, opacityMultiplier) {
-        const base = root.tokenColor(root.role(name).token);
-        const alpha = base.a * root.opacity(name) * (opacityMultiplier === undefined ? 1 : Number(opacityMultiplier));
+    function color(name, surface, opacityMultiplier) {
+        const base = root.tokenColor(root.role(name, surface).token);
+        const alpha = base.a * root.opacity(name, surface) * (opacityMultiplier === undefined ? 1 : Number(opacityMultiplier));
 
         // The token's own alpha is kept: a surface is often semi-transparent
         // in the theme, and the role must thin it, not replace its value.
         return Qt.rgba(base.r, base.g, base.b, alpha);
     }
 
-    function setOverride(name, token, opacityValue) {
-        const next = Object.assign({}, root.overrides);
+    function setOverride(surface, name, token, opacityValue) {
+        const next = Object.assign({}, root.overridesFor(surface));
 
         next[String(name)] = {
             token: String(token),
             opacity: Math.round(opacityValue)
         };
-        root.overrides = next;
+
+        switch (String(surface)) {
+        case "tooltip":
+            root.tooltipOverrides = next;
+            break;
+        case "desktop":
+            root.desktopOverrides = next;
+            break;
+        default:
+            root.overrides = next;
+            break;
+        }
     }
 
-    function reset(name) {
-        const next = Object.assign({}, root.overrides);
+    function reset(surface, name) {
+        const next = Object.assign({}, root.overridesFor(surface));
 
         delete next[String(name)];
-        root.overrides = next;
+
+        switch (String(surface)) {
+        case "tooltip":
+            root.tooltipOverrides = next;
+            break;
+        case "desktop":
+            root.desktopOverrides = next;
+            break;
+        default:
+            root.overrides = next;
+            break;
+        }
     }
 }
