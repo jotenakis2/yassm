@@ -848,7 +848,7 @@ BarWidget {
 
     readonly property int maxProcesses: {
         const value = Math.round(Number(setting("maxProcesses", 10)));
-        return Number.isFinite(value) ? Math.max(1, Math.min(20, value)) : 10;
+        return Number.isFinite(value) ? Math.max(1, Math.min(30, value)) : 10;
     }
 
     // Two pixels is the floor: at zero spaces the glyphs can touch or overlap.
@@ -1885,7 +1885,7 @@ BarWidget {
             }
 
             // Keep zero-delta processes too: the list is capped by the
-            // "Processes shown" setting, so 20 always means 20 userland rows
+            // "Processes shown" setting, so 30 always means 30 userland rows
             // when that many processes exist (idle ones display 0.0%).
             const owner = entry.uid;
             const id = owner + "\u0000" + entry.comm;

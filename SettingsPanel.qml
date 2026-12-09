@@ -4031,7 +4031,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 1
-                            maximum: 20
+                            maximum: 30
                             step: 1
                             integer: true
                             value: root.hostWidget ? root.hostWidget.maxProcesses : 10

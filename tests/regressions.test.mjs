@@ -531,6 +531,8 @@ checkFor("The fan grid types its names", tooltip, "typedName ? labelRun(name.pad
 checkFor("Labels keep their digits", tooltip, "function labelRun(text)");
 checkFor("Process names are label runs", tooltip, "labelRun(row.name.padEnd(nw))");
 checkFor("Process owners are label runs", tooltip, "labelRun(row.owner.padStart(ow))");
+checkFor("Processes clamp at thirty", bar, "Math.min(30, value)");
+checkTrue("The processes slider goes to thirty", panel.indexOf("maximum: 30", panel.indexOf("id: maxProcessesSlider")) >= 0);
 checkFor("Desktop mount names are label runs", tooltip, "labelRun(desktopName(rows[index].target).padEnd(desktopTargetWidth))");
 checkFor("Alert unit names are label runs", tooltip, "labelRun(unitName(shown[i]))");
 checkFor("Zombie names are label runs", tooltip, "labelRun(safeText(zombie.name).padEnd(zombieNameWidth))");
