@@ -2166,6 +2166,14 @@ BarWidget {
         entry.batteryRed = root.batteryRed;
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
+        // THEME: the three accent switches and the three per-surface role
+        // maps. They are copied above too, but naming them keeps an export
+        // complete even if the shell settings object is one write behind.
+        entry.accentFigures = root.accentFigures;
+        entry.desktopAccentFigures = root.desktopAccentFigures;
+        entry.themeRoles = root.copyMap(root.themeRoles);
+        entry.tooltipThemeRoles = root.copyMap(root.tooltipThemeRoles);
+        entry.desktopThemeRoles = root.copyMap(root.desktopThemeRoles);
         entry.hiddenSensors = root.hiddenSensors.slice();
         entry.sensorNames = root.copyMap(root.sensorNames);
 

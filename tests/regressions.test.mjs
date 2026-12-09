@@ -403,6 +403,11 @@ checkFor("The tooltip subtree copies from the desktop", panel, 'root.copyThemeSu
 checkFor("The desktop subtree copies from the tooltip", panel, 'root.copyThemeSurface("tooltip")');
 checkFor("Copying a surface carries its roles", panel, 'updateSetting("tooltipThemeRoles", Object.assign({}, root.hostWidget.desktopThemeRoles))');
 checkFor("The copy labels are translated", i18n, '"settings.copy_from_tooltip"');
+checkFor("Export carries the bar accent switch", bar, "entry.accentFigures = root.accentFigures;");
+checkFor("Export carries the desktop accent switch", bar, "entry.desktopAccentFigures = root.desktopAccentFigures;");
+checkFor("Export carries the bar role map", bar, "entry.themeRoles = root.copyMap(root.themeRoles);");
+checkFor("Export carries the tooltip role map", bar, "entry.tooltipThemeRoles = root.copyMap(root.tooltipThemeRoles);");
+checkFor("Export carries the desktop role map", bar, "entry.desktopThemeRoles = root.copyMap(root.desktopThemeRoles);");
 checkFor("The top settings card sits on the bar edge", panel, 'root.barPosition === "top" ? 0 : Style.space(8)');
 checkFor("The settings height uses the bar-excluded surface", panel, "root.height - root.panelMargin * 2)");
 checkFor("The settings panel is wider", panel, "Style.space(640)");
