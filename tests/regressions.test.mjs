@@ -381,6 +381,7 @@ checkFor("Table headers are typed", tooltip, "const header = headerMark +");
 checkFor("Core readings are typed", tooltip, "coreValueMark + String(percent)");
 checkFor("Core bars are typed", tooltip, "coreBarMark + topBars + coreBarEndMark");
 checkFor("The panel header sits on its own strip", panel, "anchors.topMargin: root.panelHeaderHeight");
+checkFor("The header carries the YASSM banner", panel, 'source: "docs/media/banner.png"');
 checkFor("Right-aligned lines use the drawn row width", view, "x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0");
 checkFor("The bubble sizes from the block width", view, "implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)");
 checkFor("The content carries its block width", tooltip, "widthChars: widthChars");

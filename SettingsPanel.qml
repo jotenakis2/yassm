@@ -1703,6 +1703,21 @@ PanelWindow {
                 height: 1
                 color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.10)
             }
+
+            // The YASSM lockup, left of the version/file buttons. It is the
+            // repository banner, scaled to the header strip.
+            Image {
+                id: settingsBanner
+
+                anchors.left: parent.left
+                anchors.leftMargin: root.panelPadding
+                anchors.verticalCenter: parent.verticalCenter
+                height: root.panelHeaderHeight - Style.space(6)
+                width: height * 1600 / 360
+                source: "docs/media/banner.png"
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
         }
 
         // A small grip and a wide invisible handle at the top edge: drag the
