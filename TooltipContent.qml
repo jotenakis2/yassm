@@ -2737,7 +2737,7 @@ QtObject {
             const barFloor = function () {
                 return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
             };
-            const appendGrid = function (rows, unit, floor, isDim) {
+            const appendGrid = function (rows, unit, floor, isDim, typedName) {
                 const nameCap = 12;
                 let field = 0;
                 let valueField = 0;
@@ -2750,7 +2750,8 @@ QtObject {
                 const cell = function (index) {
                     const row = rows[index];
                     const name = row.name.length > nameCap ? row.name.slice(0, nameCap - 1) + "…" : row.name;
-                    const text = name.padEnd(field) + "  " + row.value.padStart(valueField) + " " + unit;
+                    const nameText = typedName ? labelMark + name.padEnd(field) + labelEndMark : name.padEnd(field);
+                    const text = nameText + "  " + row.value.padStart(valueField) + " " + unit;
 
                     return isDim(row) ? dimMark + text + dimEndMark : text;
                 };
@@ -2798,13 +2799,13 @@ QtObject {
                 if (desktopGrid) {
                     appendGrid(fanRows, "rpm", linesFloor(lines), function () {
                         return false;
-                    });
+                    }, true);
                 } else {
                     const floor = barFloor();
 
                     for (let i = 0; i < fanRows.length; i++) {
                         const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
-                        const text = spreadCells(fanRows[i].name, right, floor);
+                        const text = spreadCells(labelMark + fanRows[i].name + labelEndMark, right, floor);
 
                         lines.push(text);
                     }

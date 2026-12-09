@@ -132,7 +132,7 @@ checkFor("A failed scrape keeps the CPU rows", bar, "if (entries.length === 0) {
 checkFor("The bar NET flag precedes the address", tooltip, '(wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp)');
 checkFor("The bar NET widths count displayed cells", tooltip, "const padStartCells = function (text, width) {");
 checkFor("Bar sensor rows are two columns", tooltip, "const text = spreadCells(tempRows[i].name, right, floor);");
-checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(fanRows[i].name, right, floor);");
+checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labelMark + fanRows[i].name + labelEndMark, right, floor);");
 checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
 checkFor("Bar load rows are two columns", tooltip, "spreadCells(labels[i], loadReading(loads[i]), floor)");
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
@@ -447,6 +447,8 @@ checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
 checkFor("Section rules use the normal weight", tooltip, "normalMark + before + body + after + normalEndMark");
 checkFor("Pressure interval labels are label runs", tooltip, "labelMark + label.padStart");
 checkFor("Pending counts sit in the total column", tooltip, "count(value).padStart(countWidth) + \" \" + \"\".padEnd(rightUnitWidth)");
+checkFor("Fan names are label runs", tooltip, "labelMark + fanRows[i].name + labelEndMark");
+checkFor("The fan grid types its names", tooltip, "typedName ? labelMark + name.padEnd(field) + labelEndMark");
 checkFor("The renderer keeps label runs whole", view, "if (state.labelText)");
 checkFor("The renderer honours the normal rule runs", view, "!runNormal");
 checkFor("The axis is never split", view, "if (state.axis) {");
