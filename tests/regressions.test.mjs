@@ -284,6 +284,7 @@ checkFor("Compact is a desktop setting", bar, 'setting("desktopCompact", false)'
 checkFor("Compact is in bar tooltips", panel, 'updateSetting("compact", !checked)');
 checkFor("Compact is in desktop widgets", panel, 'updateSetting("desktopCompact", !checked)');
 checkFor("The settings use the compact toggle", panel, "CompactToggle {");
+checkTrue("Menu titles toggle like their chevrons", panel.split("root.toggleSection(").length - 1 >= 10 && panel.split("root.toggleSubsection(").length - 1 >= 16);
 checkNotFor("The settings keep no framed toggle", panel, " Toggle {");
 checkFor("The compact toggle has a hover wash", compactToggle, "root.activeFocus ? 0.10 : 0.06");
 checkNotFor("The compact toggle has no border surface", compactToggle, "BorderSurface {");

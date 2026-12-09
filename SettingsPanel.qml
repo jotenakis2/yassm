@@ -1990,6 +1990,13 @@ PanelWindow {
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
 
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("data")
+                        }
+
                         HoverHandler {
                             id: modulesHeaderHover
                         }
@@ -2195,6 +2202,13 @@ PanelWindow {
                         text: Yassm.I18n.t("settings.sensors")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("sensors")
+                        }
 
                         HoverHandler {
                             id: sensorsHeaderHover
@@ -2409,6 +2423,13 @@ PanelWindow {
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
 
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("mounts")
+                        }
+
                         HoverHandler {
                             id: mountsHeaderHover
                         }
@@ -2521,6 +2542,12 @@ PanelWindow {
                     }
 
                     PanelSectionHeader {
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("timers")
+                        }
                         text: Yassm.I18n.t("settings.timers")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -2696,6 +2723,12 @@ PanelWindow {
                     }
 
                     SettingsSectionHeader {
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("bar")
+                        }
                         text: Yassm.I18n.t("settings.bar")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -3290,6 +3323,12 @@ PanelWindow {
                     }
 
                     PanelSectionHeader {
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("clicks")
+                        }
                         text: Yassm.I18n.t("settings.clicks")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -3633,6 +3672,12 @@ PanelWindow {
                     }
 
                     PanelSectionHeader {
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("thresholds")
+                        }
                         text: Yassm.I18n.t("settings.thresholds")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -3849,6 +3894,12 @@ PanelWindow {
                     }
 
                     SettingsSectionHeader {
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("tooltip")
+                        }
                         text: Yassm.I18n.t("settings.bar_tooltips")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -4426,6 +4477,13 @@ PanelWindow {
                         text: Yassm.I18n.t("settings.desktop")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("desktop")
+                        }
 
                         HoverHandler {
                             id: desktopHeaderHover
@@ -5532,6 +5590,12 @@ PanelWindow {
                     }
 
                     SettingsSectionHeader {
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("theme")
+                        }
                         text: Yassm.I18n.t("settings.theme")
                         foreground: Commons.Color.popups.text
                         fontFamily: Style.font.family
@@ -5581,6 +5645,13 @@ PanelWindow {
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                             font.bold: true
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("themeBar")
+                            }
 
                             HoverHandler {
                                 id: themeBarHeaderHover
@@ -5685,6 +5756,13 @@ PanelWindow {
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                             font.bold: true
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("themeTooltip")
+                            }
 
                             HoverHandler {
                                 id: themeTooltipHeaderHover
@@ -5801,6 +5879,13 @@ PanelWindow {
                             font.family: Style.font.family
                             font.pixelSize: Style.font.body
                             font.bold: true
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("themeDesktop")
+                            }
 
                             HoverHandler {
                                 id: themeDesktopHeaderHover
