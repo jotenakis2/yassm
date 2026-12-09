@@ -43,6 +43,21 @@ QtObject {
     // split it on its digits, which would colour only the numbers.
     readonly property string valueMark: "\u000F"
     readonly property string valueEndMark: "\u0010"
+    // Structural types the content assigns line by line (see `THEME`).
+    readonly property string headerMark: "\u0011"
+    readonly property string headerEndMark: "\u0012"
+    readonly property string axisXMark: "\u0015"
+    readonly property string axisXEndMark: "\u0016"
+    readonly property string axisYMark: "\u0017"
+    readonly property string axisYEndMark: "\u0018"
+    readonly property string maxItemMark: "\u0019"
+    readonly property string maxItemEndMark: "\u001A"
+    // A graph row: centred like a section title but typed as the plot.
+    readonly property string plotMark: "\u001B"
+    readonly property string coreValueMark: "\u001C"
+    readonly property string coreValueEndMark: "\u001D"
+    readonly property string coreBarMark: "\u001E"
+    readonly property string coreBarEndMark: "\u001F"
 
     function content(segment, withProcesses) {
         if (!segment) {
@@ -77,13 +92,15 @@ QtObject {
 
             for (let i = 0; i < raw.length; i++) {
                 const line = raw[i];
-                const heading = line.startsWith(sectionMark) || line.startsWith(centeredMark);
-                const bold = !heading && line.startsWith(boldMark);
+                const plot = line.startsWith(plotMark);
+                const heading = !plot && (line.startsWith(sectionMark) || line.startsWith(centeredMark));
+                const bold = !heading && !plot && line.startsWith(boldMark);
 
                 lines.push({
-                    text: heading || bold ? line.slice(1).replace(/\u00A0+$/, "") : line,
+                    text: heading || bold || plot ? line.slice(1).replace(/\u00A0+$/, "") : line,
                     heading: heading,
-                    bold: bold
+                    bold: bold,
+                    plot: plot
                 });
             }
         }
@@ -225,7 +242,7 @@ QtObject {
         const peakValueText = graphScaleText(graph.peakValue, unit || "").trim();
         const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
         const caption = peakText !== ""
-            ? scale.padEnd(Math.max(scale.length + 1, width - peakText.length)) + peakText
+            ? scale.padEnd(Math.max(scale.length + 1, width - peakText.length)) + maxItemMark + peakText + maxItemEndMark
             : scale.padEnd(width);
         let offset = 1;
 
@@ -235,14 +252,14 @@ QtObject {
         }
 
         for (let i = 0; i < graph.length; i++) {
-            lines.splice(index + offset + i, 0, centeredMark + graph[i]);
+            lines.splice(index + offset + i, 0, plotMark + graph[i]);
         }
 
         // The dim markers are control characters: the ruler takes the visible
         // width, or it would grow and shift as the second series appears.
-        const visibleWidth = graph[0].replace(/[\u0001-\u0009\u000B\u000C]/g, "").length;
+        const visibleWidth = graph[0].replace(/[\u0001-\u001F]/g, "").length;
 
-        lines.splice(index + offset + graph.length, 0, centeredMark + dimMark + graphRuler(visibleWidth) + dimEndMark);
+        lines.splice(index + offset + graph.length, 0, centeredMark + axisXMark + graphRuler(visibleWidth) + axisXEndMark);
         lines.splice(index + offset + graph.length + 1, 0, "");
     }
 
@@ -480,7 +497,7 @@ QtObject {
         let floor = 0;
 
         for (let i = 0; i < lines.length; i++) {
-            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u0009\u000B\u000C]/g, "").length);
+            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u001F]/g, "").length);
         }
 
         return floor;
@@ -513,7 +530,7 @@ QtObject {
     // the widest existing line of the bar tooltip.
     function spreadThree(left, middle, right, targetWidth) {
         const plain = function (text) {
-            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         const l = plain(left);
         const m = plain(middle);
@@ -531,7 +548,7 @@ QtObject {
         // The desktop bubble dims the core number: the reading is what matters,
         // the number only marks the column. The bar keeps its plain grid.
         const nameText = name;
-        let entry = nameText + " →" + String(percent).padStart(3, " ") + "%";
+        let entry = nameText + " →" + coreValueMark + String(percent).padStart(3, " ") + "%" + coreValueEndMark;
 
         if (frequencyWidth > 0) {
             const mhz = Number(frequency);
@@ -681,14 +698,15 @@ QtObject {
                 return line;
             }
 
-            if (line.startsWith(centeredMark)) {
+            if (line.startsWith(centeredMark) || line.startsWith(plotMark)) {
                 const body = line.slice(1);
+                const prefix = line.startsWith(plotMark) ? plotMark : centeredMark;
 
                 // Section titles become a dim rule across the bubble, like the
                 // alerts report's sections. The graph rows (braille), its
                 // dimmed scale and the minute ruler stay centred: they are the
                 // plot, not a title.
-                const plotted = body.startsWith(dimMark) || /^[\u2800-\u28FF]/.test(body);
+                const plotted = line.startsWith(plotMark) || body.startsWith(dimMark) || /^[\u2800-\u28FF]/.test(body);
 
                 if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();
@@ -698,12 +716,12 @@ QtObject {
                     const before = left > 0 ? faintMark + ruleChar.repeat(left) + faintEndMark + " " : "";
                     const after = right > 0 ? " " + faintMark + ruleChar.repeat(right) + faintEndMark : "";
 
-                    return centeredMark + before + body + after;
+                    return prefix + before + body + after;
                 }
 
                 const indent = Math.max(0, Math.floor((width - visible) / 2));
 
-                return centeredMark + "\u00A0".repeat(indent) + body + "\u00A0".repeat(Math.max(0, width - indent - visible));
+                return prefix + "\u00A0".repeat(indent) + body + "\u00A0".repeat(Math.max(0, width - indent - visible));
             }
 
             return line + "\u00A0".repeat(Math.max(0, width - visible));
@@ -916,7 +934,7 @@ QtObject {
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
         const visible = function (text) {
-            return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
         };
         let width = visible(Yassm.I18n.t("title.disk"));
 
@@ -1061,9 +1079,9 @@ QtObject {
                 // group over the bubble's width. Both tables share the same
                 // geometry, so their columns line up.
                 const columnStart = Math.max(labelWidth + 1, Math.floor((tableTarget - blockWidth) / 2));
-                const header = " ".repeat(columnStart) + windows.map(function (value) {
+                const header = headerMark + " ".repeat(columnStart) + windows.map(function (value) {
                     return value.padStart(valueWidth);
-                }).join(" ".repeat(gap));
+                }).join(" ".repeat(gap)) + headerEndMark;
                 const table = function (rows) {
                     const out = [header];
 
@@ -1492,8 +1510,8 @@ QtObject {
                         const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));
                         const offset = " ".repeat(indent);
 
-                        lines.push(offset + topBars);
-                        lines.push(offset + bottomBars);
+                        lines.push(offset + coreBarMark + topBars + coreBarEndMark);
+                        lines.push(offset + coreBarMark + bottomBars + coreBarEndMark);
                         // The core numbers are labels: normal size, so they
                         // stay on the cell grid the bars are drawn on.
                         lines.push(offset + labels);
@@ -1522,7 +1540,7 @@ QtObject {
                 // edge and the last ending at the right one. The pipe stays
                 // between the columns.
                 const visible = function (text) {
-                    return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                    return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
                 };
                 const coreTarget = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth);
                 const gapWidth = ctx.showExtended ? 3 : 2;
@@ -2241,7 +2259,7 @@ QtObject {
             // digit must not resize the tooltip, and the battery state can be
             // shorter than the pair. The reserve only grows.
             const visible = function (text) {
-                return text.replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
             };
             let powerWidth = visible(Yassm.I18n.t("title.power"));
 

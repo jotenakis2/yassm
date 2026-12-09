@@ -194,7 +194,7 @@ checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows
 checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor)");
 checkFor("The SSID is one value run", tooltip, 'return row.typed === "value" ? valueMark + text + valueEndMark : text;');
 checkFor("Dates are one value run", tooltip, 'typed: "value"');
-checkFor("The renderer keeps a marked value whole", view, "if (valueText) {");
+checkFor("The renderer keeps a marked value whole", view, "if (state.valueText) {");
 checkFor("Desktop disk rows share one width", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");
 checkFor("The desktop keeps the paired mount rows when extended", tooltip, "if (ctx.desktop === true) {\n            // Two columns on the desktop bubble");
 checkFor("Desktop sensors keep the four-column grid", tooltip, "const desktopGrid = ctx.desktop === true;");
@@ -239,7 +239,7 @@ checkTrue("The smoothed rate and runtime are extended data",
 checkFor("A no-battery machine still gets a segment", bar, "metrics.hasBattery || metrics.hasPowerRail");
 checkFor("Section rules take the shared width", tooltip, "Number(model.blockWidthChars) || 0");
 checkFor("The core number is a label, same on both surfaces", tooltip, "const nameText = name;");
-checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + String(percent).padStart(3, " ") + "%"');
+checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + coreValueMark + String(percent).padStart(3, " ") + "%" + coreValueEndMark');
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor)");
 checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");
 checkFor("GPU memory pairs on both surfaces", tooltip, "memoryRows.length === 2");
@@ -295,7 +295,7 @@ checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
 checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red");
 checkFor("Bar values wear the theme accent", bar, "const accent = Commons.Color.accent;");
-checkFor("Bubble numbers split into their own run", view, "value: i % 2 === 1");
+checkFor("Bubble numbers split into their own run", view, "push(parts[i], isNumber, false);");
 checkFor("Accent figures is a bar setting", bar, 'setting("accentFigures", true)');
 checkFor("Desktop accent figures is a setting", bar, 'setting("desktopAccentFigures", true)');
 checkFor("The bubble honours the accent switch", view, "runValue && root.accentFigures ? Yassm.Roles.color(\"value\")");
@@ -354,6 +354,13 @@ checkFor("The theme token list is closed", rolesFile, "readonly property var tok
 checkFor("The colour comes from a droplist", panel, "root.setThemeRoleToken(roleRow.modelData, value)");
 checkFor("The opacity slider keeps the chosen token", panel, "token: Yassm.Roles.role(roleRow.modelData).token");
 checkFor("The token labels are translated", i18n, '"theme.token.accent"');
+checkFor("Graph rows carry the plot type", tooltip, "const plot = line.startsWith(plotMark);");
+checkFor("The renderer paints the plot type", view, 'linePlot ? Yassm.Roles.color("plot")');
+checkFor("Scale and peak are typed apart", tooltip, "maxItemMark + peakText + maxItemEndMark");
+checkFor("Table headers are typed", tooltip, "const header = headerMark +");
+checkFor("Core readings are typed", tooltip, "coreValueMark + String(percent)");
+checkFor("Core bars are typed", tooltip, "coreBarMark + topBars + coreBarEndMark");
+checkFor("The panel header sits on its own strip", panel, "anchors.topMargin: root.panelHeaderHeight");
 checkFor("Right-aligned lines use the drawn row width", view, "x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0");
 checkFor("The bubble sizes from the block width", view, "implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)");
 checkFor("The content carries its block width", tooltip, "widthChars: widthChars");

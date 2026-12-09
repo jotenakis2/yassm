@@ -49,6 +49,18 @@ Item {
     readonly property string rightMark: "\u000E"
     readonly property string valueMark: "\u000F"
     readonly property string valueEndMark: "\u0010"
+    readonly property string headerMark: "\u0011"
+    readonly property string headerEndMark: "\u0012"
+    readonly property string axisXMark: "\u0015"
+    readonly property string axisXEndMark: "\u0016"
+    readonly property string axisYMark: "\u0017"
+    readonly property string axisYEndMark: "\u0018"
+    readonly property string maxItemMark: "\u0019"
+    readonly property string maxItemEndMark: "\u001A"
+    readonly property string coreValueMark: "\u001C"
+    readonly property string coreValueEndMark: "\u001D"
+    readonly property string coreBarMark: "\u001E"
+    readonly property string coreBarEndMark: "\u001F"
 
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
@@ -65,18 +77,47 @@ Item {
     implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)
     implicitHeight: tooltipTitle.height + column.implicitHeight
 
-    // Split a line on the dim/small markers so the tooltip can draw each run
-    // side by side without losing the monospace column layout. Markers nest:
-    // a caption can be both dim and small.
+    // Split a line on the type markers so the tooltip can draw each run side
+    // by side without losing the monospace column layout. Markers nest: the
+    // scale of a graph can sit inside a dim caption, a peak inside that.
     function splitRuns(text) {
         const source = String(text || "");
         const runs = [];
+        // Units are the one type the content does not mark: after a number,
+        // a closed list of unit words is typed as `unit`.
+        const unitPattern = /^([\s\u00A0]*(?:GiB\/s|MiB\/s|KiB\/s|B\/s|GB\/s|MB\/s|KB\/s|G\/s|M\/s|K\/s|GiB|MiB|KiB|GB|MB|KB|°C|GHz|MHz|kHz|Hz|rpm|mAh|Wh|kW|dBm|min|days?|ms|h|m|s|x|W|V|A|B|%))(?=$|[\s)\/,;])/;
+        const state = {
+            dim: false,
+            small: false,
+            faint: false,
+            critical: false,
+            header: false,
+            axisX: false,
+            axisY: false,
+            maxItem: false,
+            coreValue: false,
+            coreBar: false,
+            valueText: false
+        };
         let buffer = "";
-        let dim = false;
-        let small = false;
-        let faint = false;
-        let critical = false;
-        let valueText = false;
+
+        const push = function (chunk, isValue, isUnit) {
+            runs.push({
+                text: chunk,
+                dim: state.dim,
+                small: state.small,
+                faint: state.faint,
+                critical: state.critical,
+                header: state.header,
+                axisX: state.axisX,
+                axisY: state.axisY,
+                maxItem: state.maxItem,
+                coreValue: state.coreValue,
+                coreBar: state.coreBar,
+                value: isValue === true,
+                unit: isUnit === true
+            });
+        };
 
         // A number becomes its own run so the renderer can tint it: the text
         // is untouched, so the monospace columns never move. A value-marked
@@ -86,65 +127,75 @@ Item {
                 return;
             }
 
-            if (valueText) {
-                runs.push({
-                    text: chunk,
-                    dim: dim,
-                    small: small,
-                    faint: faint,
-                    critical: critical,
-                    value: true
-                });
+            if (state.valueText) {
+                push(chunk, true, false);
                 return;
             }
 
             const parts = chunk.split(/([0-9]+(?:[.,][0-9]+)?)/);
+            let afterNumber = false;
 
             for (let i = 0; i < parts.length; i++) {
                 if (parts[i] === "") {
                     continue;
                 }
 
-                runs.push({
-                    text: parts[i],
-                    dim: dim,
-                    small: small,
-                    faint: faint,
-                    critical: critical,
-                    value: i % 2 === 1
-                });
+                const isNumber = i % 2 === 1;
+
+                if (!isNumber && afterNumber) {
+                    const unit = parts[i].match(unitPattern);
+
+                    if (unit !== null) {
+                        push(unit[0], false, true);
+
+                        const rest = parts[i].slice(unit[0].length);
+
+                        if (rest !== "") {
+                            push(rest, false, false);
+                        }
+
+                        afterNumber = false;
+                        continue;
+                    }
+                }
+
+                push(parts[i], isNumber, false);
+                afterNumber = isNumber;
             }
         };
 
+        const toggle = {};
+        toggle[root.dimMark] = ["dim", true];
+        toggle[root.dimEndMark] = ["dim", false];
+        toggle[root.smallMark] = ["small", true];
+        toggle[root.smallEndMark] = ["small", false];
+        toggle[root.faintMark] = ["faint", true];
+        toggle[root.faintEndMark] = ["faint", false];
+        toggle[root.criticalMark] = ["critical", true];
+        toggle[root.criticalEndMark] = ["critical", false];
+        toggle[root.headerMark] = ["header", true];
+        toggle[root.headerEndMark] = ["header", false];
+        toggle[root.axisXMark] = ["axisX", true];
+        toggle[root.axisXEndMark] = ["axisX", false];
+        toggle[root.axisYMark] = ["axisY", true];
+        toggle[root.axisYEndMark] = ["axisY", false];
+        toggle[root.maxItemMark] = ["maxItem", true];
+        toggle[root.maxItemEndMark] = ["maxItem", false];
+        toggle[root.coreValueMark] = ["coreValue", true];
+        toggle[root.coreValueEndMark] = ["coreValue", false];
+        toggle[root.coreBarMark] = ["coreBar", true];
+        toggle[root.coreBarEndMark] = ["coreBar", false];
+        toggle[root.valueMark] = ["valueText", true];
+        toggle[root.valueEndMark] = ["valueText", false];
+
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
+            const entry = toggle[character];
 
-            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark || character === root.criticalMark || character === root.criticalEndMark || character === root.valueMark || character === root.valueEndMark) {
+            if (entry !== undefined) {
                 emit(buffer);
                 buffer = "";
-
-                if (character === root.dimMark) {
-                    dim = true;
-                } else if (character === root.dimEndMark) {
-                    dim = false;
-                } else if (character === root.smallMark) {
-                    small = true;
-                } else if (character === root.smallEndMark) {
-                    small = false;
-                } else if (character === root.faintMark) {
-                    faint = true;
-                } else if (character === root.criticalMark) {
-                    critical = true;
-                } else if (character === root.criticalEndMark) {
-                    critical = false;
-                } else if (character === root.valueMark) {
-                    valueText = true;
-                } else if (character === root.valueEndMark) {
-                    valueText = false;
-                } else {
-                    faint = false;
-                }
-
+                state[entry[0]] = entry[1];
                 continue;
             }
 
@@ -160,7 +211,19 @@ Item {
     function hasRuns(text) {
         const source = String(text || "");
 
-        return /[0-9]/.test(source) || source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0 || source.indexOf(root.criticalMark) >= 0 || source.indexOf(root.valueMark) >= 0;
+        if (/[0-9]/.test(source)) {
+            return true;
+        }
+
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.axisXMark, root.axisYMark, root.maxItemMark, root.coreValueMark, root.coreBarMark];
+
+        for (let i = 0; i < markers.length; i++) {
+            if (source.indexOf(markers[i]) >= 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // A ListModel keeps the delegates stable: the content changes every tick,
@@ -181,7 +244,8 @@ Item {
                 lineModel.append({
                     lineText: "",
                     lineHeading: false,
-                    lineBold: false
+                    lineBold: false,
+                    linePlot: false
                 });
             }
 
@@ -199,6 +263,10 @@ Item {
 
             if (row.lineBold !== next[i].bold) {
                 lineModel.setProperty(i, "lineBold", next[i].bold);
+            }
+
+            if (row.linePlot !== (next[i].plot === true)) {
+                lineModel.setProperty(i, "linePlot", next[i].plot === true);
             }
         }
     }
@@ -255,6 +323,7 @@ Item {
                 required property string lineText
                 required property bool lineHeading
                 required property bool lineBold
+                required property bool linePlot
 
                 // Lines with a dim run are drawn as several Texts in a Row;
                 // plain lines stay one Text. The run model is updated in place
@@ -273,7 +342,7 @@ Item {
                 // whose text never changed again never came back, which hid
                 // every static rule, scale and section title.
                 readonly property var runs: split ? root.splitRuns(body) : []
-                readonly property color textColor: lineHeading ? Yassm.Roles.color("heading") : Yassm.Roles.color("label")
+                readonly property color textColor: lineHeading ? Yassm.Roles.color("heading") : (linePlot ? Yassm.Roles.color("plot") : Yassm.Roles.color("label"))
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
                 implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
@@ -298,7 +367,14 @@ Item {
                                 runSmall: false,
                                 runFaint: false,
                                 runCritical: false,
-                                runValue: false
+                                runValue: false,
+                                runHeader: false,
+                                runAxisX: false,
+                                runAxisY: false,
+                                runMaxItem: false,
+                                runCoreValue: false,
+                                runCoreBar: false,
+                                runUnit: false
                             });
                         }
 
@@ -308,6 +384,13 @@ Item {
                         runModel.setProperty(i, "runFaint", next[i].faint);
                         runModel.setProperty(i, "runValue", next[i].value === true);
                         runModel.setProperty(i, "runCritical", next[i].critical === true);
+                        runModel.setProperty(i, "runHeader", next[i].header === true);
+                        runModel.setProperty(i, "runAxisX", next[i].axisX === true);
+                        runModel.setProperty(i, "runAxisY", next[i].axisY === true);
+                        runModel.setProperty(i, "runMaxItem", next[i].maxItem === true);
+                        runModel.setProperty(i, "runCoreValue", next[i].coreValue === true);
+                        runModel.setProperty(i, "runCoreBar", next[i].coreBar === true);
+                        runModel.setProperty(i, "runUnit", next[i].unit === true);
                     }
                 }
 
@@ -323,7 +406,7 @@ Item {
                     color: tooltipLine.textColor
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
-                    font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
+                    font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot ? Font.Bold : Font.Normal
                     renderType: Text.NativeRendering
                 }
 
@@ -343,19 +426,34 @@ Item {
                             required property bool runFaint
                             required property bool runValue
                             required property bool runCritical
+                            required property bool runHeader
+                            required property bool runAxisX
+                            required property bool runAxisY
+                            required property bool runMaxItem
+                            required property bool runCoreValue
+                            required property bool runCoreBar
+                            required property bool runUnit
 
                             textFormat: Text.PlainText
                             text: runText
-                            // A number keeps the theme accent unless its line
-                            // is deliberately receded (dim or faint): the
-                            // hierarchy stays the author's, the values stand
-                            // out on their own.
-                            // The small type wins over dim/faint: it is a type of
-                            // its own, with its own tone, whatever line carries it.
-                            color: runCritical ? Yassm.Roles.color("critical") : (runSmall ? Yassm.Roles.color("small") : (runFaint ? Yassm.Roles.color("rule") : (runDim ? Yassm.Roles.color("axisY") : (runValue && root.accentFigures ? Yassm.Roles.color("value") : tooltipLine.textColor))))
+                            // Each run carries its own type; the most specific
+                            // one wins (an alert over a number, a peak over the
+                            // dim caption it sits in, a core bar over a value).
+                            color: runCritical ? Yassm.Roles.color("critical")
+                                : runSmall ? Yassm.Roles.color("small")
+                                : runHeader ? Yassm.Roles.color("header")
+                                : runCoreBar ? Yassm.Roles.color("coreBar")
+                                : runCoreValue ? Yassm.Roles.color("coreValue")
+                                : runMaxItem ? Yassm.Roles.color("maxItem")
+                                : runAxisX ? Yassm.Roles.color("axisX")
+                                : runAxisY ? Yassm.Roles.color("axisY")
+                                : runUnit ? Yassm.Roles.color("unit")
+                                : runFaint ? Yassm.Roles.color("rule")
+                                : runDim ? Yassm.Roles.color("axisY")
+                                : (runValue && root.accentFigures ? Yassm.Roles.color("value") : tooltipLine.textColor)
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
-                            font.weight: tooltipLine.lineHeading || tooltipLine.lineBold ? Font.Bold : Font.Normal
+                            font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot ? Font.Bold : Font.Normal
                             renderType: Text.NativeRendering
                         }
                     }

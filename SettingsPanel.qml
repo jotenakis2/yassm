@@ -456,6 +456,9 @@ PanelWindow {
 
     readonly property int panelWidth: Math.min(Style.space(490), Math.max(Style.space(320), (root.screen ? root.screen.width : Style.space(490)) - root.panelMargin * 2))
     readonly property int panelPadding: Style.space(16)
+    // The gear and the export/import buttons sit on their own strip: the
+    // scrolled content starts below it instead of running under the icons.
+    readonly property int panelHeaderHeight: root.panelPadding + Style.space(30)
     readonly property int toggleRowHeight: Style.space(34)
     readonly property int panelMargin: Style.space(4)
     // Plain properties updated once hostWidget is known: binding the sliders
@@ -1684,6 +1687,31 @@ PanelWindow {
             }
         }
 
+        // Header strip: the gear and the file buttons live here, on the panel
+        // surface, so scrolled content never passes under them.
+        Rectangle {
+            id: panelHeader
+
+            anchors.top: parent.top
+            anchors.topMargin: 1
+            anchors.left: parent.left
+            anchors.leftMargin: 1
+            anchors.right: parent.right
+            anchors.rightMargin: 1
+            height: root.panelHeaderHeight - 1
+            radius: Math.max(0, settingsPanel.radius - 1)
+            color: Commons.Color.popups.background
+            z: 1
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.10)
+            }
+        }
+
         // A small grip and a wide invisible handle at the top edge: drag the
         // card anywhere on the screen. Session-only, reset when it reopens.
         Item {
@@ -1795,6 +1823,7 @@ PanelWindow {
 
             anchors.fill: parent
             anchors.margins: root.panelPadding
+            anchors.topMargin: root.panelHeaderHeight
             clip: true
             contentWidth: width
             contentHeight: settingsColumn.implicitHeight
@@ -3011,13 +3040,14 @@ PanelWindow {
                     Repeater {
                         model: Yassm.Roles.names
 
-                        ColumnLayout {
+                        RowLayout {
                             id: roleRow
 
                             required property string modelData
 
                             Layout.fillWidth: true
-                            spacing: Style.space(2)
+                            Layout.preferredHeight: root.toggleRowHeight
+                            spacing: Style.space(6)
 
                             WheelHandler {
                                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -3028,102 +3058,92 @@ PanelWindow {
                                 }
                             }
 
-                            // Colour: a droplist over the theme's closed token
-                            // list (D2), with a dot showing the current one.
-                            RowLayout {
+                            Label {
                                 Layout.fillWidth: true
-                                spacing: Style.space(8)
+                                Layout.minimumWidth: Style.space(80)
+                                Layout.alignment: Qt.AlignVCenter
+                                text: Yassm.I18n.t("theme.role." + roleRow.modelData)
+                                elide: Text.ElideRight
+                                palette.windowText: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
 
-                                Label {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    text: Yassm.I18n.t("theme.role." + roleRow.modelData)
-                                    elide: Text.ElideRight
-                                    palette.windowText: Commons.Color.popups.text
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
-                                }
+                            Rectangle {
+                                Layout.alignment: Qt.AlignVCenter
+                                Layout.preferredWidth: Style.space(12)
+                                Layout.preferredHeight: Style.space(12)
+                                radius: Style.space(6)
+                                color: Yassm.Roles.swatchColor(Yassm.Roles.role(roleRow.modelData).token)
+                                border.width: 1
+                                border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
+                            }
 
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignVCenter
-                                    Layout.preferredWidth: Style.space(12)
-                                    Layout.preferredHeight: Style.space(12)
-                                    radius: Style.space(6)
-                                    color: Yassm.Roles.swatchColor(Yassm.Roles.role(roleRow.modelData).token)
-                                    border.width: 1
-                                    border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
-                                }
+                            // Colour: a droplist over the theme's closed token
+                            // list (D2).
+                            Dropdown {
+                                Layout.preferredWidth: Style.space(118)
+                                Layout.alignment: Qt.AlignVCenter
+                                value: Yassm.Roles.role(roleRow.modelData).token
+                                options: {
+                                    const list = [];
 
-                                Dropdown {
-                                    Layout.preferredWidth: Style.space(152)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    value: Yassm.Roles.role(roleRow.modelData).token
-                                    options: {
-                                        const list = [];
+                                    for (let i = 0; i < Yassm.Roles.tokens.length; i++) {
+                                        const token = Yassm.Roles.tokens[i];
 
-                                        for (let i = 0; i < Yassm.Roles.tokens.length; i++) {
-                                            const token = Yassm.Roles.tokens[i];
-
-                                            list.push({
-                                                value: token,
-                                                label: Yassm.I18n.t("theme.token." + token)
-                                            });
-                                        }
-
-                                        return list;
+                                        list.push({
+                                            value: token,
+                                            label: Yassm.I18n.t("theme.token." + token)
+                                        });
                                     }
-                                    foreground: Commons.Color.popups.text
-                                    background: Commons.Color.popups.background
-                                    fontFamily: Style.font.family
 
-                                    onChanged: function (value) {
-                                        if (value !== Yassm.Roles.role(roleRow.modelData).token) {
-                                            root.setThemeRoleToken(roleRow.modelData, value);
-                                        }
+                                    return list;
+                                }
+                                foreground: Commons.Color.popups.text
+                                background: Commons.Color.popups.background
+                                fontFamily: Style.font.family
+
+                                onChanged: function (value) {
+                                    if (value !== Yassm.Roles.role(roleRow.modelData).token) {
+                                        root.setThemeRoleToken(roleRow.modelData, value);
                                     }
                                 }
                             }
 
                             // Opacity: absolute for each type (D3).
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Layout.bottomMargin: Style.space(2)
-                                spacing: Style.space(8)
+                            PanelSlider {
+                                Layout.preferredWidth: Style.space(122)
+                                Layout.alignment: Qt.AlignVCenter
+                                bar: root.hostBar
+                                minimum: 0
+                                maximum: 100
+                                step: 5
+                                integer: true
+                                value: Math.round(Yassm.Roles.opacity(roleRow.modelData) * 100)
 
-                                PanelSlider {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    bar: root.hostBar
-                                    minimum: 0
-                                    maximum: 100
-                                    step: 5
-                                    integer: true
-                                    value: Math.round(Yassm.Roles.opacity(roleRow.modelData) * 100)
-
-                                    onReleased: function (value) {
-                                        if (!root.hostWidget) {
-                                            return;
-                                        }
-
-                                        const next = Object.assign({}, root.hostWidget.themeRoles);
-
-                                        next[roleRow.modelData] = {
-                                            token: Yassm.Roles.role(roleRow.modelData).token,
-                                            opacity: Math.round(value)
-                                        };
-                                        root.hostWidget.updateSetting("themeRoles", next);
+                                onReleased: function (value) {
+                                    if (!root.hostWidget) {
+                                        return;
                                     }
-                                }
 
-                                Text {
-                                    Layout.preferredWidth: Style.space(34)
-                                    Layout.alignment: Qt.AlignVCenter
-                                    horizontalAlignment: Text.AlignRight
-                                    text: Math.round(Yassm.Roles.opacity(roleRow.modelData) * 100) + "%"
-                                    color: Commons.Color.popups.text
-                                    font.family: Style.font.family
-                                    font.pixelSize: Style.font.body
+                                    const next = Object.assign({}, root.hostWidget.themeRoles);
+
+                                    next[roleRow.modelData] = {
+                                        token: Yassm.Roles.role(roleRow.modelData).token,
+                                        opacity: Math.round(value)
+                                    };
+                                    root.hostWidget.updateSetting("themeRoles", next);
                                 }
+                            }
+
+                            Text {
+                                Layout.preferredWidth: Style.space(34)
+                                Layout.alignment: Qt.AlignVCenter
+                                horizontalAlignment: Text.AlignRight
+                                text: Math.round(Yassm.Roles.opacity(roleRow.modelData) * 100) + "%"
+                                color: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
                             }
                         }
                     }
@@ -5401,6 +5421,20 @@ PanelWindow {
             }
         }
 
+        // A visible track behind the handle: the bar reads as a scrollbar and
+        // the thumb's travel is obvious, not a thin line lost at the edge.
+        Rectangle {
+            id: scrollTrack
+
+            visible: settingsFlick.contentHeight > settingsFlick.height
+            x: settingsFlick.x + settingsFlick.width - Style.space(6)
+            y: settingsFlick.y
+            width: Style.space(6)
+            height: settingsFlick.height
+            radius: width / 2
+            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.08)
+        }
+
         Rectangle {
             id: scrollIndicator
 
@@ -5408,15 +5442,18 @@ PanelWindow {
             readonly property real handleHeight: Math.max(Style.space(24), settingsFlick.height * settingsFlick.height / Math.max(1, settingsFlick.contentHeight))
 
             visible: settingsFlick.contentHeight > settingsFlick.height
-            width: Style.space(4)
+            width: Style.space(6)
             height: handleHeight
             radius: width / 2
-            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.45)
+            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.5)
             x: settingsFlick.x + settingsFlick.width - width
             y: settingsFlick.y + (settingsFlick.height - height) * (settingsFlick.contentY / maxOffset)
 
+            // A wider invisible target than the 6 px handle: easy to grab.
             MouseArea {
-                anchors.fill: parent
+                width: Style.space(16)
+                height: parent.height
+                x: (parent.width - width) / 2
                 cursorShape: Qt.PointingHandCursor
                 property real dragStartY: 0
                 property real dragStartContentY: 0
