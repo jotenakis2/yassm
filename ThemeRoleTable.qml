@@ -29,7 +29,7 @@ ColumnLayout {
     // A bar widget has icons and boxes, not a bubble title, a graph or a
     // surface. The bubbles have the reverse: no bar icon and no widget box.
     readonly property var roleNames: root.surface === "bar"
-        ? ["icon", "box", "border"]
+        ? ["icon", "value", "box", "border"]
         : ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface", "border"]
 
     function roleOf(name) {
@@ -92,7 +92,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: Style.space(80)
                 Layout.alignment: Qt.AlignVCenter
-                text: roleRow.modelData === "border" && root.surface === "bar" ? Yassm.I18n.t("theme.role.bar_border") : Yassm.I18n.t("theme.role." + roleRow.modelData)
+                text: roleRow.modelData === "border" && root.surface === "bar" ? Yassm.I18n.t("theme.role.bar_border") : (roleRow.modelData === "value" && root.surface === "bar" ? Yassm.I18n.t("settings.accent_figures") : Yassm.I18n.t("theme.role." + roleRow.modelData))
                 elide: Text.ElideRight
                 palette.windowText: Commons.Color.popups.text
                 font.family: Style.font.family

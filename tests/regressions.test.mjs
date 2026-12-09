@@ -295,7 +295,7 @@ checkFor("The bar total spans the three ecosystems", metrics, "readonly property
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
 checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red");
-checkFor("Bar values wear the theme accent", bar, "const accent = Commons.Color.accent;");
+checkFor("Bar values wear the accent role", bar, 'const accent = Yassm.Roles.color("value");');
 checkFor("Bubble numbers split into their own run", view, "push(parts[i], isNumber, false);");
 checkFor("Accent figures is a bar setting", bar, 'setting("accentFigures", true)');
 checkFor("Accent figures is a desktop setting", bar, 'setting("desktopAccentFigures", true)');
@@ -361,7 +361,8 @@ checkNotFor("No axis slice keeps its own role", rolesFile, "axisX:");
 checkFor("The colour comes from a droplist", roleTable, "root.writeRole(roleRow.modelData, value,");
 checkFor("The opacity slider keeps the chosen token", roleTable, "root.roleOf(roleRow.modelData).token");
 checkFor("The role table names its surface", roleTable, "property string surface: \"bar\"");
-checkFor("The bar role table lists only bar types", roleTable, '? ["icon", "box", "border"]');
+checkFor("The bar role table lists only bar types", roleTable, '? ["icon", "value", "box", "border"]');
+checkFor("The bar accent role uses the accent-figures label", roleTable, 'Yassm.I18n.t("settings.accent_figures")');
 checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "coreValue", "coreBar", "surface", "border"]');
 checkFor("The bar border keeps its own label", roleTable, 'Yassm.I18n.t("theme.role.bar_border")');
 checkFor("The widget border hides its dead colour", roleTable, "readonly property bool tokenUsed");

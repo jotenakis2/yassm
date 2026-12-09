@@ -1286,7 +1286,7 @@ BarWidget {
     // (and the packages count keeps its red while an upgrade waits). The icon
     // always keeps the plain foreground, so value and picture differ.
     function segmentColor(key) {
-        const accent = Commons.Color.accent;
+        const accent = Yassm.Roles.color("value");
 
         if (root.paletteMissing) {
             return button.foreground;
