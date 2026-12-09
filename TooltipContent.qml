@@ -1017,8 +1017,9 @@ QtObject {
             // Load average on the left, CPU-normalised percentage on the
             // right. Both columns are fixed so the tooltip never jitters.
             const loads = [metrics.load1, metrics.load5, metrics.load15];
-            // The interval headings are labels: their digits must not be
-            // detached as readings, unlike the Load and CPU values below.
+            // The interval headings are column headers, painted by the header
+            // type; the header run also keeps their digits out of the
+            // value/unit types.
             const labels = ["1 min", "5 min", "15 min"];
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
@@ -1057,11 +1058,14 @@ QtObject {
                 labelWidth + 1 + blockWidth
             );
             const columnStart = Math.max(labelWidth + 1, Math.floor((columnTarget - blockWidth) / 2));
-            const loadRow = function (label, values, typedLabel) {
+            const loadRow = function (label, values, isHeader) {
                 return label.padEnd(columnStart) + values.map(function (value) {
                     const text = value.padStart(valueWidth);
 
-                    return typedLabel ? labelRun(text) : text;
+                    // The interval names are column headers, like the pressure
+                    // tables' 10s/60s/300s: the header type paints them and
+                    // keeps their digits out of the value/unit types.
+                    return isHeader ? headerMark + text + headerEndMark : text;
                 }).join(" ".repeat(gap));
             };
 

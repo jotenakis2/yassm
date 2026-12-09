@@ -143,7 +143,7 @@ checkFor("The bar NET widths count displayed cells", tooltip, "const padStartCel
 checkFor("Bar sensor rows are two columns", tooltip, "const text = spreadCells(labelRun(tempRows[i].name), right, floor);");
 checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labelRun(fanRows[i].name), right, floor);");
 checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
-checkFor("Load data uses one table", tooltip, "const loadRow = function (label, values, typedLabel)");
+checkFor("Load data uses one table", tooltip, "const loadRow = function (label, values, isHeader)");
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
 checkFor("Bar NET rows share the reserved floor", tooltip, "const ioFloor = netFloor();");
 checkFor("Bar RAM default rows are two columns", tooltip, "spreadCells(labels[i], values[i].padStart(valueWidth), floor)");
@@ -254,8 +254,8 @@ checkTrue("The smoothed rate and runtime are extended data",
 checkFor("A no-battery machine still gets a segment", bar, "metrics.hasBattery || metrics.hasPowerRail");
 checkFor("Section rules take the shared width", tooltip, "Number(model.blockWidthChars) || 0");
 checkFor("The core number is a label, same on both surfaces", tooltip, "const nameText = labelRun(name);");
-checkFor("Load interval labels keep their digits", tooltip, "typedLabel ? labelRun(text)");
-checkFor("Load header labels are label runs", tooltip, 'lines.push(loadRow("", labels.slice(0, count), true));');
+checkFor("Load interval headers are column headers", tooltip, "isHeader ? headerMark + text + headerEndMark");
+checkFor("Load headers are passed as headers", tooltip, 'lines.push(loadRow("", labels.slice(0, count), true));');
 checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + coreValueMark + String(percent).padStart(3, " ") + "%" + coreValueEndMark');
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor)");
 checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");
