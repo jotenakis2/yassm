@@ -551,6 +551,47 @@ PanelWindow {
         }
     }
 
+    // A submenu grows below its header, often past the bottom of the card:
+    // after it opens, bring its first rows into view so the pointer does not
+    // have to find the scrollbar to see what was unfolded.
+    function revealSubmenu() {
+        const bodies = [];
+        const visit = function (item) {
+            for (let i = 0; i < item.children.length; i++) {
+                const child = item.children[i];
+
+                if (child.objectName === "settingsSubmenu" && child.visible === true) {
+                    bodies.push(child);
+                }
+
+                if (child.children && child.children.length > 0) {
+                    visit(child);
+                }
+            }
+        };
+
+        visit(settingsColumn);
+
+        if (bodies.length === 0) {
+            return;
+        }
+
+        let body = bodies[0];
+
+        for (let i = 1; i < bodies.length; i++) {
+            if (bodies[i].mapToItem(settingsColumn, 0, 0).y > body.mapToItem(settingsColumn, 0, 0).y) {
+                body = bodies[i];
+            }
+        }
+
+        const max = Math.max(0, settingsFlick.contentHeight - settingsFlick.height);
+        const point = body.mapToItem(settingsColumn, 0, 0);
+
+        if (point.y < settingsFlick.contentY || point.y + 40 > settingsFlick.contentY + settingsFlick.height) {
+            settingsFlick.contentY = Math.max(0, Math.min(max, point.y - Style.space(8)));
+        }
+    }
+
     readonly property var moduleSettings: [
         {
             key: "showUptime",
@@ -645,6 +686,10 @@ PanelWindow {
 
     function toggleSubsection(name) {
         root.openSubsection = root.openSubsection === name ? "" : name;
+
+        if (root.openSubsection === name) {
+            Qt.callLater(root.revealSubmenu);
+        }
 
         if (root.openSubsection === "clicks") {
             root.loadClickApps();
@@ -2286,6 +2331,7 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
+                    objectName: "settingsSubmenu"
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     visible: root.openSection === "data" && root.openSubsection === "sensors"
@@ -2506,6 +2552,7 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
+                    objectName: "settingsSubmenu"
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(2)
@@ -2619,6 +2666,7 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
+                    objectName: "settingsSubmenu"
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
@@ -3400,6 +3448,7 @@ PanelWindow {
                     }
                 }
                 ColumnLayout {
+                    objectName: "settingsSubmenu"
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
                     spacing: Style.space(4)
@@ -4210,6 +4259,7 @@ PanelWindow {
                     }
 
                     ColumnLayout {
+                        objectName: "settingsSubmenu"
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.space(18)
                         visible: root.openSection === "tooltip" && root.openSubsection === "extended"
@@ -5394,6 +5444,7 @@ PanelWindow {
                     }
 
                     ColumnLayout {
+                        objectName: "settingsSubmenu"
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.space(18)
                         visible: root.openSection === "desktop" && root.openSubsection === "extended"
@@ -5853,6 +5904,7 @@ PanelWindow {
                     }
 
                     ColumnLayout {
+                        objectName: "settingsSubmenu"
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.space(18)
                         visible: root.openSection === "theme" && root.openSubsection === "themeBar"
@@ -5976,6 +6028,7 @@ PanelWindow {
                     }
 
                     ColumnLayout {
+                        objectName: "settingsSubmenu"
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.space(18)
                         visible: root.openSection === "theme" && root.openSubsection === "themeTooltip"
@@ -6099,6 +6152,7 @@ PanelWindow {
                     }
 
                     ColumnLayout {
+                        objectName: "settingsSubmenu"
                         Layout.fillWidth: true
                         Layout.leftMargin: Style.space(18)
                         visible: root.openSection === "theme" && root.openSubsection === "themeDesktop"
