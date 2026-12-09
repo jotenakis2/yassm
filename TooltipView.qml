@@ -47,6 +47,8 @@ Item {
     readonly property string criticalMark: "\u000B"
     readonly property string criticalEndMark: "\u000C"
     readonly property string rightMark: "\u000E"
+    readonly property string valueMark: "\u000F"
+    readonly property string valueEndMark: "\u0010"
 
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
@@ -74,11 +76,25 @@ Item {
         let small = false;
         let faint = false;
         let critical = false;
+        let valueText = false;
 
         // A number becomes its own run so the renderer can tint it: the text
-        // is untouched, so the monospace columns never move.
+        // is untouched, so the monospace columns never move. A value-marked
+        // text (an SSID) stays one run: its digits are not separate readings.
         const emit = function (chunk) {
             if (chunk === "") {
+                return;
+            }
+
+            if (valueText) {
+                runs.push({
+                    text: chunk,
+                    dim: dim,
+                    small: small,
+                    faint: faint,
+                    critical: critical,
+                    value: true
+                });
                 return;
             }
 
@@ -103,7 +119,7 @@ Item {
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
 
-            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark || character === root.criticalMark || character === root.criticalEndMark) {
+            if (character === root.dimMark || character === root.dimEndMark || character === root.smallMark || character === root.smallEndMark || character === root.faintMark || character === root.faintEndMark || character === root.criticalMark || character === root.criticalEndMark || character === root.valueMark || character === root.valueEndMark) {
                 emit(buffer);
                 buffer = "";
 
@@ -121,6 +137,10 @@ Item {
                     critical = true;
                 } else if (character === root.criticalEndMark) {
                     critical = false;
+                } else if (character === root.valueMark) {
+                    valueText = true;
+                } else if (character === root.valueEndMark) {
+                    valueText = false;
                 } else {
                     faint = false;
                 }
@@ -140,7 +160,7 @@ Item {
     function hasRuns(text) {
         const source = String(text || "");
 
-        return /[0-9]/.test(source) || source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0 || source.indexOf(root.criticalMark) >= 0;
+        return /[0-9]/.test(source) || source.indexOf(root.dimMark) >= 0 || source.indexOf(root.smallMark) >= 0 || source.indexOf(root.faintMark) >= 0 || source.indexOf(root.criticalMark) >= 0 || source.indexOf(root.valueMark) >= 0;
     }
 
     // A ListModel keeps the delegates stable: the content changes every tick,

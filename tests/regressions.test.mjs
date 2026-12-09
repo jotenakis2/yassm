@@ -190,7 +190,9 @@ checkFor("Imported click commands are separated", panel, 'value[id].indexOf("cmd
 checkFor("Imported commands need a second confirmation", panel, "root.commandText = Yassm.I18n.tf(\"settings.import_commands_question\"");
 checkNotFor("Import never executes the file", panel, "execDetached");
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
-checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), ifaceFloor)");
+checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor)");
+checkFor("The SSID is one value run", tooltip, 'return row.typed === "value" ? valueMark + text + valueEndMark : text;');
+checkFor("The renderer keeps a marked value whole", view, "if (valueText) {");
 checkFor("Desktop disk rows share one width", tooltip, "spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor)");
 checkFor("The desktop keeps the paired mount rows when extended", tooltip, "if (ctx.desktop === true) {\n            // Two columns on the desktop bubble");
 checkFor("Desktop sensors keep the four-column grid", tooltip, "const desktopGrid = ctx.desktop === true;");

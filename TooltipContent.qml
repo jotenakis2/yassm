@@ -39,6 +39,10 @@ QtObject {
     // Prefix of a line the renderer aligns to the bubble's right edge: no
     // character padding can be exact, since a small run draws narrower cells.
     readonly property string rightMark: "\u000E"
+    // A text value (an SSID, a name) is one `value` run: the renderer must not
+    // split it on its digits, which would colour only the numbers.
+    readonly property string valueMark: "\u000F"
+    readonly property string valueEndMark: "\u0010"
 
     function content(segment, withProcesses) {
         if (!segment) {
@@ -1764,7 +1768,10 @@ QtObject {
             if (metrics.activeWifi) {
                 ifaceRows.push({
                     label: Yassm.I18n.t("net.ssid"),
-                    value: metrics.wifiSsid !== "" ? masked(metrics.wifiSsid, true) : Yassm.I18n.t("common.hidden_ssid")
+                    value: metrics.wifiSsid !== "" ? masked(metrics.wifiSsid, true) : Yassm.I18n.t("common.hidden_ssid"),
+                    // The SSID is a text value: one `value` run, never split
+                    // on its digits.
+                    typed: "value"
                 });
             }
 
@@ -1784,8 +1791,14 @@ QtObject {
                 });
             }
 
+            // A text value carries its own type: the SSID is one `value` run,
+            // not a label whose digits the renderer tints separately.
+            const typedValue = function (row, text) {
+                return row.typed === "value" ? valueMark + text + valueEndMark : text;
+            };
+
             const netWidth = function (text) {
-                return String(text).replace(/[\u0001-\u0009\u000B\u000C]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+                return String(text).replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
             };
             let barLabelWidth = 0;
             let barValueWidth = 0;
@@ -1883,7 +1896,7 @@ QtObject {
                 // column, and every value ends on the bubble edge.
                 const cell = function (index) {
                     const row = ifaceRows[index];
-                    const text = row.label.padEnd(gridLabelWidth) + "  " + String(row.value).padStart(gridValueWidth);
+                    const text = row.label.padEnd(gridLabelWidth) + "  " + typedValue(row, String(row.value).padStart(gridValueWidth));
 
                     return text;
                 };
@@ -1911,7 +1924,7 @@ QtObject {
                 const valueStart = Math.max(barLabelWidth + 2, netFloor() - barValueWidth);
 
                 for (let i = 0; i < ifaceRows.length; i++) {
-                    const text = ifaceRows[i].label.padEnd(valueStart) + padStartCells(ifaceRows[i].value, barValueWidth);
+                    const text = ifaceRows[i].label.padEnd(valueStart) + typedValue(ifaceRows[i], padStartCells(ifaceRows[i].value, barValueWidth));
 
                     lines.push(text);
                 }
@@ -1929,7 +1942,7 @@ QtObject {
                 const ifaceFloor = Math.max(netFloor(), ifaceRowWidth);
 
                 for (let i = 0; i < ifaceRows.length; i++) {
-                    const text = spreadCells(ifaceRows[i].label, String(ifaceRows[i].value), ifaceFloor);
+                    const text = spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor);
 
                     // "--" means the value is not available on this link (no
                     // gateway, WAN lookup pending, radio details off): dim the
