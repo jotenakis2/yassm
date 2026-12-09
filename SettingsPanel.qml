@@ -5206,15 +5206,6 @@ PanelWindow {
                         visible: root.openSection === "theme" && root.openSubsection === "themeBar"
                         spacing: Style.space(2)
 
-                        HoverHandler {
-                            id: adaptiveColorsHover
-                        }
-
-                        PanelToolTip {
-                            visible: adaptiveColorsHover.hovered
-                            text: Yassm.I18n.t("settings.colors_tip")
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -5223,6 +5214,15 @@ PanelWindow {
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
                             checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : true
+
+                            HoverHandler {
+                                id: adaptiveColorsHover
+                            }
+
+                            PanelToolTip {
+                                visible: adaptiveColorsHover.hovered
+                                text: Yassm.I18n.t("settings.colors_tip")
+                            }
 
                             onClicked: {
                                 if (root.hostWidget) {
