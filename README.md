@@ -316,8 +316,8 @@ stacks by default.
 - **Uptime**: time since boot and the installation date; installation age and
   the date of the last package update (extended). In the bar tooltip the rows
   drop the colon, right-align their values and read `Time since install` for
-  the age; on the desktop bubble the default view pairs the boot time and the
-  installation date on one line;
+  the age; on the desktop bubble the default view puts the time since install
+  and the installation date on two lines, each value right-aligned;
 - **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw (extended;
   when the GPU exposes it), and the GPU memory breakdown when the kernel

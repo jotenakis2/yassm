@@ -345,8 +345,8 @@ pour les piles de bureau par défaut.
   d'installation et date de la dernière mise à jour des paquets (étendu).
   Dans l'infobulle de barre, les lignes n'ont plus de deux-points et les
   valeurs sont alignées à droite. Sur
-  la bulle de bureau, la vue par défaut place le temps depuis le démarrage et
-  la date d'installation sur une même ligne ;
+  la bulle de bureau, la vue par défaut place le temps depuis l'installation et
+  la date d'installation sur deux lignes, chaque valeur alignée à droite ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
   puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU

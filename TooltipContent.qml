@@ -2414,17 +2414,17 @@ QtObject {
             const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
 
             if (ctx.desktop === true && !ctx.showExtended) {
-                // One line on the desktop bubble: the time since install at
-                // the left edge, the installation date at the right. No colon,
-                // so the pair stays inside the bubble width. The date is one
-                // value run: only its month letters would otherwise stay a
-                // label.
+                // Two lines on the desktop bubble keep it narrow: the time
+                // since install on the first, the installation date on the
+                // second, each value right-aligned at the bubble edge.
                 const ageDays = installAgeDays();
                 const ageText = ageDays >= 0 ? formatInstallAge(ageDays) : Yassm.I18n.t("common.unknown");
-                const left = Yassm.I18n.t("uptime.age") + "  " + ageText;
-                const right = dateLabel + "  " + valueMark + dateText + valueEndMark;
+                const lines = [
+                    spreadCells(Yassm.I18n.t("uptime.age"), valueMark + ageText + valueEndMark),
+                    spreadCells(dateLabel, valueMark + dateText + valueEndMark)
+                ];
 
-                return tooltipBlock(Yassm.I18n.t("title.uptime"), spreadCells(left, right));
+                return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
             }
 
             // One row per reading on both surfaces: the label at the left
