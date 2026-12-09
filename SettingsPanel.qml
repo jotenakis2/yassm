@@ -3001,335 +3001,6 @@ PanelWindow {
                     spacing: Style.space(4)
 
                     Text {
-                        id: themeChevron
-
-                        Layout.alignment: Qt.AlignVCenter
-                        Layout.preferredWidth: Style.space(10)
-                        text: String.fromCodePoint(root.openSection === "theme" ? 0xF0140 : 0xF0142)
-                        color: themeChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-
-                        MouseArea {
-                            id: themeChevronArea
-
-                            anchors.fill: parent
-                            anchors.margins: -Style.space(4)
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: root.toggleSection("theme")
-                        }
-                    }
-
-                    HoverHandler {
-                        id: themeHeaderHover
-                    }
-
-                    PanelToolTip {
-                        visible: themeHeaderHover.hovered
-                        text: Yassm.I18n.t("settings.theme_tip")
-                    }
-
-                    PanelSectionHeader {
-                        text: Yassm.I18n.t("settings.theme")
-                        foreground: Commons.Color.popups.text
-                        fontFamily: Style.font.family
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: Style.space(2)
-                    visible: root.openSection === "theme"
-
-                    RowLayout {
-                        Layout.leftMargin: Style.space(18)
-                        Layout.fillWidth: true
-                        Layout.topMargin: Style.space(10)
-                        Layout.bottomMargin: Style.space(2)
-                        spacing: Style.space(4)
-
-                        Text {
-                            id: themeBarChevron
-
-                            Layout.alignment: Qt.AlignVCenter
-                            Layout.preferredWidth: Style.space(10)
-                            text: String.fromCodePoint(root.openSubsection === "themeBar" ? 0xF0140 : 0xF0142)
-                            color: themeBarChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-
-                            MouseArea {
-                                id: themeBarChevronArea
-
-                                anchors.fill: parent
-                                anchors.margins: -Style.space(4)
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.toggleSubsection("themeBar")
-                            }
-                        }
-
-                        PanelSectionHeader {
-                            text: Yassm.I18n.t("settings.theme_bar")
-                            foreground: Commons.Color.popups.text
-                            fontFamily: Style.font.family
-
-                            HoverHandler {
-                                id: themeBarHeaderHover
-                            }
-
-                            PanelToolTip {
-                                visible: themeBarHeaderHover.hovered
-                                text: Yassm.I18n.t("settings.theme_bar_tip")
-                            }
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Style.space(18)
-                        visible: root.openSection === "theme" && root.openSubsection === "themeBar"
-                        spacing: Style.space(2)
-
-                        HoverHandler {
-                            id: adaptiveColorsHover
-                        }
-
-                        PanelToolTip {
-                            visible: adaptiveColorsHover.hovered
-                            text: Yassm.I18n.t("settings.colors_tip")
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.colors")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("showColors", !checked);
-                                }
-                            }
-                        }
-
-                        ThemeRoleTable {
-                            hostWidget: root.hostWidget
-                            surface: "bar"
-
-                            onScrollRequested: function (deltaY) {
-                                root.scrollPanel(deltaY);
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.leftMargin: Style.space(18)
-                        Layout.fillWidth: true
-                        Layout.topMargin: Style.space(10)
-                        Layout.bottomMargin: Style.space(2)
-                        spacing: Style.space(4)
-
-                        Text {
-                            id: themeDesktopChevron
-
-                            Layout.alignment: Qt.AlignVCenter
-                            Layout.preferredWidth: Style.space(10)
-                            text: String.fromCodePoint(root.openSubsection === "themeDesktop" ? 0xF0140 : 0xF0142)
-                            color: themeDesktopChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-
-                            MouseArea {
-                                id: themeDesktopChevronArea
-
-                                anchors.fill: parent
-                                anchors.margins: -Style.space(4)
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.toggleSubsection("themeDesktop")
-                            }
-                        }
-
-                        PanelSectionHeader {
-                            text: Yassm.I18n.t("settings.theme_desktop")
-                            foreground: Commons.Color.popups.text
-                            fontFamily: Style.font.family
-
-                            HoverHandler {
-                                id: themeDesktopHeaderHover
-                            }
-
-                            PanelToolTip {
-                                visible: themeDesktopHeaderHover.hovered
-                                text: Yassm.I18n.t("settings.theme_desktop_tip")
-                            }
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Style.space(18)
-                        visible: root.openSection === "theme" && root.openSubsection === "themeDesktop"
-                        spacing: Style.space(2)
-
-                        HoverHandler {
-                            id: themeDesktopAccentHover
-                        }
-
-                        PanelToolTip {
-                            visible: themeDesktopAccentHover.hovered
-                            text: Yassm.I18n.t("settings.accent_figures_tip")
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.accent_figures")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.desktopAccentFigures : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("desktopAccentFigures", !checked);
-                                }
-                            }
-                        }
-
-                        ThemeRoleTable {
-                            hostWidget: root.hostWidget
-                            surface: "desktop"
-
-                            onScrollRequested: function (deltaY) {
-                                root.scrollPanel(deltaY);
-                            }
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.leftMargin: Style.space(18)
-                        Layout.fillWidth: true
-                        Layout.topMargin: Style.space(10)
-                        Layout.bottomMargin: Style.space(2)
-                        spacing: Style.space(4)
-
-                        Text {
-                            id: themeTooltipChevron
-
-                            Layout.alignment: Qt.AlignVCenter
-                            Layout.preferredWidth: Style.space(10)
-                            text: String.fromCodePoint(root.openSubsection === "themeTooltip" ? 0xF0140 : 0xF0142)
-                            color: themeTooltipChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-
-                            MouseArea {
-                                id: themeTooltipChevronArea
-
-                                anchors.fill: parent
-                                anchors.margins: -Style.space(4)
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-
-                                onClicked: root.toggleSubsection("themeTooltip")
-                            }
-                        }
-
-                        PanelSectionHeader {
-                            text: Yassm.I18n.t("settings.theme_tooltip")
-                            foreground: Commons.Color.popups.text
-                            fontFamily: Style.font.family
-
-                            HoverHandler {
-                                id: themeTooltipHeaderHover
-                            }
-
-                            PanelToolTip {
-                                visible: themeTooltipHeaderHover.hovered
-                                text: Yassm.I18n.t("settings.theme_tooltip_tip")
-                            }
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: Style.space(18)
-                        visible: root.openSection === "theme" && root.openSubsection === "themeTooltip"
-                        spacing: Style.space(2)
-
-                        HoverHandler {
-                            id: themeTooltipAccentHover
-                        }
-
-                        PanelToolTip {
-                            visible: themeTooltipAccentHover.hovered
-                            text: Yassm.I18n.t("settings.accent_figures_tip")
-                        }
-
-                        Toggle {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: root.toggleRowHeight
-                            label: Yassm.I18n.t("settings.accent_figures")
-                            fontFamily: Style.font.family
-                            titleSize: Style.font.body
-                            foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.accentFigures : true
-
-                            onClicked: {
-                                if (root.hostWidget) {
-                                    root.hostWidget.updateSetting("accentFigures", !checked);
-                                }
-                            }
-                        }
-
-                        ThemeRoleTable {
-                            hostWidget: root.hostWidget
-                            surface: "tooltip"
-
-                            onScrollRequested: function (deltaY) {
-                                root.scrollPanel(deltaY);
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(12)
-                    Layout.preferredHeight: 1
-                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
-                }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Style.space(2)
-                    Layout.bottomMargin: Style.space(2)
-                    spacing: Style.space(4)
-
-                    Text {
                         id: barChevron
 
                         Layout.alignment: Qt.AlignVCenter
@@ -5421,6 +5092,337 @@ PanelWindow {
                         }
                     }
                 }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(12)
+                    Layout.preferredHeight: 1
+                    color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(2)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: themeChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSection === "theme" ? 0xF0140 : 0xF0142)
+                        color: themeChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: themeChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSection("theme")
+                        }
+                    }
+
+                    HoverHandler {
+                        id: themeHeaderHover
+                    }
+
+                    PanelToolTip {
+                        visible: themeHeaderHover.hovered
+                        text: Yassm.I18n.t("settings.theme_tip")
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.theme")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: Style.space(2)
+                    visible: root.openSection === "theme"
+
+                    RowLayout {
+                        Layout.leftMargin: Style.space(18)
+                        Layout.fillWidth: true
+                        Layout.topMargin: Style.space(10)
+                        Layout.bottomMargin: Style.space(2)
+                        spacing: Style.space(4)
+
+                        Text {
+                            id: themeBarChevron
+
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Style.space(10)
+                            text: String.fromCodePoint(root.openSubsection === "themeBar" ? 0xF0140 : 0xF0142)
+                            color: themeBarChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            MouseArea {
+                                id: themeBarChevronArea
+
+                                anchors.fill: parent
+                                anchors.margins: -Style.space(4)
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("themeBar")
+                            }
+                        }
+
+                        PanelSectionHeader {
+                            text: Yassm.I18n.t("settings.theme_bar")
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+
+                            HoverHandler {
+                                id: themeBarHeaderHover
+                            }
+
+                            PanelToolTip {
+                                visible: themeBarHeaderHover.hovered
+                                text: Yassm.I18n.t("settings.theme_bar_tip")
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(18)
+                        visible: root.openSection === "theme" && root.openSubsection === "themeBar"
+                        spacing: Style.space(2)
+
+                        HoverHandler {
+                            id: adaptiveColorsHover
+                        }
+
+                        PanelToolTip {
+                            visible: adaptiveColorsHover.hovered
+                            text: Yassm.I18n.t("settings.colors_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.colors")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("showColors", !checked);
+                                }
+                            }
+                        }
+
+                        ThemeRoleTable {
+                            hostWidget: root.hostWidget
+                            surface: "bar"
+
+                            onScrollRequested: function (deltaY) {
+                                root.scrollPanel(deltaY);
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.leftMargin: Style.space(18)
+                        Layout.fillWidth: true
+                        Layout.topMargin: Style.space(10)
+                        Layout.bottomMargin: Style.space(2)
+                        spacing: Style.space(4)
+
+                        Text {
+                            id: themeTooltipChevron
+
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Style.space(10)
+                            text: String.fromCodePoint(root.openSubsection === "themeTooltip" ? 0xF0140 : 0xF0142)
+                            color: themeTooltipChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            MouseArea {
+                                id: themeTooltipChevronArea
+
+                                anchors.fill: parent
+                                anchors.margins: -Style.space(4)
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("themeTooltip")
+                            }
+                        }
+
+                        PanelSectionHeader {
+                            text: Yassm.I18n.t("settings.theme_tooltip")
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+
+                            HoverHandler {
+                                id: themeTooltipHeaderHover
+                            }
+
+                            PanelToolTip {
+                                visible: themeTooltipHeaderHover.hovered
+                                text: Yassm.I18n.t("settings.theme_tooltip_tip")
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(18)
+                        visible: root.openSection === "theme" && root.openSubsection === "themeTooltip"
+                        spacing: Style.space(2)
+
+                        HoverHandler {
+                            id: themeTooltipAccentHover
+                        }
+
+                        PanelToolTip {
+                            visible: themeTooltipAccentHover.hovered
+                            text: Yassm.I18n.t("settings.accent_figures_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.accent_figures")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.accentFigures : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("accentFigures", !checked);
+                                }
+                            }
+                        }
+
+                        ThemeRoleTable {
+                            hostWidget: root.hostWidget
+                            surface: "tooltip"
+
+                            onScrollRequested: function (deltaY) {
+                                root.scrollPanel(deltaY);
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.leftMargin: Style.space(18)
+                        Layout.fillWidth: true
+                        Layout.topMargin: Style.space(10)
+                        Layout.bottomMargin: Style.space(2)
+                        spacing: Style.space(4)
+
+                        Text {
+                            id: themeDesktopChevron
+
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Style.space(10)
+                            text: String.fromCodePoint(root.openSubsection === "themeDesktop" ? 0xF0140 : 0xF0142)
+                            color: themeDesktopChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            MouseArea {
+                                id: themeDesktopChevronArea
+
+                                anchors.fill: parent
+                                anchors.margins: -Style.space(4)
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("themeDesktop")
+                            }
+                        }
+
+                        PanelSectionHeader {
+                            text: Yassm.I18n.t("settings.theme_desktop")
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+
+                            HoverHandler {
+                                id: themeDesktopHeaderHover
+                            }
+
+                            PanelToolTip {
+                                visible: themeDesktopHeaderHover.hovered
+                                text: Yassm.I18n.t("settings.theme_desktop_tip")
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(18)
+                        visible: root.openSection === "theme" && root.openSubsection === "themeDesktop"
+                        spacing: Style.space(2)
+
+                        HoverHandler {
+                            id: themeDesktopAccentHover
+                        }
+
+                        PanelToolTip {
+                            visible: themeDesktopAccentHover.hovered
+                            text: Yassm.I18n.t("settings.accent_figures_tip")
+                        }
+
+                        Toggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.accent_figures")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopAccentFigures : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopAccentFigures", !checked);
+                                }
+                            }
+                        }
+
+                        ThemeRoleTable {
+                            hostWidget: root.hostWidget
+                            surface: "desktop"
+
+                            onScrollRequested: function (deltaY) {
+                                root.scrollPanel(deltaY);
+                            }
+                        }
+                    }
+
+                }
+
             }
         }
 
