@@ -96,6 +96,8 @@ checkFor("Desktop title uses the desktop value", desktop, "root.host.desktopModu
 checkFor("Desktop network title keeps its direction", bar, '? "↓" : "↑"');
 checkFor("Desktop sensor count reaches the bubble", bar, "sensorLimit: root.desktopSensorCount");
 checkFor("Desktop trims its sensor rows", tooltip, "Number(ctx.sensorLimit) || 0");
+checkFor("Desktop keeps the hottest sensor rows", tooltip, "tempRows.length = sensorLimit;");
+checkFor("Temperatures arrive hottest first", metrics, "return right.celsius - left.celsius;");
 checkFor("Desktop sensor slider writes its setting", panel, 'updateSetting("desktopSensorCount"');
 checkFor("Desktop network title keeps its unit", bar, 'arrow + " " + value + "/s"');
 checkFor("Desktop disk title reads as an oriented I/O rate", bar, 'arrow + " " + Yassm.Format.formatRate(Math.max(read, write)).trim() + "/s"');
