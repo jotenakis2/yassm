@@ -5367,15 +5367,6 @@ PanelWindow {
                         visible: root.openSection === "theme" && root.openSubsection === "themeTooltip"
                         spacing: Style.space(2)
 
-                        HoverHandler {
-                            id: themeTooltipAccentHover
-                        }
-
-                        PanelToolTip {
-                            visible: themeTooltipAccentHover.hovered
-                            text: Yassm.I18n.t("settings.accent_figures_tip")
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -5384,6 +5375,15 @@ PanelWindow {
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
                             checked: root.hostWidget ? root.hostWidget.accentFigures : true
+
+                            HoverHandler {
+                                id: themeTooltipAccentHover
+                            }
+
+                            PanelToolTip {
+                                visible: themeTooltipAccentHover.hovered
+                                text: Yassm.I18n.t("settings.accent_figures_tip")
+                            }
 
                             onClicked: {
                                 if (root.hostWidget) {
@@ -5483,15 +5483,6 @@ PanelWindow {
                         visible: root.openSection === "theme" && root.openSubsection === "themeDesktop"
                         spacing: Style.space(2)
 
-                        HoverHandler {
-                            id: themeDesktopAccentHover
-                        }
-
-                        PanelToolTip {
-                            visible: themeDesktopAccentHover.hovered
-                            text: Yassm.I18n.t("settings.accent_figures_tip")
-                        }
-
                         Toggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -5500,6 +5491,15 @@ PanelWindow {
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
                             checked: root.hostWidget ? root.hostWidget.desktopAccentFigures : true
+
+                            HoverHandler {
+                                id: themeDesktopAccentHover
+                            }
+
+                            PanelToolTip {
+                                visible: themeDesktopAccentHover.hovered
+                                text: Yassm.I18n.t("settings.accent_figures_tip")
+                            }
 
                             onClicked: {
                                 if (root.hostWidget) {
