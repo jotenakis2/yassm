@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const bar = readFileSync(new URL("../BarWidget.qml", import.meta.url), "utf8");
 const panel = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
+const rolesFile = readFileSync(new URL("../lib/Roles.qml", import.meta.url), "utf8");
 const tooltip = readFileSync(new URL("../TooltipContent.qml", import.meta.url), "utf8");
 const metrics = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
 const desktop = readFileSync(new URL("../DesktopWindow.qml", import.meta.url), "utf8");
@@ -349,6 +350,10 @@ checkFor("Desktop NET registers the ping sampler", bar, 'const netReads = root.c
 checkFor("The htop column stays bar-only", tooltip, "ctx.showExtended && ctx.desktop !== true");
 checkFor("Runs follow the text binding", view, "readonly property var runs: split ? root.splitRuns(body) : []");
 checkFor("Run model follows the runs binding", view, "onRunsChanged: syncRuns()");
+checkFor("The theme token list is closed", rolesFile, "readonly property var tokens:");
+checkFor("The colour comes from a droplist", panel, "root.setThemeRoleToken(roleRow.modelData, value)");
+checkFor("The opacity slider keeps the chosen token", panel, "token: Yassm.Roles.role(roleRow.modelData).token");
+checkFor("The token labels are translated", i18n, '"theme.token.accent"');
 checkFor("Right-aligned lines use the drawn row width", view, "x: tooltipLine.alignRight ? tooltipLine.width - runRow.implicitWidth : 0");
 checkFor("The bubble sizes from the block width", view, "implicitWidth: Math.max(titleRowWidth, contentWidth, column.implicitWidth)");
 checkFor("The content carries its block width", tooltip, "widthChars: widthChars");

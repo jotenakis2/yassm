@@ -44,6 +44,35 @@ Singleton {
 
     readonly property var names: Object.keys(root.defaults)
 
+    // The closed token list, in the panel's display order: text tokens first,
+    // then the surfaces, then the ANSI palette.
+    readonly property var tokens: [
+        "foreground",
+        "muted",
+        "accent",
+        "urgent",
+        "warning",
+        "bar.text",
+        "tooltip.text",
+        "popups.text",
+        "tooltip.background",
+        "tooltip.border",
+        "popups.background",
+        "green",
+        "orange",
+        "red",
+        "blue"
+    ]
+
+    // A swatch shows the token itself, at full strength: the role's opacity is
+    // the slider's business, and a 10 % swatch would hide its own colour.
+    function swatchColor(token) {
+        const colour = root.tokenColor(token);
+
+        return Qt.rgba(colour.r, colour.g, colour.b, 1);
+    }
+
+
     function role(name) {
         const key = String(name);
         const stored = root.overrides[key];

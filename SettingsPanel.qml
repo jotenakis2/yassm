@@ -622,6 +622,22 @@ PanelWindow {
         root.openSubsection = "";
     }
 
+    // A role keeps its opacity when its colour changes, and the other way
+    // round: both are written through the same override entry.
+    function setThemeRoleToken(name, token) {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        const next = Object.assign({}, root.hostWidget.themeRoles);
+
+        next[String(name)] = {
+            token: String(token),
+            opacity: Math.round(Yassm.Roles.opacity(name) * 100)
+        };
+        root.hostWidget.updateSetting("themeRoles", next);
+    }
+
     function toggleSubsection(name) {
         root.openSubsection = root.openSubsection === name ? "" : name;
 
@@ -2995,55 +3011,118 @@ PanelWindow {
                     Repeater {
                         model: Yassm.Roles.names
 
-                        RowLayout {
+                        ColumnLayout {
+                            id: roleRow
+
                             required property string modelData
 
                             Layout.fillWidth: true
-                            Layout.preferredHeight: Style.space(30)
-                            spacing: Style.space(8)
+                            spacing: Style.space(2)
 
-                            Label {
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                                onWheel: function (event) {
+                                    root.scrollPanel(event.angleDelta.y);
+                                    event.accepted = true;
+                                }
+                            }
+
+                            // Colour: a droplist over the theme's closed token
+                            // list (D2), with a dot showing the current one.
+                            RowLayout {
                                 Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                text: Yassm.I18n.t("theme.role." + modelData)
-                                elide: Text.ElideRight
-                                palette.windowText: Commons.Color.popups.text
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
-                            }
+                                spacing: Style.space(8)
 
-                            Text {
-                                Layout.preferredWidth: Style.space(30)
-                                Layout.alignment: Qt.AlignVCenter
-                                horizontalAlignment: Text.AlignRight
-                                text: Math.round(Yassm.Roles.opacity(modelData) * 100) + "%"
-                                color: Commons.Color.popups.text
-                                font.family: Style.font.family
-                                font.pixelSize: Style.font.body
-                            }
+                                Label {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    text: Yassm.I18n.t("theme.role." + roleRow.modelData)
+                                    elide: Text.ElideRight
+                                    palette.windowText: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                }
 
-                            PanelSlider {
-                                Layout.preferredWidth: Style.space(162)
-                                Layout.alignment: Qt.AlignVCenter
-                                bar: root.hostBar
-                                minimum: 0
-                                maximum: 100
-                                step: 5
-                                integer: true
-                                value: Math.round(Yassm.Roles.opacity(modelData) * 100)
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Layout.preferredWidth: Style.space(12)
+                                    Layout.preferredHeight: Style.space(12)
+                                    radius: Style.space(6)
+                                    color: Yassm.Roles.swatchColor(Yassm.Roles.role(roleRow.modelData).token)
+                                    border.width: 1
+                                    border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.25)
+                                }
 
-                                onReleased: function (value) {
-                                    if (!root.hostWidget) {
-                                        return;
+                                Dropdown {
+                                    Layout.preferredWidth: Style.space(152)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    value: Yassm.Roles.role(roleRow.modelData).token
+                                    options: {
+                                        const list = [];
+
+                                        for (let i = 0; i < Yassm.Roles.tokens.length; i++) {
+                                            const token = Yassm.Roles.tokens[i];
+
+                                            list.push({
+                                                value: token,
+                                                label: Yassm.I18n.t("theme.token." + token)
+                                            });
+                                        }
+
+                                        return list;
                                     }
+                                    foreground: Commons.Color.popups.text
+                                    background: Commons.Color.popups.background
+                                    fontFamily: Style.font.family
 
-                                    const next = Object.assign({}, root.hostWidget.themeRoles);
+                                    onChanged: function (value) {
+                                        if (value !== Yassm.Roles.role(roleRow.modelData).token) {
+                                            root.setThemeRoleToken(roleRow.modelData, value);
+                                        }
+                                    }
+                                }
+                            }
 
-                                    next[modelData] = {
-                                        token: Yassm.Roles.role(modelData).token,
-                                        opacity: Math.round(value)
-                                    };
-                                    root.hostWidget.updateSetting("themeRoles", next);
+                            // Opacity: absolute for each type (D3).
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.bottomMargin: Style.space(2)
+                                spacing: Style.space(8)
+
+                                PanelSlider {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    bar: root.hostBar
+                                    minimum: 0
+                                    maximum: 100
+                                    step: 5
+                                    integer: true
+                                    value: Math.round(Yassm.Roles.opacity(roleRow.modelData) * 100)
+
+                                    onReleased: function (value) {
+                                        if (!root.hostWidget) {
+                                            return;
+                                        }
+
+                                        const next = Object.assign({}, root.hostWidget.themeRoles);
+
+                                        next[roleRow.modelData] = {
+                                            token: Yassm.Roles.role(roleRow.modelData).token,
+                                            opacity: Math.round(value)
+                                        };
+                                        root.hostWidget.updateSetting("themeRoles", next);
+                                    }
+                                }
+
+                                Text {
+                                    Layout.preferredWidth: Style.space(34)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Math.round(Yassm.Roles.opacity(roleRow.modelData) * 100) + "%"
+                                    color: Commons.Color.popups.text
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
                                 }
                             }
                         }
