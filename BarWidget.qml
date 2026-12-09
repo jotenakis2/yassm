@@ -1176,6 +1176,21 @@ BarWidget {
 
     // The value a desktop widget repeats from the collected sample, whether
     // or not the bar shows the module.
+    // Number of active alert entries the Alerts bubble would list: failed
+    // system and user units, zombies, the disk/RAM/battery conditions, and the
+    // missing required tools that also turn the bar icon red.
+    function alertCount() {
+        const metrics = Yassm.SystemMetrics;
+
+        return (metrics.failedSystemUnits || []).length
+            + (metrics.failedUserUnits || []).length
+            + (metrics.zombieAlerts || []).length
+            + (metrics.diskAlert ? 1 : 0)
+            + (metrics.memoryAlert ? 1 : 0)
+            + (metrics.batteryHealthAlert ? 1 : 0)
+            + (metrics.missingRequiredDeps || []).length;
+    }
+
     function moduleValue(key) {
         if (!root.collects(key)) {
             return "";
@@ -1189,6 +1204,8 @@ BarWidget {
         switch (key) {
         case "uptime":
             return Yassm.Format.formatUptime(metrics.uptimeSeconds);
+        case "alerts":
+            return String(root.alertCount());
         case "packages": {
             const packageValue = root.desktopPackagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
 

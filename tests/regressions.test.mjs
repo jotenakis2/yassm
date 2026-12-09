@@ -293,6 +293,9 @@ checkFor("The packages segment can show pending updates", bar, 'const packageVal
 checkFor("The packages display is a setting", bar, 'setting("packagesDisplay", "total")');
 checkFor("The packages display is exported", bar, "entry.packagesDisplay = root.packagesDisplay;");
 checkFor("The packages display is chosen in settings", panel, 'root.hostWidget.updateSetting("packagesDisplay", value)');
+checkFor("The alerts widget counts active alerts", bar, "function alertCount()");
+checkFor("The alerts widget shows the count", bar, 'case "alerts":');
+checkFor("Alert counts include failed units", bar, "(metrics.failedSystemUnits || []).length");
 checkFor("The desktop packages display is a setting", bar, 'setting("desktopPackagesDisplay", "total")');
 checkFor("The desktop packages display is exported", bar, "entry.desktopPackagesDisplay = root.desktopPackagesDisplay;");
 checkFor("The desktop packages choice is in settings", panel, 'root.hostWidget.updateSetting("desktopPackagesDisplay", value)');
