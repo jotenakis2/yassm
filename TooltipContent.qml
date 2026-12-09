@@ -164,6 +164,11 @@ QtObject {
     function typedValue(row, text) {
         return row.typed === "value" ? valueMark + text + valueEndMark : text;
     }
+    // A label is one string even when it carries digits: only a value field
+    // may split its numbers into the value/unit types.
+    function labelRun(text) {
+        return labelMark + text + labelEndMark;
+    }
     function sectionRuleChar() {
         if (ctx.sectionRuleStyle === "dots") {
             // An ASCII dot shares the body font's advance. The middle dot is
@@ -494,8 +499,8 @@ QtObject {
 
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
-            const left = row.name.padEnd(nw) + "  " + row.value.padStart(vw);
-            const owner = row.owner ? row.owner.padStart(ow) : "";
+            const left = labelRun(row.name.padEnd(nw)) + "  " + row.value.padStart(vw);
+            const owner = row.owner ? labelRun(row.owner.padStart(ow)) : "";
 
             lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
         }
@@ -558,7 +563,7 @@ QtObject {
         const name = String(label).padStart(labelWidth || 2, "0");
         // The desktop bubble dims the core number: the reading is what matters,
         // the number only marks the column. The bar keeps its plain grid.
-        const nameText = name;
+        const nameText = labelRun(name);
         let entry = nameText + " →" + coreValueMark + String(percent).padStart(3, " ") + "%" + coreValueEndMark;
 
         if (frequencyWidth > 0) {
@@ -638,7 +643,7 @@ QtObject {
         // Fixed fields: PSI values never shift when a digit appears.
         const valueWidth = 6;
         const cells = labels.map(function (label, index) {
-            return labelMark + label.padStart(4) + labelEndMark + "  " + values[index].padStart(valueWidth);
+            return labelRun(label.padStart(4)) + "  " + values[index].padStart(valueWidth);
         });
 
         return spreadThree(cells[0], cells[1], cells[2], width);
@@ -670,7 +675,7 @@ QtObject {
                 }).join(" ".repeat(gap));
             };
             const head = "".padEnd(columnStart) + labels.map(function (label) {
-                return labelMark + label.padStart(valueWidth) + labelEndMark;
+                return labelRun(label.padStart(valueWidth));
             }).join(" ".repeat(gap));
             const someLine = row(Yassm.I18n.t("psi.some"), some);
             const fullLine = row(Yassm.I18n.t("psi.full"), full);
@@ -680,7 +685,7 @@ QtObject {
         const lines = ["".padEnd(labelWidth) + "  " + Yassm.I18n.t("psi.some").padStart(valueWidth) + "  " + Yassm.I18n.t("psi.full").padStart(valueWidth)];
 
         for (let i = 0; i < labels.length; i++) {
-            const line = labelMark + labels[i].padStart(labelWidth) + labelEndMark + "  " + some[i].padStart(valueWidth) + "  " + full[i].padStart(valueWidth);
+            const line = labelRun(labels[i].padStart(labelWidth)) + "  " + some[i].padStart(valueWidth) + "  " + full[i].padStart(valueWidth);
 
             lines.push(line);
         }
@@ -863,7 +868,7 @@ QtObject {
             }
 
             const cell = function (index) {
-                return desktopName(rows[index].target).padEnd(desktopTargetWidth) + "  " + pair(index).padStart(pairWidth) + " " + rows[index].unit;
+                return labelRun(desktopName(rows[index].target).padEnd(desktopTargetWidth)) + "  " + pair(index).padStart(pairWidth) + " " + rows[index].unit;
             };
 
             for (let i = 0; i < mounts.length; i += 2) {
@@ -878,7 +883,7 @@ QtObject {
             // Bar tooltip: the mount at the left edge, the group on the same
             // column as the IO rates and the pressure table.
             for (let i = 0; i < rows.length; i++) {
-                usage.push(spreadCells(rows[i].target, mountValueGroup(rows[i]), diskFloor));
+                usage.push(spreadCells(labelRun(rows[i].target), mountValueGroup(rows[i]), diskFloor));
             }
         }
 
@@ -2304,7 +2309,7 @@ QtObject {
 
                 for (let i = 0; i < missingDeps.length; i++) {
                     const dep = missingDeps[i];
-                    lines.push(dep.name + " — " + Yassm.I18n.t("dep." + dep.name, dep.purpose));
+                    lines.push(labelRun(dep.name + " — " + Yassm.I18n.t("dep." + dep.name, dep.purpose)));
                 }
             }
 
@@ -2327,7 +2332,7 @@ QtObject {
                 const shown = units.slice(0, unitRows);
 
                 for (let i = 0; i < shown.length; i++) {
-                    lines.push(unitName(shown[i]));
+                    lines.push(labelRun(unitName(shown[i])));
                 }
 
                 if (units.length > shown.length) {
@@ -2371,7 +2376,7 @@ QtObject {
                 for (let i = 0; i < shown.length; i++) {
                     const zombie = shown[i];
 
-                    lines.push(String(zombie.pid).padStart(zombiePidWidth) + "  " + safeText(zombie.name).padEnd(zombieNameWidth) + "  " + Yassm.Format.formatDuration(zombie.age).padStart(zombieAgeWidth) + "  ← " + zombie.parentPid + " " + safeText(zombie.parentName));
+                    lines.push(String(zombie.pid).padStart(zombiePidWidth) + "  " + labelRun(safeText(zombie.name).padEnd(zombieNameWidth)) + "  " + Yassm.Format.formatDuration(zombie.age).padStart(zombieAgeWidth) + "  ← " + zombie.parentPid + " " + labelRun(safeText(zombie.parentName)));
                 }
 
                 if (sorted.length > shown.length) {
@@ -2750,7 +2755,7 @@ QtObject {
                 const cell = function (index) {
                     const row = rows[index];
                     const name = row.name.length > nameCap ? row.name.slice(0, nameCap - 1) + "…" : row.name;
-                    const nameText = typedName ? labelMark + name.padEnd(field) + labelEndMark : name.padEnd(field);
+                    const nameText = typedName ? labelRun(name.padEnd(field)) : name.padEnd(field);
                     const text = nameText + "  " + row.value.padStart(valueField) + " " + unit;
 
                     return isDim(row) ? dimMark + text + dimEndMark : text;
@@ -2776,13 +2781,13 @@ QtObject {
                     // Cool sensors are context: anything at or below 35 C.
                     appendGrid(tempRows, "°C", linesFloor(lines), function () {
                         return false;
-                    });
+                    }, true);
                 } else {
                     const floor = barFloor();
 
                     for (let i = 0; i < tempRows.length; i++) {
                         const right = tempRows[i].value.padStart(valueWidth) + " " + "°C";
-                        const text = spreadCells(tempRows[i].name, right, floor);
+                        const text = spreadCells(labelRun(tempRows[i].name), right, floor);
 
                         lines.push(text);
                     }
@@ -2805,7 +2810,7 @@ QtObject {
 
                     for (let i = 0; i < fanRows.length; i++) {
                         const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
-                        const text = spreadCells(labelMark + fanRows[i].name + labelEndMark, right, floor);
+                        const text = spreadCells(labelRun(fanRows[i].name), right, floor);
 
                         lines.push(text);
                     }
