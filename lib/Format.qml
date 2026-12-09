@@ -33,7 +33,7 @@ QtObject {
 
     function formatLoad(value) {
         const number = Number(value);
-        return (Number.isFinite(number) ? number : 0).toFixed(2).padStart(6, " ");
+        return (Number.isFinite(number) ? number : 0).toFixed(1).padStart(6, " ");
     }
 
     // The rounding step follows the displayed unit: at or above ten, MiB and

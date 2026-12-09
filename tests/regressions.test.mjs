@@ -407,6 +407,7 @@ checkFor("The disk colour keeps the raw usage", bar, "diskColor(metrics.diskPerc
 checkFor("The bar cum cell is right-aligned", tooltip, "formatSessionCell");
 checkFor("Cum cells keep no spare cell", format, 'padStart(name.length + 11, " ")');
 checkFor("Wi-Fi band reads in GHz", format, 'return "2 GHz";');
+checkFor("Load averages keep one decimal", format, "(Number.isFinite(number) ? number : 0).toFixed(1).padStart(6, \" \");");
 checkFor("Desktop uptime names the time since boot", tooltip, 'const bootLabel = Yassm.I18n.t("uptime.boot");');
 checkFor("Desktop non-extended uptime reads the time since install", tooltip, 'spreadCells(Yassm.I18n.t("uptime.age"), valueMark + ageText + valueEndMark)');
 checkFor("Large mounts read in TiB", tooltip, "1099511627776");
