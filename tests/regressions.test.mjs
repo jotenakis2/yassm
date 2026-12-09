@@ -338,7 +338,11 @@ checkFor("The bar context keeps the accent switch", bar, "accentFigures: root.ac
 checkFor("The desktop context reads its own switch", bar, "accentFigures: root.desktopAccentFigures,");
 checkFor("The desktop bubble passes its own switch", desktop, "root.host.desktopAccentFigures");
 checkFor("The bubble honours the accent switch", view, "runValue && root.accentFigures ? Yassm.Roles.color(\"value\", root.surface)");
-checkFor("Both surfaces share the section rules", bar, "sectionRuleStyle: root.sectionRuleStyle,");
+checkFor("The bar tooltip keeps its section rules", bar, "sectionRuleStyle: root.sectionRuleStyle,");
+checkFor("The desktop has its own section rules", bar, "sectionRuleStyle: root.desktopSectionRuleStyle,");
+checkFor("Desktop section rules are a setting", bar, 'setting("desktopSectionRuleStyle", "solid")');
+checkFor("Desktop section rules have a setter", bar, "function setDesktopSectionRuleStyle(value)");
+checkFor("Desktop section rules are in settings", panel, 'root.hostWidget.setDesktopSectionRuleStyle(value)');
 checkFor("The pending total sums the three ecosystems", metrics, "readonly property int packagesPending: {");
 checkFor("Pending upgrades come from their script", metrics, "updates.sh");
 checkFor("The upgrade counts are parsed", metrics, "function applyUpdates(content)");

@@ -367,7 +367,7 @@ BarWidget {
         coreDisplay: root.desktopCoreDisplay,
         accentFigures: root.desktopAccentFigures,
         loadPressure: root.desktopLoadPressure,
-        sectionRuleStyle: root.sectionRuleStyle,
+        sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
         mounts: root.mounts,
         maskAddresses: root.desktopMaskAddresses,
@@ -618,6 +618,15 @@ BarWidget {
         if (setting("sectionRules", true) === false) {
             return "none";
         }
+
+        return valid ? value : "solid";
+    }
+
+    // The desktop bubbles keep their own section rule: the bar tooltip and the
+    // desktop can differ.
+    readonly property string desktopSectionRuleStyle: {
+        const value = String(setting("desktopSectionRuleStyle", "solid"));
+        const valid = value === "none" || value === "dashed" || value === "dots" || value === "solid";
 
         return valid ? value : "solid";
     }
@@ -2219,6 +2228,8 @@ BarWidget {
         entry.graphScale = root.graphScale;
         entry.graphRows = root.graphRows;
         entry.desktopGraphRows = root.desktopGraphRows;
+        entry.sectionRuleStyle = root.sectionRuleStyle;
+        entry.desktopSectionRuleStyle = root.desktopSectionRuleStyle;
         // THEME: the three accent switches and the three per-surface role
         // maps. They are copied above too, but naming them keeps an export
         // complete even if the shell settings object is one write behind.
@@ -2253,6 +2264,17 @@ BarWidget {
 
         entry.sectionRuleStyle = value;
         entry.sectionRules = value !== "none";
+        root.settings = entry;
+
+        if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
+            root.bar.shell.updateEntryInline(root.moduleName, entry);
+        }
+    }
+
+    function setDesktopSectionRuleStyle(value) {
+        const entry = root.settingsEntry();
+
+        entry.desktopSectionRuleStyle = value;
         root.settings = entry;
 
         if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
