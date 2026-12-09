@@ -491,6 +491,9 @@ checkTrue("THEME is the last settings section", panel.indexOf('Yassm.I18n.t("set
 checkTrue("Desktop theming is the last THEME subtree", panel.indexOf('Yassm.I18n.t("settings.theme_bar")') < panel.indexOf('Yassm.I18n.t("settings.theme_tooltip")') && panel.indexOf('Yassm.I18n.t("settings.theme_tooltip")') < panel.indexOf('Yassm.I18n.t("settings.theme_desktop")'));
 checkFor("The THEME bar submenu uses the normal ink", panel, 'text: Yassm.I18n.t("settings.theme_bar")\n                            color: Commons.Color.popups.text');
 checkFor("The THEME desktop submenu uses the normal ink", panel, 'text: Yassm.I18n.t("settings.theme_desktop")\n                            color: Commons.Color.popups.text');
+checkFor("The colour popup measures the scrolling viewport", colorDropdown, "trigger.mapToItem(view, 0, 0).y");
+checkFor("The colour popup clamps its left edge", colorDropdown, "view.width - left - width");
+checkFor("The colour popup uses the clamped x", colorDropdown, "x: root.popupX");
 checkFor("The token labels are translated", i18n, '"theme.token.accent"');
 checkFor("Graph rows carry the plot type", tooltip, "const plot = line.startsWith(plotMark);");
 checkFor("The renderer paints the braille type", view, 'linePlot ? Yassm.Roles.color("braille", root.surface)');

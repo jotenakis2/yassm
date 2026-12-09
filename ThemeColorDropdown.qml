@@ -21,19 +21,50 @@ Item {
     property string fontFamily: Style.font.family
     readonly property var popupBorderSpec: Border.localOrSurfaceSpec("popups", "border", Commons.Color.popups.border, Commons.Color.popups.border, Style.normalBorderWidth)
     // The whole token list stays visible: the popup flips above the trigger
-    // when it would run off the bottom of the settings surface.
+    // when it would run off the settings list. The window is full-screen with
+    // a transparent margin, so the flip is measured against the scrolling
+    // list (the visible card), not the window: a popup below the card would
+    // read as detached from the panel even while it is still on screen.
     readonly property real rowHeight: Style.space(28)
     readonly property real rowGap: Style.space(4)
     readonly property real listHeight: root.options.length * root.rowHeight + Math.max(0, root.options.length - 1) * root.rowGap
     readonly property real popupHeight: root.listHeight + Style.space(2)
+    readonly property var viewport: {
+        let item = trigger.parent;
+
+        while (item && !(item instanceof Flickable)) {
+            item = item.parent;
+        }
+
+        return item || null;
+    }
+    readonly property real popupX: {
+        const view = root.viewport;
+
+        if (!view) {
+            return 0;
+        }
+
+        const left = trigger.mapToItem(view, 0, 0).x;
+        const width = Math.max(trigger.width, Style.space(190));
+
+        return Math.min(0, view.width - left - width);
+    }
     readonly property real popupY: {
         const gap = Style.space(2);
         const below = trigger.height + gap;
         const above = -root.popupHeight - gap;
-        const screenHeight = trigger.Window.height;
-        const triggerTop = trigger.mapToItem(null, 0, 0).y;
+        const view = root.viewport;
 
-        return triggerTop + below + root.popupHeight <= screenHeight ? below : above;
+        if (!view) {
+            return below;
+        }
+
+        const top = trigger.mapToItem(view, 0, 0).y;
+        const fitsBelow = top + below + root.popupHeight <= view.height;
+        const fitsAbove = top + above >= 0;
+
+        return fitsBelow || !fitsAbove ? below : above;
     }
 
     signal changed(string value)
@@ -73,6 +104,10 @@ Item {
         const option = root.currentOption();
 
         return option ? root.optionLabel(option) : String(root.value);
+    }
+
+    function openPopup() {
+        popup.open();
     }
 
     function select(option) {
@@ -164,7 +199,7 @@ Item {
         Popup {
             id: popup
 
-            x: 0
+            x: root.popupX
             y: root.popupY
             width: Math.max(trigger.width, Style.space(190))
             closePolicy: Popup.CloseOnPressOutsideParent | Popup.CloseOnEscape
