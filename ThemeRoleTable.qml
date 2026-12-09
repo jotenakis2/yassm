@@ -28,9 +28,9 @@ ColumnLayout {
     readonly property var storedRoles: root.hostWidget ? root.hostWidget.setting(root.settingKey, {}) : ({})
     // A bar widget has icons and boxes, not a bubble title, a graph or a
     // surface. The bubbles have the reverse: no bar icon and no widget box.
-    // The tooltip border row is gone: its colour never reached the bubble
-    // frame (the surface spec supplies the colour and the role only thinned
-    // the alpha).
+    // The border row is gone from both bubble surfaces: its colour never
+    // reached the bubble frame (the surface spec supplies the colour and the
+    // role only thinned the alpha).
     readonly property var roleNames: {
         if (root.surface === "bar") {
             return ["icon", "value", "box", "border"];
@@ -40,11 +40,11 @@ ColumnLayout {
             return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];
         }
 
-        return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface", "border"];
+        return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];
     }
 
-    // The bar table names its own types; the tooltip table says "tooltip"
-    // where the desktop table still says "bubble".
+    // The bar table names its own types; the two bubble surfaces share the
+    // content roles and each names title/surface after itself.
     function roleLabel(name) {
         if (root.surface === "bar") {
             if (name === "border") {
@@ -66,6 +66,19 @@ ColumnLayout {
                 return Yassm.I18n.t("theme.role.tooltip_rule");
             case "surface":
                 return Yassm.I18n.t("theme.role.tooltip_surface");
+            }
+        }
+
+        if (root.surface === "desktop") {
+            switch (String(name)) {
+            case "title":
+                return Yassm.I18n.t("theme.role.desktop_title");
+            case "heading":
+                return Yassm.I18n.t("theme.role.tooltip_heading");
+            case "rule":
+                return Yassm.I18n.t("theme.role.tooltip_rule");
+            case "surface":
+                return Yassm.I18n.t("theme.role.desktop_surface");
             }
         }
 

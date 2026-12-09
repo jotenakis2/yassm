@@ -370,7 +370,10 @@ checkFor("The bar role table lists only bar types", roleTable, 'return ["icon", 
 checkFor("The tooltip title is named after the tooltip", roleTable, 'Yassm.I18n.t("theme.role.tooltip_title")');
 checkFor("The tooltip table drops the border row", roleTable, 'return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];');
 checkFor("The bar accent role uses the accent-figures label", roleTable, 'Yassm.I18n.t("settings.accent_figures")');
-checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "coreValue", "coreBar", "surface", "border"]');
+checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "coreValue", "coreBar", "surface"]');
+checkNotFor("No bubble keeps a border row", roleTable, '"surface", "border"]');
+checkFor("The desktop title is named after the desktop", roleTable, 'Yassm.I18n.t("theme.role.desktop_title")');
+checkFor("The desktop surface is named after the desktop", roleTable, 'Yassm.I18n.t("theme.role.desktop_surface")');
 checkFor("The bar border keeps its own label", roleTable, 'Yassm.I18n.t("theme.role.bar_border")');
 checkFor("The widget border hides its dead colour", roleTable, "readonly property bool tokenUsed");
 checkFor("The token choices carry a swatch", roleTable, "color: Yassm.Roles.swatchColor(token)");
