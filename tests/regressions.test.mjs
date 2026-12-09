@@ -134,7 +134,7 @@ checkFor("The bar NET widths count displayed cells", tooltip, "const padStartCel
 checkFor("Bar sensor rows are two columns", tooltip, "const text = spreadCells(labelRun(tempRows[i].name), right, floor);");
 checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labelRun(fanRows[i].name), right, floor);");
 checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
-checkFor("Bar load rows are two columns", tooltip, "spreadCells(labels[i], loadReading(loads[i]), floor)");
+checkFor("Load data uses one table", tooltip, "const loadRow = function (label, values)");
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
 checkFor("Bar NET rows share the reserved floor", tooltip, "const ioFloor = netFloor();");
 checkFor("Bar RAM default rows are two columns", tooltip, "spreadCells(labels[i], values[i].padStart(valueWidth), floor)");
@@ -243,7 +243,7 @@ checkFor("A no-battery machine still gets a segment", bar, "metrics.hasBattery |
 checkFor("Section rules take the shared width", tooltip, "Number(model.blockWidthChars) || 0");
 checkFor("The core number is a label, same on both surfaces", tooltip, "const nameText = labelRun(name);");
 checkFor("Load interval numbers stay figures", tooltip, 'const labels = ["1 min", "5 min", "15 min"];');
-checkFor("Load labels stay plain", tooltip, "spreadCells(labels[i], loadReading(loads[i]), floor)");
+checkFor("Load labels stay plain", tooltip, 'lines.push(loadRow("", labels.slice(0, count)));');
 checkFor("CPU cores read number → value", tooltip, 'nameText + " →" + coreValueMark + String(percent).padStart(3, " ") + "%" + coreValueEndMark');
 checkFor("Desktop GPU keeps objects and driver on one line", tooltip, "spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor)");
 checkFor("GPU consumption pairs on both surfaces", tooltip, "if (headRows.length === 2) {");
@@ -255,9 +255,9 @@ checkNotFor("Swap rows have no colon", tooltip, 'rows[i].name.padEnd(nameWidth) 
 checkNotFor("GPU driver row is not gated on extended data", tooltip, "ctx.showExtended || ctx.desktop === true");
 checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")]');
 checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(left, gridCell(i + 1))");
-checkFor("Desktop load values are paired at the edges", tooltip, "spreadCells(left, cell(i + 1), 0, 2)");
+checkFor("Desktop load uses the shared data table", tooltip, "lines.push(loadRow(Yassm.I18n.t(\"module.load\"), loadValues.slice(0, count)));");
 checkFor("Desktop load keeps the 15-minute value extended", tooltip, "const count = ctx.showExtended ? loads.length : 2;");
-checkFor("The load labels share one width", tooltip, "return label.padEnd(loadLabelWidth) + \" \" + loadReading(value);");
+checkFor("Load data shares the pressure column layout", tooltip, "const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));");
 checkFor("Swap default reports an active compression pool", tooltip, "lines.push(spreadCells(usage, badges, swapFloor));");
 checkFor("Compression badges wear the small type", tooltip, 'const badges = smallMark + cells.join("  ") + smallEndMark;');
 checkFor("Swap column belongs to the default view", tooltip, "Only the default view takes the column: with extended data");

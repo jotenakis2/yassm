@@ -1004,56 +1004,37 @@ QtObject {
             // stay plain so the renderer types the digits as values and "min"
             // as the unit.
             const labels = ["1 min", "5 min", "15 min"];
-            const loadLabelWidth = 6;
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
             const loadGraphAt = 0;
 
             lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
 
-            const loadReading = function (value) {
-                const percent = Math.round(100 * Number(value) / cores);
-
-                return Yassm.Format.formatLoad(value) + " → " + String(percent).padStart(3, " ") + "%";
+            // The data block uses the same centred interval columns as the
+            // pressure some/full tables: 1 min, 5 min and 15 min are the
+            // headers, then the load average and normalized CPU rows.
+            const count = ctx.showExtended ? loads.length : 2;
+            const loadValues = loads.map(function (value) {
+                return Yassm.Format.formatLoad(value);
+            });
+            const cpuValues = loads.map(function (value) {
+                return String(Math.round(100 * Number(value) / cores)).padStart(3, " ") + "%";
+            });
+            const loadLabelsWidth = Math.max(Yassm.I18n.t("module.load").length, Yassm.I18n.t("module.cpu").length);
+            const loadValueWidth = 6;
+            const loadGap = 2;
+            const loadBlockWidth = count * loadValueWidth + (count - 1) * loadGap;
+            const loadTarget = Math.max(Number(ctx.graphWidthChars) || 0, loadLabelsWidth + 1 + loadBlockWidth);
+            const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));
+            const loadRow = function (label, values) {
+                return label.padEnd(loadColumnStart) + values.map(function (value) {
+                    return value.padStart(loadValueWidth);
+                }).join(" ".repeat(loadGap));
             };
-            const loadCell = function (label, value) {
-                // One label width for the three rows: the 15-minute value sits
-                // under the one-minute one, not one cell further right.
-                return label.padEnd(loadLabelWidth) + " " + loadReading(value);
-            };
 
-            if (ctx.desktop === true) {
-                // The 15-minute average is extended, here as everywhere: only
-                // the two short windows belong to the default view.
-                const count = ctx.showExtended ? loads.length : 2;
-                const cell = function (index) {
-                    const text = loadCell(labels[index], loads[index]);
-
-                    // The one-minute value is the live reading; the averages
-                    // are context and stay in the background.
-                    return text;
-                };
-
-                for (let i = 0; i < count; i += 2) {
-                    const left = cell(i);
-
-                    // The fixed labels and a two-space gap keep the desktop
-                    // pair at 40 cells (the bar keeps its own gap).
-                    lines.push(i + 1 < count ? spreadCells(left, cell(i + 1), 0, 2) : left);
-                }
-            } else {
-                // Bar tooltip: one row per average, the label at the left edge
-                // and the reading on the graph's right edge, like the sensors'
-                // two columns. The 15-minute average stays extended.
-                const count = ctx.showExtended ? loads.length : 2;
-                const floor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
-
-                for (let i = 0; i < count; i++) {
-                    // The one-minute value is the live reading; the averages
-                    // are context and stay in the background.
-                    lines.push(spreadCells(labels[i], loadReading(loads[i]), floor));
-                }
-            }
+            lines.push(loadRow("", labels.slice(0, count)));
+            lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));
+            lines.push(loadRow(Yassm.I18n.t("module.cpu"), cpuValues.slice(0, count)));
 
             if (ctx.loadPressure === true) {
                 // Optional PSI tables in the LOAD bubble: the three average
