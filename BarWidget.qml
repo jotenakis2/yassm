@@ -268,6 +268,7 @@ BarWidget {
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
         graphRows: root.graphRows,
+        graphStyle: root.graphStyle,
         rateScale: root.rateScale,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
@@ -383,6 +384,7 @@ BarWidget {
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
         graphRows: root.desktopGraphRows,
+        graphStyle: root.desktopGraphStyle,
         rateScale: root.desktopRateScale,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
@@ -540,6 +542,10 @@ BarWidget {
 
         return Math.max(2, Math.min(10, value % 2 === 0 ? value : value - 1));
     }
+    // Graph fill: braille dots keep the font's dot gap between rows, filled
+    // blocks touch vertically. Per surface, like the other graph choices.
+    readonly property string graphStyle: setting("graphStyle", "braille") === "blocks" ? "blocks" : "braille"
+    readonly property string desktopGraphStyle: setting("desktopGraphStyle", "braille") === "blocks" ? "blocks" : "braille"
     // NET and DISK are rates: logarithmic by default, linear on request.
     readonly property string rateScale: setting("rateScale", "log") === "linear" ? "linear" : "log"
 
@@ -2267,6 +2273,8 @@ BarWidget {
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
         entry.graphRows = root.graphRows;
+        entry.graphStyle = root.graphStyle;
+        entry.desktopGraphStyle = root.desktopGraphStyle;
         entry.desktopGraphRows = root.desktopGraphRows;
         entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.desktopSectionRuleStyle = root.desktopSectionRuleStyle;
