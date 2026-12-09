@@ -999,10 +999,8 @@ QtObject {
             // Load average on the left, CPU-normalised percentage on the
             // right. Both columns are fixed so the tooltip never jitters.
             const loads = [metrics.load1, metrics.load5, metrics.load15];
-            // Exception to the label rule: the 1, 5 and 15 in "1 min", "5 min"
-            // and "15 min" are readings, not parts of a label. These strings
-            // stay plain so the renderer types the digits as values and "min"
-            // as the unit.
+            // The interval headings are labels: their digits must not be
+            // detached as readings, unlike the Load and CPU values below.
             const labels = ["1 min", "5 min", "15 min"];
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
@@ -1026,13 +1024,15 @@ QtObject {
             const loadBlockWidth = count * loadValueWidth + (count - 1) * loadGap;
             const loadTarget = Math.max(Number(ctx.graphWidthChars) || 0, loadLabelsWidth + 1 + loadBlockWidth);
             const loadColumnStart = Math.max(loadLabelsWidth + 1, Math.floor((loadTarget - loadBlockWidth) / 2));
-            const loadRow = function (label, values) {
+            const loadRow = function (label, values, typedLabel) {
                 return label.padEnd(loadColumnStart) + values.map(function (value) {
-                    return value.padStart(loadValueWidth);
+                    const text = value.padStart(loadValueWidth);
+
+                    return typedLabel ? labelRun(text) : text;
                 }).join(" ".repeat(loadGap));
             };
 
-            lines.push(loadRow("", labels.slice(0, count)));
+            lines.push(loadRow("", labels.slice(0, count), true));
             lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));
             lines.push(loadRow(Yassm.I18n.t("module.cpu"), cpuValues.slice(0, count)));
 
