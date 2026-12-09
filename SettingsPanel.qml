@@ -5119,6 +5119,57 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
+                        visible: root.hostWidget && root.hostWidget.desktopModules.indexOf("packages") >= 0
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.packages_display")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            HoverHandler {
+                                id: desktopPackagesDisplayHover
+                            }
+
+                            PanelToolTip {
+                                visible: desktopPackagesDisplayHover.hovered
+                                text: Yassm.I18n.t("settings.packages_display_tip")
+                            }
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopPackagesDisplay : "total"
+                            options: [
+                                {
+                                    value: "total",
+                                    label: Yassm.I18n.t("settings.packages_total")
+                                },
+                                {
+                                    value: "updates",
+                                    label: Yassm.I18n.t("settings.packages_updates")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopPackagesDisplay) {
+                                    root.hostWidget.updateSetting("desktopPackagesDisplay", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
 
                         WheelHandler {
                             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad

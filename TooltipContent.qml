@@ -2582,13 +2582,11 @@ QtObject {
             lines.push("");
             lines.push(centeredMark + ctx.iconPackage + " " + Yassm.I18n.t("packages.updates"));
 
-            // Same label and count columns as the table above, so the eye can
-            // read the pending count straight down from the installed one.
+            // Same label column as the table above, but the count meets the
+            // table's right edge: a left-aligned pending count left half the
+            // block empty and read as a different, narrower table.
             for (let i = 0; i < pending.length; i++) {
-                const text = pending[i].label.padEnd(labelWidth)
-                    + "  " + count(pending[i].value).padStart(countWidth);
-
-                lines.push(text);
+                lines.push(spreadCells(pending[i].label, count(pending[i].value).padStart(countWidth)));
             }
 
             // The upgrade date closes the block, faint and right-aligned like

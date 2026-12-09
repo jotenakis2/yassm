@@ -464,6 +464,7 @@ BarWidget {
     // Which number the bar Packages segment shows: the installed total or the
     // pending upgrades. The tooltip always carries both.
     readonly property string packagesDisplay: setting("packagesDisplay", "total") === "updates" ? "updates" : "total"
+    readonly property string desktopPackagesDisplay: setting("desktopPackagesDisplay", "total") === "updates" ? "updates" : "total"
     property bool showExtended: setting("extendedTooltips", true)
     property bool showNet: setting("showNet", true)
     // Public-address lookup is a separate opt-in; the provider is named in
@@ -1189,7 +1190,7 @@ BarWidget {
         case "uptime":
             return Yassm.Format.formatUptime(metrics.uptimeSeconds);
         case "packages": {
-            const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
+            const packageValue = root.desktopPackagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
 
             return packageValue >= 0 ? String(packageValue) : "--";
         }
@@ -2142,6 +2143,7 @@ BarWidget {
         entry.showUptime = root.showUptime;
         entry.showPackages = root.showPackages;
         entry.packagesDisplay = root.packagesDisplay;
+        entry.desktopPackagesDisplay = root.desktopPackagesDisplay;
         entry.extendedTooltips = root.showExtended;
         entry.showNet = root.showNet;
         entry.showTemp = root.showTemp;
