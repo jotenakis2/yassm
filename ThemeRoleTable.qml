@@ -37,10 +37,10 @@ ColumnLayout {
         }
 
         if (root.surface === "tooltip") {
-            return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];
+            return ["title", "titleValue", "heading", "rule", "label", "package", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];
         }
 
-        return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];
+        return ["title", "titleValue", "heading", "rule", "label", "package", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];
     }
 
     // The bar table names its own types; the two bubble surfaces share the

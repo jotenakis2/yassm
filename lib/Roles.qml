@@ -26,6 +26,7 @@ Singleton {
         heading: { token: "tooltip.text", opacity: 100 },
         rule: { token: "muted", opacity: 30 },
         label: { token: "muted", opacity: 100 },
+        package: { token: "muted", opacity: 100 },
         header: { token: "muted", opacity: 100 },
         small: { token: "muted", opacity: 50 },
         critical: { token: "urgent", opacity: 100 },

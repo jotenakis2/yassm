@@ -56,6 +56,10 @@ QtObject {
     // not be split into the number/unit types.
     readonly property string labelMark: "\u0017"
     readonly property string labelEndMark: "\u0018"
+    // A pending package name: its own type so the theme can tune it apart
+    // from the labels, and one run so its digits are not split.
+    readonly property string packageMark: "\u0019"
+    readonly property string packageEndMark: "\u001A"
     // Everything in a graph that is not the braille plot: the scale, the peak
     // and the minute ruler. One marker for the whole line, one theme role.
     readonly property string axisMark: "\u0015"
@@ -168,6 +172,9 @@ QtObject {
     // may split its numbers into the value/unit types.
     function labelRun(text) {
         return labelMark + text + labelEndMark;
+    }
+    function packageRun(text) {
+        return packageMark + text + packageEndMark;
     }
     function sectionRuleChar() {
         if (ctx.sectionRuleStyle === "dots") {
@@ -2711,7 +2718,7 @@ QtObject {
 
                 if (ctx.showExtended) {
                     for (let j = 0; j < shownNames[i].length; j++) {
-                        lines.push("  " + labelRun(shownNames[i][j]));
+                        lines.push("  " + packageRun(shownNames[i][j]));
                     }
                 }
             }

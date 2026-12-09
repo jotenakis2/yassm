@@ -381,7 +381,11 @@ checkFor("Upgrade names drop control characters", metrics, '.replace(/[\\u0000-\
 checkFor("The extended packages list their names", tooltip, "const nameLimit = 20;");
 checkFor("The package names stop at twenty", tooltip, "shownCount < nameLimit");
 checkFor("The rest of the packages get a count", tooltip, 'smallMark + "  … +" + moreNames + smallEndMark');
-checkFor("Package names are label runs", tooltip, '"  " + labelRun(shownNames[i][j])');
+checkFor("Package names are package runs", tooltip, '"  " + packageRun(shownNames[i][j])');
+checkFor("Packages have their own type", tooltip, 'readonly property string packageMark');
+checkFor("The packages role has a default", rolesFile, 'package: { token: "muted", opacity: 100 }');
+checkFor("The packages role is in the theme table", roleTable, '"label", "package"');
+checkFor("The renderer paints the package type", view, 'runPackage ? Yassm.Roles.color("package"');
 checkFor("The counts script answers -1 for a missing tool", packagesScript, "printf 'mise_user\\t-1\\n'");
 checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");
@@ -445,7 +449,7 @@ checkFor("The default choice keeps its opacity", rolesFile, "opacity: stored.opa
 checkFor("The role table names its surface", roleTable, "property string surface: \"bar\"");
 checkFor("The bar role table lists only bar types", roleTable, 'return ["icon", "value", "box", "border"];');
 checkFor("The tooltip title is named after the tooltip", roleTable, 'Yassm.I18n.t("theme.role.tooltip_title")');
-checkFor("The tooltip table drops the border row", roleTable, 'return ["title", "titleValue", "heading", "rule", "label", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];');
+checkFor("The tooltip table drops the border row", roleTable, 'return ["title", "titleValue", "heading", "rule", "label", "package", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];');
 checkFor("The bar accent role uses the accent-figures label", roleTable, 'Yassm.I18n.t("settings.accent_figures")');
 checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "coreValue", "coreBar", "surface"]');
 checkNotFor("No bubble keeps a border row", roleTable, '"surface", "border"]');
