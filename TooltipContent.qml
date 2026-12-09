@@ -2409,18 +2409,19 @@ QtObject {
         }
 
         if (key === "uptime") {
-            // The desktop default line is a bubble of its own and keeps the
-            // same "time since boot" wording as the bar tooltip.
             const bootLabel = Yassm.I18n.t("uptime.boot");
             const dateLabel = Yassm.I18n.t("uptime.date");
             const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
 
             if (ctx.desktop === true && !ctx.showExtended) {
-                // One line on the desktop bubble: the boot time at the left
-                // edge, the installation date at the right. No colon, so the
-                // pair stays inside the bubble width. The date is one value
-                // run: only its month letters would otherwise stay a label.
-                const left = bootLabel + "  " + Yassm.Format.formatUptimeLong(metrics.uptimeSeconds);
+                // One line on the desktop bubble: the time since install at
+                // the left edge, the installation date at the right. No colon,
+                // so the pair stays inside the bubble width. The date is one
+                // value run: only its month letters would otherwise stay a
+                // label.
+                const ageDays = installAgeDays();
+                const ageText = ageDays >= 0 ? formatInstallAge(ageDays) : Yassm.I18n.t("common.unknown");
+                const left = Yassm.I18n.t("uptime.age") + "  " + ageText;
                 const right = dateLabel + "  " + valueMark + dateText + valueEndMark;
 
                 return tooltipBlock(Yassm.I18n.t("title.uptime"), spreadCells(left, right));

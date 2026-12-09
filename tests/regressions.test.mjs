@@ -370,6 +370,7 @@ checkFor("The bar cum cell is right-aligned", tooltip, "formatSessionCell");
 checkFor("Cum cells keep no spare cell", format, 'padStart(name.length + 11, " ")');
 checkFor("Wi-Fi band reads in GHz", format, 'return "2 GHz";');
 checkFor("Desktop uptime names the time since boot", tooltip, 'const bootLabel = Yassm.I18n.t("uptime.boot");');
+checkFor("Desktop non-extended uptime reads the time since install", tooltip, 'const left = Yassm.I18n.t("uptime.age") + "  " + ageText;');
 checkFor("Large mounts read in TiB", tooltip, "1099511627776");
 checkFor("A tiny TiB share stays in GiB", tooltip, "usedBytes >= 0.05 * 1099511627776");
 checkFor("Desktop mount names cap at nine cells", tooltip, "const nameCap = 9;");
