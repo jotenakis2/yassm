@@ -2613,7 +2613,28 @@ QtObject {
             }
 
             lines.push("");
-            lines.push(centeredMark + ctx.iconPackage + " " + Yassm.I18n.t("packages.updates"));
+
+            // The updates heading is built at the block width by hand: a
+            // centered section line lets padLine and the glyph advances pick
+            // a different width, which is what made this tooltip map and
+            // unmap depending on the font metrics of the moment.
+            const updatesLabel = Yassm.I18n.t("packages.updates");
+            let updatesLine = updatesLabel;
+
+            if (ctx.sectionRuleStyle !== "none") {
+                const ruleChar = sectionRuleChar();
+                const ruleSpace = Math.max(2, blockWidth - visibleCells(updatesLabel) - 2);
+                const left = Math.floor(ruleSpace / 2);
+                const right = ruleSpace - left;
+
+                updatesLine = faintMark + ruleChar.repeat(left) + faintEndMark + " " + updatesLabel + " " + faintMark + ruleChar.repeat(right) + faintEndMark;
+            } else {
+                const indent = Math.max(0, Math.floor((blockWidth - visibleCells(updatesLabel)) / 2));
+
+                updatesLine = " ".repeat(indent) + updatesLabel;
+            }
+
+            lines.push(updatesLine);
 
             // Same label column as the table above, with the count meeting
             // the block's right edge.
