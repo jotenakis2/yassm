@@ -980,14 +980,15 @@ BarWidget {
         }
 
         if (showPackages && collected["packages"] !== false) {
-            // Same builder as every other segment, but the field is five
-            // cells wide: the grand total already reads four digits, so a
-            // four-cell field would leave no padding cell and the icon gap
-            // would collapse against the neighbouring segments.
+            // The field follows the number shown: the pending-upgrade count
+            // keeps four cells, the installed total reads four digits and
+            // keeps five. PadStart only grows the field when a value outruns
+            // it.
             const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
+            const packageWidth = root.packagesDisplay === "updates" ? 4 : 5;
 
             if (packageValue >= 0) {
-                segments.push(makeSegment("packages", root.packageIcon(), packageValue, "", "packages", 5));
+                segments.push(makeSegment("packages", root.packageIcon(), packageValue, "", "packages", packageWidth));
             }
         }
 

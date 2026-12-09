@@ -331,7 +331,8 @@ checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)'
 checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');
 checkFor("Packages have a Clicks row", panel, 'key: "packages",');
 checkFor("A package count is not a ratio", bar, 'if (segment.kind === "packages") {');
-checkFor("The package count reserves five cells", bar, 'makeSegment("packages", root.packageIcon(), packageValue, "", "packages", 5)');
+checkFor("The package count pads its reading", bar, 'const packageWidth = root.packagesDisplay === "updates" ? 4 : 5;');
+checkFor("The package count uses its field width", bar, 'makeSegment("packages", root.packageIcon(), packageValue, "", "packages", packageWidth)');
 checkFor("The packages segment can show pending updates", bar, 'const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;');
 checkFor("The packages display is a setting", bar, 'setting("packagesDisplay", "total")');
 checkFor("The packages display is exported", bar, "entry.packagesDisplay = root.packagesDisplay;");
