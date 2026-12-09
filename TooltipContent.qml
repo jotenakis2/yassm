@@ -464,10 +464,14 @@ QtObject {
         return out;
     }
 
-    function processTable(entries, memory) {
-        let nameWidth = 0;
+    function processTable(entries, memory, valueColumn) {
+        const nameColumn = 15;
+        // The owner column is fixed: the process list changes with what runs,
+        // and sizing it from the widest user made the whole bubble widen the
+        // moment a long system account (systemd-resolve) appeared.
+        const ownerColumn = 15;
         let valueWidth = 0;
-        let ownerWidth = 0;
+        let hasOwner = false;
         const rows = [];
 
         for (let i = 0; i < entries.length; i++) {
@@ -475,9 +479,8 @@ QtObject {
             const value = memory ? Yassm.Format.formatKib(entries[i].value) : entries[i].value.toFixed(1) + "%";
             const owner = entries[i].uid === undefined ? "" : safeText(Yassm.SystemMetrics.userName(entries[i].uid));
 
-            nameWidth = Math.max(nameWidth, name.length);
             valueWidth = Math.max(valueWidth, value.length);
-            ownerWidth = Math.max(ownerWidth, owner.length);
+            hasOwner = hasOwner || owner !== "";
             rows.push({
                 name: name,
                 value: value,
@@ -487,12 +490,13 @@ QtObject {
 
         return {
             rows: rows,
-            nameWidth: nameWidth,
+            nameWidth: nameColumn,
             valueWidth: valueWidth,
-            ownerWidth: ownerWidth,
+            ownerWidth: hasOwner ? ownerColumn : 0,
             // Name + gap + value + optional gap and owner, exactly as
-            // appendTableRows renders it.
-            rowWidth: nameWidth + 2 + valueWidth + (ownerWidth > 0 ? 2 + ownerWidth : 0)
+            // appendTableRows renders it: the rendered columns are fixed, so
+            // the reserve must be too.
+            rowWidth: nameColumn + 2 + (Number(valueColumn) || 10) + (hasOwner ? 2 + ownerColumn : 0)
         };
     }
 
@@ -500,14 +504,19 @@ QtObject {
         const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
         const ow = table.ownerWidth || 0;
+        const clip = function (text, width) {
+            const value = String(text);
+
+            return value.length > width ? value.slice(0, Math.max(0, width - 1)) + "…" : value;
+        };
         // The owner column ends on the block's right edge, not merely on the
         // widest owner: spreadCells pushes it to the current floor.
         const floor = linesFloor(lines);
 
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
-            const left = labelRun(row.name.padEnd(nw)) + "  " + row.value.padStart(vw);
-            const owner = row.owner ? labelRun(row.owner.padStart(ow)) : "";
+            const left = labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
+            const owner = row.owner ? labelRun(clip(row.owner, ow).padStart(ow)) : "";
 
             lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
         }
@@ -1150,7 +1159,7 @@ QtObject {
 
             }
             const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
-            const table = withProcesses ? processTable(ctx.processMemory, true) : [];
+            const table = withProcesses ? processTable(ctx.processMemory, true, 10) : [];
             const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0) : 0;
             const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
             // Fixed columns: the process list follows the bar refresh and the
@@ -1454,7 +1463,7 @@ QtObject {
 
             // The graph opens the tooltip: the usage split reads under it.
             const graphAt = 0;
-            const table = withProcesses ? processTable(ctx.processCpu, false) : [];
+            const table = withProcesses ? processTable(ctx.processCpu, false, 6) : [];
             const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
 
             if (cores.length > 0) {
