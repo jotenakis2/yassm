@@ -12,6 +12,9 @@ Item {
     id: root
 
     property string title: ""
+    // The module glyph drawn before the title, empty for none. It shares the
+    // title's font and colour, like the desktop bubble's logo.
+    property string titleIcon: ""
     // [{ text, heading, bold }], as produced by BarWidget.parseContent().
     property var lines: []
     property string fontFamily: Style.font.family
@@ -86,6 +89,15 @@ Item {
     readonly property string coreBarMark: "\u001E"
     readonly property string coreBarEndMark: "\u001F"
 
+    readonly property string titleText: {
+        const text = String(root.title);
+
+        if (root.titleIcon === "") {
+            return text;
+        }
+
+        return text !== "" ? root.titleIcon + " " + text : root.titleIcon;
+    }
     // The right-aligned value shares the title row: reserve both, or a short
     // title and a longer value overlap.
     readonly property real titleRowWidth: tooltipTitle.implicitWidth + (tooltipValue.visible ? tooltipValue.implicitWidth + Style.space(8) + root.titleValueMargin : 0)
@@ -348,7 +360,7 @@ Item {
         anchors.left: parent.left
         width: root.alignTitleLeft ? root.width : implicitWidth
         textFormat: Text.PlainText
-        text: root.title
+        text: root.titleText
         color: Yassm.Roles.color("title", root.surface)
         font.family: root.fontFamily
         font.pixelSize: Style.font.body

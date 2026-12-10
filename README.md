@@ -471,7 +471,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
 - **Bar tooltips**: extended data, show plot with its scale and network & disk
   scale, mask addresses (only while the bar has NET), section
   separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
-  opacity, secondary text opacity and processes shown;
+  the module icon and the value in the title, opacity, secondary text opacity and processes shown;
 - **Desktop widgets**: extended data, show plot with its scale and network &
   disk scale, screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, core display (Text or

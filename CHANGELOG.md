@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The bar tooltips can wear the module icon.** Settings → Bar tooltips gains
+  *Icon in the title*: the module's glyph sits before the title, like a desktop
+  bubble, with the NET segments sharing the wifi or ethernet glyph. Off by
+  default, so the title is unchanged until it is turned on.
+
 - **The bar keeps the bar's ink.** A THEME role left at Default — and the Text
   token — is the bar's own foreground: the theme colour on an opaque or glassy
   bar, and the black or white the shell picks against the wallpaper while the

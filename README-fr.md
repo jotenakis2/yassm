@@ -514,8 +514,8 @@ quand c'est utile :
 - **Infobulles de barre** : données étendues, afficher le graphique avec son
   échelle et l'échelle réseau et disque, masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
-  affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, opacité, opacité du texte secondaire
-  et processus affichés ;
+  affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, l'icône du module et la valeur dans le
+  titre, opacité, opacité du texte secondaire et processus affichés ;
 - **Widgets de bureau** : données étendues, afficher le graphique avec son
   échelle et l'échelle réseau et disque, écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,

@@ -509,6 +509,9 @@ BarWidget {
     // Bar tooltips can repeat the module's bar reading at the right of their
     // title, the way a desktop bubble already does.
     readonly property bool tooltipTitleValue: setting("tooltipTitleValue", false) === true
+    // And they can wear the module's icon before the title, like a desktop
+    // bubble. Off by default: an existing tooltip keeps its exact title.
+    readonly property bool tooltipTitleIcon: setting("tooltipTitleIcon", false) === true
     property bool showNet: setting("showNet", true)
     // Public-address lookup is a separate opt-in; the provider is named in
     // Settings → Data. Off means the WAN row stays local and reads `--`.
@@ -1310,6 +1313,16 @@ BarWidget {
         const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
 
         return root.desktopModuleValue(module);
+    }
+
+    // The title icon follows the same module mapping as the title value: the
+    // two NET segments and the offline one all wear the NET glyph (wifi or
+    // ethernet), and every other key is its own module.
+    function titleIconFor(segment) {
+        const key = String(segment);
+        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
+
+        return root.desktopTitleIcon(module);
     }
 
     function desktopModuleValue(key) {
@@ -2261,6 +2274,7 @@ BarWidget {
         entry.compact = root.compact;
         entry.desktopCompact = root.desktopCompact;
         entry.tooltipTitleValue = root.tooltipTitleValue;
+        entry.tooltipTitleIcon = root.tooltipTitleIcon;
         entry.showNet = root.showNet;
         entry.showTemp = root.showTemp;
         entry.showLoad = root.showLoad;
@@ -3157,6 +3171,7 @@ BarWidget {
                 alignTitleLeft: root.tooltipTitleValue
                 titleValue: root.tooltipTitleValue ? root.titleValueFor(root.hoveredSegment) : ""
                 titleValueMargin: root.tooltipTitleValue ? Style.space(10) : 0
+                titleIcon: root.tooltipTitleIcon ? root.titleIconFor(root.hoveredSegment) : ""
             }
         }
     }

@@ -434,6 +434,12 @@ checkFor("The title value is exported", bar, "entry.tooltipTitleValue = root.too
 checkFor("The title value is in bar tooltips", panel, 'updateSetting("tooltipTitleValue", !checked)');
 checkFor("The title value leaves room for the pin", view, "anchors.rightMargin: root.titleValueMargin");
 checkFor("The bar tooltip reserves the pin in the title row", bar, "titleValueMargin: root.tooltipTitleValue ? Style.space(10) : 0");
+checkFor("The bar tooltip can wear the title icon", bar, 'setting("tooltipTitleIcon", false)');
+checkFor("The bar tooltip passes its title icon", bar, 'titleIcon: root.tooltipTitleIcon ? root.titleIconFor(root.hoveredSegment) : ""');
+checkFor("The title icon follows the module", bar, "return root.desktopTitleIcon(module);");
+checkFor("The title icon is exported", bar, "entry.tooltipTitleIcon = root.tooltipTitleIcon;");
+checkFor("The title icon is in bar tooltips", panel, 'updateSetting("tooltipTitleIcon", !checked)');
+checkFor("The view draws the icon before the title", view, 'return text !== "" ? root.titleIcon + " " + text : root.titleIcon;');
 checkFor("The desktop NET upload arrow takes the plot's dim run", tooltip, 'ioCell(dimMark + "↑" + dimEndMark,');
 checkFor("NET uses the band formatter", tooltip, "Yassm.Format.formatBand(metrics.wifiFreqMhz)");
 checkFor("Desktop latency is justified", tooltip, 'spreadCells(latencyHost, latency, netFloor())');
