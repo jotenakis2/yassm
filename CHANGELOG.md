@@ -5,6 +5,15 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The bar keeps the bar's ink.** A THEME role left at Default — and the Text
+  token — is the bar's own foreground: the theme colour on an opaque or glassy
+  bar, and the black or white the shell picks against the wallpaper while the
+  bar is clear. With Adaptive colors off, the icons, the values and the widget
+  boxes all take that ink, so the bar stays legible on a light wallpaper as
+  well as a dark one; an explicit token still wins, and with Adaptive colors on
+  the thresholds keep the values. The bar tooltips and desktop widgets are
+  unchanged.
+
 - **One appearance model for the bar and its bubbles.** The bar widget, the
   bar tooltips and the desktop widgets share one set of role names and defaults:
   titles, headings, labels, small notes, alerts, numbers, units, table headers,

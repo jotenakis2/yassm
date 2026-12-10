@@ -93,6 +93,12 @@ ColumnLayout {
         return Math.round(Yassm.Roles.opacity(name, root.surface) * 100);
     }
 
+    // The host bar's ink, for the Default swatch and the Text token on the bar
+    // surface: it is black or white against the wallpaper while the bar is
+    // clear, and the theme foreground otherwise. The panel is not the bar, so
+    // it reads the bar rather than its own colour.
+    readonly property color barInk: root.hostWidget && root.hostWidget.bar ? root.hostWidget.bar.barForeground : Commons.Color.foreground
+
     // The stored token, or "default" when this surface has no override for the
     // role. A stored literal "default" keeps its slider opacity.
     function tokenChoice(name) {
@@ -108,7 +114,13 @@ ColumnLayout {
     function defaultColor(name) {
         const fallback = Yassm.Roles.defaults[String(name)];
 
-        return Yassm.Roles.swatchColor(fallback ? fallback.token : "muted");
+        // With the threshold colours off, Default is the bar ink for every bar
+        // role, whatever its built-in token, so the swatch shows the ink.
+        if (root.surface === "bar" && root.hostWidget && root.hostWidget.setting("showColors", true) !== true) {
+            return Yassm.Roles.swatchColor("foreground", "bar", root.barInk);
+        }
+
+        return Yassm.Roles.swatchColor(fallback ? fallback.token : "muted", root.surface, root.barInk);
     }
 
     function writeRole(name, token, opacityValue) {
@@ -192,7 +204,7 @@ ColumnLayout {
                         list.push({
                             value: token,
                             label: Yassm.I18n.t("theme.token." + token),
-                            color: Yassm.Roles.swatchColor(token)
+                            color: Yassm.Roles.swatchColor(token, root.surface, root.barInk)
                         });
                     }
 

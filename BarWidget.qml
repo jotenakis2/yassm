@@ -1351,9 +1351,38 @@ BarWidget {
         return segmentMap[key] !== undefined;
     }
 
+    // The host bar's ink. On an opaque or glassy bar it is the theme
+    // foreground; on a clear one the shell picks black or white against the
+    // wallpaper underneath. Reading it back keeps YASSM as legible as the
+    // built-in widgets, which all draw with bar.barForeground.
+    readonly property color barInk: root.bar ? root.bar.barForeground : Commons.Color.foreground
+
+    // One bar role, resolved on the bar surface. Default means "the bar's own
+    // ink": with the threshold colours off, the icon, the values and the
+    // boxes all follow the wallpaper-adaptive colour, which is what the roles
+    // used to do before the THEME tables pinned them to the theme palette. A
+    // chosen token always wins; on the bar, Text is the ink too (see
+    // Roles.tokenColor). With the thresholds on, a Default icon keeps the
+    // theme foreground and a Default value keeps the accent, so the state
+    // palette reads as before.
+    function barRoleColor(name) {
+        if (Yassm.Roles.isDefault(name, "bar")) {
+            if (root.showColors) {
+                return Yassm.Roles.color(name, "bar");
+            }
+
+            // Default follows the ink, and the role's slider still thins it.
+            const ink = root.barInk;
+
+            return Qt.rgba(ink.r, ink.g, ink.b, ink.a * Yassm.Roles.opacity(name, "bar"));
+        }
+
+        return Yassm.Roles.color(name, "bar", 1, root.barInk);
+    }
+
     function segmentIconColor(key) {
         if (root.paletteMissing || !root.showColors) {
-            return Yassm.Roles.color("icon");
+            return root.barRoleColor("icon");
         }
 
         const metrics = Yassm.SystemMetrics;
@@ -1367,7 +1396,7 @@ BarWidget {
         }
 
         if (key !== "power" || !metrics.hasBattery) {
-            return Yassm.Roles.color("icon");
+            return root.barRoleColor("icon");
         }
 
         // On mains power, charging or held at a charge threshold, the battery
@@ -1376,15 +1405,15 @@ BarWidget {
             return Yassm.ThemePalette.green;
         }
 
-        return Yassm.Roles.color("icon");
+        return root.barRoleColor("icon");
     }
 
     // The accent belongs to the Colors mode: unchecked, the bar keeps its plain
     // colour. Checked, a value wears the accent unless its threshold answers
     // (and the packages count keeps its red while an upgrade waits). The icon
-    // always keeps the plain foreground, so value and picture differ.
+    // keeps the bar ink, so value and picture differ.
     function segmentColor(key) {
-        const accent = Yassm.Roles.color("value");
+        const accent = root.barRoleColor("value");
 
         if (root.paletteMissing) {
             return button.foreground;
@@ -2932,7 +2961,7 @@ BarWidget {
                     implicitWidth: segmentContent.implicitWidth + paddingX * 2
                     implicitHeight: segmentContent.implicitHeight + paddingY * 2
                     radius: root.showBoxes ? Style.space(root.boxRadius) : 0
-                    color: root.showBoxes ? Yassm.Roles.color("box") : "transparent"
+                    color: root.showBoxes ? root.barRoleColor("box") : "transparent"
                     border.width: root.showBoxes ? root.boxBorder : 0
                     border.color: root.showBoxes ? Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b, 0.20 * Yassm.Roles.opacity("border")) : "transparent"
 

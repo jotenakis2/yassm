@@ -425,6 +425,15 @@ one of the three ecosystems has an upgrade waiting.
 Thresholds are editable per family in Settings. With Adaptive colors on, the battery
 icon turns green on mains power while the value keeps the normal bar colour.
 
+The bar also keeps the bar's own ink. A THEME role left at **Default** — and
+the **Text** token — is the bar's foreground: the theme colour on an opaque or
+glassy bar, and the black or white the shell picks against the wallpaper while
+the bar is clear. With **Adaptive colors** off, the icons, the values and the
+widget boxes all take that ink, so YASSM stays legible on a light wallpaper
+and on a dark one; a chosen token (Accent, Green, …) still wins, and with
+Adaptive colors on the thresholds keep the values. The bar tooltips and the
+desktop widgets are not affected: their Default stays the theme colour.
+
 ## Alerts
 
 The module stays hidden until something is wrong: a failed systemd unit, a

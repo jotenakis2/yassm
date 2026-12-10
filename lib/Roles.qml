@@ -66,8 +66,10 @@ Singleton {
 
     // A swatch shows the token itself, at full strength: the role's opacity is
     // the slider's business, and a 10 % swatch would hide its own colour.
-    function swatchColor(token) {
-        const colour = root.tokenColor(token);
+    // `barInk` is the host bar's foreground, which the bar surface resolves
+    // "foreground" to; the bubbles pass nothing and keep the theme colour.
+    function swatchColor(token, surface, barInk) {
+        const colour = root.tokenColor(token, surface, barInk);
 
         return Qt.rgba(colour.r, colour.g, colour.b, 1);
     }
@@ -109,11 +111,28 @@ Singleton {
         return root.defaults[key] || root.defaults.label;
     }
 
+    // True when this surface has no colour choice of its own for the role: no
+    // stored override, or a stored literal "default". The bar reads this to
+    // give a Default icon or value the wallpaper-adaptive ink.
+    function isDefault(name, surface) {
+        const stored = root.overridesFor(surface)[String(name)];
+
+        return !(stored && typeof stored === "object") || String(stored.token) === "default";
+    }
+
     // The closed token list. `accent` and the ANSI names are the only colours
     // a role may name; everything else is the theme's own surface colour.
-    function tokenColor(token) {
+    // On the bar surface, "foreground" is the bar's own ink (`barInk`): it is
+    // the theme foreground on an opaque or glassy bar, and the black or white
+    // the shell picks against the wallpaper on a clear one. The bubbles pass
+    // no ink and keep the plain theme foreground.
+    function tokenColor(token, surface, barInk) {
         switch (String(token)) {
         case "foreground":
+            if (String(surface) === "bar" && barInk !== undefined && barInk !== null) {
+                return barInk;
+            }
+
             return Commons.Color.foreground;
         case "muted":
             return Commons.Color.muted;
@@ -152,8 +171,8 @@ Singleton {
         return Math.max(0, Math.min(100, Number(root.role(name, surface).opacity))) / 100;
     }
 
-    function color(name, surface, opacityMultiplier) {
-        const base = root.tokenColor(root.role(name, surface).token);
+    function color(name, surface, opacityMultiplier, barInk) {
+        const base = root.tokenColor(root.role(name, surface).token, surface, barInk);
         const alpha = base.a * root.opacity(name, surface) * (opacityMultiplier === undefined ? 1 : Number(opacityMultiplier));
 
         // The token's own alpha is kept: a surface is often semi-transparent

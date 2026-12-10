@@ -363,7 +363,7 @@ checkFor("The bar total spans the three ecosystems", metrics, "readonly property
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
 checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red");
-checkFor("Bar values wear the accent role", bar, 'const accent = Yassm.Roles.color("value");');
+checkFor("Bar values wear the accent role", bar, 'const accent = root.barRoleColor("value");');
 checkFor("Bubble numbers split into their own run", view, "push(parts[i], isNumber, false);");
 checkFor("Accent figures is a bar setting", bar, 'setting("accentFigures", true)');
 checkFor("Accent figures is a desktop setting", bar, 'setting("desktopAccentFigures", true)');
@@ -472,7 +472,15 @@ checkFor("The desktop title is named after the desktop", roleTable, 'Yassm.I18n.
 checkFor("The desktop surface is named after the desktop", roleTable, 'Yassm.I18n.t("theme.role.desktop_surface")');
 checkFor("The bar border keeps its own label", roleTable, 'Yassm.I18n.t("theme.role.bar_border")');
 checkFor("The widget border hides its dead colour", roleTable, "readonly property bool tokenUsed");
-checkFor("The token choices carry a swatch", roleTable, "color: Yassm.Roles.swatchColor(token)");
+checkFor("The token choices carry a swatch", roleTable, "color: Yassm.Roles.swatchColor(token, root.surface, root.barInk)");
+checkFor("The bar ink is the host bar's foreground", bar, "readonly property color barInk: root.bar ? root.bar.barForeground : Commons.Color.foreground");
+checkFor("A Default bar role follows the ink when the thresholds are off", bar, "return Qt.rgba(ink.r, ink.g, ink.b, ink.a * Yassm.Roles.opacity(name, \"bar\"));");
+checkFor("A Default bar role keeps its opacity slider", bar, "ink.a * Yassm.Roles.opacity(name, \"bar\")");
+checkFor("The bar icons read the bar ink", bar, 'return root.barRoleColor("icon");');
+checkFor("The bar boxes read the bar ink", bar, 'root.showBoxes ? root.barRoleColor("box") : "transparent"');
+checkFor("The role table knows a Default role", rolesFile, "function isDefault(name, surface)");
+checkFor("Text is the bar ink on the bar surface", rolesFile, 'if (String(surface) === "bar" && barInk !== undefined && barInk !== null) {');
+checkFor("The bar Default swatch shows the ink", roleTable, 'return Yassm.Roles.swatchColor("foreground", "bar", root.barInk);');
 checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdown {");
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
 checkFor("The colour selector paints each option", colorDropdown, "color: root.optionColor(optionRow.modelData)");

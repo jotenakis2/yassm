@@ -463,6 +463,16 @@ est alarmante. Les seuils sont modifiables par famille dans les Réglages. Avec
 Couleurs adaptatives, l'icône de batterie passe au vert sur secteur ; la valeur garde la
 couleur normale de la barre.
 
+La barre garde aussi sa propre encre. Un rôle THÈME laissé sur **Défaut** — et le
+jeton **Texte** — prend l'avant-plan de la barre : la couleur du thème sur une barre
+opaque ou vitrée, et le noir ou le blanc choisi par le shell face au fond d'écran
+quand la barre est transparente. Avec **Couleurs adaptatives** désactivé, les icônes,
+les valeurs et les boîtes des widgets prennent tous cette encre : YASSM reste lisible
+sur un fond clair comme sur un fond sombre ; un jeton choisi (Accent, Vert, …) garde
+la main, et avec Couleurs adaptatives activé les seuils continuent de colorer les
+valeurs. Les infobulles de barre et les widgets de bureau ne changent pas : leur
+Défaut reste la couleur du thème.
+
 ## Alertes
 
 Le module reste masqué tant que tout va bien : unité systemd en échec, zombie
