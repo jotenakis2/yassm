@@ -43,6 +43,26 @@ Item {
         font.pixelSize: Style.font.body
     }
 
+    // The plot rows are one text line each. A normal line box keeps the font's
+    // leading and the descender space empty, so consecutive braille or block
+    // rows leave a light stripe between them and the graph reads as scattered
+    // sparkles. Each row only needs its glyphs' ink height: one ink height
+    // apart, the rows touch without overlapping. The two ramps do not share
+    // one height (a full block is taller than the line box, a braille cell is
+    // shorter), so the row measures the glyph it actually draws.
+    readonly property real blockInkHeight: Math.ceil(Number(bodyMetrics.tightBoundingRect("█").height) || Style.font.body * 0.8)
+    readonly property real brailleInkHeight: Math.ceil(Number(bodyMetrics.tightBoundingRect("⣿").height) || Style.font.body * 0.8)
+
+    function plotRowHeight(text) {
+        const source = String(text || "");
+
+        if (/[\u2800-\u28FF]/.test(source)) {
+            return root.brailleInkHeight;
+        }
+
+        return root.blockInkHeight;
+    }
+
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
     readonly property string dimEndMark: "\u0005"
@@ -380,7 +400,10 @@ Item {
                 readonly property color textColor: lineHeading ? Yassm.Roles.color("heading", root.surface) : (linePlot ? Yassm.Roles.color("braille", root.surface) : Yassm.Roles.color("label", root.surface))
 
                 implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
-                implicitHeight: split ? runRow.implicitHeight : plainLine.implicitHeight
+                // A plot row advances by the glyphs' ink height only: the
+                // empty leading of the line box is not drawn, so the graph's
+                // rows meet. Other rows keep their full line box.
+                implicitHeight: linePlot ? root.plotRowHeight(body) : (split ? runRow.implicitHeight : plainLine.implicitHeight)
                 // Never size the line from the Column: a right-aligned line
                 // that feeds column.width back into its own width makes the
                 // Column grow-only, so its footer keeps the width of the

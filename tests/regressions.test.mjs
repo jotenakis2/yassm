@@ -286,6 +286,10 @@ checkFor("Graph style is a bar setting", bar, 'setting("graphStyle", "braille")'
 checkFor("Graph style is a desktop setting", bar, 'setting("desktopGraphStyle", "braille")');
 checkFor("The graph reads the surface style", tooltip, 'ctx.graphStyle === "blocks"');
 checkFor("Graph blocks touch vertically", tooltip, 'const ramp = " ▁▂▃▄▅▆▇█";');
+checkFor("A non-empty block column keeps its sliver", tooltip, "fraction > 0 ? ramp.charAt(Math.max(1, Math.round(fraction))) : ramp.charAt(0)");
+checkFor("The plot rows advance by their glyph ink", view, "implicitHeight: linePlot ? root.plotRowHeight(body)");
+checkFor("Braille rows measure the braille ink", view, 'tightBoundingRect("⣿")');
+checkFor("Block rows measure the block ink", view, 'tightBoundingRect("█")');
 checkFor("Graph style is in bar tooltips", panel, 'updateSetting("graphStyle", value)');
 checkFor("Graph style is in desktop widgets", panel, 'updateSetting("desktopGraphStyle", value)');
 checkFor("Compact removes the section gaps", tooltip, "ctx.compact === true ? raw.filter");

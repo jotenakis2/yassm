@@ -424,7 +424,11 @@ QtObject {
                         dimmed = dim;
                     }
 
-                    text += ramp.charAt(Math.round(fraction));
+                    // Any column with ink shows at least one eighth of a block.
+                    // Rounding a sliver down to a space left holes along the
+                    // baseline, so a quiet rate plot read as scattered sparkles
+                    // instead of a filled area.
+                    text += fraction > 0 ? ramp.charAt(Math.max(1, Math.round(fraction))) : ramp.charAt(0);
                 }
 
                 if (dimmed) {
