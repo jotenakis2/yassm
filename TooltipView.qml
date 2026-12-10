@@ -63,6 +63,20 @@ Item {
         return root.blockInkHeight;
     }
 
+    // The glyphs' ink does not start at the top of the text line: the
+    // baseline sits at the font ascent, and the tight rectangle says how far
+    // above/below it the dots or blocks reach. Shift the row by that offset so
+    // the ink fills its ink-height box exactly: the rows touch, and the last
+    // one stops on the axis instead of spilling over it.
+    function plotInkOffset(text) {
+        const source = String(text || "");
+        const tight = /[\u2800-\u28FF]/.test(source)
+            ? bodyMetrics.tightBoundingRect("⣿")
+            : bodyMetrics.tightBoundingRect("█");
+
+        return -(Number(bodyMetrics.ascent) + Number(tight.top));
+    }
+
     readonly property string boldMark: "\u0003"
     readonly property string dimMark: "\u0004"
     readonly property string dimEndMark: "\u0005"
@@ -463,6 +477,7 @@ Item {
                     id: plainLine
 
                     visible: !tooltipLine.split
+                    y: tooltipLine.linePlot ? root.plotInkOffset(tooltipLine.body) : 0
                     textFormat: Text.PlainText
                     text: tooltipLine.body
                     color: tooltipLine.textColor
@@ -477,6 +492,7 @@ Item {
 
                     visible: tooltipLine.split
                     x: tooltipLine.alignRight ? column.width - runRow.implicitWidth : 0
+                    y: tooltipLine.linePlot ? root.plotInkOffset(tooltipLine.body) : 0
 
                     Repeater {
                         model: runModel

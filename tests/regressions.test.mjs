@@ -288,6 +288,8 @@ checkFor("The graph reads the surface style", tooltip, 'ctx.graphStyle === "bloc
 checkFor("Graph blocks touch vertically", tooltip, 'const ramp = " ▁▂▃▄▅▆▇█";');
 checkFor("A non-empty block column keeps its sliver", tooltip, "fraction > 0 ? ramp.charAt(Math.max(1, Math.round(fraction))) : ramp.charAt(0)");
 checkFor("The plot rows advance by their glyph ink", view, "implicitHeight: linePlot ? root.plotRowHeight(body)");
+checkFor("The plot rows sit on their ink", view, "y: tooltipLine.linePlot ? root.plotInkOffset(tooltipLine.body) : 0");
+checkFor("The ink offset follows the baseline", view, "Number(bodyMetrics.ascent) + Number(tight.top)");
 checkFor("Braille rows measure the braille ink", view, 'tightBoundingRect("⣿")');
 checkFor("Block rows measure the block ink", view, 'tightBoundingRect("█")');
 checkFor("Graph style is in bar tooltips", panel, 'updateSetting("graphStyle", value)');
