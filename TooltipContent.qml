@@ -388,62 +388,6 @@ QtObject {
             logSpan = Math.log2(top / logFloor);
         }
 
-        // Filled blocks: one cell per sample bucket, eight levels per text
-        // row. The glyphs touch vertically, which closes the dot gap braille
-        // leaves between the graph's rows.
-        if (ctx.graphStyle === "blocks") {
-            const ramp = " ▁▂▃▄▅▆▇█";
-            const blockLevels = rows * 8;
-            const blockLevelFor = function (value) {
-                if (logFloor > 0) {
-                    if (!(value > 0)) {
-                        return 0;
-                    }
-
-                    return Math.max(0, Math.min(blockLevels, (Math.log2(Math.max(value, logFloor)) - Math.log2(logFloor)) / logSpan * blockLevels));
-                }
-
-                return (Math.max(0, value - floor)) / Math.max(1, scale - floor) * blockLevels;
-            };
-            const blockOut = [];
-
-            for (let row = 0; row < rows; row++) {
-                let text = "";
-                let dimmed = false;
-                const base = (rows - 1 - row) * 8;
-
-                for (let glyph = 0; glyph < glyphs; glyph++) {
-                    const bucket = Graph.bucketPeak(values, other, glyph, samples, glyphs, split);
-                    const filled = blockLevelFor(bucket.total);
-                    const fraction = Math.max(0, Math.min(8, filled - base));
-                    const up = split ? Math.max(0, bucket.total - bucket.down) : 0;
-                    const dim = split && up > bucket.down;
-
-                    if (dim !== dimmed) {
-                        text += dim ? dimMark : dimEndMark;
-                        dimmed = dim;
-                    }
-
-                    // Any column with ink shows at least one eighth of a block.
-                    // Rounding a sliver down to a space left holes along the
-                    // baseline, so a quiet rate plot read as scattered sparkles
-                    // instead of a filled area.
-                    text += fraction > 0 ? ramp.charAt(Math.max(1, Math.round(fraction))) : ramp.charAt(0);
-                }
-
-                if (dimmed) {
-                    text += dimEndMark;
-                }
-
-                blockOut.push(text);
-            }
-
-            blockOut.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
-            blockOut.peakValue = peak;
-
-            return blockOut;
-        }
-
         const levelFor = function (value) {
             if (logFloor > 0) {
                 if (!(value > 0)) {

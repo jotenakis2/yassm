@@ -4389,61 +4389,6 @@ PanelWindow {
                         }
                     }
                     RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: graphStyleHover
-                        }
-
-                        PanelToolTip {
-                            visible: graphStyleHover.hovered
-                            text: Yassm.I18n.t("settings.graph_style_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.graph_style")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(200)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.graphStyle : "braille"
-                            options: [
-                                { value: "braille", label: Yassm.I18n.t("settings.graph_style_braille") },
-                                { value: "blocks", label: Yassm.I18n.t("settings.graph_style_blocks") }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.graphStyle) {
-                                    root.hostWidget.updateSetting("graphStyle", value);
-                                }
-                            }
-                        }
-                    }
-
-
-
-                    RowLayout {
                         visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
 
                         Layout.fillWidth: true
@@ -5599,61 +5544,6 @@ PanelWindow {
                             }
                         }
                     }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Style.space(32)
-                        spacing: Style.space(8)
-
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-
-                            onWheel: function (event) {
-                                root.scrollPanel(event.angleDelta.y);
-                                event.accepted = true;
-                            }
-                        }
-
-                        HoverHandler {
-                            id: desktopGraphStyleHover
-                        }
-
-                        PanelToolTip {
-                            visible: desktopGraphStyleHover.hovered
-                            text: Yassm.I18n.t("settings.graph_style_tip")
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            text: Yassm.I18n.t("settings.graph_style")
-                            elide: Text.ElideRight
-                            palette.windowText: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
-                        }
-
-                        Dropdown {
-                            Layout.preferredWidth: Style.space(200)
-                            Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopGraphStyle : "braille"
-                            options: [
-                                { value: "braille", label: Yassm.I18n.t("settings.graph_style_braille") },
-                                { value: "blocks", label: Yassm.I18n.t("settings.graph_style_blocks") }
-                            ]
-                            foreground: Commons.Color.popups.text
-                            background: Commons.Color.popups.background
-                            fontFamily: Style.font.family
-
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopGraphStyle) {
-                                    root.hostWidget.updateSetting("desktopGraphStyle", value);
-                                }
-                            }
-                        }
-                    }
-
-
-
                     RowLayout {
                         visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
 
