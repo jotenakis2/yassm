@@ -29,22 +29,20 @@ Item {
     readonly property real rowGap: Style.space(4)
     readonly property real listHeight: root.options.length * root.rowHeight + Math.max(0, root.options.length - 1) * root.rowGap
     readonly property real popupHeight: root.listHeight + Style.space(2)
-    readonly property var viewport: {
-        let item = trigger.parent;
-
-        while (item && !(item instanceof Flickable)) {
-            item = item.parent;
-        }
-
-        return item || null;
-    }
     readonly property real popupGap: Style.space(2)
-    readonly property real triggerTop: root.viewport ? trigger.mapToItem(root.viewport, 0, 0).y : 0
-    // Space between the trigger and the edge of the visible settings card.
-    // The popup is capped to it when the whole list does not fit, and the
-    // ListView then scrolls: the last tokens must stay reachable.
-    readonly property real spaceBelow: root.viewport ? root.viewport.height - (root.triggerTop + trigger.height + root.popupGap) : root.popupHeight
-    readonly property real spaceAbove: root.viewport ? root.triggerTop - root.popupGap : root.popupHeight
+    // The popup is placed in window coordinates: mapping into the settings
+    // Flickable returned 0 for a row that sat far down its content, so the
+    // room was measured from the wrong point and a bottom row opened below
+    // the screen. The scene y of the trigger and the window height are exact.
+    readonly property real triggerTop: trigger.mapToItem(null, 0, 0).y
+    readonly property real triggerLeft: trigger.mapToItem(null, 0, 0).x
+    readonly property real windowHeight: trigger.Window.window ? trigger.Window.window.height : trigger.Window.height
+    readonly property real windowWidth: trigger.Window.window ? trigger.Window.window.width : trigger.Window.width
+    // Space between the trigger and the edge of the window. The popup is
+    // capped to it when the whole list does not fit, and the ListView then
+    // scrolls: the last tokens must stay reachable.
+    readonly property real spaceBelow: root.windowHeight - (root.triggerTop + trigger.height + root.popupGap)
+    readonly property real spaceAbove: root.triggerTop - root.popupGap
     readonly property bool openAbove: !(root.spaceBelow >= root.popupHeight) && (root.spaceAbove >= root.popupHeight || root.spaceAbove > root.spaceBelow)
     readonly property real visibleHeight: {
         const available = root.openAbove ? root.spaceAbove : root.spaceBelow;
@@ -52,16 +50,9 @@ Item {
         return Math.max(root.rowHeight, Math.min(root.popupHeight, available));
     }
     readonly property real popupX: {
-        const view = root.viewport;
-
-        if (!view) {
-            return 0;
-        }
-
-        const left = trigger.mapToItem(view, 0, 0).x;
         const width = Math.max(trigger.width, Style.space(190));
 
-        return Math.min(0, view.width - left - width);
+        return Math.min(0, root.windowWidth - root.triggerLeft - width);
     }
     readonly property real popupY: {
         const below = trigger.height + root.popupGap;
@@ -70,6 +61,7 @@ Item {
     }
 
     signal changed(string value)
+
 
     implicitWidth: Style.space(190)
     implicitHeight: Style.space(28)
