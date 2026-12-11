@@ -4138,6 +4138,7 @@ PanelWindow {
                             slider: alertAgeSlider
                             hostWidget: root.hostWidget
                             settingKey: "alertAge"
+                            unit: " s"
                             foreground: Commons.Color.popups.text
                             fontFamily: Style.font.family
                             fontSize: Style.font.body
@@ -4192,6 +4193,7 @@ PanelWindow {
                             slider: alertDiskSlider
                             hostWidget: root.hostWidget
                             settingKey: "alertDisk"
+                            unit: " %"
                             foreground: Commons.Color.popups.text
                             fontFamily: Style.font.family
                             fontSize: Style.font.body
@@ -4246,6 +4248,7 @@ PanelWindow {
                             slider: alertMemorySlider
                             hostWidget: root.hostWidget
                             settingKey: "alertMemory"
+                            unit: " %"
                             foreground: Commons.Color.popups.text
                             fontFamily: Style.font.family
                             fontSize: Style.font.body
@@ -4300,6 +4303,7 @@ PanelWindow {
                             slider: alertBatterySlider
                             hostWidget: root.hostWidget
                             settingKey: "alertBattery"
+                            unit: " %"
                             foreground: Commons.Color.popups.text
                             fontFamily: Style.font.family
                             fontSize: Style.font.body
@@ -4354,6 +4358,7 @@ PanelWindow {
                             slider: alertCpuSlider
                             hostWidget: root.hostWidget
                             settingKey: "alertCpu"
+                            unit: " %"
                             foreground: Commons.Color.popups.text
                             fontFamily: Style.font.family
                             fontSize: Style.font.body

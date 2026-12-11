@@ -420,9 +420,11 @@ checkFor("The alerts are pushed to the sampler", bar, "Yassm.SystemMetrics.setAl
 checkFor("The alert age gates every metric alert", metrics, "now - since >= ageMs");
 checkFor("The CPU alert exists", metrics, "property bool cpuAlert: false");
 checkFor("A CPU condition starts its own clock", metrics, 'since: "cpuAlertSince"');
-checkFor("The alerts bubble names the CPU alert", tooltip, 'Yassm.I18n.tf("alerts.cpu_usage"');
+checkFor("The alerts bubble names the CPU alert", tooltip, 'label: Yassm.I18n.t("alerts.cpu_label")');
 checkFor("The alert count includes the CPU", bar, "+ (metrics.cpuAlert ? 1 : 0)");
 checkFor("The alert log carries the CPU", bar, 'cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%"');
+checkFor("The alert rows right-align their values", tooltip, "lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);");
+checkFor("The alert settings carry their units", panel, 'settingKey: "alertAge"\n                            unit: " s"');
 checkFor("The bar alerts sliders are wired", panel, 'updateSetting("alertAge", Math.round(value))');
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");

@@ -2748,44 +2748,63 @@ QtObject {
                 }
             }
 
-            if (metrics.diskAlert) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
+            // The four metric alerts are label/value rows, right-aligned on
+            // one column like every other reading: the sentence forms
+            // ("Usage / : 34%") left every value short of the edge, and a
+            // floor computed before the rows only saw the unit list.
+            const metricRows = [];
 
-                lines.push(centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.disk"));
-                lines.push(criticalMark + Yassm.I18n.tf("alerts.disk_usage", [Math.round(metrics.diskPercent)]) + criticalEndMark);
+            if (metrics.diskAlert) {
+                metricRows.push({
+                    icon: ctx.iconDisk,
+                    title: Yassm.I18n.t("head.disk"),
+                    label: Yassm.I18n.t("alerts.disk_label"),
+                    value: Math.round(metrics.diskPercent) + "%"
+                });
             }
 
             if (metrics.memoryAlert) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.ram"));
-                lines.push(criticalMark + Yassm.I18n.tf("alerts.ram_usage", [Math.round(metrics.memoryPercent)]) + criticalEndMark);
+                metricRows.push({
+                    icon: ctx.iconMemory,
+                    title: Yassm.I18n.t("head.ram"),
+                    label: Yassm.I18n.t("alerts.ram_label"),
+                    value: Math.round(metrics.memoryPercent) + "%"
+                });
             }
 
             if (metrics.batteryHealthAlert) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + ctx.iconBatteryEmpty + " " + Yassm.I18n.t("head.battery"));
-                lines.push(criticalMark + Yassm.I18n.tf("alerts.battery_health", [Math.round(metrics.batteryHealth)]) + criticalEndMark);
+                metricRows.push({
+                    icon: ctx.iconBatteryEmpty,
+                    title: Yassm.I18n.t("head.battery"),
+                    label: Yassm.I18n.t("alerts.battery_label"),
+                    value: Math.round(metrics.batteryHealth) + "%"
+                });
             }
 
             if (metrics.cpuAlert) {
+                metricRows.push({
+                    icon: ctx.iconCpu,
+                    title: Yassm.I18n.t("head.cpu"),
+                    label: Yassm.I18n.t("alerts.cpu_label"),
+                    value: Math.round(metrics.cpuPercent) + "%"
+                });
+            }
+
+            let alertFloor = Math.max(Number(blockWidthChars) || 0, linesFloor(lines));
+
+            for (let i = 0; i < metricRows.length; i++) {
+                alertFloor = Math.max(alertFloor, metricRows[i].label.length + 3 + metricRows[i].value.length);
+            }
+
+            for (let i = 0; i < metricRows.length; i++) {
+                const row = metricRows[i];
+
                 if (lines.length > 0) {
                     lines.push("");
                 }
 
-                lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cpu"));
-                lines.push(criticalMark + Yassm.I18n.tf("alerts.cpu_usage", [Math.round(metrics.cpuPercent)]) + criticalEndMark);
-            }
-
-            if (lines.length === 0) {
-                lines.push(smallMark + Yassm.I18n.t("common.no_alerts") + smallEndMark);
+                lines.push(centeredMark + row.icon + " " + row.title);
+                lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);
             }
 
             return tooltipBlock(Yassm.I18n.t("title.alerts"), lines.join("\n"));
