@@ -515,7 +515,8 @@ seuil, ou santé de la batterie en dessous du sien — une fois la condition ten
 pendant cette durée. Réglages → Widgets de barre → **Alertes** règle les cinq
 seuils et la durée (qui est aussi l'âge minimum des zombies) : les défauts sont
 95 % (disque, RAM, CPU, charge), 20 % de santé et 60 s, et 0 s déclenche
-immédiatement. Son icône donne la gravité, l'infobulle en
+immédiatement. Le seuil de charge va de 0 à 200 %, la charge normalisée
+dépassant 100 % sur une machine surchargée. Son icône donne la gravité, l'infobulle en
 liste la cause et rappelle le délai d'alerte utilisé. Il apparaît aussi
 lorsqu'un **outil requis** manque, même si Alertes est désactivé.
 

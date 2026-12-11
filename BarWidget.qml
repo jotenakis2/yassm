@@ -577,7 +577,13 @@ BarWidget {
     readonly property int alertMemory: Math.max(1, Math.min(100, Number(setting("alertMemory", 95)) || 95))
     readonly property int alertBattery: Math.max(1, Math.min(100, Number(setting("alertBattery", 20)) || 20))
     readonly property int alertCpu: Math.max(1, Math.min(100, Number(setting("alertCpu", 95)) || 95))
-    readonly property int alertLoad: Math.max(1, Math.min(100, Number(setting("alertLoad", 95)) || 95))
+    // The normalised load can pass 100 % on an overloaded machine, so this
+    // one runs to 200 %; 0 is a real choice (raise as soon as anything runs).
+    readonly property int alertLoad: {
+        const value = Number(setting("alertLoad", 95));
+
+        return Number.isFinite(value) ? Math.max(0, Math.min(200, Math.round(value))) : 95;
+    }
     onAlertAgeChanged: root.applyAlertSettings()
     onAlertDiskChanged: root.applyAlertSettings()
     onAlertMemoryChanged: root.applyAlertSettings()

@@ -4425,8 +4425,8 @@ PanelWindow {
                             Layout.preferredWidth: Style.space(162)
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
-                            minimum: 1
-                            maximum: 100
+                            minimum: 0
+                            maximum: 200
                             step: 1
                             integer: true
                             value: root.hostWidget ? root.hostWidget.alertLoad : 95

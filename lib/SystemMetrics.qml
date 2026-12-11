@@ -810,7 +810,7 @@ Singleton {
             memory: Number(value.memory) || 95,
             battery: Number(value.battery) || 20,
             cpu: Number(value.cpu) || 95,
-            load: Number(value.load) || 95,
+            load: Number.isFinite(Number(value.load)) ? Math.max(0, Math.min(200, Number(value.load))) : 95,
             age: Math.max(0, Number(value.age) || 0)
         };
         metrics.updateAlertStates();
@@ -846,7 +846,7 @@ Singleton {
                 flag: "cpuAlert"
             },
             {
-                active: metrics.loadEnabled && Number(metrics.loadPercent) >= (Number(settings.load) || 95),
+                active: metrics.loadEnabled && Number(metrics.loadPercent) >= (Number.isFinite(Number(settings.load)) ? Number(settings.load) : 95),
                 since: "loadAlertSince",
                 flag: "loadAlert"
             }

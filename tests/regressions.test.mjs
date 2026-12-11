@@ -426,13 +426,14 @@ checkFor("The alert log carries the CPU", bar, 'cpu: "cpu " + String(Math.round(
 checkFor("The alert rows right-align their values", tooltip, "lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);");
 checkFor("The alert settings carry their units", panel, 'settingKey: "alertAge"\n                            unit: " s"');
 checkFor("An alert repeats its Raise after delay", tooltip, 'spreadCells(raiseLabel, raiseValue, alertFloor)');
-checkFor("The LOAD alert is a setting", bar, 'readonly property int alertLoad: Math.max(1, Math.min(100, Number(setting("alertLoad", 95)) || 95))');
+checkFor("The LOAD alert is a setting", bar, 'Math.max(0, Math.min(200, Math.round(value)))');
 checkFor("The LOAD alert exists", metrics, "property bool loadAlert: false");
 checkFor("A LOAD condition starts its own clock", metrics, 'since: "loadAlertSince"');
 checkFor("The alerts bubble names the LOAD alert", tooltip, 'label: Yassm.I18n.t("alerts.load_label")');
 checkFor("The alert count includes the load", bar, "+ (metrics.loadAlert ? 1 : 0)");
 checkFor("The alert log carries the load", bar, 'load: "load " + String(Math.round(metrics.loadPercent)) + "%"');
 checkFor("The bar LOAD alert slider is wired", panel, 'updateSetting("alertLoad", Math.round(value))');
+checkFor("The LOAD threshold runs to 200 percent", panel, "minimum: 0\n                            maximum: 200\n                            step: 1\n                            integer: true\n                            value: root.hostWidget ? root.hostWidget.alertLoad");
 checkFor("The bar alerts sliders are wired", panel, 'updateSetting("alertAge", Math.round(value))');
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");

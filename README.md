@@ -473,7 +473,8 @@ its threshold, or a battery health under its threshold — once the condition
 has lasted that delay. Settings → Bar widgets → **Alerts** sets the five
 thresholds and the delay (which is also the minimum zombie age): the defaults
 are 95 % (disk, RAM, CPU, load), 20 % health and 60 s, and 0 s raises the
-alert at once. Its icon shows the severity; the tooltip
+alert at once. The LOAD threshold runs from 0 to 200 %, since the normalised
+load passes 100 % on an overloaded machine. Its icon shows the severity; the tooltip
 lists the cause and repeats the alert delay it used. It also appears when a
 **required tool** is missing, even if Alerts is disabled.
 
