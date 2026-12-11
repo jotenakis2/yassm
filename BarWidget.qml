@@ -518,6 +518,11 @@ BarWidget {
     }
 
     readonly property var tooltipContent: {
+        // Read the context so a pinned tooltip follows a settings change
+        // (Compact, extended data, graph choices) instead of keeping the
+        // content it built when it opened.
+        const context = tooltipModel.ctx;
+
         if (!root.hoveredSegment) {
             return {
                 title: "",

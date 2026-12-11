@@ -60,9 +60,6 @@ Item {
     // the download half like a chart's x-axis labels.
     readonly property real rulerRowHeight: 1
     readonly property real rulerInkOffset: 0
-    // The upload/download arrows beside a mirrored plot are one-pixel rows so
-    // the scene keeps them; they overlay the graph's first and last rows.
-    readonly property real arrowRowHeight: 1
 
     // The braille ink does not start at the top of the text line: the baseline
     // sits at the font ascent and the tight rectangle says how far above it the
@@ -317,8 +314,7 @@ Item {
                     lineHeading: false,
                     lineBold: false,
                     linePlot: false,
-                    lineRuler: false,
-                    lineArrow: false
+                    lineRuler: false
                 });
             }
 
@@ -344,10 +340,6 @@ Item {
 
             if (row.lineRuler !== (next[i].ruler === true)) {
                 lineModel.setProperty(i, "lineRuler", next[i].ruler === true);
-            }
-
-            if (row.lineArrow !== (next[i].arrow === true)) {
-                lineModel.setProperty(i, "lineArrow", next[i].arrow === true);
             }
         }
     }
@@ -407,7 +399,6 @@ Item {
                 required property bool lineBold
                 required property bool linePlot
                 required property bool lineRuler
-                required property bool lineArrow
 
                 // Lines with a dim run are drawn as several Texts in a Row;
                 // plain lines stay one Text. The run model is updated in place
@@ -432,7 +423,7 @@ Item {
                 // A plot row advances by the glyphs' ink height only: the
                 // empty leading of the line box is not drawn, so the graph's
                 // rows meet. Other rows keep their full line box.
-                implicitHeight: lineArrow ? root.arrowRowHeight : (lineRuler ? root.rulerRowHeight : (linePlot ? root.plotRowHeight : (split ? runRow.implicitHeight : plainLine.implicitHeight)))
+                implicitHeight: lineRuler ? root.rulerRowHeight : (linePlot ? root.plotRowHeight : (split ? runRow.implicitHeight : plainLine.implicitHeight))
                 // Never size the line from the Column: a right-aligned line
                 // that feeds column.width back into its own width makes the
                 // Column grow-only, so its footer keeps the width of the
