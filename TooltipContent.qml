@@ -280,7 +280,15 @@ QtObject {
         // each half, each with its own series peak.
         const scaleText = graphScaleText(graph.topValue, unit || "");
         const captionFor = function (sign, peakValue) {
-            const peakValueText = graphScaleText(peakValue, unit || "").trim();
+            let peakValueText = graphScaleText(peakValue, unit || "").trim();
+
+            // The two mirror halves have different peaks; a rate rounded to
+            // the whole MiB/s hid e.g. 39.6 vs 40.2 behind the same "40".
+            // Keep one decimal for the mirror's max labels.
+            if (mirror === true && unit === "rate" && Number(peakValue) > 0) {
+                peakValueText = String(Yassm.Format.formatRateLong(Number(peakValue))).replace(/\s+/g, "");
+            }
+
             const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
             const scaleLabel = sign + scaleText;
 
