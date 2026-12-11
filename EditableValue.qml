@@ -30,6 +30,7 @@ Item {
     readonly property real minimum: root.slider ? Number(root.slider.minimum) : 0
     readonly property real maximum: root.slider ? Number(root.slider.maximum) : 100
     readonly property bool integer: root.slider ? root.slider.integer === true : true
+    readonly property real sliderStep: root.slider ? Number(root.slider.step) : 1
     readonly property real currentValue: root.slider ? Number(root.slider.liveValue) : Number(root.value)
     readonly property string valueText: {
         const rounded = root.integer ? Math.round(root.currentValue) : Number(root.currentValue.toFixed(1));
@@ -117,6 +118,16 @@ Item {
         return Math.round(Number(number) * 10) / 10;
     }
 
+    function snapToStep(number) {
+        const step = Number(root.sliderStep);
+
+        if (!(step > 0) || Math.abs(step - 1) < 0.0001) {
+            return number;
+        }
+
+        return root.minimum + Math.round((Number(number) - root.minimum) / step) * step;
+    }
+
     function commit() {
         if (!root.editing) {
             return;
@@ -138,6 +149,14 @@ Item {
 
         let next = Math.max(root.minimum, Math.min(root.maximum, parsed));
         next = root.integer ? Math.round(next) : root.roundToTenth(next);
+        // A non-unit step is a real granularity: a typed 63 on the 5 % opacity
+        // slider becomes 65, a typed 17 on a 2 px slider becomes 18.
+        next = root.snapToStep(next);
+        next = Math.max(root.minimum, Math.min(root.maximum, next));
+
+        if (root.integer) {
+            next = Math.round(next);
+        }
 
         if (root.slider) {
             root.slider.liveValue = next;

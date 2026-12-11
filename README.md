@@ -482,7 +482,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.
 Double-click a value next to a slider to type it: Enter (or leaving the field)
-commits, Escape cancels, and the value is clamped to the slider's range.
+commits, Escape cancels, the value is clamped to the slider's range, and a
+slider with a step other than 1 rounds it to the nearest step.
 
 **Export settings** and **Import settings** sit at the top right of the panel.
 Export writes the plugin entry to a JSON file you choose; import validates it

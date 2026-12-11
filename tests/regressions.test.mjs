@@ -502,6 +502,7 @@ checkFor("A slider value opens on double-click", editableValue, "onDoubleClicked
 checkFor("The value field commits on Enter", editableValue, "onAccepted: root.commit()");
 checkFor("Escape cancels the value edit", editableValue, "Keys.onEscapePressed");
 checkFor("The value field clamps to the slider", editableValue, "Math.max(root.minimum, Math.min(root.maximum, parsed))");
+checkFor("A typed value follows the slider step", editableValue, "Math.round((Number(number) - root.minimum) / step) * step");
 checkFor("The value field writes the setting", editableValue, "root.hostWidget.updateSetting(root.settingKey, next)");
 checkFor("The colour selector paints each option", colorDropdown, "color: root.optionColor(optionRow.modelData)");
 checkFor("The colour dropdown uses the chevron glyph", colorDropdown, "String.fromCodePoint(0xF0140)");

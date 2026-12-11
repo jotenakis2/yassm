@@ -525,7 +525,8 @@ quand c'est utile :
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Double-cliquez
 sur la valeur d'un curseur pour la saisir : Entrée (ou la sortie du champ) valide,
-Échap annule, et la valeur est bornée à la plage du curseur. Une
+Échap annule, la valeur est bornée à la plage du curseur et un curseur dont le pas
+n'est pas 1 l'arrondit au pas le plus proche. Une
 poignée en haut du panneau permet de le déplacer ; la position revient à sa
 place à la réouverture.
 

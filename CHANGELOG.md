@@ -12,8 +12,9 @@ the current HEAD; pick a tag to stay on a version.
 
 - **The slider values accept typing.** Double-click the value next to a slider
   (including the THEME opacity values) to type a number: Enter or leaving the
-  field commits, Escape cancels, and the value is clamped to the slider's
-  range. Dragging and the wheel are unchanged.
+  field commits, Escape cancels, the value is clamped to the slider's range,
+  and a step other than 1 rounds it to the nearest step. Dragging and the
+  wheel are unchanged.
 
 - **The settings scrollbar pages.** Clicking the empty track above or below the
   handle scrolls one page, and the track lights on hover; dragging the handle
