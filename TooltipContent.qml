@@ -2790,6 +2790,15 @@ QtObject {
                 });
             }
 
+            if (metrics.loadAlert) {
+                metricRows.push({
+                    icon: ctx.iconLoadHigh,
+                    title: Yassm.I18n.t("head.load"),
+                    label: Yassm.I18n.t("alerts.load_label"),
+                    value: Math.round(metrics.loadPercent) + "%"
+                });
+            }
+
             const raiseLabel = Yassm.I18n.t("alerts.raise_label");
             const raiseValue = Math.round(Number(metrics.alertSettings.age) || 0) + " s";
             let alertFloor = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), raiseLabel.length + 3 + raiseValue.length);

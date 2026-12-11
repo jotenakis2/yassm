@@ -359,7 +359,7 @@ stacks by default.
   fields, so the row never moves as the rates change (off by default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
-  disk/RAM/CPU over their thresholds, battery health under its threshold).
+  disk/RAM/CPU/load over their thresholds, battery health under its threshold).
 
 Extended data adds per-core frequencies and PSI,
 disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and band,
@@ -468,11 +468,12 @@ desktop widgets are not affected: their Default stays the theme colour.
 ## Alerts
 
 The module stays hidden until something is wrong: a failed systemd unit, a
-zombie older than the alert delay, the root filesystem, RAM or CPU over its
-threshold, or a battery health under its threshold — once the condition has
-lasted that delay. Settings → Bar widgets → **Alerts** sets the four thresholds
-and the delay (which is also the minimum zombie age): the defaults are 95 %
-(disk, RAM, CPU), 20 % health and 60 s, and 0 s raises the alert at once. Its icon shows the severity; the tooltip
+zombie older than the alert delay, the root filesystem, RAM, CPU or load over
+its threshold, or a battery health under its threshold — once the condition
+has lasted that delay. Settings → Bar widgets → **Alerts** sets the five
+thresholds and the delay (which is also the minimum zombie age): the defaults
+are 95 % (disk, RAM, CPU, load), 20 % health and 60 s, and 0 s raises the
+alert at once. Its icon shows the severity; the tooltip
 lists the cause and repeats the alert delay it used. It also appears when a
 **required tool** is missing, even if Alerts is disabled.
 

@@ -426,6 +426,13 @@ checkFor("The alert log carries the CPU", bar, 'cpu: "cpu " + String(Math.round(
 checkFor("The alert rows right-align their values", tooltip, "lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);");
 checkFor("The alert settings carry their units", panel, 'settingKey: "alertAge"\n                            unit: " s"');
 checkFor("An alert repeats its Raise after delay", tooltip, 'spreadCells(raiseLabel, raiseValue, alertFloor)');
+checkFor("The LOAD alert is a setting", bar, 'readonly property int alertLoad: Math.max(1, Math.min(100, Number(setting("alertLoad", 95)) || 95))');
+checkFor("The LOAD alert exists", metrics, "property bool loadAlert: false");
+checkFor("A LOAD condition starts its own clock", metrics, 'since: "loadAlertSince"');
+checkFor("The alerts bubble names the LOAD alert", tooltip, 'label: Yassm.I18n.t("alerts.load_label")');
+checkFor("The alert count includes the load", bar, "+ (metrics.loadAlert ? 1 : 0)");
+checkFor("The alert log carries the load", bar, 'load: "load " + String(Math.round(metrics.loadPercent)) + "%"');
+checkFor("The bar LOAD alert slider is wired", panel, 'updateSetting("alertLoad", Math.round(value))');
 checkFor("The bar alerts sliders are wired", panel, 'updateSetting("alertAge", Math.round(value))');
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
@@ -596,7 +603,7 @@ checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdo
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
 checkFor("The theme opacity value is editable", roleTable, "slider: opacitySlider");
 checkFor("The theme opacity commits a typed value", roleTable, "root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);");
-checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 15);
+checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 16);
 checkFor("A slider value opens on double-click", editableValue, "onDoubleClicked: root.beginEdit()");
 checkFor("The value field commits on Enter", editableValue, "onAccepted: root.commit()");
 checkFor("Escape cancels the value edit", editableValue, "Keys.onEscapePressed");

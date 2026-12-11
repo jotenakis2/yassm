@@ -577,11 +577,13 @@ BarWidget {
     readonly property int alertMemory: Math.max(1, Math.min(100, Number(setting("alertMemory", 95)) || 95))
     readonly property int alertBattery: Math.max(1, Math.min(100, Number(setting("alertBattery", 20)) || 20))
     readonly property int alertCpu: Math.max(1, Math.min(100, Number(setting("alertCpu", 95)) || 95))
+    readonly property int alertLoad: Math.max(1, Math.min(100, Number(setting("alertLoad", 95)) || 95))
     onAlertAgeChanged: root.applyAlertSettings()
     onAlertDiskChanged: root.applyAlertSettings()
     onAlertMemoryChanged: root.applyAlertSettings()
     onAlertBatteryChanged: root.applyAlertSettings()
     onAlertCpuChanged: root.applyAlertSettings()
+    onAlertLoadChanged: root.applyAlertSettings()
     property bool showUptime: setting("showUptime", true)
     property bool showPackages: setting("showPackages", false)
     // Which number the bar Packages segment shows: the installed total or the
@@ -1395,6 +1397,7 @@ BarWidget {
             + (metrics.memoryAlert ? 1 : 0)
             + (metrics.batteryHealthAlert ? 1 : 0)
             + (metrics.cpuAlert ? 1 : 0)
+            + (metrics.loadAlert ? 1 : 0)
             + (metrics.missingRequiredDeps || []).length;
     }
 
@@ -1542,7 +1545,7 @@ BarWidget {
         const metrics = Yassm.SystemMetrics;
 
         if (key === "alerts") {
-            return metrics.missingRequiredDeps.length > 0 || metrics.hasSystemFailure || metrics.diskAlert || metrics.memoryAlert || metrics.batteryHealthAlert || metrics.cpuAlert ? Yassm.ThemePalette.red : Yassm.ThemePalette.orange;
+            return metrics.missingRequiredDeps.length > 0 || metrics.hasSystemFailure || metrics.diskAlert || metrics.memoryAlert || metrics.batteryHealthAlert || metrics.cpuAlert || metrics.loadAlert ? Yassm.ThemePalette.red : Yassm.ThemePalette.orange;
         }
 
         if (key === "netOffline") {
@@ -2415,6 +2418,7 @@ BarWidget {
         entry.alertMemory = root.alertMemory;
         entry.alertBattery = root.alertBattery;
         entry.alertCpu = root.alertCpu;
+        entry.alertLoad = root.alertLoad;
         entry.showUptime = root.showUptime;
         entry.showPackages = root.showPackages;
         entry.packagesDisplay = root.packagesDisplay;
@@ -2503,7 +2507,8 @@ BarWidget {
             disk: root.alertDisk,
             memory: root.alertMemory,
             battery: root.alertBattery,
-            cpu: root.alertCpu
+            cpu: root.alertCpu,
+            load: root.alertLoad
         });
     }
 
@@ -3505,7 +3510,8 @@ BarWidget {
             disk: "disk " + String(Math.round(metrics.diskPercent)) + "%",
             memory: "memory " + String(Math.round(metrics.memoryPercent)) + "%",
             battery: "battery health " + String(Math.round(metrics.batteryHealth)) + "%",
-            cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%"
+            cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%",
+            load: "load " + String(Math.round(metrics.loadPercent)) + "%"
         };
     }
 
@@ -3524,7 +3530,8 @@ BarWidget {
                 disk: metrics.diskAlert,
                 memory: metrics.memoryAlert,
                 battery: metrics.batteryHealthAlert,
-                cpu: metrics.cpuAlert
+                cpu: metrics.cpuAlert,
+                load: metrics.loadAlert
             };
             const logged = metrics.alertLoggedAt;
 

@@ -775,6 +775,7 @@ Singleton {
     onDiskEnabledChanged: metrics.updateAlertStates()
     onMemoryEnabledChanged: metrics.updateAlertStates()
     onCpuEnabledChanged: metrics.updateAlertStates()
+    onLoadEnabledChanged: metrics.updateAlertStates()
     // The metric alerts share one rule: a threshold from the Bar widgets
     // settings, held for the configured age. `setAlertSettings` pushes them
     // from the bar widget, so a setting change re-evaluates at once. The
@@ -784,19 +785,22 @@ Singleton {
         memory: 95,
         battery: 20,
         cpu: 95,
+        load: 95,
         age: 60
     })
     property real diskAlertSince: 0
     property real memoryAlertSince: 0
     property real batteryAlertSince: 0
     property real cpuAlertSince: 0
+    property real loadAlertSince: 0
     property bool diskAlert: false
     property bool memoryAlert: false
     // A pack under its health threshold has reached the end of its life:
     // worth an alert even though nothing is failing right now.
     property bool batteryHealthAlert: false
     property bool cpuAlert: false
-    readonly property bool hasAlerts: hasSystemFailure || hasZombies || diskAlert || memoryAlert || batteryHealthAlert || cpuAlert
+    property bool loadAlert: false
+    readonly property bool hasAlerts: hasSystemFailure || hasZombies || diskAlert || memoryAlert || batteryHealthAlert || cpuAlert || loadAlert
 
     function setAlertSettings(next) {
         const value = next || {};
@@ -806,6 +810,7 @@ Singleton {
             memory: Number(value.memory) || 95,
             battery: Number(value.battery) || 20,
             cpu: Number(value.cpu) || 95,
+            load: Number(value.load) || 95,
             age: Math.max(0, Number(value.age) || 0)
         };
         metrics.updateAlertStates();
@@ -839,6 +844,11 @@ Singleton {
                 active: metrics.cpuEnabled && Number(metrics.cpuPercent) >= (Number(settings.cpu) || 95),
                 since: "cpuAlertSince",
                 flag: "cpuAlert"
+            },
+            {
+                active: metrics.loadEnabled && Number(metrics.loadPercent) >= (Number(settings.load) || 95),
+                since: "loadAlertSince",
+                flag: "loadAlert"
             }
         ];
 
@@ -1700,6 +1710,7 @@ Singleton {
         // The graph plots the live one-minute value, capped at the machine's
         // capacity so it reads like the other percentage graphs.
         metrics.pushHistory("loadHistory", Math.min(100, metrics.loadPercent));
+        metrics.updateAlertStates();
     }
 
     // /proc/net/route stores the gateway as little-endian hex.
@@ -3606,7 +3617,7 @@ Singleton {
         // alert even when no sample is due (battery health is static, disk
         // follows the slow cadence).
         interval: 1000
-        running: metrics.diskAlertSince > 0 || metrics.memoryAlertSince > 0 || metrics.batteryAlertSince > 0 || metrics.cpuAlertSince > 0
+        running: metrics.diskAlertSince > 0 || metrics.memoryAlertSince > 0 || metrics.batteryAlertSince > 0 || metrics.cpuAlertSince > 0 || metrics.loadAlertSince > 0
         repeat: true
 
         onTriggered: metrics.updateAlertStates()

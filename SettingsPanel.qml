@@ -4383,6 +4383,61 @@ PanelWindow {
                             }
                         }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.alert_load")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: alertLoadSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "alertLoad"
+                            unit: " %"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: alertLoadSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 100
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.alertLoad : 95
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("alertLoad", Math.round(value));
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Rectangle {
