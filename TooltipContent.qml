@@ -252,7 +252,7 @@ QtObject {
     // Splice the braille graph in at `index`. The five-minute window stays the
     // same everywhere, and so does the width, so a minute looks the same in
     // every tooltip.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel, mirror, mirrorMarks) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel, mirror, mirrorMarks, blockWidth) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
         const graph = brailleGraph(history, Number(ctx.graphRows) || 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate", mirror === true);
@@ -281,7 +281,12 @@ QtObject {
         const scaleText = graphScaleText(graph.topValue, unit || "");
         const upScaleText = graphScaleText(graph.upScale === undefined ? graph.topValue : graph.upScale, unit || "");
         const downScaleText = graphScaleText(graph.downScale === undefined ? graph.topValue : graph.downScale, unit || "");
-        const captionFor = function (sign, peakValue, scaleLabelText) {
+        // The captions are part of the block: a caller that knows the final
+        // width (the interface table, a mount table) hands it over, so the
+        // scale label and the peak end on the same edge as the other rows
+        // instead of widening the bubble by the mark's two cells.
+        const captionWidth = Math.max(width, Number(blockWidth) || 0);
+        const captionFor = function (sign, peakValue, scaleLabelText, suffix) {
             let peakValueText = graphScaleText(peakValue, unit || "").trim();
 
             // The two mirror halves have different peaks; a rate rounded to
@@ -293,10 +298,11 @@ QtObject {
 
             const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
             const scaleLabel = sign + (scaleLabelText === undefined ? scaleText : scaleLabelText);
+            const mark = suffix === undefined ? "" : suffix;
 
             return peakText !== ""
-                ? scaleLabel.padEnd(Math.max(scaleLabel.length + 1, width - peakText.length)) + peakText
-                : scaleLabel.padEnd(width);
+                ? scaleLabel.padEnd(Math.max(scaleLabel.length + 1, captionWidth - peakText.length - mark.length)) + peakText + mark
+                : scaleLabel.padEnd(captionWidth);
         };
         // The mirrored halves carry a mark after their peak: arrows for NET
         // (upload up, download down), the DISK caller asks for W and R.
@@ -306,7 +312,7 @@ QtObject {
 
         if (scaleText !== "") {
             const topCaption = mirror === true
-                ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak, upScaleText) + " " + topMark
+                ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak, upScaleText, " " + topMark)
                 : captionFor("", graph.peakValue);
 
             lines.splice(index + offset, 0, centeredMark + axisMark + topCaption + axisEndMark);
@@ -332,7 +338,7 @@ QtObject {
 
             lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + mirrorRuler + axisEndMark);
             // The lower half gets its own signed caption and download peak.
-            const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak, downScaleText) + " " + bottomMark;
+            const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak, downScaleText, " " + bottomMark);
 
             lines.splice(index + offset + graph.length + 1, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
             lines.splice(index + offset + graph.length + 2, 0, "");
@@ -1150,7 +1156,7 @@ QtObject {
         // (see brailleGraph).
         // The plain "trend" label: the title already says this is I/O, and the
         // section arrow sits next to the plot it describes.
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror", ["W", "R"]);
+        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror", ["W", "R"], Math.max(diskFloor, Number(ctx.graphWidthChars) || 0));
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
@@ -2183,6 +2189,10 @@ QtObject {
                 );
             };
 
+            // One target for the I/O rows, the latency, the interface table
+            // and the graph captions.
+            const netBlock = netFloor();
+
             if (ctx.desktop === true) {
                 // Two columns on the desktop bubble, extended or not: download
                 // at the left edge, upload at the right one. "cum" on both
@@ -2202,13 +2212,11 @@ QtObject {
                 // Only the upload arrow is dimmed, like the plot's top half.
                 lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell(dimMark + "↑" + dimEndMark, metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1));
             } else {
-                const ioFloor = netFloor();
-
-                lines.push(spreadCells("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib), Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum")), ioFloor));
+                lines.push(spreadCells("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib), Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
                 // Only the arrow glyph takes the plot's dim run: the upload
                 // half of the graph is dimmed, so the legend maps onto it at a
                 // glance while the readings stay fully legible.
-                lines.push(spreadCells(dimMark + "↑" + dimEndMark + " " + Yassm.Format.formatRateField(metrics.networkTxKib), Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")), ioFloor));
+                lines.push(spreadCells(dimMark + "↑" + dimEndMark + " " + Yassm.Format.formatRateField(metrics.networkTxKib), Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
             }
 
             // The latency is a default reading, like the addresses: it needs
@@ -2220,7 +2228,7 @@ QtObject {
                 lines.push(centeredMark + ctx.iconUptime + " " + Yassm.I18n.t("head.latency"));
                 // Desktop default view: host at the left edge, reading at the
                 // right one, like the other data blocks.
-                lines.push(spreadCells(latencyHost, latency, netFloor()));
+                lines.push(spreadCells(latencyHost, latency, netBlock));
             }
 
             lines.push("");
@@ -2251,12 +2259,12 @@ QtObject {
                     return text;
                 };
 
-                const gridFloor = linesFloor(lines);
+                const gridFloor = netBlock;
 
                 for (let i = 0; i < ifaceRows.length; i += 2) {
                     const left = cell(i);
 
-                    lines.push(i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), gridFloor) : left);
+                    lines.push(i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), netBlock) : left);
                 }
             } else if (ctx.desktop !== true) {
                 // Bar tooltip: one row per interface entry. The label stays at
@@ -2271,7 +2279,7 @@ QtObject {
                 const padStartCells = function (text, width) {
                     return " ".repeat(Math.max(0, width - netWidth(text))) + String(text);
                 };
-                const valueStart = Math.max(barLabelWidth + 2, netFloor() - barValueWidth);
+                const valueStart = Math.max(barLabelWidth + 2, netBlock - barValueWidth);
 
                 for (let i = 0; i < ifaceRows.length; i++) {
                     const text = ifaceRows[i].label.padEnd(valueStart) + typedValue(ifaceRows[i], padStartCells(ifaceRows[i].value, barValueWidth));
@@ -2289,7 +2297,7 @@ QtObject {
                     ifaceRowWidth = Math.max(ifaceRowWidth, ifaceRows[i].label.length + 3 + netWidth(String(ifaceRows[i].value)));
                 }
 
-                const ifaceFloor = Math.max(netFloor(), ifaceRowWidth);
+                const ifaceFloor = Math.max(netBlock, ifaceRowWidth);
 
                 for (let i = 0; i < ifaceRows.length; i++) {
                     const text = spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor);
@@ -2301,7 +2309,7 @@ QtObject {
                 }
             }
 
-            insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror");
+            insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror", undefined, netBlock);
 
             return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
         }

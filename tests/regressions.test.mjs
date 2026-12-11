@@ -152,7 +152,7 @@ checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labe
 checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
 checkFor("Load data uses one table", tooltip, "const loadRow = function (label, values, isHeader)");
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
-checkFor("Bar NET rows share the reserved floor", tooltip, "const ioFloor = netFloor();");
+checkFor("Bar NET rows share the reserved floor", tooltip, "const netBlock = netFloor();");
 checkFor("Bar RAM default rows are two columns", tooltip, "spreadCells(labels[i], values[i].padStart(valueWidth), floor)");
 checkFor("Bar SWAP default names its pools", tooltip, "const swapFloor = Math.max(linesFloor(lines), floor);");
 checkFor("Bar power rows reach the reserved width", tooltip, "Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve())");
@@ -247,7 +247,7 @@ checkFor("The DISK write glyph takes the plot's dim run", tooltip, 'dimMark + "W
 checkFor("Linear rate graphs snap to the rate ceiling", tooltip, "stateScale = Graph.rateCeiling(peakValue);");
 checkFor("Rate graphs pass the linear flag", tooltip, 'baseline, window, unit === "rate", mirror === true)');
 checkFor("Graphs carry the window peak", tooltip, "out.peakValue = peak;");
-checkFor("Graph captions right-align the peak", tooltip, "width - peakText.length");
+checkFor("Graph captions right-align the peak", tooltip, "captionWidth - peakText.length - mark.length");
 checkFor("Graph peaks are labelled max", tooltip, 'Yassm.I18n.t("graph.max") + " " + peakValueText');
 checkFor("Power state waits for the battery", metrics, "!metrics.bootIdLoaded || !metrics.batteryReady");
 checkFor("Power state ignores early signals", metrics, "if (!metrics.powerStateLoaded) {");
@@ -324,10 +324,10 @@ checkFor("Swap column belongs to the default view", tooltip, "Only the default v
 checkFor("Desktop network pairs the two directions", tooltip, 'ioCell("↓", metrics.networkRxKib');
 checkFor("The desktop keeps the NET IO pair when extended", tooltip, "// Two columns on the desktop bubble, extended or not: download");
 checkFor("WAN IP is in the default interface rows", tooltip, "// The WAN address belongs to the default view on both surfaces");
-checkFor("Desktop interface pairs LAN and WAN", tooltip, "i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), gridFloor)");
+checkFor("Desktop interface pairs LAN and WAN", tooltip, "i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), netBlock)");
 checkFor("Desktop network cells keep a fixed width", tooltip, 'Yassm.Format.formatRate(rate) + "/s "');
 checkFor("The bar interface keeps a right value column", tooltip, "barValueWidth");
-checkFor("The latency row keeps the host left", tooltip, 'spreadCells(latencyHost, latency, netFloor())');
+checkFor("The latency row keeps the host left", tooltip, 'spreadCells(latencyHost, latency, netBlock)');
 checkFor("Disk usage rounds to the nearest ten", tooltip, "roundToTen(mounts[i].percent)");
 checkFor("Disk sizes follow the unit", tooltip, "roundSize(usedBytes / divisor, unit)");
 checkFor("The pressure line spreads three columns", tooltip, "spreadThree(cells[0], cells[1], cells[2], width)");
@@ -400,7 +400,7 @@ checkFor("The DISK plot can mirror", bar, 'readonly property string diskPlot: se
 checkFor("The desktop DISK plot has its own choice", bar, 'readonly property string desktopDiskPlot: setting("desktopDiskPlot", "stacked") === "mirror" ? "mirror" : "stacked"');
 checkFor("The DISK plot reaches the bar context", bar, "diskPlot: root.diskPlot,");
 checkFor("The DISK plot reaches the desktop context", bar, "diskPlot: root.desktopDiskPlot,");
-checkFor("The DISK graph honours the mirror choice", tooltip, '"rate", undefined, ctx.diskPlot === "mirror", ["W", "R"]);');
+checkFor("The DISK graph honours the mirror choice", tooltip, '"rate", undefined, ctx.diskPlot === "mirror", ["W", "R"], Math.max(diskFloor');
 checkFor("The DISK mirror labels writes and reads", tooltip, '["W", "R"]');
 checkFor("The bar DISK plot dropdown is wired", panel, 'updateSetting("diskPlot", value)');
 checkFor("The desktop DISK plot dropdown is wired", panel, 'updateSetting("desktopDiskPlot", value)');
@@ -455,8 +455,8 @@ checkFor("The lower mirror caption is signed", tooltip, 'captionFor("-", graph.d
 checkFor("The mirror keeps its own peaks", tooltip, "mirrorOut.upPeak = upPeak;");
 checkFor("Each mirror half keeps its own scale", tooltip, "mirrorOut.upScale = upState.top;");
 checkFor("The lower mirror half has its own scale", tooltip, "mirrorOut.downScale = downState.top;");
-checkFor("The upper caption reads the upper scale", tooltip, 'captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak, upScaleText)');
-checkFor("The lower caption reads the lower scale", tooltip, 'captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak, downScaleText)');
+checkFor("The upper caption reads the upper scale", tooltip, 'captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak, upScaleText, " " + topMark)');
+checkFor("The lower caption reads the lower scale", tooltip, 'captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak, downScaleText, " " + bottomMark)');
 checkFor("The mirror marks upload with an up arrow", tooltip, 'const topMark = mirrorMarks && mirrorMarks[0] ? mirrorMarks[0] : "↑";');
 checkFor("The mirror marks download with a down arrow", tooltip, 'const bottomMark = mirrorMarks && mirrorMarks[1] ? mirrorMarks[1] : "↓";');
 checkFor("The mirror keeps the stacked two-ink braille", tooltip, "const dim = upDots > downDots;");
@@ -545,7 +545,7 @@ checkFor("The title icon is in bar tooltips", panel, 'updateSetting("tooltipTitl
 checkFor("The view draws the icon before the title", view, 'return text !== "" ? root.titleIcon + " " + text : root.titleIcon;');
 checkFor("The desktop NET upload arrow takes the plot's dim run", tooltip, 'ioCell(dimMark + "↑" + dimEndMark,');
 checkFor("NET uses the band formatter", tooltip, "Yassm.Format.formatBand(metrics.wifiFreqMhz)");
-checkFor("Desktop latency is justified", tooltip, 'spreadCells(latencyHost, latency, netFloor())');
+checkFor("Desktop latency is justified", tooltip, 'spreadCells(latencyHost, latency, netBlock)');
 checkFor("Desktop mounts pair two per line", tooltip, 'i + 1 < mounts.length ? spreadCells(left, cell(i + 1), 0, 1) : left');
 checkFor("Mount cells pick a unit from the mount size", tooltip, "totalBytes < 10 * 1073741824");
 checkFor("Desktop sensors pair two per line", tooltip, "i + 1 < rows.length ? spreadCells(left, cell(i + 1), floor) : left");
