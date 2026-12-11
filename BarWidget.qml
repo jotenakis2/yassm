@@ -329,6 +329,7 @@ BarWidget {
         graphRows: root.graphRows,
         rateScale: root.rateScale,
         netPlot: root.netPlot,
+        diskPlot: root.diskPlot,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
@@ -446,6 +447,7 @@ BarWidget {
         graphRows: root.desktopGraphRows,
         rateScale: root.desktopRateScale,
         netPlot: root.desktopNetPlot,
+        diskPlot: root.desktopDiskPlot,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
@@ -628,6 +630,10 @@ BarWidget {
     // NET alone can mirror its plot: upload above the zero line, download
     // below. The stacked plot (total, second series dimmed) stays the default.
     readonly property string netPlot: setting("netPlot", "stacked") === "mirror" ? "mirror" : "stacked"
+    // The DISK graph mirrors the same way NET does: writes above the zero
+    // line (dimmed, as they are stacked on top), reads below in the normal ink.
+    readonly property string diskPlot: setting("diskPlot", "stacked") === "mirror" ? "mirror" : "stacked"
+    readonly property string desktopDiskPlot: setting("desktopDiskPlot", "stacked") === "mirror" ? "mirror" : "stacked"
     readonly property string desktopNetPlot: setting("desktopNetPlot", "stacked") === "mirror" ? "mirror" : "stacked"
 
     // Which histories a graph surface can use: a module on the bar with its
@@ -2420,6 +2426,8 @@ BarWidget {
         entry.graphRows = root.graphRows;
         entry.netPlot = root.netPlot;
         entry.desktopNetPlot = root.desktopNetPlot;
+        entry.diskPlot = root.diskPlot;
+        entry.desktopDiskPlot = root.desktopDiskPlot;
         entry.desktopGraphRows = root.desktopGraphRows;
         entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.desktopSectionRuleStyle = root.desktopSectionRuleStyle;

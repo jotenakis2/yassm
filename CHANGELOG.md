@@ -5,6 +5,13 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The DISK plot can mirror too.** Settings → Bar tooltips and → Desktop
+  widgets gain *DISK plot*, with the two choices the NET plot already has:
+  **Stacked** (the default, reads normal and writes dimmed on top) and
+  **Mirror** (writes above the zero line, reads below, one ink, ↑/↓ arrows and
+  a symmetric ±max scale). The choice is per surface, and an existing setup
+  keeps the stacked graph.
+
 - **Justified lines land on the right edge.** The floor that aligns a
   value with the bubble edge counted a Nerd Font icon as two cells (it is one
   astral character, but one column), so a row in a block holding an icon could

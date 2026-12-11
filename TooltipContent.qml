@@ -1128,7 +1128,7 @@ QtObject {
         // (see brailleGraph).
         // The plain "trend" label: the title already says this is I/O, and the
         // section arrow sits next to the plot it describes.
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate");
+        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror");
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.

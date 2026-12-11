@@ -396,6 +396,13 @@ checkFor("The swap helper can fold its rows", tooltip, "function swapRows(ctx, e
 checkFor("A folded zram row keeps its device name", tooltip, 'const prefix = withHeadings && zramEntries.length === 1 ? "" : zramEntries[i].name + "  ";');
 checkFor("The bar RAM swap switch is wired", panel, 'updateSetting("swapInRam", !checked)');
 checkFor("The desktop RAM swap switch is wired", panel, 'updateSetting("desktopSwapInRam", !checked)');
+checkFor("The DISK plot can mirror", bar, 'readonly property string diskPlot: setting("diskPlot", "stacked") === "mirror" ? "mirror" : "stacked"');
+checkFor("The desktop DISK plot has its own choice", bar, 'readonly property string desktopDiskPlot: setting("desktopDiskPlot", "stacked") === "mirror" ? "mirror" : "stacked"');
+checkFor("The DISK plot reaches the bar context", bar, "diskPlot: root.diskPlot,");
+checkFor("The DISK plot reaches the desktop context", bar, "diskPlot: root.desktopDiskPlot,");
+checkFor("The DISK graph honours the mirror choice", tooltip, '"rate", undefined, ctx.diskPlot === "mirror");');
+checkFor("The bar DISK plot dropdown is wired", panel, 'updateSetting("diskPlot", value)');
+checkFor("The desktop DISK plot dropdown is wired", panel, 'updateSetting("desktopDiskPlot", value)');
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
 checkFor("The bar can show NET as one segment", bar, 'setting("netSingle", false)');
 checkFor("The single NET segment follows the busier direction", bar, "const busier = down >= up ? down : up;");

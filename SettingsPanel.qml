@@ -4518,6 +4518,59 @@ PanelWindow {
                     }
                     RowLayout {
                         visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: diskPlotHover
+                        }
+
+                        PanelToolTip {
+                            visible: diskPlotHover.hovered
+                            text: Yassm.I18n.t("settings.disk_plot_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.disk_plot")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.diskPlot : "stacked"
+                            options: [
+                                { value: "stacked", label: Yassm.I18n.t("settings.disk_plot_stacked") },
+                                { value: "mirror", label: Yassm.I18n.t("settings.disk_plot_mirror") }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.diskPlot) {
+                                    root.hostWidget.updateSetting("diskPlot", value);
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
 
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
@@ -5813,6 +5866,59 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && value !== root.hostWidget.desktopNetPlot) {
                                     root.hostWidget.updateSetting("desktopNetPlot", value);
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        visible: root.hostWidget ? root.hostWidget.desktopShowGraphs : true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopDiskPlotHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopDiskPlotHover.hovered
+                            text: Yassm.I18n.t("settings.disk_plot_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.disk_plot")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopDiskPlot : "stacked"
+                            options: [
+                                { value: "stacked", label: Yassm.I18n.t("settings.disk_plot_stacked") },
+                                { value: "mirror", label: Yassm.I18n.t("settings.disk_plot_mirror") }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopDiskPlot) {
+                                    root.hostWidget.updateSetting("desktopDiskPlot", value);
                                 }
                             }
                         }
