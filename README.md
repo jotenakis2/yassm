@@ -426,6 +426,12 @@ linear scale, where the height reads as the value.
 
 ## Colors
 
+![The tooltip's themeable elements and their role names](docs/media/theme-legend.png)
+
+*Every type in a tooltip takes a theme token and an opacity in Settings →
+THEME. The desktop surface has the same roles; the bar surface adds its icons
+and widget boxes.*
+
 Numbers wear the theme accent when **Accent figures** is checked for the
 surface — one switch in THEME → Bar tooltips theming, one in THEME → Desktop
 widgets theming — and a dim or

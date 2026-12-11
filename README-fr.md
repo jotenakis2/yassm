@@ -467,6 +467,12 @@ linéaire, où la hauteur se lit comme la valeur.
 
 ## Couleurs
 
+![Les éléments thémables d'une infobulle et leurs noms de rôle](docs/media/theme-legend-fr.png)
+
+*Chaque type d'une infobulle prend un jeton de thème et une opacité dans
+Réglages → THÈME. La surface bureau a les mêmes rôles ; la surface barre y
+ajoute ses icônes et ses boîtes.*
+
 Les chiffres portent l'accent du thème quand **Chiffres en accent** est coché
 pour la surface — un interrupteur dans THÈME → Thème des infobulles de barre,
 un dans THÈME → Thème des widgets de bureau — et une ligne atténuée ou estompée
