@@ -38,6 +38,19 @@ Item {
 
         return item || null;
     }
+    readonly property real popupGap: Style.space(2)
+    readonly property real triggerTop: root.viewport ? trigger.mapToItem(root.viewport, 0, 0).y : 0
+    // Space between the trigger and the edge of the visible settings card.
+    // The popup is capped to it when the whole list does not fit, and the
+    // ListView then scrolls: the last tokens must stay reachable.
+    readonly property real spaceBelow: root.viewport ? root.viewport.height - (root.triggerTop + trigger.height + root.popupGap) : root.popupHeight
+    readonly property real spaceAbove: root.viewport ? root.triggerTop - root.popupGap : root.popupHeight
+    readonly property bool openAbove: !(root.spaceBelow >= root.popupHeight) && (root.spaceAbove >= root.popupHeight || root.spaceAbove > root.spaceBelow)
+    readonly property real visibleHeight: {
+        const available = root.openAbove ? root.spaceAbove : root.spaceBelow;
+
+        return Math.max(root.rowHeight, Math.min(root.popupHeight, available));
+    }
     readonly property real popupX: {
         const view = root.viewport;
 
@@ -51,20 +64,9 @@ Item {
         return Math.min(0, view.width - left - width);
     }
     readonly property real popupY: {
-        const gap = Style.space(2);
-        const below = trigger.height + gap;
-        const above = -root.popupHeight - gap;
-        const view = root.viewport;
+        const below = trigger.height + root.popupGap;
 
-        if (!view) {
-            return below;
-        }
-
-        const top = trigger.mapToItem(view, 0, 0).y;
-        const fitsBelow = top + below + root.popupHeight <= view.height;
-        const fitsAbove = top + above >= 0;
-
-        return fitsBelow || !fitsAbove ? below : above;
+        return root.openAbove ? -root.visibleHeight - root.popupGap : below;
     }
 
     signal changed(string value)
@@ -204,7 +206,7 @@ Item {
             width: Math.max(trigger.width, Style.space(190))
             closePolicy: Popup.CloseOnPressOutsideParent | Popup.CloseOnEscape
             padding: Style.space(1)
-            implicitHeight: root.popupHeight
+            implicitHeight: root.visibleHeight
             focus: true
 
             background: BorderSurface {
@@ -215,6 +217,11 @@ Item {
 
             onOpened: {
                 list.currentIndex = Math.max(0, root.indexOfValue(root.value));
+                // The selected token can sit beyond a capped popup: bring it
+                // into view once the list has its final height.
+                Qt.callLater(function () {
+                    list.positionViewAtIndex(list.currentIndex, ListView.Contain);
+                });
                 list.forceActiveFocus();
             }
 
@@ -222,7 +229,7 @@ Item {
                 id: list
 
                 spacing: root.rowGap
-                implicitHeight: contentHeight
+                implicitHeight: Math.min(contentHeight, Math.max(root.rowHeight, root.visibleHeight - 2 * Style.space(1)))
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.options
@@ -239,9 +246,11 @@ Item {
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Down || event.text === "j") {
                         list.currentIndex = Math.min(root.options.length - 1, list.currentIndex + 1);
+                        list.positionViewAtIndex(list.currentIndex, ListView.Contain);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Up || event.text === "k") {
                         list.currentIndex = Math.max(0, list.currentIndex - 1);
+                        list.positionViewAtIndex(list.currentIndex, ListView.Contain);
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         if (list.currentIndex >= 0 && list.currentIndex < root.options.length) {

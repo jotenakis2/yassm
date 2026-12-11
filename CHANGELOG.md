@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The colour picker stays reachable.** The token list opens above the trigger
+  when the space below is too short, or on the larger side when neither fits,
+  and the popup caps to that space and scrolls. The last tokens (Green, Orange,
+  Red, Blue) are no longer cut off at the bottom of the settings card.
+
 - **The slider values accept typing.** Double-click the value next to a slider
   (including the THEME opacity values) to type a number: Enter or leaving the
   field commits, Escape cancels, and the value is clamped to the slider's
