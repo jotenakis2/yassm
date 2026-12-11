@@ -354,7 +354,8 @@ stacks by default.
   edge and the three windows stay one block centred over the bubble. Settings →
   Bar tooltips / Desktop widgets → **Other metrics** adds four independent
   instantaneous readings at the end of the bubble: CPU and GPU utilisation,
-  DISK read/write throughput, and the RAM used percentage (off by default);
+  the RAM used percentage, then DISK read/write throughput in fixed-width
+  fields, so the row never moves as the rates change (off by default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).

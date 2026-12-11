@@ -388,8 +388,9 @@ pour les piles de bureau par défaut.
   restent au bord gauche et les trois fenêtres forment un bloc centré.
   Réglages → Infobulles de barre / Widgets de bureau → **Autres mesures**
   ajoute quatre mesures instantanées indépendantes au bas de la bulle :
-  utilisation CPU et GPU, débit lecture/écriture disque, et pourcentage de RAM
-  utilisée (désactivées par défaut) ;
+  utilisation CPU et GPU, pourcentage de RAM utilisée, puis débit
+  lecture/écriture disque dans des champs à largeur fixe, pour que la ligne ne
+  bouge pas quand les débits changent (désactivées par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM, santé de la batterie sous 20 %).

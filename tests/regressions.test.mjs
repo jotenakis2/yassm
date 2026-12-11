@@ -413,7 +413,9 @@ checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loa
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
 checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
 checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0) {");
-checkFor("The DISK reading carries both directions", tooltip, '"R " + Yassm.Format.formatRateLong(metrics.diskReadKib)');
+checkFor("The DISK reading carries both directions", tooltip, '"R" + Yassm.Format.formatRateField(metrics.diskReadKib)');
+checkFor("RAM reads before DISK", tooltip, 'value: Math.round(Number(metrics.memoryPercent) || 0) + "%"\n                });\n            }\n\n            if (ctx.loadOtherDisk === true)');
+checkFor("The DISK row keeps fixed rate fields", tooltip, 'Yassm.Format.formatRateField(metrics.diskWriteKib)');
 checkFor("The bar LOAD switches are wired", panel, 'updateSetting("loadOtherRam", !checked)');
 checkFor("The desktop LOAD switches are wired", panel, 'updateSetting("desktopLoadOtherRam", !checked)');
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");

@@ -7,10 +7,11 @@ the current HEAD; pick a tag to stay on a version.
 
 - **LOAD can close with other metrics.** Settings → Bar tooltips and → Desktop
   widgets gain an *Other metrics* group of four independent switches: CPU and
-  GPU utilisation, DISK read/write throughput, and the RAM used percentage.
-  Each adds its row to a section at the end of the LOAD bubble, aligned like
-  the rest; with none on, the bubble is unchanged, and a missing GPU prints a
-  dimmed `--`.
+  GPU utilisation, the RAM used percentage, then DISK read/write throughput in
+  fixed-width fields (the process-row fields), so the row does not move while
+  the rates change. Each adds its row to a section at the end of the LOAD
+  bubble, aligned like the rest; with none on, the bubble is unchanged, and a
+  missing GPU prints a dimmed `--`.
 
 - **The DISK plot can mirror too.** Settings → Bar tooltips and → Desktop
   widgets gain *DISK plot*, with the two choices the NET plot already has:

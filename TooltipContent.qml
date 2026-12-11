@@ -1517,17 +1517,20 @@ QtObject {
                 });
             }
 
-            if (ctx.loadOtherDisk === true) {
-                otherRows.push({
-                    label: Yassm.I18n.t("title.disk"),
-                    value: "R " + Yassm.Format.formatRateLong(metrics.diskReadKib) + "  W " + Yassm.Format.formatRateLong(metrics.diskWriteKib)
-                });
-            }
-
             if (ctx.loadOtherRam === true) {
                 otherRows.push({
                     label: Yassm.I18n.t("title.ram"),
                     value: Math.round(Number(metrics.memoryPercent) || 0) + "%"
+                });
+            }
+
+            if (ctx.loadOtherDisk === true) {
+                // Fixed-width rate fields, the same ones the process rows
+                // use: the row keeps its length while the rates move, so the
+                // value does not jitter and the section never resizes.
+                otherRows.push({
+                    label: Yassm.I18n.t("title.disk"),
+                    value: "R" + Yassm.Format.formatRateField(metrics.diskReadKib) + "  W" + Yassm.Format.formatRateField(metrics.diskWriteKib)
                 });
             }
 
