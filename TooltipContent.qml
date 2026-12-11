@@ -276,22 +276,26 @@ QtObject {
 
         // The top of the scale at the left of the plot, and the peak of the
         // window at its right, on the one axis role: the row keeps the graph's
-        // width, so nothing moves.
-        let scale = graphScaleText(graph.topValue, unit || "");
+        // width, so nothing moves. A mirrored plot gets a signed caption on
+        // each half, each with its own series peak.
+        const scaleText = graphScaleText(graph.topValue, unit || "");
+        const captionFor = function (sign, peakValue) {
+            const peakValueText = graphScaleText(peakValue, unit || "").trim();
+            const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
+            const scaleLabel = sign + scaleText;
 
-        if (mirror === true && scale !== "") {
-            scale = "±" + scale;
-        }
-
-        const peakValueText = graphScaleText(graph.peakValue, unit || "").trim();
-        const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
-        const caption = peakText !== ""
-            ? scale.padEnd(Math.max(scale.length + 1, width - peakText.length)) + peakText
-            : scale.padEnd(width);
+            return peakText !== ""
+                ? scaleLabel.padEnd(Math.max(scaleLabel.length + 1, width - peakText.length)) + peakText
+                : scaleLabel.padEnd(width);
+        };
         let offset = 1;
 
-        if (scale !== "") {
-            lines.splice(index + offset, 0, centeredMark + axisMark + caption + axisEndMark);
+        if (scaleText !== "") {
+            const topCaption = mirror === true
+                ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak)
+                : captionFor("", graph.peakValue);
+
+            lines.splice(index + offset, 0, centeredMark + axisMark + topCaption + axisEndMark);
             offset += 1;
         }
 
@@ -313,7 +317,11 @@ QtObject {
             const mirrorRuler = graphRuler(visibleWidth).replace(/0m$/, " 0");
 
             lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + mirrorRuler + axisEndMark);
-            lines.splice(index + offset + graph.length + 1, 0, "");
+            // The lower half gets its own signed caption and download peak.
+            const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak);
+
+            lines.splice(index + offset + graph.length + 1, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
+            lines.splice(index + offset + graph.length + 2, 0, "");
         } else {
             lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
             lines.splice(index + offset + graph.length + 1, 0, "");
@@ -437,6 +445,13 @@ QtObject {
                 return levelFor(value) * half / levels;
             };
             const mirrorOut = [];
+            let upPeak = 0;
+            let downPeak = 0;
+
+            for (let i = 0; i < values.length; i++) {
+                upPeak = Math.max(upPeak, Number(other[i]) || 0);
+                downPeak = Math.max(downPeak, values[i]);
+            }
 
             for (let row = 0; row < rows; row++) {
                 let text = "";
@@ -469,6 +484,8 @@ QtObject {
 
             mirrorOut.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
             mirrorOut.peakValue = peak;
+            mirrorOut.upPeak = upPeak;
+            mirrorOut.downPeak = downPeak;
 
             return mirrorOut;
         }

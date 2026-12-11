@@ -382,6 +382,9 @@ checkFor("The ruler keeps one pixel of height", view, "readonly property real ru
 checkFor("The mirror axis is the time ruler", tooltip, "centeredMark + rulerMark + axisMark + mirrorRuler");
 checkFor("The mirror ruler sits between the halves", tooltip, "Math.floor(graph.length / 2), 0, centeredMark + rulerMark");
 checkFor("The mirror ruler ends at zero", tooltip, 'replace(/0m$/, " 0")');
+checkFor("The upper mirror caption is signed", tooltip, 'captionFor("+", graph.upPeak');
+checkFor("The lower mirror caption is signed", tooltip, 'captionFor("-", graph.downPeak');
+checkFor("The mirror keeps its own peaks", tooltip, "mirrorOut.upPeak = upPeak;");
 checkFor("The NET plot setting is in bar tooltips", panel, 'updateSetting("netPlot", value)');
 checkFor("The NET plot setting is in desktop widgets", panel, 'updateSetting("desktopNetPlot", value)');
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
@@ -596,7 +599,7 @@ checkFor("The colour popup uses the clamped x", colorDropdown, "x: root.popupX")
 checkFor("The token labels are translated", i18n, '"theme.token.accent"');
 checkFor("Graph rows carry the plot type", tooltip, "const plot = line.startsWith(plotMark);");
 checkFor("The renderer paints the braille type", view, 'linePlot ? Yassm.Roles.color("braille", root.surface)');
-checkFor("The scale and peak ride one axis run", tooltip, "centeredMark + axisMark + caption + axisEndMark");
+checkFor("The scale and peak ride one axis run", tooltip, "centeredMark + axisMark + topCaption + axisEndMark");
 checkNotFor("The peak has no type of its own", tooltip, "maxItemMark");
 checkFor("The minute ruler is not a section rule", tooltip, "body.startsWith(axisMark)");
 checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
