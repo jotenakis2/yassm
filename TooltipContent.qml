@@ -2463,7 +2463,15 @@ QtObject {
                     lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
                 }
 
-                if (brightnessRows.length > 0) {
+                // Screen and keyboard share one line, like the rail pair
+                // above: both surfaces keep the block's two edges, so the
+                // backlights read as one more row of the machine table.
+                if (brightnessRows.length === 2) {
+                    const left = brightnessRows[0].label + "  " + brightnessRows[0].value;
+                    const right = brightnessRows[1].label + "  " + brightnessRows[1].value;
+
+                    lines.push(spreadCells(left, right, Math.max(linesFloor(lines), powerReserve())));
+                } else if (brightnessRows.length === 1) {
                     appendRows(brightnessRows);
                 }
             }

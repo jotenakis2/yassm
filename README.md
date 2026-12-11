@@ -294,8 +294,8 @@ stacks by default.
   **machine**
   block (only where the SMC exposes its rails) plots the whole-machine draw
   and lists the total and the charger input. Extended, it also shows the
-  display and keyboard backlight levels, as percentages of each device's own
-  maximum (found in sysfs once, then read every five seconds with no process);
+  display and keyboard backlight levels on one line, as percentages of each
+  device's own maximum (found in sysfs once, then read every five seconds with no process);
   a machine with neither a pack nor an SMC rail keeps the machine block for
   those lights alone. Neither block exists alone: a
   desktop with no battery keeps the machine block, a laptop without SMC rails

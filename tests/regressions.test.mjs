@@ -375,6 +375,7 @@ checkFor("The backlights reload on a quiet timer", metrics, "interval: 5000");
 checkFor("A backlight level uses the device maximum", metrics, "100 * metrics.screenBrightnessRaw / metrics.screenBrightnessMax");
 checkFor("The power block carries the screen light", tooltip, 'value: Math.round(metrics.screenBrightnessPercent) + "%"');
 checkFor("The power block carries the keyboard light", tooltip, 'value: Math.round(metrics.keyboardBrightnessPercent) + "%"');
+checkFor("The backlights share one line", tooltip, 'brightnessRows[0].label + "  " + brightnessRows[0].value');
 checkFor("The machine block can exist for the backlights alone", tooltip, "metrics.hasPowerRail || brightnessRows.length > 0");
 checkFor("A backlight keeps the power tooltip alive", tooltip, "!metrics.hasBrightness");
 checkFor("The packages segment can wait for a pending update", bar, 'setting("packagesPendingOnly", false)');
