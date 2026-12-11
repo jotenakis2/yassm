@@ -352,7 +352,7 @@ stacks by default.
   the CPU, RAM and disk PSI `some` averages under the graph, then the RAM and
   disk `full` averages (the CPU has no `full` line); the labels sit at the left
   edge and the three windows stay one block centred over the bubble. Settings →
-  Bar tooltips / Desktop widgets → **Other metrics** adds four independent
+  Bar tooltips / Desktop widgets → **Other metric** adds four independent
   instantaneous readings to an **Other metric** section at the end of the
   bubble: CPU and GPU utilisation,
   the RAM used percentage, then DISK read/write throughput in fixed-width

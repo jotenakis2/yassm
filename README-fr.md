@@ -386,7 +386,7 @@ pour les piles de bureau par défaut.
   PSI « some » (partiel) CPU, RAM et disque, puis les moyennes « full »
   (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
   restent au bord gauche et les trois fenêtres forment un bloc centré.
-  Réglages → Infobulles de barre / Widgets de bureau → **Autres mesures**
+  Réglages → Infobulles de barre / Widgets de bureau → **Autre mesure**
   ajoute quatre mesures instantanées indépendantes à une section **Autre
   mesure** au bas de la bulle :
   utilisation CPU et GPU, pourcentage de RAM utilisée, puis débit

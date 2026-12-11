@@ -4720,7 +4720,7 @@ PanelWindow {
                         }
 
                         PanelSectionHeader {
-                            text: Yassm.I18n.t("head.other_metrics")
+                            text: Yassm.I18n.t("head.other_metric")
                             fontFamily: Style.font.family
 
                             MouseArea {
@@ -6205,7 +6205,7 @@ PanelWindow {
                         }
 
                         PanelSectionHeader {
-                            text: Yassm.I18n.t("head.other_metrics")
+                            text: Yassm.I18n.t("head.other_metric")
                             fontFamily: Style.font.family
 
                             MouseArea {
