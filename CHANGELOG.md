@@ -5,6 +5,15 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The metric alerts are configurable, and the CPU joins them.** Settings →
+  Bar widgets → Alerts sets the disk, RAM, CPU and battery-health thresholds
+  and how long a condition must last before it raises an alert (0 s raises at
+  once). The four clocks start when the condition first holds and reset when
+  it lets go, so a spike does not alert and a static reading (battery health)
+  still flips on time. Defaults keep the old figures (95 % disk/RAM, 20 %
+  health) with a minute of persistence, and the CPU threshold is 95 %.
+  Zombies keep their own 60 s rule.
+
 - **LOAD can close with other metrics.** Settings → Bar tooltips and → Desktop
   widgets gain an *Other metrics* group of four independent switches: CPU and
   GPU utilisation, the RAM used percentage, then DISK read/write and NET

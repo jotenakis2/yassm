@@ -2749,6 +2749,15 @@ QtObject {
                 lines.push(criticalMark + Yassm.I18n.tf("alerts.battery_health", [Math.round(metrics.batteryHealth)]) + criticalEndMark);
             }
 
+            if (metrics.cpuAlert) {
+                if (lines.length > 0) {
+                    lines.push("");
+                }
+
+                lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cpu"));
+                lines.push(criticalMark + Yassm.I18n.tf("alerts.cpu_usage", [Math.round(metrics.cpuPercent)]) + criticalEndMark);
+            }
+
             if (lines.length === 0) {
                 lines.push(smallMark + Yassm.I18n.t("common.no_alerts") + smallEndMark);
             }

@@ -569,6 +569,19 @@ BarWidget {
     property bool showGpu: setting("showGpu", true)
     property bool showPower: setting("showPower", setting("showBattery", true))
     property bool showAlerts: setting("showAlerts", true)
+    // Metric alert thresholds (percent) and the persistence they share, in
+    // seconds. The sampler owns the clocks and the flags; these only push its
+    // configuration, so the tooltip and the bar read one evaluation.
+    readonly property int alertAge: Math.max(0, Math.min(600, Number(setting("alertAge", 60)) || 0))
+    readonly property int alertDisk: Math.max(1, Math.min(100, Number(setting("alertDisk", 95)) || 95))
+    readonly property int alertMemory: Math.max(1, Math.min(100, Number(setting("alertMemory", 95)) || 95))
+    readonly property int alertBattery: Math.max(1, Math.min(100, Number(setting("alertBattery", 20)) || 20))
+    readonly property int alertCpu: Math.max(1, Math.min(100, Number(setting("alertCpu", 95)) || 95))
+    onAlertAgeChanged: root.applyAlertSettings()
+    onAlertDiskChanged: root.applyAlertSettings()
+    onAlertMemoryChanged: root.applyAlertSettings()
+    onAlertBatteryChanged: root.applyAlertSettings()
+    onAlertCpuChanged: root.applyAlertSettings()
     property bool showUptime: setting("showUptime", true)
     property bool showPackages: setting("showPackages", false)
     // Which number the bar Packages segment shows: the installed total or the
@@ -1381,6 +1394,7 @@ BarWidget {
             + (metrics.diskAlert ? 1 : 0)
             + (metrics.memoryAlert ? 1 : 0)
             + (metrics.batteryHealthAlert ? 1 : 0)
+            + (metrics.cpuAlert ? 1 : 0)
             + (metrics.missingRequiredDeps || []).length;
     }
 
@@ -1528,7 +1542,7 @@ BarWidget {
         const metrics = Yassm.SystemMetrics;
 
         if (key === "alerts") {
-            return metrics.missingRequiredDeps.length > 0 || metrics.hasSystemFailure || metrics.diskAlert || metrics.memoryAlert || metrics.batteryHealthAlert ? Yassm.ThemePalette.red : Yassm.ThemePalette.orange;
+            return metrics.missingRequiredDeps.length > 0 || metrics.hasSystemFailure || metrics.diskAlert || metrics.memoryAlert || metrics.batteryHealthAlert || metrics.cpuAlert ? Yassm.ThemePalette.red : Yassm.ThemePalette.orange;
         }
 
         if (key === "netOffline") {
@@ -2396,6 +2410,11 @@ BarWidget {
         // The module used to be called Battery: read once, then stop writing it.
         delete entry.showBattery;
         entry.showAlerts = root.showAlerts;
+        entry.alertAge = root.alertAge;
+        entry.alertDisk = root.alertDisk;
+        entry.alertMemory = root.alertMemory;
+        entry.alertBattery = root.alertBattery;
+        entry.alertCpu = root.alertCpu;
         entry.showUptime = root.showUptime;
         entry.showPackages = root.showPackages;
         entry.packagesDisplay = root.packagesDisplay;
@@ -2476,6 +2495,16 @@ BarWidget {
         entry.sensorNames = root.copyMap(root.sensorNames);
 
         return entry;
+    }
+
+    function applyAlertSettings() {
+        Yassm.SystemMetrics.setAlertSettings({
+            age: root.alertAge,
+            disk: root.alertDisk,
+            memory: root.alertMemory,
+            battery: root.alertBattery,
+            cpu: root.alertCpu
+        });
     }
 
     function updateSetting(name, value) {
@@ -3475,7 +3504,8 @@ BarWidget {
             zombie: root.zombieMessage(metrics.zombieAlerts || []),
             disk: "disk " + String(Math.round(metrics.diskPercent)) + "%",
             memory: "memory " + String(Math.round(metrics.memoryPercent)) + "%",
-            battery: "battery health " + String(Math.round(metrics.batteryHealth)) + "%"
+            battery: "battery health " + String(Math.round(metrics.batteryHealth)) + "%",
+            cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%"
         };
     }
 
@@ -3493,7 +3523,8 @@ BarWidget {
                 zombie: metrics.hasZombies,
                 disk: metrics.diskAlert,
                 memory: metrics.memoryAlert,
-                battery: metrics.batteryHealthAlert
+                battery: metrics.batteryHealthAlert,
+                cpu: metrics.cpuAlert
             };
             const logged = metrics.alertLoggedAt;
 
@@ -3555,6 +3586,7 @@ BarWidget {
     }
 
     Component.onCompleted: {
+        root.applyAlertSettings();
         Yassm.SystemMetrics.setHistoryModules(root.historyScope);
         root.syncDesktopStacks();
         root.syncMetricsSubscriptions();

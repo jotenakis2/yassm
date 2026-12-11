@@ -770,12 +770,92 @@ Singleton {
     property var zombieAlerts: []
     readonly property bool hasSystemFailure: failedSystemUnits.length > 0 || failedUserUnits.length > 0
     readonly property bool hasZombies: zombieAlerts.length > 0
-    readonly property bool diskAlert: diskEnabled && Math.round(diskPercent) >= 95
-    readonly property bool memoryAlert: memoryEnabled && Math.round(memoryPercent) >= 95
-    // A pack under 20 % of its design capacity has reached the end of its
-    // life: worth an alert even though nothing is failing right now.
-    readonly property bool batteryHealthAlert: hasBattery && batteryHealth > 0 && batteryHealth <= 20
-    readonly property bool hasAlerts: hasSystemFailure || hasZombies || diskAlert || memoryAlert || batteryHealthAlert
+    onBatteryHealthChanged: metrics.updateAlertStates()
+    onHasBatteryChanged: metrics.updateAlertStates()
+    onDiskEnabledChanged: metrics.updateAlertStates()
+    onMemoryEnabledChanged: metrics.updateAlertStates()
+    onCpuEnabledChanged: metrics.updateAlertStates()
+    // The metric alerts share one rule: a threshold from the Bar widgets
+    // settings, held for the configured age. `setAlertSettings` pushes them
+    // from the bar widget, so a setting change re-evaluates at once. The
+    // defaults keep the historical figures (disk/RAM/CPU 95 %, health 20 %).
+    property var alertSettings: ({
+        disk: 95,
+        memory: 95,
+        battery: 20,
+        cpu: 95,
+        age: 60
+    })
+    property real diskAlertSince: 0
+    property real memoryAlertSince: 0
+    property real batteryAlertSince: 0
+    property real cpuAlertSince: 0
+    property bool diskAlert: false
+    property bool memoryAlert: false
+    // A pack under its health threshold has reached the end of its life:
+    // worth an alert even though nothing is failing right now.
+    property bool batteryHealthAlert: false
+    property bool cpuAlert: false
+    readonly property bool hasAlerts: hasSystemFailure || hasZombies || diskAlert || memoryAlert || batteryHealthAlert || cpuAlert
+
+    function setAlertSettings(next) {
+        const value = next || {};
+
+        metrics.alertSettings = {
+            disk: Number(value.disk) || 95,
+            memory: Number(value.memory) || 95,
+            battery: Number(value.battery) || 20,
+            cpu: Number(value.cpu) || 95,
+            age: Math.max(0, Number(value.age) || 0)
+        };
+        metrics.updateAlertStates();
+    }
+
+    // One pass over the four metric alerts: start the clock when a condition
+    // first holds, clear it when it lets go, and raise the alert once the age
+    // is reached. Samples and a one-second timer both call this, so a static
+    // reading (battery health) still flips on time.
+    function updateAlertStates() {
+        const now = Date.now();
+        const settings = metrics.alertSettings || {};
+        const ageMs = Math.max(0, Number(settings.age) || 0) * 1000;
+        const checks = [
+            {
+                active: metrics.diskEnabled && Number(metrics.diskPercent) >= (Number(settings.disk) || 95),
+                since: "diskAlertSince",
+                flag: "diskAlert"
+            },
+            {
+                active: metrics.memoryEnabled && Number(metrics.memoryPercent) >= (Number(settings.memory) || 95),
+                since: "memoryAlertSince",
+                flag: "memoryAlert"
+            },
+            {
+                active: metrics.hasBattery && metrics.batteryHealth > 0 && metrics.batteryHealth <= (Number(settings.battery) || 20),
+                since: "batteryAlertSince",
+                flag: "batteryHealthAlert"
+            },
+            {
+                active: metrics.cpuEnabled && Number(metrics.cpuPercent) >= (Number(settings.cpu) || 95),
+                since: "cpuAlertSince",
+                flag: "cpuAlert"
+            }
+        ];
+
+        for (let i = 0; i < checks.length; i++) {
+            const check = checks[i];
+            let since = Number(metrics[check.since]) || 0;
+
+            if (!check.active) {
+                since = 0;
+            } else if (since <= 0) {
+                since = now;
+            }
+
+            metrics[check.since] = since;
+            metrics[check.flag] = since > 0 && now - since >= ageMs;
+        }
+    }
 
     // Quickshell models are untyped from qmllint's point of view; keep the
     // single "values" access here so only one known warning remains.
@@ -1384,6 +1464,7 @@ Singleton {
                 metrics.kernelPercent = Math.max(0, Math.min(100, 100 * kernelDelta / totalDelta));
 
                 metrics.pushHistory("cpuHistory", metrics.cpuPercent);
+                metrics.updateAlertStates();
             }
         }
 
@@ -1509,6 +1590,7 @@ Singleton {
         metrics.memoryAvailableKb = availableKb;
         metrics.memoryPercent = Math.max(0, Math.min(100, 100 * metrics.memoryUsedKb / total));
         metrics.pushHistory("memoryHistory", metrics.memoryPercent);
+        metrics.updateAlertStates();
         // Buffer and Cache are shown separately; Cache keeps SReclaimable so
         // Buffer + Cache still matches the classic Buff/cache total.
         metrics.memoryBuffersKb = buffers;
@@ -1933,6 +2015,7 @@ Singleton {
             // Do not keep rows for a mount table that is now empty.
             metrics.mounts = [];
             metrics.diskPercent = 0;
+            metrics.updateAlertStates();
             return;
         }
 
@@ -1944,6 +2027,7 @@ Singleton {
             }
 
             metrics.diskPercent = list[i].percent;
+            metrics.updateAlertStates();
             break;
         }
     }
@@ -3517,6 +3601,17 @@ Singleton {
         onTriggered: cpuFreqProcess.running = true
     }
 
+    Timer {
+        // While a condition is over its threshold, the age has to flip the
+        // alert even when no sample is due (battery health is static, disk
+        // follows the slow cadence).
+        interval: 1000
+        running: metrics.diskAlertSince > 0 || metrics.memoryAlertSince > 0 || metrics.batteryAlertSince > 0 || metrics.cpuAlertSince > 0
+        repeat: true
+
+        onTriggered: metrics.updateAlertStates()
+    }
+
     Process {
         id: alertsProcess
 
@@ -3683,6 +3778,7 @@ Singleton {
     }
 
     Component.onCompleted: {
+        metrics.updateAlertStates();
         metrics.refreshPowerRails();
         metrics.refreshBrightnessPaths();
         installDateProcess.running = true;

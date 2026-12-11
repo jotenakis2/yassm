@@ -414,6 +414,16 @@ checkFor("The desktop LOAD NET switch exists", bar, 'readonly property bool desk
 checkFor("The NET row carries both directions", tooltip, '"↓" + Yassm.Format.formatRateField(metrics.networkRxKib)');
 checkFor("The bar LOAD NET switch is wired", panel, 'updateSetting("loadOtherNet", !checked)');
 checkFor("The desktop LOAD NET switch is wired", panel, 'updateSetting("desktopLoadOtherNet", !checked)');
+checkFor("The alert age is a bar setting", bar, 'setting("alertAge", 60)');
+checkFor("The alert thresholds are bar settings", bar, 'setting("alertDisk", 95)');
+checkFor("The alerts are pushed to the sampler", bar, "Yassm.SystemMetrics.setAlertSettings({");
+checkFor("The alert age gates every metric alert", metrics, "now - since >= ageMs");
+checkFor("The CPU alert exists", metrics, "property bool cpuAlert: false");
+checkFor("A CPU condition starts its own clock", metrics, 'since: "cpuAlertSince"');
+checkFor("The alerts bubble names the CPU alert", tooltip, 'Yassm.I18n.tf("alerts.cpu_usage"');
+checkFor("The alert count includes the CPU", bar, "+ (metrics.cpuAlert ? 1 : 0)");
+checkFor("The alert log carries the CPU", bar, 'cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%"');
+checkFor("The bar alerts sliders are wired", panel, 'updateSetting("alertAge", Math.round(value))');
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
 checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
@@ -579,7 +589,7 @@ checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdo
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
 checkFor("The theme opacity value is editable", roleTable, "slider: opacitySlider");
 checkFor("The theme opacity commits a typed value", roleTable, "root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);");
-checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 10);
+checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 15);
 checkFor("A slider value opens on double-click", editableValue, "onDoubleClicked: root.beginEdit()");
 checkFor("The value field commits on Enter", editableValue, "onAccepted: root.commit()");
 checkFor("Escape cancels the value edit", editableValue, "Keys.onEscapePressed");

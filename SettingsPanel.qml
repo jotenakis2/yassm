@@ -4045,6 +4045,341 @@ PanelWindow {
                     }
                 }
 
+                RowLayout {
+                    Layout.leftMargin: Style.space(18)
+                    Layout.fillWidth: true
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    visible: root.openSection === "bar"
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: alertChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "alerts" ? 0xF0140 : 0xF0142)
+                        color: alertChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: alertChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("alerts")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("module.alerts")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("alerts")
+                        }
+
+                        HoverHandler {
+                            id: alertHeaderHover
+                        }
+
+                        PanelToolTip {
+                            visible: alertHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.alert_tip")
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    visible: root.openSection === "bar" && root.openSubsection === "alerts"
+                    spacing: Style.space(4)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.alert_age")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: alertAgeSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "alertAge"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: alertAgeSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 600
+                            step: 5
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.alertAge : 60
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("alertAge", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.alert_disk")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: alertDiskSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "alertDisk"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: alertDiskSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 100
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.alertDisk : 95
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("alertDisk", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.alert_memory")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: alertMemorySlider
+                            hostWidget: root.hostWidget
+                            settingKey: "alertMemory"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: alertMemorySlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 100
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.alertMemory : 95
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("alertMemory", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.alert_battery")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: alertBatterySlider
+                            hostWidget: root.hostWidget
+                            settingKey: "alertBattery"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: alertBatterySlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 100
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.alertBattery : 20
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("alertBattery", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.alert_cpu")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: alertCpuSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "alertCpu"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: alertCpuSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 100
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.alertCpu : 95
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("alertCpu", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(12)

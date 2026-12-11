@@ -394,7 +394,8 @@ pour les piles de bureau par défaut.
   bouge pas quand les débits changent (désactivées par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
-  parent, disque/RAM, santé de la batterie sous 20 %).
+  parent, disque/RAM/CPU au-delà de leurs seuils, santé de la batterie sous le
+  sien).
 
 Données étendues ajoute les fréquences et PSI CPU,
 les E/S disque et par processus, les détails swap/zram/zswap, la puissance et
@@ -510,9 +511,13 @@ Défaut reste la couleur du thème.
 ## Alertes
 
 Le module reste masqué tant que tout va bien : unité systemd en échec, zombie
-de plus de 60 s, racine ou RAM à 95 % ou plus, ou santé de la batterie à 20 %
-ou moins. Son icône donne la gravité, l'infobulle en liste la cause. Il
-apparaît aussi lorsqu'un **outil requis** manque, même si Alertes est désactivé.
+de plus de 60 s, racine, RAM ou CPU au-delà de son seuil, ou santé de la
+batterie en dessous du sien — une fois la condition tenue pendant la durée
+réglée. Réglages → Widgets de barre → **Alertes** règle les quatre seuils et
+cette durée : les défauts sont 95 % (disque, RAM, CPU), 20 % de santé et 60 s,
+et 0 s déclenche immédiatement. Son icône donne la gravité, l'infobulle en
+liste la cause. Il apparaît aussi lorsqu'un **outil requis** manque, même si
+Alertes est désactivé.
 
 ## Réglages
 
