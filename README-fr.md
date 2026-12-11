@@ -259,8 +259,9 @@ pour les piles de bureau par défaut.
 - **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
   logarithmique par défaut, linéaire sur demande, la part montante empilée
   au-dessus et atténuée — ou, avec **Graphe NET → Miroir**, l'upload au-dessus de
-  la ligne zéro et le download en dessous, dans une encre commune et une échelle
-  symétrique ±max), débits et
+  la ligne zéro (atténué comme dans l'empilé) et le download en dessous dans
+  l'encre normale, avec une flèche ↑/↓ à droite et une échelle symétrique ±max
+  sur chaque moitié), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
   zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers la
   **passerelle locale** (à l'ouverture puis à chaque intervalle lent, dans

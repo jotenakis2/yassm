@@ -9,8 +9,9 @@ the current HEAD; pick a tag to stay on a version.
   Bar widgets gains *Single NET segment*: one reading, the icon of the busier
   direction and its rate. Settings → Bar tooltips and → Desktop widgets gain
   *NET plot*: **Stacked** (the default) keeps the total with the upload dimmed
-  on top; **Mirror** puts upload above the zero line and download below, both
-  in the same ink, with a zero axis in the middle and a symmetric ±max scale.
+  on top; **Mirror** puts upload above the zero line (dimmed like the stacked
+  plot) and download below in the normal ink, with an ↑/↓ arrow at the right,
+  a zero axis in the middle and a symmetric ±max scale on each half.
 
 - **The colour picker stays reachable.** The token list opens above the trigger
   when the space below is too short, or on the larger side when neither fits,

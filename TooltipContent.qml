@@ -69,6 +69,9 @@ QtObject {
     // Marks the time ruler that stands in for the zero axis in a mirrored
     // NET plot. It is stripped before the renderer sees the line.
     readonly property string rulerMark: "\u000D"
+    // Marks the upload/download arrows beside a mirrored plot; stripped before
+    // the renderer sees the line.
+    readonly property string arrowMark: "\uE000"
     readonly property string coreValueMark: "\u001C"
     readonly property string coreValueEndMark: "\u001D"
     readonly property string coreBarMark: "\u001E"
@@ -119,16 +122,18 @@ QtObject {
             for (let i = 0; i < raw.length; i++) {
                 const line = raw[i];
                 const ruler = line.indexOf(rulerMark) >= 0;
+                const arrow = line.indexOf(arrowMark) >= 0;
                 const plot = line.startsWith(plotMark);
                 const heading = !plot && (line.startsWith(sectionMark) || line.startsWith(centeredMark));
                 const bold = !heading && !plot && line.startsWith(boldMark);
 
                 lines.push({
-                    text: (heading || bold || plot ? line.slice(1) : line).replace(rulerMark, "").replace(/\u00A0+$/, ""),
+                    text: (heading || bold || plot ? line.slice(1) : line).replace(rulerMark, "").replace(arrowMark, "").replace(/\u00A0+$/, ""),
                     heading: heading && !ruler,
                     bold: bold,
                     plot: plot,
-                    ruler: ruler
+                    ruler: ruler,
+                    arrow: arrow
                 });
             }
         }
@@ -307,6 +312,13 @@ QtObject {
             offset += 1;
         }
 
+        if (mirror === true) {
+            // Upload lives above the zero axis: an up arrow beside the top of
+            // the plot, a down arrow beside its bottom.
+            lines.splice(index + offset, 0, rightMark + axisMark + arrowMark + "↑" + axisEndMark);
+            offset += 1;
+        }
+
         for (let i = 0; i < graph.length; i++) {
             lines.splice(index + offset + i, 0, plotMark + graph[i]);
         }
@@ -325,11 +337,12 @@ QtObject {
             const mirrorRuler = graphRuler(visibleWidth).replace(/0m$/, " 0");
 
             lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + mirrorRuler + axisEndMark);
+            lines.splice(index + offset + graph.length + 1, 0, rightMark + axisMark + arrowMark + "↓" + axisEndMark);
             // The lower half gets its own signed caption and download peak.
             const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak);
 
-            lines.splice(index + offset + graph.length + 1, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
-            lines.splice(index + offset + graph.length + 2, 0, "");
+            lines.splice(index + offset + graph.length + 2, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
+            lines.splice(index + offset + graph.length + 3, 0, "");
         } else {
             lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
             lines.splice(index + offset + graph.length + 1, 0, "");
@@ -463,9 +476,12 @@ QtObject {
 
             for (let row = 0; row < rows; row++) {
                 let text = "";
+                let dimmed = false;
 
                 for (let glyph = 0; glyph < glyphs; glyph++) {
                     let mask = 0;
+                    let upDots = 0;
+                    let downDots = 0;
 
                     for (let column = 0; column < 2; column++) {
                         const bucket = Graph.bucketPeaks(values, other, glyph * 2 + column, samples, columns);
@@ -478,13 +494,33 @@ QtObject {
                             const inUp = level >= half && level < half + up;
                             const inDown = level < half && level >= half - down;
 
-                            if (inUp || inDown) {
+                            if (inUp) {
                                 mask |= dots[dot];
+                                upDots++;
+                            }
+
+                            if (inDown) {
+                                mask |= dots[dot];
+                                downDots++;
                             }
                         }
                     }
 
+                    // Two inks like the stacked plot: the download keeps the
+                    // normal braille colour, the upload is dimmed; a glyph
+                    // takes the colour of the side providing most of its dots.
+                    const dim = upDots > downDots;
+
+                    if (dim !== dimmed) {
+                        text += dim ? dimMark : dimEndMark;
+                        dimmed = dim;
+                    }
+
                     text += String.fromCharCode(0x2800 + mask);
+                }
+
+                if (dimmed) {
+                    text += dimEndMark;
                 }
 
                 mirrorOut.push(text);

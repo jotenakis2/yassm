@@ -239,8 +239,9 @@ stacks by default.
   while its threshold colour still uses the raw figure;
 - **Network**: a five-minute throughput graph (down + up, logarithmic by
   default, linear on request; the upload part is stacked on top and dimmed, or —
-  with **NET plot → Mirror** — upload above the zero line and download below in
-  one shared ink and a symmetric ±max scale), rates and cumulative totals — the interface counters the Omarchy network
+  with **NET plot → Mirror** — upload above the zero line (dimmed like the
+  stacked plot) and download below in the normal ink, with an ↑/↓ arrow at the
+  right and a symmetric ±max scale on both halves), rates and cumulative totals — the interface counters the Omarchy network
   panel also shows, so both read the same number; they never go back when a
   link resets, and are kept across shell restarts, reset on reboot (the cum
   totals follow the unit: tens in MiB, whole GiB, one decimal below ten), LAN
