@@ -411,7 +411,7 @@ checkFor("LOAD can show the used RAM", bar, 'readonly property bool loadOtherRam
 checkFor("The four LOAD readings are independent on the desktop", bar, 'readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true');
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
-checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
+checkFor("The LOAD bubble gains an Other metric section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metric")');
 checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0) {");
 checkFor("The DISK reading carries both directions", tooltip, '"R" + Yassm.Format.formatRateField(metrics.diskReadKib)');
 checkFor("RAM reads before DISK", tooltip, 'value: Math.round(Number(metrics.memoryPercent) || 0) + "%"\n                });\n            }\n\n            if (ctx.loadOtherDisk === true)');

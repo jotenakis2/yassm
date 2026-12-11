@@ -387,7 +387,8 @@ pour les piles de bureau par défaut.
   (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
   restent au bord gauche et les trois fenêtres forment un bloc centré.
   Réglages → Infobulles de barre / Widgets de bureau → **Autres mesures**
-  ajoute quatre mesures instantanées indépendantes au bas de la bulle :
+  ajoute quatre mesures instantanées indépendantes à une section **Autre
+  mesure** au bas de la bulle :
   utilisation CPU et GPU, pourcentage de RAM utilisée, puis débit
   lecture/écriture disque dans des champs à largeur fixe, pour que la ligne ne
   bouge pas quand les débits changent (désactivées par défaut) ;
