@@ -326,6 +326,7 @@ checkFor("The power value field is reserved", tooltip, "machineValueWidth = 6");
 checkFor("The power tooltip reserves its width", tooltip, "reservedPowerWidth");
 checkFor("The power reserve is wired to the bar", bar, "setPowerWidth");
 checkFor("Cum totals follow the unit", format, "return roundSize(amount, unit) + \" \" + unit;");
+checkFor("TiB is typed as a unit", view, "TiB\\/s|TiB|GiB");
 checkFor("Sizes keep a decimal below ten", format, "Math.round(number * 10) / 10");
 checkFor("RAM and swap follow the GiB rule", format, "roundSize(value, \"GiB\") + \" GiB\"");
 checkFor("CPU pressure reads left, centre, right", tooltip, "pressureLine(metrics.cpuPressure10");

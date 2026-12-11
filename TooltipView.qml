@@ -121,7 +121,7 @@ Item {
         const runs = [];
         // Units are the one type the content does not mark: after a number,
         // a closed list of unit words is typed as `unit`.
-        const unitPattern = /^([\s\u00A0]*(?:GiB\/s|MiB\/s|KiB\/s|B\/s|GB\/s|MB\/s|KB\/s|G\/s|M\/s|K\/s|GiB|MiB|KiB|GB|MB|KB|°C|GHz|MHz|kHz|Hz|rpm|mAh|Wh|kW|dBm|min|days?|ms|h|m|s|x|W|V|A|B|%))(?=$|[\s)\/,;])/;
+        const unitPattern = /^([\s\u00A0]*(?:TiB\/s|TiB|GiB\/s|MiB\/s|KiB\/s|B\/s|TB\/s|GB\/s|MB\/s|KB\/s|T\/s|G\/s|M\/s|K\/s|GiB|MiB|KiB|TB|GB|MB|KB|°C|GHz|MHz|kHz|Hz|rpm|mAh|Wh|kW|dBm|min|days?|ms|h|m|s|x|W|V|A|B|%))(?=$|[\s)\/,;])/;
         const state = {
             dim: false,
             small: false,
