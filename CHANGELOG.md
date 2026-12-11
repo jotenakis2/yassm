@@ -26,8 +26,8 @@ the current HEAD; pick a tag to stay on a version.
   widgets gain *DISK plot*, with the two choices the NET plot already has:
   **Stacked** (the default, reads normal and writes dimmed on top) and
   **Mirror** (writes above the zero line, reads below, one ink, W/R marks and
-  a symmetric ±max scale). The choice is per surface, and an existing setup
-  keeps the stacked graph.
+  a ±max scale on each half). The choice is per surface, and an existing
+  setup keeps the stacked graph.
 
 - **Justified lines land on the right edge.** The floor that aligns a
   value with the bubble edge counted a Nerd Font icon as two cells (it is one
@@ -63,7 +63,7 @@ the current HEAD; pick a tag to stay on a version.
   *NET plot*: **Stacked** (the default) keeps the total with the upload dimmed
   on top; **Mirror** puts upload above the zero line (dimmed like the stacked
   plot) and download below in the normal ink, with an ↑/↓ arrow at the right,
-  a zero axis in the middle and a symmetric ±max scale on each half.
+  a zero axis in the middle and its own ±max scale on each half.
 
 - **The colour picker stays reachable.** The token list opens above the trigger
   when the space below is too short, or on the larger side when neither fits,

@@ -279,7 +279,9 @@ QtObject {
         // width, so nothing moves. A mirrored plot gets a signed caption on
         // each half, each with its own series peak.
         const scaleText = graphScaleText(graph.topValue, unit || "");
-        const captionFor = function (sign, peakValue) {
+        const upScaleText = graphScaleText(graph.upScale === undefined ? graph.topValue : graph.upScale, unit || "");
+        const downScaleText = graphScaleText(graph.downScale === undefined ? graph.topValue : graph.downScale, unit || "");
+        const captionFor = function (sign, peakValue, scaleLabelText) {
             let peakValueText = graphScaleText(peakValue, unit || "").trim();
 
             // The two mirror halves have different peaks; a rate rounded to
@@ -290,7 +292,7 @@ QtObject {
             }
 
             const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
-            const scaleLabel = sign + scaleText;
+            const scaleLabel = sign + (scaleLabelText === undefined ? scaleText : scaleLabelText);
 
             return peakText !== ""
                 ? scaleLabel.padEnd(Math.max(scaleLabel.length + 1, width - peakText.length)) + peakText
@@ -304,7 +306,7 @@ QtObject {
 
         if (scaleText !== "") {
             const topCaption = mirror === true
-                ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak) + " " + topMark
+                ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak, upScaleText) + " " + topMark
                 : captionFor("", graph.peakValue);
 
             lines.splice(index + offset, 0, centeredMark + axisMark + topCaption + axisEndMark);
@@ -330,7 +332,7 @@ QtObject {
 
             lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + mirrorRuler + axisEndMark);
             // The lower half gets its own signed caption and download peak.
-            const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak) + " " + bottomMark;
+            const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak, downScaleText) + " " + bottomMark;
 
             lines.splice(index + offset + graph.length + 1, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
             lines.splice(index + offset + graph.length + 2, 0, "");
@@ -398,72 +400,86 @@ QtObject {
         // Absolute: one dot row is 100 / (rows * 4) percent, so the graph reads
         // as a level. Auto: the scale follows the peak of the window, rounded
         // up to the next 10 %, so a quiet machine still shows its variations.
-        let scale = 100;
         const fixed = Number(forcedScale);
         const floor = Number(baseline) > 0 ? Number(baseline) : 0;
         let peak = 0;
+        let upPeak = 0;
+        let downPeak = 0;
 
         for (let i = 0; i < values.length; i++) {
             peak = Math.max(peak, values[i]);
 
             if (mirror === true) {
-                peak = Math.max(peak, Number(other[i]) || 0);
+                upPeak = Math.max(upPeak, Number(other[i]) || 0);
+                downPeak = Math.max(downPeak, values[i]);
+                peak = Math.max(peak, upPeak);
             }
         }
 
-        if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
-            scale = fixed;
-        } else if (logScale !== true && rateLinear === true) {
-            // A linear rate keeps the log ladder's ceiling: the axis moves
-            // only when the traffic doubles, and the label stays round.
-            scale = Graph.rateCeiling(peak);
-        } else if (logScale !== true && ctx.graphScale === "auto") {
-            scale = Math.max(10, Math.ceil(peak / 10) * 10);
-        }
-        // Rates use a logarithmic scale: a fixed 64 KiB/s floor and a ceiling
-        // at the next power of two above the peak, so one row is always a
-        // constant factor and the background traffic stays visible under a
-        // burst. Percentages keep the linear scales above.
-        let logFloor = 0;
-        let logSpan = 0;
+        // One state per scale: a mirrored plot gives each half its own, since
+        // upload and download (or writes and reads) rarely share a magnitude.
+        const scaleState = function (peakValue) {
+            let stateScale = 100;
+            let stateLogFloor = 0;
+            let stateLogSpan = 0;
 
-        if (logScale === true) {
-            logFloor = 64;
+            if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
+                stateScale = fixed;
+            } else if (logScale !== true && rateLinear === true) {
+                // A linear rate keeps the log ladder's ceiling: the axis moves
+                // only when the traffic doubles, and the label stays round.
+                stateScale = Graph.rateCeiling(peakValue);
+            } else if (logScale !== true && ctx.graphScale === "auto") {
+                stateScale = Math.max(10, Math.ceil(peakValue / 10) * 10);
+            }
+            // Rates use a logarithmic scale: a fixed 64 KiB/s floor and a
+            // ceiling at the next power of two above the peak, so one row is
+            // always a constant factor and the background traffic stays
+            // visible under a burst. Percentages keep the linear scales above.
+            if (logScale === true) {
+                stateLogFloor = 64;
+                stateLogSpan = Math.log2(Graph.rateCeiling(peakValue) / stateLogFloor);
+            }
 
-            const top = Graph.rateCeiling(peak);
+            return {
+                scale: stateScale,
+                logFloor: stateLogFloor,
+                logSpan: stateLogSpan,
+                top: stateLogFloor > 0 ? stateLogFloor * Math.pow(2, stateLogSpan) : stateScale
+            };
+        };
 
-            logSpan = Math.log2(top / logFloor);
-        }
-
-        const levelFor = function (value) {
-            if (logFloor > 0) {
+        const levelAt = function (value, state) {
+            if (state.logFloor > 0) {
                 if (!(value > 0)) {
                     return 0;
                 }
 
-                return Math.max(0, Math.min(levels, (Math.log2(Math.max(value, logFloor)) - Math.log2(logFloor)) / logSpan * levels));
+                return Math.max(0, Math.min(levels, (Math.log2(Math.max(value, state.logFloor)) - Math.log2(state.logFloor)) / state.logSpan * levels));
             }
 
             // A baseline lifts the bottom of the scale: temperatures never
             // start at 0 °C, so a 20-100 °C window uses the whole height.
-            return (Math.max(0, value - floor)) / Math.max(1, scale - floor) * levels;
+            return (Math.max(0, value - floor)) / Math.max(1, state.scale - floor) * levels;
+        };
+
+        const downState = scaleState(mirror === true ? downPeak : peak);
+        const upState = scaleState(upPeak);
+        const scale = downState.scale;
+        const logFloor = downState.logFloor;
+        const logSpan = downState.logSpan;
+        const levelFor = function (value) {
+            return levelAt(value, downState);
         };
         // Mirrored NET: upload is positive above the zero line, download is
-        // negative below it. The two halves share one symmetric scale, and
-        // both series wear the same braille colour (no dim run).
+        // negative below it. Each half owns its scale, since the directions
+        // rarely share a magnitude; both wear the same braille colour.
         if (mirror === true) {
             const half = rows * 2;
-            const halfLevel = function (value) {
-                return levelFor(value) * half / levels;
+            const halfLevel = function (value, state) {
+                return levelAt(value, state) * half / levels;
             };
             const mirrorOut = [];
-            let upPeak = 0;
-            let downPeak = 0;
-
-            for (let i = 0; i < values.length; i++) {
-                upPeak = Math.max(upPeak, Number(other[i]) || 0);
-                downPeak = Math.max(downPeak, values[i]);
-            }
 
             for (let row = 0; row < rows; row++) {
                 let text = "";
@@ -476,8 +492,8 @@ QtObject {
 
                     for (let column = 0; column < 2; column++) {
                         const bucket = Graph.bucketPeaks(values, other, glyph * 2 + column, samples, columns);
-                        const up = halfLevel(bucket.up);
-                        const down = halfLevel(bucket.down);
+                        const up = halfLevel(bucket.up, upState);
+                        const down = halfLevel(bucket.down, downState);
                         const dots = column === 0 ? leftDots : rightDots;
 
                         for (let dot = 0; dot < 4; dot++) {
@@ -517,7 +533,9 @@ QtObject {
                 mirrorOut.push(text);
             }
 
-            mirrorOut.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
+            mirrorOut.topValue = downState.top;
+            mirrorOut.upScale = upState.top;
+            mirrorOut.downScale = downState.top;
             mirrorOut.peakValue = peak;
             mirrorOut.upPeak = upPeak;
             mirrorOut.downPeak = downPeak;

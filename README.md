@@ -227,8 +227,8 @@ stacks by default.
   scale. **Stacked** (the default) keeps the total with reads in the normal
   colour and writes stacked on top in dim, so background traffic stays visible
   under a burst; **Mirror** puts writes above the zero line and reads below,
-  both in the same ink, with a W/R mark at the right and a symmetric ±max
-  scale on each half, like the NET plot (which keeps ↑/↓); usage for only the mounts checked in Settings → Data →
+  both in the same ink, with a W/R mark at the right and a ±max scale of its
+  own on each half, like the NET plot (which keeps ↑/↓); usage for only the mounts checked in Settings → Data →
   Mounts (`/` is always on and is the only one checked by default; network
   mounts are queried when the tooltip opens, a mount that does not answer
   within 2 s is omitted). On the desktop bubble's default view the mounts sit
@@ -247,7 +247,7 @@ stacks by default.
   default, linear on request; the upload part is stacked on top and dimmed, or —
   with **NET plot → Mirror** — upload above the zero line (dimmed like the
   stacked plot) and download below in the normal ink, with an ↑/↓ arrow at the
-  right and a symmetric ±max scale on both halves), rates and cumulative totals — the interface counters the Omarchy network
+  right, each half with its own ±max scale), rates and cumulative totals — the interface counters the Omarchy network
   panel also shows, so both read the same number; they never go back when a
   link resets, and are kept across shell restarts, reset on reboot (the cum
   totals follow the unit: tens in MiB, whole GiB, one decimal below ten), LAN

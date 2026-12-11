@@ -246,8 +246,7 @@ pour les piles de bureau par défaut.
   au-dessus en atténué, pour que le trafic de fond reste visible sous une
   rafale ; **Miroir** place les écritures au-dessus de la ligne zéro et les
   lectures en dessous, dans la même encre, avec une marque W/R à droite et une
-  échelle symétrique ±max sur chaque moitié, comme le graphe NET (qui garde
-  ↑/↓) ; usage
+  échelle ±max propre à chaque moitié, comme le graphe NET (qui garde ↑/↓) ; usage
   uniquement pour les montages cochés dans Réglages → Données → Montages
   (`/` est toujours actif et le seul coché par défaut ; les montages réseau
   sont interrogés à l'ouverture de l'infobulle, un montage qui ne répond pas
@@ -268,8 +267,8 @@ pour les piles de bureau par défaut.
   logarithmique par défaut, linéaire sur demande, la part montante empilée
   au-dessus et atténuée — ou, avec **Graphe NET → Miroir**, l'upload au-dessus de
   la ligne zéro (atténué comme dans l'empilé) et le download en dessous dans
-  l'encre normale, avec une flèche ↑/↓ à droite et une échelle symétrique ±max
-  sur chaque moitié), débits et
+  l'encre normale, avec une flèche ↑/↓ à droite et une échelle ±max propre à
+  chaque moitié), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
   zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers la
   **passerelle locale** (à l'ouverture puis à chaque intervalle lent, dans
