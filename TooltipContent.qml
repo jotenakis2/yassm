@@ -1567,14 +1567,61 @@ QtObject {
                 });
             }
 
-            if (otherRows.length > 0) {
+            // The busiest processes close the Other metrics section. They use
+            // the same five rows the CPU/RAM tooltips keep; the arrays are
+            // empty until a snapshot lands.
+            const topCpuRows = ctx.loadTopCpu === true ? (ctx.processCpu || []).slice(0, 5) : [];
+            const topRamRows = ctx.loadTopRam === true ? (ctx.processMemory || []).slice(0, 5) : [];
+            const topName = function (name) {
+                const text = safeText(name);
+
+                return text.length > 18 ? text.slice(0, 17) + "…" : text;
+            };
+            const topCpuValue = function (row) {
+                return Math.round(Number(row.value) || 0) + "%";
+            };
+            const topRamValue = function (row) {
+                return Yassm.Format.formatKib(row.value);
+            };
+
+            if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {
                 lines.push("");
                 lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));
 
-                const otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0);
+                let otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0);
+
+                for (let i = 0; i < otherRows.length; i++) {
+                    otherFloor = Math.max(otherFloor, otherRows[i].label.length + 3 + otherRows[i].value.length);
+                }
+
+                for (let i = 0; i < topCpuRows.length; i++) {
+                    otherFloor = Math.max(otherFloor, topName(topCpuRows[i].name).length + 3 + topCpuValue(topCpuRows[i]).length);
+                }
+
+                for (let i = 0; i < topRamRows.length; i++) {
+                    otherFloor = Math.max(otherFloor, topName(topRamRows[i].name).length + 3 + topRamValue(topRamRows[i]).length);
+                }
 
                 for (let i = 0; i < otherRows.length; i++) {
                     lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
+                }
+
+                if (topCpuRows.length > 0) {
+                    lines.push("");
+                    lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.top_cpu"));
+
+                    for (let i = 0; i < topCpuRows.length; i++) {
+                        lines.push(spreadCells(topName(topCpuRows[i].name), topCpuValue(topCpuRows[i]), otherFloor));
+                    }
+                }
+
+                if (topRamRows.length > 0) {
+                    lines.push("");
+                    lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.top_ram"));
+
+                    for (let i = 0; i < topRamRows.length; i++) {
+                        lines.push(spreadCells(topName(topRamRows[i].name), topRamValue(topRamRows[i]), otherFloor));
+                    }
                 }
             }
 

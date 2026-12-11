@@ -352,11 +352,12 @@ stacks by default.
   the CPU, RAM and disk PSI `some` averages under the graph, then the RAM and
   disk `full` averages (the CPU has no `full` line); the labels sit at the left
   edge and the three windows stay one block centred over the bubble. Settings →
-  Bar tooltips / Desktop widgets → **Other metrics in LOAD** adds four
-  independent instantaneous readings to an **Other metrics** section at the
-  end of the bubble: CPU and GPU utilisation,
-  the RAM used percentage, then DISK read/write throughput in fixed-width
-  fields, so the row never moves as the rates change (off by default);
+  Bar tooltips / Desktop widgets → **Other metrics in LOAD** adds independent
+  readings to an **Other metrics** section at the end of the bubble: CPU and
+  GPU utilisation, the RAM used percentage, DISK read/write and NET
+  download/upload throughput in fixed-width fields, so the rows never move as
+  the rates change, then the **top five processes** by CPU and by RAM, each
+  behind its own switch (all off by default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM/CPU/load over their thresholds, battery health under its threshold).

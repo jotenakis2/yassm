@@ -27,7 +27,10 @@ the current HEAD; pick a tag to stay on a version.
   download/upload throughput in fixed-width fields (the process-row fields),
   so the rows do not move while the rates change. Each adds its row to a section at the end of the LOAD
   bubble headed **Other metrics**, aligned like the rest; with none on, the
-  bubble is unchanged, and a missing GPU prints a dimmed `--`.
+  bubble is unchanged, and a missing GPU prints a dimmed `--`. Two more
+  switches add the top five processes by CPU and by RAM under that section,
+  fed by the same snapshots the CPU and RAM tooltips use (the desktop refresh
+  runs every five seconds).
 
 - **The DISK plot can mirror too.** Settings → Bar tooltips and → Desktop
   widgets gain *DISK plot*, with the two choices the NET plot already has:

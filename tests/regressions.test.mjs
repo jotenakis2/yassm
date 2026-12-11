@@ -415,6 +415,16 @@ checkFor("LOAD can show the instant NET rates", bar, 'readonly property bool loa
 checkFor("The desktop LOAD NET switch exists", bar, 'readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true');
 checkFor("The NET row carries both directions", tooltip, '"↓" + Yassm.Format.formatRateField(metrics.networkRxKib)');
 checkFor("The bar LOAD NET switch is wired", panel, 'updateSetting("loadOtherNet", !checked)');
+checkFor("LOAD can list the top CPU processes", bar, 'readonly property bool loadTopCpu: setting("loadTopCpu", false) === true');
+checkFor("LOAD can list the top RAM processes", bar, 'readonly property bool loadTopRam: setting("loadTopRam", false) === true');
+checkFor("The desktop LOAD top lists are independent", bar, 'readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true');
+checkFor("The top CPU list is capped at five", tooltip, "(ctx.processCpu || []).slice(0, 5)");
+checkFor("The top RAM list is capped at five", tooltip, "(ctx.processMemory || []).slice(0, 5)");
+checkFor("The top lists use the process icon", tooltip, 'ctx.iconProc + " " + Yassm.I18n.t("head.top_cpu")');
+checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
+checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');
+checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "load" && root.loadTopCpu)');
+checkFor("The desktop LOAD tops refresh on their own", bar, 'interval: 5000');
 checkFor("The desktop LOAD NET switch is wired", panel, 'updateSetting("desktopLoadOtherNet", !checked)');
 checkFor("The alert age is a bar setting", bar, 'setting("alertAge", 60)');
 checkFor("The alert thresholds are bar settings", bar, 'setting("alertDisk", 95)');
@@ -440,7 +450,7 @@ checkFor("The bar alerts sliders are wired", panel, 'updateSetting("alertAge", M
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
 checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
-checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0) {");
+checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {");
 checkFor("The DISK reading carries both directions", tooltip, '"R" + Yassm.Format.formatRateField(metrics.diskReadKib)');
 checkFor("RAM reads before DISK", tooltip, 'value: Math.round(Number(metrics.memoryPercent) || 0) + "%"\n                });\n            }\n\n            if (ctx.loadOtherDisk === true)');
 checkFor("The DISK row keeps fixed rate fields", tooltip, 'Yassm.Format.formatRateField(metrics.diskWriteKib)');

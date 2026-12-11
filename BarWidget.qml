@@ -335,6 +335,8 @@ BarWidget {
         loadOtherDisk: root.loadOtherDisk,
         loadOtherRam: root.loadOtherRam,
         loadOtherNet: root.loadOtherNet,
+        loadTopCpu: root.loadTopCpu,
+        loadTopRam: root.loadTopRam,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
@@ -458,6 +460,10 @@ BarWidget {
         loadOtherDisk: root.desktopLoadOtherDisk,
         loadOtherRam: root.desktopLoadOtherRam,
         loadOtherNet: root.desktopLoadOtherNet,
+        loadTopCpu: root.desktopLoadTopCpu,
+        loadTopRam: root.desktopLoadTopRam,
+        processCpu: root.desktopLoadTopCpu ? root.processCpu : [],
+        processMemory: root.desktopLoadTopRam ? root.processMemory : [],
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
@@ -673,11 +679,17 @@ BarWidget {
     readonly property bool loadOtherDisk: setting("loadOtherDisk", false) === true
     readonly property bool loadOtherRam: setting("loadOtherRam", false) === true
     readonly property bool loadOtherNet: setting("loadOtherNet", false) === true
+    // The Other metrics section can close with the busiest processes, by CPU
+    // and by memory, five each. Independent switches, per surface.
+    readonly property bool loadTopCpu: setting("loadTopCpu", false) === true
+    readonly property bool loadTopRam: setting("loadTopRam", false) === true
     readonly property bool desktopLoadOtherCpu: setting("desktopLoadOtherCpu", false) === true
     readonly property bool desktopLoadOtherGpu: setting("desktopLoadOtherGpu", false) === true
     readonly property bool desktopLoadOtherDisk: setting("desktopLoadOtherDisk", false) === true
     readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true
     readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true
+    readonly property bool desktopLoadTopCpu: setting("desktopLoadTopCpu", false) === true
+    readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true
     readonly property string desktopNetPlot: setting("desktopNetPlot", "stacked") === "mirror" ? "mirror" : "stacked"
 
     // Which histories a graph surface can use: a module on the bar with its
@@ -1997,7 +2009,11 @@ BarWidget {
     }
 
     function applyProcSnapshot(content) {
-        if (root.hoveredSegment !== "cpu") {
+        const wanted = root.hoveredSegment === "cpu"
+            || (root.hoveredSegment === "load" && root.loadTopCpu)
+            || root.desktopLoadTopCpu;
+
+        if (!wanted) {
             root.cpuSnapshot = null;
             return;
         }
@@ -2267,9 +2283,9 @@ BarWidget {
     }
 
     function refreshProcesses() {
-        if (root.hoveredSegment === "cpu") {
+        if (root.hoveredSegment === "cpu" || (root.hoveredSegment === "load" && root.loadTopCpu)) {
             root.startCpuSnapshot();
-        } else if (root.hoveredSegment === "memory") {
+        } else if (root.hoveredSegment === "memory" || (root.hoveredSegment === "load" && root.loadTopRam)) {
             if (!memoryTopProcess.running) {
                 memoryTopProcess.running = true;
             }
@@ -2485,11 +2501,15 @@ BarWidget {
         entry.loadOtherDisk = root.loadOtherDisk;
         entry.loadOtherRam = root.loadOtherRam;
         entry.loadOtherNet = root.loadOtherNet;
+        entry.loadTopCpu = root.loadTopCpu;
+        entry.loadTopRam = root.loadTopRam;
         entry.desktopLoadOtherCpu = root.desktopLoadOtherCpu;
         entry.desktopLoadOtherGpu = root.desktopLoadOtherGpu;
         entry.desktopLoadOtherDisk = root.desktopLoadOtherDisk;
         entry.desktopLoadOtherRam = root.desktopLoadOtherRam;
         entry.desktopLoadOtherNet = root.desktopLoadOtherNet;
+        entry.desktopLoadTopCpu = root.desktopLoadTopCpu;
+        entry.desktopLoadTopRam = root.desktopLoadTopRam;
         entry.desktopGraphRows = root.desktopGraphRows;
         entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.desktopSectionRuleStyle = root.desktopSectionRuleStyle;
@@ -2979,9 +2999,30 @@ BarWidget {
     Timer {
         interval: root.refreshInterval * 1000
         repeat: true
-        running: root.hoveredSegment === "cpu" || root.hoveredSegment === "memory" || (root.hoveredSegment === "disk" && root.showExtended)
+        running: root.hoveredSegment === "cpu"
+            || root.hoveredSegment === "memory"
+            || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadTopRam))
+            || (root.hoveredSegment === "disk" && root.showExtended)
 
         onTriggered: root.refreshProcesses()
+    }
+
+    Timer {
+        // The desktop LOAD bubble shows its top lists without a hover to wake
+        // them: refresh them on the slow side of the tooltip cadence.
+        interval: 5000
+        repeat: true
+        running: (root.desktopLoadTopCpu || root.desktopLoadTopRam) && (root.desktopModules || []).indexOf("load") >= 0
+
+        onTriggered: {
+            if (root.desktopLoadTopCpu) {
+                root.startCpuSnapshot();
+            }
+
+            if (root.desktopLoadTopRam && !memoryTopProcess.running) {
+                memoryTopProcess.running = true;
+            }
+        }
     }
 
     // Last-resort watchdog: a bar park/move may not deliver onExited, and a
