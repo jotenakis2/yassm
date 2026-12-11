@@ -30,12 +30,33 @@ Item {
     readonly property real listHeight: root.options.length * root.rowHeight + Math.max(0, root.options.length - 1) * root.rowGap
     readonly property real popupHeight: root.listHeight + Style.space(2)
     readonly property real popupGap: Style.space(2)
-    // The popup is placed in window coordinates: mapping into the settings
-    // Flickable returned 0 for a row that sat far down its content, so the
-    // room was measured from the wrong point and a bottom row opened below
-    // the screen. The scene y of the trigger and the window height are exact.
-    readonly property real triggerTop: trigger.mapToItem(null, 0, 0).y
-    readonly property real triggerLeft: trigger.mapToItem(null, 0, 0).x
+    // The popup is placed in window coordinates. Both mapToItem targets
+    // returned 0 for a row far down the settings content (the Flickable and
+    // the scene root), so the room was measured from the top and a bottom row
+    // opened below the screen. Summing the ancestors' y is the layout's own
+    // position and stays exact through the scrolling list.
+    readonly property real triggerTop: {
+        let y = 0;
+        let item = trigger;
+
+        while (item) {
+            y += Number(item.y) || 0;
+            item = item.parent;
+        }
+
+        return y;
+    }
+    readonly property real triggerLeft: {
+        let x = 0;
+        let item = trigger;
+
+        while (item) {
+            x += Number(item.x) || 0;
+            item = item.parent;
+        }
+
+        return x;
+    }
     readonly property real windowHeight: trigger.Window.window ? trigger.Window.window.height : trigger.Window.height
     readonly property real windowWidth: trigger.Window.window ? trigger.Window.window.width : trigger.Window.width
     // Space between the trigger and the edge of the window. The popup is

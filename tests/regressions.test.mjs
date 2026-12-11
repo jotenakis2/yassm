@@ -571,7 +571,7 @@ checkFor("Submenu bodies are marked", panel, 'objectName: "settingsSubmenu"');
 checkFor("Submenus reveal themselves when opened", panel, "Qt.callLater(root.revealSubmenu);");
 checkFor("The submenu reveal picks the lowest body", panel, "bodies[i].mapToItem(settingsColumn, 0, 0).y > body.mapToItem(settingsColumn, 0, 0).y");
 checkFor("The THEME desktop submenu uses the normal ink", panel, 'text: Yassm.I18n.t("settings.theme_desktop")\n                            color: Commons.Color.popups.text');
-checkFor("The colour popup measures the window", colorDropdown, "trigger.mapToItem(null, 0, 0).y");
+checkFor("The colour popup sums the ancestors", colorDropdown, "y += Number(item.y) || 0");
 checkFor("The colour popup clamps its left edge", colorDropdown, "root.windowWidth - root.triggerLeft - width");
 checkFor("The colour popup uses the clamped x", colorDropdown, "x: root.popupX");
 checkFor("The token labels are translated", i18n, '"theme.token.accent"');
