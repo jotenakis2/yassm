@@ -5,6 +5,13 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The NET widget can be one segment, and its plot can mirror.** Settings →
+  Bar widgets gains *Single NET segment*: one reading, the icon of the busier
+  direction and its rate. Settings → Bar tooltips and → Desktop widgets gain
+  *NET plot*: **Stacked** (the default) keeps the total with the upload dimmed
+  on top; **Mirror** puts upload above the zero line and download below, both
+  in the same ink, with a zero axis in the middle and a symmetric ±max scale.
+
 - **The colour picker stays reachable.** The token list opens above the trigger
   when the space below is too short, or on the larger side when neither fits,
   and the popup caps to that space and scrolls. The last tokens (Green, Orange,

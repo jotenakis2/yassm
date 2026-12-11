@@ -258,11 +258,16 @@ pour les piles de bureau par défaut.
   gardant la valeur brute ;
 - **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
   logarithmique par défaut, linéaire sur demande, la part montante empilée
-  au-dessus et atténuée), débits et
+  au-dessus et atténuée — ou, avec **Graphe NET → Miroir**, l'upload au-dessus de
+  la ligne zéro et le download en dessous, dans une encre commune et une échelle
+  symétrique ±max), débits et
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
   zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers la
   **passerelle locale** (à l'ouverture puis à chaque intervalle lent, dans
   l'infobulle de barre comme sur une bulle de bureau ; aucun hôte externe).
+  **Segment NET unique** (Réglages → Widgets de barre) replie les deux
+  lectures de la barre en une seule : l'icône suit la direction la plus active
+  et la valeur est son débit.
   Une sonde séparée, **Sonde de latence externe (omarchy.org)** dans Réglages →
   Données, désactivée par défaut, remplace cette ligne par un ping vers
   `omarchy.org` ;
@@ -507,18 +512,19 @@ quand c'est utile :
   est toujours actif et le seul coché par défaut) et **Intervalles**
   (échantillonnage rapide 1–5 s, lent 5–30 s) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
-  l'ordre, croix pour retirer et + pour ajouter ; puis cadres, couleurs, fond
-  des widgets, bordure, rayon des coins, espacements et écart icône/valeur,
+  l'ordre, croix pour retirer et + pour ajouter ; le segment NET unique ; puis
+  cadres, couleurs, fond des widgets, bordure, rayon des coins, espacements et
+  écart icône/valeur,
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
   disque, charge, réseau, la batterie et température ; il est masqué tant que
   **Couleurs adaptatives** est désactivé) ;
 - **Infobulles de barre** : données étendues, afficher le graphique avec son
-  échelle et l'échelle réseau et disque, masquer les adresses (seulement tant que la barre
+  échelle, le graphe NET (empilé ou miroir) et l'échelle réseau et disque, masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, l'icône du module et la valeur dans le
   titre, opacité, opacité du texte secondaire et processus affichés ;
 - **Widgets de bureau** : données étendues, afficher le graphique avec son
-  échelle et l'échelle réseau et disque, écran, empilement, les widgets avec leur poignée de
+  échelle, le graphe NET (empilé ou miroir) et l'échelle réseau et disque, écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
   opacité du texte secondaire et nombre de capteurs affichés.

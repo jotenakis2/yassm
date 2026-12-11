@@ -247,10 +247,10 @@ QtObject {
     // Splice the braille graph in at `index`. The five-minute window stays the
     // same everywhere, and so does the width, so a minute looks the same in
     // every tooltip.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel, mirror) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
-        const graph = brailleGraph(history, Number(ctx.graphRows) || 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate");
+        const graph = brailleGraph(history, Number(ctx.graphRows) || 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate", mirror === true);
 
         if (graph.length === 0) {
             return;
@@ -272,7 +272,12 @@ QtObject {
         // The top of the scale at the left of the plot, and the peak of the
         // window at its right, on the one axis role: the row keeps the graph's
         // width, so nothing moves.
-        const scale = graphScaleText(graph.topValue, unit || "");
+        let scale = graphScaleText(graph.topValue, unit || "");
+
+        if (mirror === true && scale !== "") {
+            scale = "±" + scale;
+        }
+
         const peakValueText = graphScaleText(graph.peakValue, unit || "").trim();
         const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
         const caption = peakText !== ""
@@ -289,12 +294,20 @@ QtObject {
             lines.splice(index + offset + i, 0, plotMark + graph[i]);
         }
 
+        // Mirrored NET: the zero line sits between the upload half and the
+        // download half, at the middle of the plot.
+        const axisRows = mirror === true && graph.length > 1 ? 1 : 0;
+
+        if (axisRows === 1) {
+            lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + axisMark + "0" + "─".repeat(Math.max(0, width - 1)) + axisEndMark);
+        }
+
         // The dim markers are control characters: the ruler takes the visible
         // width, or it would grow and shift as the second series appears.
         const visibleWidth = graph[0].replace(/[\u0001-\u001F]/g, "").length;
 
-        lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
-        lines.splice(index + offset + graph.length + 1, 0, "");
+        lines.splice(index + offset + graph.length + axisRows, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
+        lines.splice(index + offset + graph.length + axisRows + 1, 0, "");
     }
 
     // Time ruler under a graph: one tick per minute across the five-minute
@@ -304,7 +317,7 @@ QtObject {
         return Graph.graphRuler(widthChars);
     }
 
-    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear) {
+    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear, mirror) {
         const values0 = history || [];
         const second0 = secondHistory || [];
         const split = secondHistory !== undefined;
@@ -347,7 +360,7 @@ QtObject {
         }
 
         for (let i = 0; i < values.length; i++) {
-            if (split) {
+            if (split && mirror !== true) {
                 values[i] += Number(other[i]) || 0;
             }
         }
@@ -362,6 +375,10 @@ QtObject {
 
         for (let i = 0; i < values.length; i++) {
             peak = Math.max(peak, values[i]);
+
+            if (mirror === true) {
+                peak = Math.max(peak, Number(other[i]) || 0);
+            }
         }
 
         if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
@@ -401,6 +418,51 @@ QtObject {
             // start at 0 °C, so a 20-100 °C window uses the whole height.
             return (Math.max(0, value - floor)) / Math.max(1, scale - floor) * levels;
         };
+        // Mirrored NET: upload is positive above the zero line, download is
+        // negative below it. The two halves share one symmetric scale, and
+        // both series wear the same braille colour (no dim run).
+        if (mirror === true) {
+            const half = rows * 2;
+            const halfLevel = function (value) {
+                return levelFor(value) * half / levels;
+            };
+            const mirrorOut = [];
+
+            for (let row = 0; row < rows; row++) {
+                let text = "";
+
+                for (let glyph = 0; glyph < glyphs; glyph++) {
+                    let mask = 0;
+
+                    for (let column = 0; column < 2; column++) {
+                        const bucket = Graph.bucketPeaks(values, other, glyph * 2 + column, samples, columns);
+                        const up = halfLevel(bucket.up);
+                        const down = halfLevel(bucket.down);
+                        const dots = column === 0 ? leftDots : rightDots;
+
+                        for (let dot = 0; dot < 4; dot++) {
+                            const level = (rows - 1 - row) * 4 + (3 - dot);
+                            const inUp = level >= half && level < half + up;
+                            const inDown = level < half && level >= half - down;
+
+                            if (inUp || inDown) {
+                                mask |= dots[dot];
+                            }
+                        }
+                    }
+
+                    text += String.fromCharCode(0x2800 + mask);
+                }
+
+                mirrorOut.push(text);
+            }
+
+            mirrorOut.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
+            mirrorOut.peakValue = peak;
+
+            return mirrorOut;
+        }
+
         // One glyph column covers several samples. Take the peak of the bucket
         // instead of one sample: at five minutes a column is about four
         // seconds, and picking a single sample made spikes appear, vanish and
@@ -2030,7 +2092,7 @@ QtObject {
                 }
             }
 
-            insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate");
+            insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror");
 
             return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
         }

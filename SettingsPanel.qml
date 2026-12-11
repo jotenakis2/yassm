@@ -3082,6 +3082,38 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+                        visible: root.barNetBubble
+
+                        HoverHandler {
+                            id: netSingleHover
+                        }
+
+                        PanelToolTip {
+                            visible: netSingleHover.hovered
+                            text: Yassm.I18n.t("settings.net_single_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.net_single")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.netSingle : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("netSingle", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
                         spacing: Style.space(8)
                         visible: root.hostWidget ? root.hostWidget.showPackages : false
@@ -4400,6 +4432,59 @@ PanelWindow {
                         }
                     }
                     RowLayout {
+                        visible: root.barNetBubble && (root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true)
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: netPlotHover
+                        }
+
+                        PanelToolTip {
+                            visible: netPlotHover.hovered
+                            text: Yassm.I18n.t("settings.net_plot_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.net_plot")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.netPlot : "stacked"
+                            options: [
+                                { value: "stacked", label: Yassm.I18n.t("settings.net_plot_stacked") },
+                                { value: "mirror", label: Yassm.I18n.t("settings.net_plot_mirror") }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.netPlot) {
+                                    root.hostWidget.updateSetting("netPlot", value);
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
                         visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
 
                         Layout.fillWidth: true
@@ -5612,6 +5697,59 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && Number(value) !== root.hostWidget.desktopGraphRows) {
                                     root.hostWidget.updateSetting("desktopGraphRows", Number(value));
+                                }
+                            }
+                        }
+                    }
+                    RowLayout {
+                        visible: root.desktopNetBubble && (root.hostWidget ? root.hostWidget.desktopShowGraphs : true)
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: desktopNetPlotHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopNetPlotHover.hovered
+                            text: Yassm.I18n.t("settings.net_plot_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.net_plot")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.desktopNetPlot : "stacked"
+                            options: [
+                                { value: "stacked", label: Yassm.I18n.t("settings.net_plot_stacked") },
+                                { value: "mirror", label: Yassm.I18n.t("settings.net_plot_mirror") }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.desktopNetPlot) {
+                                    root.hostWidget.updateSetting("desktopNetPlot", value);
                                 }
                             }
                         }

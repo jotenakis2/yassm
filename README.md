@@ -238,8 +238,9 @@ stacks by default.
   the usage percentages are rounded to the nearest ten — the bar segment too,
   while its threshold colour still uses the raw figure;
 - **Network**: a five-minute throughput graph (down + up, logarithmic by
-  default, linear on request; the upload part is stacked on top and dimmed),
-  rates and cumulative totals — the interface counters the Omarchy network
+  default, linear on request; the upload part is stacked on top and dimmed, or —
+  with **NET plot → Mirror** — upload above the zero line and download below in
+  one shared ink and a symmetric ±max scale), rates and cumulative totals — the interface counters the Omarchy network
   panel also shows, so both read the same number; they never go back when a
   link resets, and are kept across shell restarts, reset on reboot (the cum
   totals follow the unit: tens in MiB, whole GiB, one decimal below ten), LAN
@@ -247,7 +248,10 @@ stacks by default.
   address lookup (ipinfo.io)** is enabled in Settings → Data, the WAN row
   reads `--` and everything else stays local. The choice belongs to the
   widget that opened the tooltip: another bar or desktop instance with the
-  lookup off neither starts the request nor shows a shared WAN address. On the desktop bubble's default view the two directions
+  lookup off neither starts the request nor shows a shared WAN address.
+  **Single NET segment** (Settings → Bar widgets) collapses the two bar
+  readings into one: the icon follows the busier direction and the value is
+  its rate. On the desktop bubble's default view the two directions
   share one line — `↓ 0 KiB/s cum 20 MiB` at the left, the upload at the
   right — and so do LAN and WAN. In the bar tooltip the interface is a
   two-column table in both views: one entry per row, the label at the left edge
@@ -465,16 +469,16 @@ groups, one open at a time, with collapsible sub-sections where useful:
   rows listed in the DISK tooltip; `/` is always on and the only one on by
   default) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
-  + to add; then boxes, colors, widget background, border width, corner
-  radius, spacing and icon gap, and the **Clicks** and **Thresholds**
+  + to add; the single NET segment; then boxes, colors, widget background,
+  border width, corner radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and is hidden while **Adaptive colors** is off);
-- **Bar tooltips**: extended data, show plot with its scale and network & disk
-  scale, mask addresses (only while the bar has NET), section
+- **Bar tooltips**: extended data, show plot with its scale, the NET plot
+  (stacked or mirrored) and network & disk scale, mask addresses (only while the bar has NET), section
   separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
   the module icon and the value in the title, opacity, secondary text opacity and processes shown;
-- **Desktop widgets**: extended data, show plot with its scale and network &
-  disk scale, screen, stacking, the widgets with their drag handle
+- **Desktop widgets**: extended data, show plot with its scale, the NET plot
+  (stacked or mirrored) and network & disk scale, screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, core display (Text or
   Pulse), section separators, opacity, secondary text opacity and how many
   sensors the Capteurs bubble lists.

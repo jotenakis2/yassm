@@ -327,6 +327,7 @@ BarWidget {
         graphScale: root.graphScale,
         graphRows: root.graphRows,
         rateScale: root.rateScale,
+        netPlot: root.netPlot,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
@@ -442,6 +443,7 @@ BarWidget {
         graphScale: root.desktopGraphScale,
         graphRows: root.desktopGraphRows,
         rateScale: root.desktopRateScale,
+        netPlot: root.desktopNetPlot,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
@@ -571,6 +573,10 @@ BarWidget {
     // bubble. Off by default: an existing tooltip keeps its exact title.
     readonly property bool tooltipTitleIcon: setting("tooltipTitleIcon", false) === true
     property bool showNet: setting("showNet", true)
+    // NET as one segment: the icon follows the busier direction and the
+    // value is that direction's rate. The two-segment layout stays the
+    // default, so an existing bar is unchanged.
+    readonly property bool netSingle: setting("netSingle", false) === true
     // Public-address lookup is a separate opt-in; the provider is named in
     // Settings → Data. Off means the WAN row stays local and reads `--`.
     readonly property bool wanLookup: setting("wanLookup", false) === true
@@ -603,6 +609,10 @@ BarWidget {
     }
     // NET and DISK are rates: logarithmic by default, linear on request.
     readonly property string rateScale: setting("rateScale", "log") === "linear" ? "linear" : "log"
+    // NET alone can mirror its plot: upload above the zero line, download
+    // below. The stacked plot (total, second series dimmed) stays the default.
+    readonly property string netPlot: setting("netPlot", "stacked") === "mirror" ? "mirror" : "stacked"
+    readonly property string desktopNetPlot: setting("desktopNetPlot", "stacked") === "mirror" ? "mirror" : "stacked"
 
     // Which histories a graph surface can use: a module on the bar with its
     // tooltip graphs on, or in a desktop bubble with its graphs on. The
@@ -1106,26 +1116,42 @@ BarWidget {
             if (metrics.hasNetwork) {
                 const down = metrics.networkRxKib;
                 const up = metrics.networkTxKib;
-                const downText = Yassm.Format.formatRate(down);
-                const upText = Yassm.Format.formatRate(up);
 
-                segments.push({
-                    key: "netDown",
-                    icon: iconNetDown,
-                    valueText: downText,
-                    text: iconNetDown + " " + downText,
-                    value: Math.round(down),
-                    kind: "net"
-                });
+                if (root.netSingle) {
+                    const busier = down >= up ? down : up;
+                    const icon = down >= up ? iconNetDown : iconNetUp;
+                    const valueText = Yassm.Format.formatRate(busier);
 
-                segments.push({
-                    key: "netUp",
-                    icon: iconNetUp,
-                    valueText: upText,
-                    text: iconNetUp + " " + upText,
-                    value: Math.round(up),
-                    kind: "net"
-                });
+                    segments.push({
+                        key: "net",
+                        icon: icon,
+                        valueText: valueText,
+                        text: icon + " " + valueText,
+                        value: Math.round(busier),
+                        kind: "net"
+                    });
+                } else {
+                    const downText = Yassm.Format.formatRate(down);
+                    const upText = Yassm.Format.formatRate(up);
+
+                    segments.push({
+                        key: "netDown",
+                        icon: iconNetDown,
+                        valueText: downText,
+                        text: iconNetDown + " " + downText,
+                        value: Math.round(down),
+                        kind: "net"
+                    });
+
+                    segments.push({
+                        key: "netUp",
+                        icon: iconNetUp,
+                        valueText: upText,
+                        text: iconNetUp + " " + upText,
+                        value: Math.round(up),
+                        kind: "net"
+                    });
+                }
             } else {
                 segments.push({
                     key: "netOffline",
@@ -1237,7 +1263,11 @@ BarWidget {
             const key = root.moduleOrder[i];
 
             if (key === "net") {
-                keys.push("netDown", "netUp", "netOffline");
+                if (root.netSingle) {
+                    keys.push("net", "netOffline");
+                } else {
+                    keys.push("netDown", "netUp", "netOffline");
+                }
             } else {
                 keys.push(key);
             }
@@ -2334,6 +2364,7 @@ BarWidget {
         entry.tooltipTitleValue = root.tooltipTitleValue;
         entry.tooltipTitleIcon = root.tooltipTitleIcon;
         entry.showNet = root.showNet;
+        entry.netSingle = root.netSingle;
         entry.showTemp = root.showTemp;
         entry.showLoad = root.showLoad;
         entry.showDisk = root.showDisk;
@@ -2368,6 +2399,8 @@ BarWidget {
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
         entry.graphRows = root.graphRows;
+        entry.netPlot = root.netPlot;
+        entry.desktopNetPlot = root.desktopNetPlot;
         entry.desktopGraphRows = root.desktopGraphRows;
         entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.desktopSectionRuleStyle = root.desktopSectionRuleStyle;

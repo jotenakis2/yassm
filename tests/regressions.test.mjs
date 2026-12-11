@@ -244,7 +244,7 @@ checkFor("NET graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.net")
 checkFor("DISK graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear"');
 checkFor("The DISK write glyph takes the plot's dim run", tooltip, 'dimMark + "W" + dimEndMark + Yassm.Format.formatRateField(metrics.diskWriteKib)');
 checkFor("Linear rate graphs snap to the rate ceiling", tooltip, "scale = Graph.rateCeiling(peak);");
-checkFor("Rate graphs pass the linear flag", tooltip, 'baseline, window, unit === "rate")');
+checkFor("Rate graphs pass the linear flag", tooltip, 'baseline, window, unit === "rate", mirror === true)');
 checkFor("Graphs carry the window peak", tooltip, "out.peakValue = peak;");
 checkFor("Graph captions right-align the peak", tooltip, "width - peakText.length");
 checkFor("Graph peaks are labelled max", tooltip, 'Yassm.I18n.t("graph.max") + " " + peakValueText');
@@ -366,6 +366,19 @@ checkFor("The resting package icon carries no arrow", bar, "iconPackage: String.
 checkFor("Opening the packages bubble refreshes the check", bar, "Yassm.SystemMetrics.refreshUpdates(60000)");
 checkFor("The upgrade check throttles itself", metrics, "function refreshUpdates(throttleMs) {");
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
+checkFor("The bar can show NET as one segment", bar, 'setting("netSingle", false)');
+checkFor("The single NET segment follows the busier direction", bar, "const busier = down >= up ? down : up;");
+checkFor("The single NET segment joins the order", bar, 'keys.push("net", "netOffline");');
+checkFor("The single NET toggle is in bar widgets", panel, 'updateSetting("netSingle", !checked)');
+checkFor("The single NET setting is exported", bar, "entry.netSingle = root.netSingle;");
+checkFor("The NET plot can mirror", bar, 'setting("netPlot", "stacked")');
+checkFor("The desktop NET plot is a separate setting", bar, 'setting("desktopNetPlot", "stacked")');
+checkFor("The NET call passes the mirror mode", tooltip, 'ctx.netPlot === "mirror"');
+checkFor("The mirror uses independent series peaks", tooltip, "Graph.bucketPeaks(values, other");
+checkFor("The mirror splits the plot at half", tooltip, "const half = rows * 2;");
+checkFor("The mirror draws the zero axis", tooltip, '"0" + "\u2500".repeat(Math.max(0, width - 1))');
+checkFor("The NET plot setting is in bar tooltips", panel, 'updateSetting("netPlot", value)');
+checkFor("The NET plot setting is in desktop widgets", panel, 'updateSetting("desktopNetPlot", value)');
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");
 checkFor("The foreign count reaches the tooltip", metrics, "property int pacmanForeign: -1");
 checkFor("A pending upgrade turns the count red", bar, "Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red");
