@@ -209,7 +209,11 @@ stacks by default.
   columns, label at the left edge and size at the right, in the bar's default
   view and on the desktop bubbles; top userland processes, split between you,
   root and other accounts, each row showing its owner; buffers, shared, the
-  htop-style used figure and PSI (extended);
+  htop-style used figure and PSI (extended). **SWAP in RAM** in Settings →
+  Bar tooltips (and → Desktop widgets) repeats the Swap readings under the RAM
+  bubble — usage, devices, zram and zswap, with no graph and no
+  devices/zram/zswap titles — before the process table; the rows follow the
+  Swap module's Extended choice;
 - **Swap**: a five-minute braille graph, per-device usage, zram and zswap
   details (extended; they read *Empty* until something is compressed). In the
   bar tooltip's extended device list the device name stays at the left edge and

@@ -5,6 +5,13 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The RAM bubble can carry the swap readings.** *SWAP in RAM* in Settings →
+  Bar tooltips and → Desktop widgets repeats the Swap rows under the RAM
+  bubble: usage, devices, zram and zswap, without the graph or the
+  devices/zram/zswap titles (each pool row keeps its name), and before the
+  process table. The rows follow the Swap module's Extended choice, so the
+  section matches that tooltip. Off by default, per surface.
+
 - **The extended Power block reads the backlights.** The machine section gains
   the display and keyboard brightness on one line, as percentages of each
   device's own maximum, in the bar tooltip and the desktop bubble. The sysfs paths are

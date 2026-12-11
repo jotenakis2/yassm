@@ -1142,6 +1142,191 @@ QtObject {
         return Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage");
     }
 
+    // The rows of the Swap bubble, shared by the Swap tooltip and the optional
+    // swap section of the RAM tooltip. Without headings they fold under one
+    // "Swap" title: no devices/zram/zswap titles, and every pool row carries
+    // its own name so two compression lines stay apart.
+    function swapRows(ctx, extended, withHeadings) {
+        const metrics = Yassm.SystemMetrics;
+        const devices = metrics.swapDevices || [];
+        const totalPercent = metrics.swapTotalKb > 0 ? Math.round(100 * metrics.swapUsedKb / metrics.swapTotalKb) : 0;
+        const lines = [];
+        // A reading that rounds to zero GiB is a bare 0: "0 GiB" reads like a
+        // measurement of nothing, and a tiny zram usage is not one.
+        const swapSize = function (kib) {
+            const text = Yassm.Format.formatKibAsGib(kib);
+
+            return Number(String(text).replace(" GiB", "")) === 0 ? "0" : text;
+        };
+        let swapTable = 0;
+
+        if (extended && devices.length > 0) {
+            let nameWidth = 0;
+            let usedWidth = 0;
+            let totalWidth = 0;
+            let percentWidth = 0;
+            const rows = [];
+
+            for (let i = 0; i < devices.length; i++) {
+                const device = devices[i];
+                // Zero is written as a bare 0: a unit on nothing adds width
+                // without a reading.
+                const usedText = swapSize(device.usedKb);
+                const totalText = swapSize(device.sizeKb);
+                const percent = device.sizeKb > 0 ? Math.round(100 * device.usedKb / device.sizeKb) : 0;
+
+                nameWidth = Math.max(nameWidth, device.name.length);
+                usedWidth = Math.max(usedWidth, usedText.length);
+                totalWidth = Math.max(totalWidth, totalText.length);
+                percentWidth = Math.max(percentWidth, String(percent).length);
+                rows.push({
+                    name: device.name,
+                    used: usedText,
+                    total: totalText,
+                    percent: String(percent)
+                });
+            }
+
+            if (withHeadings) {
+                lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.devices"));
+            }
+
+            // Both surfaces justify the value group on the right edge;
+            // the desktop keeps its colon after the name column.
+            const valueGroup = function (row) {
+                return row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent.padStart(percentWidth) + "%)";
+            };
+            swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+
+            for (let i = 0; i < rows.length; i++) {
+                swapTable = Math.max(swapTable, rows[i].name.length + 3 + valueGroup(rows[i]).length);
+            }
+
+            for (let i = 0; i < rows.length; i++) {
+                lines.push(spreadCells(rows[i].name, valueGroup(rows[i]), swapTable));
+            }
+        } else {
+            const usedText = swapSize(metrics.swapUsedKb);
+            const totalText = swapSize(metrics.swapTotalKb);
+            const usage = usedText + " / " + totalText + " (" + totalPercent + "%)";
+            const cells = [];
+
+            // The default view has a second column: it reports the
+            // compression pools, which otherwise only the extended view
+            // shows. Only a pool that holds something earns the column, and
+            // zram and zswap can both be in use.
+            // Only the default view takes the column: with extended data
+            // the bubble lists the pools the same way the bar tooltip does.
+            if (!extended) {
+                for (let i = 0; i < devices.length; i++) {
+                    if (devices[i].zram) {
+                        cells.push(Yassm.I18n.t("head.zram"));
+                        break;
+                    }
+                }
+
+                if (metrics.hasZswap) {
+                    cells.push(Yassm.I18n.t("head.zswap"));
+                }
+            }
+
+            if (cells.length > 0) {
+                // The badge ends on the graph's right edge in the bar, and
+                // on the bubble edge on the desktop. It is context, not a
+                // reading: the small type, like the note lines.
+                const swapFloor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
+                const badges = smallMark + cells.join("  ") + smallEndMark;
+
+                lines.push(spreadCells(usage, badges, swapFloor));
+            } else {
+                lines.push(usage);
+            }
+        }
+
+        if (!extended) {
+            return lines;
+        }
+
+        const zramEntries = [];
+        let zramDevices = 0;
+
+        for (let i = 0; i < devices.length; i++) {
+            const device = devices[i];
+
+            if (!device.zram) {
+                continue;
+            }
+
+            const base = device.name.split("/").pop();
+            const stats = metrics.zramStats ? metrics.zramStats[base] : null;
+
+            if (!stats) {
+                continue;
+            }
+
+            zramDevices++;
+
+            // Under 1 MiB means nothing is really stored: the row is not
+            // worth a line, and the section says "Empty" instead.
+            if (!(Yassm.Format.snapSwapKb(stats.compressedKb) > 0)) {
+                continue;
+            }
+
+            // Same shape as zswap. mem_used_total is what the device
+            // really costs in RAM and is within a few percent of the
+            // compressed size, so it stands in for it.
+            zramEntries.push({
+                name: base,
+                originalKb: stats.originalKb,
+                compressedKb: stats.memKb
+            });
+        }
+
+        // The compression summaries close on the bubble's right edge: on
+        // the desktop the bubble may be shared wider than this table, so
+        // the shared block width wins over the table's own column.
+        const swapLineWidth = Math.max(swapTable, Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+
+        if (zramEntries.length > 0) {
+            if (withHeadings) {
+                lines.push("");
+                lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.zram"));
+            }
+
+            for (let i = 0; i < zramEntries.length; i++) {
+                // With a single zram inside its own section the name adds
+                // nothing; under the shared section every row needs it.
+                const prefix = withHeadings && zramEntries.length === 1 ? "" : zramEntries[i].name + "  ";
+                const width = Math.max(1, swapLineWidth - prefix.length);
+
+                lines.push(prefix + compressionLine(zramEntries[i].originalKb, zramEntries[i].compressedKb, width));
+            }
+        } else if (zramDevices > 0 && withHeadings) {
+            lines.push("");
+            lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.zram"));
+            lines.push(smallMark + Yassm.I18n.t("swap.empty") + smallEndMark);
+        }
+
+        // zswap is enabled: report its data, or a single dimmed "Empty".
+        if (metrics.hasZswap) {
+            if (withHeadings) {
+                lines.push("");
+                lines.push(centeredMark + ctx.iconZip + " " + Yassm.I18n.t("head.zswap"));
+            }
+
+            if (Yassm.Format.snapSwapKb(metrics.zswapCompressedKb) > 0) {
+                const prefix = withHeadings ? "" : Yassm.I18n.t("head.zswap") + "  ";
+                const width = Math.max(1, swapLineWidth - prefix.length);
+
+                lines.push(prefix + compressionLine(metrics.zswapOriginalKb, metrics.zswapCompressedKb, width));
+            } else if (withHeadings) {
+                lines.push(smallMark + Yassm.I18n.t("swap.empty") + smallEndMark);
+            }
+        }
+
+        return lines;
+    }
+
     function moduleTooltip(key, withProcesses, context) {
         const ctx = context || model.ctx;
         // The desktop widget shows the same content without the process
@@ -1397,6 +1582,25 @@ QtObject {
                 }
             }
 
+            // Optional swap readings under the RAM bubble. They follow the
+            // Swap module's own Extended choice, since these are the rows its
+            // tooltip would show; the graph and the section titles stay out.
+            if (ctx.swapInRam === true) {
+                const swapExtended = ctx.extendedModules && Object.prototype.hasOwnProperty.call(ctx.extendedModules, "swap")
+                    ? ctx.extendedModules.swap === true
+                    : ctx.showExtended === true;
+                const swapLines = swapRows(ctx, swapExtended, false);
+
+                if (swapLines.length > 0) {
+                    lines.push("");
+                    lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("title.swap"));
+
+                    for (let i = 0; i < swapLines.length; i++) {
+                        lines.push(swapLines[i]);
+                    }
+                }
+            }
+
             // The process section is the process table and the kernel row:
             // the desktop widget hides the whole block, header included.
             if (withProcesses && (showKernel || ctx.processMemory.length > 0)) {
@@ -1421,179 +1625,11 @@ QtObject {
         }
 
         if (key === "swap") {
-            const devices = metrics.swapDevices || [];
-            const totalPercent = metrics.swapTotalKb > 0 ? Math.round(100 * metrics.swapUsedKb / metrics.swapTotalKb) : 0;
-            const lines = [];
-            const swapGraphAt = 0;
-            // A reading that rounds to zero GiB is a bare 0: "0 GiB" reads
-            // like a measurement of nothing, and a tiny zram usage is not one.
-            const swapSize = function (kib) {
-                const text = Yassm.Format.formatKibAsGib(kib);
+            const swapLines = swapRows(ctx, ctx.showExtended === true, true);
 
-                return Number(String(text).replace(" GiB", "")) === 0 ? "0" : text;
-            };
-            let swapTable = 0;
+            insertGraph(swapLines, 0, metrics.swapTotalKb > 0 ? metrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
 
-            if (ctx.showExtended && devices.length > 0) {
-                let nameWidth = 0;
-                let usedWidth = 0;
-                let totalWidth = 0;
-                let percentWidth = 0;
-                const rows = [];
-
-                for (let i = 0; i < devices.length; i++) {
-                    const device = devices[i];
-                    // Zero is written as a bare 0: a unit on nothing adds width
-                    // without a reading.
-                    const usedText = swapSize(device.usedKb);
-                    const totalText = swapSize(device.sizeKb);
-                    const percent = device.sizeKb > 0 ? Math.round(100 * device.usedKb / device.sizeKb) : 0;
-
-                    nameWidth = Math.max(nameWidth, device.name.length);
-                    usedWidth = Math.max(usedWidth, usedText.length);
-                    totalWidth = Math.max(totalWidth, totalText.length);
-                    percentWidth = Math.max(percentWidth, String(percent).length);
-                    rows.push({
-                        name: device.name,
-                        used: usedText,
-                        total: totalText,
-                        percent: String(percent)
-                    });
-                }
-
-                lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.devices"));
-
-                // Both surfaces justify the value group on the right edge;
-                // the desktop keeps its colon after the name column.
-                const valueGroup = function (row) {
-                    return row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent.padStart(percentWidth) + "%)";
-                };
-                swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
-
-                for (let i = 0; i < rows.length; i++) {
-                    swapTable = Math.max(swapTable, rows[i].name.length + 3 + valueGroup(rows[i]).length);
-                }
-
-                for (let i = 0; i < rows.length; i++) {
-                    lines.push(spreadCells(rows[i].name, valueGroup(rows[i]), swapTable));
-                }
-            } else {
-                const usedText = swapSize(metrics.swapUsedKb);
-                const totalText = swapSize(metrics.swapTotalKb);
-                const usage = usedText + " / " + totalText + " (" + totalPercent + "%)";
-                const cells = [];
-
-                // The default view has a second column: it reports the
-                // compression pools, which otherwise only the extended view
-                // shows. Only a pool that holds something earns the column,
-                // and zram and zswap can both be in use.
-                // Only the default view takes the column: with extended data
-                // the bubble lists the pools the same way the bar tooltip does.
-                if (!ctx.showExtended) {
-                    for (let i = 0; i < devices.length; i++) {
-                        if (devices[i].zram) {
-                            cells.push(Yassm.I18n.t("head.zram"));
-                            break;
-                        }
-                    }
-
-                    if (metrics.hasZswap) {
-                        cells.push(Yassm.I18n.t("head.zswap"));
-                    }
-                }
-
-                if (cells.length > 0) {
-                    // The badge ends on the graph's right edge in the bar, and
-                    // on the bubble edge on the desktop. It is context, not a
-                    // reading: the small type, like the note lines.
-                    const swapFloor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
-                    const badges = smallMark + cells.join("  ") + smallEndMark;
-
-                    lines.push(spreadCells(usage, badges, swapFloor));
-                } else {
-                    lines.push(usage);
-                }
-            }
-
-            if (!ctx.showExtended) {
-                insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
-
-                return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
-            }
-
-            const zramEntries = [];
-            let zramDevices = 0;
-
-            for (let i = 0; i < devices.length; i++) {
-                const device = devices[i];
-
-                if (!device.zram) {
-                    continue;
-                }
-
-                const base = device.name.split("/").pop();
-                const stats = metrics.zramStats ? metrics.zramStats[base] : null;
-
-                if (!stats) {
-                    continue;
-                }
-
-                zramDevices++;
-
-                // Under 1 MiB means nothing is really stored: the row is not
-                // worth a line, and the section says "Empty" instead.
-                if (!(Yassm.Format.snapSwapKb(stats.compressedKb) > 0)) {
-                    continue;
-                }
-
-                // Same shape as zswap. mem_used_total is what the device
-                // really costs in RAM and is within a few percent of the
-                // compressed size, so it stands in for it.
-                zramEntries.push({
-                    name: base,
-                    originalKb: stats.originalKb,
-                    compressedKb: stats.memKb
-                });
-            }
-
-            // The compression summaries close on the bubble's right edge: on
-            // the desktop the bubble may be shared wider than this table, so
-            // the shared block width wins over the table's own column.
-            const swapLineWidth = Math.max(swapTable, Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines));
-
-            if (zramEntries.length > 0) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.zram"));
-
-                for (let i = 0; i < zramEntries.length; i++) {
-                    // With a single zram the name adds nothing; keep it only
-                    // when several devices need to be told apart.
-                    const prefix = zramEntries.length > 1 ? zramEntries[i].name + "  " : "";
-                    const width = Math.max(1, swapLineWidth - prefix.length);
-
-                    lines.push(prefix + compressionLine(zramEntries[i].originalKb, zramEntries[i].compressedKb, width));
-                }
-            } else if (zramDevices > 0) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.zram"));
-                lines.push(smallMark + Yassm.I18n.t("swap.empty") + smallEndMark);
-            }
-
-            // zswap is enabled: report its data, or a single dimmed "Empty".
-            if (metrics.hasZswap) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconZip + " " + Yassm.I18n.t("head.zswap"));
-
-                if (Yassm.Format.snapSwapKb(metrics.zswapCompressedKb) > 0) {
-                    lines.push(compressionLine(metrics.zswapOriginalKb, metrics.zswapCompressedKb, swapLineWidth));
-                } else {
-                    lines.push(smallMark + Yassm.I18n.t("swap.empty") + smallEndMark);
-                }
-            }
-
-            insertGraph(lines, swapGraphAt, metrics.swapTotalKb > 0 ? Yassm.SystemMetrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.swap"), lines.join("\n"));
+            return tooltipBlock(Yassm.I18n.t("title.swap"), swapLines.join("\n"));
         }
 
         if (key === "disk") {

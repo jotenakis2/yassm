@@ -382,6 +382,17 @@ checkFor("The packages segment can wait for a pending update", bar, 'setting("pa
 checkFor("A pending-only packages segment hides at zero", bar, "metrics.packagesPending > 0");
 checkFor("The pending-only package option is in bar widgets", panel, 'updateSetting("packagesPendingOnly", !checked)');
 checkFor("The pending-only package option is exported", bar, "entry.packagesPendingOnly = root.packagesPendingOnly;");
+checkFor("The RAM tooltip can repeat the swap rows", bar, 'readonly property bool swapInRam: setting("swapInRam", false) === true');
+checkFor("The desktop RAM bubble has its own swap option", bar, 'readonly property bool desktopSwapInRam: setting("desktopSwapInRam", false) === true');
+checkFor("The swap option reaches the bar context", bar, "swapInRam: root.swapInRam,");
+checkFor("The swap option reaches the desktop context", bar, "swapInRam: root.desktopSwapInRam,");
+checkFor("The RAM tooltip appends the swap section", tooltip, "if (ctx.swapInRam === true) {");
+checkFor("The RAM swap section follows the Swap module's extended choice", tooltip, "Object.prototype.hasOwnProperty.call(ctx.extendedModules, \"swap\")");
+checkFor("The RAM swap section has no headings", tooltip, "swapRows(ctx, swapExtended, false)");
+checkFor("The swap helper can fold its rows", tooltip, "function swapRows(ctx, extended, withHeadings) {");
+checkFor("A folded zram row keeps its device name", tooltip, 'const prefix = withHeadings && zramEntries.length === 1 ? "" : zramEntries[i].name + "  ";');
+checkFor("The bar RAM swap switch is wired", panel, 'updateSetting("swapInRam", !checked)');
+checkFor("The desktop RAM swap switch is wired", panel, 'updateSetting("desktopSwapInRam", !checked)');
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
 checkFor("The bar can show NET as one segment", bar, 'setting("netSingle", false)');
 checkFor("The single NET segment follows the busier direction", bar, "const busier = down >= up ? down : up;");

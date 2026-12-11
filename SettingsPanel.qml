@@ -4645,6 +4645,37 @@ PanelWindow {
                         spacing: Style.space(6)
 
                         HoverHandler {
+                            id: swapInRamHover
+                        }
+
+                        PanelToolTip {
+                            visible: swapInRamHover.hovered
+                            text: Yassm.I18n.t("settings.swap_in_ram_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.swap_in_ram")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.swapInRam : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("swapInRam", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
                             id: compactHover
                         }
 
@@ -5915,6 +5946,37 @@ PanelWindow {
                             }
                         }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: desktopSwapInRamHover
+                        }
+
+                        PanelToolTip {
+                            visible: desktopSwapInRamHover.hovered
+                            text: Yassm.I18n.t("settings.swap_in_ram_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.swap_in_ram")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopSwapInRam : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopSwapInRam", !checked);
+                                }
+                            }
+                        }
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight

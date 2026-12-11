@@ -225,7 +225,11 @@ pour les piles de bureau par défaut.
   top des
   processus utilisateur, réparti entre vous, root et les autres comptes,
   chaque ligne indiquant son propriétaire ; tampon, partagée, la valeur
-  « utilisée » façon htop et PSI (étendu) ;
+  « utilisée » façon htop et PSI (étendu). **SWAP en RAM** dans Réglages →
+  Infobulles de barre (et → Widgets de bureau) reprend les mesures du Swap
+  sous la bulle RAM — occupation, périphériques, zram et zswap, sans graphe ni
+  titres devices/zram/zswap — avant la table des processus ; les lignes
+  suivent le réglage Étendu du module Swap ;
 - **Swap** : un graphe braille des cinq dernières minutes, usage par
   périphérique, détails zram et zswap (étendu ; ils affichent *Vide* tant que
   rien n'est compressé). Dans la liste étendue de l'infobulle de barre, le nom

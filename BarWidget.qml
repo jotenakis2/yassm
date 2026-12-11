@@ -323,6 +323,7 @@ BarWidget {
         showExtended: root.showExtended,
         extendedModules: root.extendedModules,
         compact: root.compact,
+        swapInRam: root.swapInRam,
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
         graphRows: root.graphRows,
@@ -439,6 +440,7 @@ BarWidget {
         showExtended: root.desktopExtended,
         extendedModules: root.desktopExtendedModules,
         compact: root.desktopCompact,
+        swapInRam: root.desktopSwapInRam,
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
         graphRows: root.desktopGraphRows,
@@ -575,6 +577,11 @@ BarWidget {
     }
     // Compact tooltips drop the empty line above each section.
     readonly property bool compact: setting("compact", false) === true
+    // The RAM bubble can repeat the Swap rows: usage, devices, zram and zswap,
+    // with no graph and no section titles of their own. Per surface, like the
+    // other content choices.
+    readonly property bool swapInRam: setting("swapInRam", false) === true
+    readonly property bool desktopSwapInRam: setting("desktopSwapInRam", false) === true
     // Bar tooltips can repeat the module's bar reading at the right of their
     // title, the way a desktop bubble already does.
     readonly property bool tooltipTitleValue: setting("tooltipTitleValue", false) === true
@@ -2371,6 +2378,8 @@ BarWidget {
         entry.desktopExtendedModules = root.desktopExtendedModules;
         entry.compact = root.compact;
         entry.desktopCompact = root.desktopCompact;
+        entry.swapInRam = root.swapInRam;
+        entry.desktopSwapInRam = root.desktopSwapInRam;
         entry.tooltipTitleValue = root.tooltipTitleValue;
         entry.tooltipTitleIcon = root.tooltipTitleIcon;
         entry.showNet = root.showNet;
