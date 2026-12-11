@@ -290,8 +290,8 @@ checkFor("Graph height is in bar tooltips", panel, 'updateSetting("graphRows", N
 checkFor("Graph height is in desktop widgets", panel, 'updateSetting("desktopGraphRows", Number(value))');
 checkNotFor("The graph style option is gone", panel, "graph_style");
 checkNotFor("The block graph ramp is gone", tooltip, "blockLevelFor");
-checkFor("The plot rows advance by the braille ink", view, "implicitHeight: linePlot ? root.plotRowHeight : (split");
-checkFor("The plot rows sit on their ink", view, "y: tooltipLine.linePlot ? root.plotInkOffset : 0");
+checkFor("The plot rows advance by the braille ink", view, "linePlot ? root.plotRowHeight :");
+checkFor("The plot rows sit on their ink", view, "tooltipLine.linePlot ? root.plotInkOffset : 0");
 checkFor("The ink offset follows the baseline", view, 'Number(bodyMetrics.ascent) + Number(bodyMetrics.tightBoundingRect("⣿").top)');
 checkFor("Compact removes the section gaps", tooltip, "ctx.compact === true ? raw.filter");
 checkFor("Compact is a bar setting", bar, 'setting("compact", false)');
@@ -376,7 +376,10 @@ checkFor("The desktop NET plot is a separate setting", bar, 'setting("desktopNet
 checkFor("The NET call passes the mirror mode", tooltip, 'ctx.netPlot === "mirror"');
 checkFor("The mirror uses independent series peaks", tooltip, "Graph.bucketPeaks(values, other");
 checkFor("The mirror splits the plot at half", tooltip, "const half = rows * 2;");
-checkFor("The mirror draws the zero axis", tooltip, '"0" + "\u2500".repeat(Math.max(0, width - 1))');
+checkFor("The ruler line is marked for its ink height", tooltip, "const ruler = line.indexOf(rulerMark) >= 0;");
+checkFor("The view tightens the ruler row", view, "lineRuler ? root.rulerRowHeight");
+checkFor("The mirror axis is the time ruler", tooltip, "centeredMark + rulerMark + axisMark + graphRuler(visibleWidth)");
+checkFor("The mirror ruler sits between the halves", tooltip, "Math.floor(graph.length / 2), 0, centeredMark + rulerMark");
 checkFor("The NET plot setting is in bar tooltips", panel, 'updateSetting("netPlot", value)');
 checkFor("The NET plot setting is in desktop widgets", panel, 'updateSetting("desktopNetPlot", value)');
 checkFor("The repository-less packages are counted", packagesScript, "pacman -Qm");

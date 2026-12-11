@@ -66,6 +66,9 @@ QtObject {
     readonly property string axisEndMark: "\u0016"
     // A graph row: centred like a section title but typed as the plot.
     readonly property string plotMark: "\u001B"
+    // Marks the time ruler that stands in for the zero axis in a mirrored
+    // NET plot. It is stripped before the renderer sees the line.
+    readonly property string rulerMark: "\u000D"
     readonly property string coreValueMark: "\u001C"
     readonly property string coreValueEndMark: "\u001D"
     readonly property string coreBarMark: "\u001E"
@@ -115,15 +118,17 @@ QtObject {
 
             for (let i = 0; i < raw.length; i++) {
                 const line = raw[i];
+                const ruler = line.indexOf(rulerMark) >= 0;
                 const plot = line.startsWith(plotMark);
                 const heading = !plot && (line.startsWith(sectionMark) || line.startsWith(centeredMark));
                 const bold = !heading && !plot && line.startsWith(boldMark);
 
                 lines.push({
-                    text: heading || bold || plot ? line.slice(1).replace(/\u00A0+$/, "") : line,
-                    heading: heading,
+                    text: (heading || bold || plot ? line.slice(1) : line).replace(rulerMark, "").replace(/\u00A0+$/, ""),
+                    heading: heading && !ruler,
                     bold: bold,
-                    plot: plot
+                    plot: plot,
+                    ruler: ruler
                 });
             }
         }
@@ -294,20 +299,20 @@ QtObject {
             lines.splice(index + offset + i, 0, plotMark + graph[i]);
         }
 
-        // Mirrored NET: the zero line sits between the upload half and the
-        // download half, at the middle of the plot.
-        const axisRows = mirror === true && graph.length > 1 ? 1 : 0;
-
-        if (axisRows === 1) {
-            lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + axisMark + "0" + "─".repeat(Math.max(0, width - 1)) + axisEndMark);
-        }
-
         // The dim markers are control characters: the ruler takes the visible
         // width, or it would grow and shift as the second series appears.
         const visibleWidth = graph[0].replace(/[\u0001-\u001F]/g, "").length;
 
-        lines.splice(index + offset + graph.length + axisRows, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
-        lines.splice(index + offset + graph.length + axisRows + 1, 0, "");
+        // Mirrored NET: the time ruler itself is the zero axis, between the
+        // upload half and the download half. There is no second ruler at the
+        // bottom.
+        if (mirror === true && graph.length > 1) {
+            lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
+            lines.splice(index + offset + graph.length + 1, 0, "");
+        } else {
+            lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
+            lines.splice(index + offset + graph.length + 1, 0, "");
+        }
     }
 
     // Time ruler under a graph: one tick per minute across the five-minute
@@ -820,7 +825,7 @@ QtObject {
                 // Section titles become a dim rule across the bubble, like the
                 // alerts report's sections. The graph rows (braille) and its
                 // axis stay centred: they are the plot, not a title.
-                const plotted = line.startsWith(plotMark) || body.startsWith(axisMark) || /^[\u2800-\u28FF]/.test(body);
+                const plotted = line.startsWith(plotMark) || body.indexOf(rulerMark) >= 0 || body.startsWith(axisMark) || /^[\u2800-\u28FF]/.test(body);
 
                 if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();

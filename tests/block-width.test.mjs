@@ -58,6 +58,7 @@ function build(blockWidthChars, ruleStyle) {
         smallEndMark: smallEndMark,
         rightMark: "\u000E",
         plotMark: "\u001B",
+        rulerMark: "\u000D",
         axisMark: "\u0015",
         normalMark: "\u0013",
         normalEndMark: "\u0014",

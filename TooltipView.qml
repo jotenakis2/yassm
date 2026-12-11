@@ -53,6 +53,11 @@ Item {
     // the rows touch without overlapping.
     readonly property real brailleInkHeight: Math.ceil(Number(bodyMetrics.tightBoundingRect("⣿").height) || Style.font.body * 0.8)
     readonly property real plotRowHeight: root.brailleInkHeight
+    // The time ruler that becomes the zero axis of a mirrored NET plot: its
+    // ink must touch the braille rows above and below it, with no line-box
+    // gap. Measure the ticks and the labels together.
+    readonly property real rulerRowHeight: Math.ceil(Number(bodyMetrics.tightBoundingRect("╵-5m0m").height) || Style.font.body * 0.8)
+    readonly property real rulerInkOffset: -(Number(bodyMetrics.ascent) + Number(bodyMetrics.tightBoundingRect("╵-5m0m").top))
 
     // The braille ink does not start at the top of the text line: the baseline
     // sits at the font ascent and the tight rectangle says how far above it the
@@ -306,7 +311,8 @@ Item {
                     lineText: "",
                     lineHeading: false,
                     lineBold: false,
-                    linePlot: false
+                    linePlot: false,
+                    lineRuler: false
                 });
             }
 
@@ -328,6 +334,10 @@ Item {
 
             if (row.linePlot !== (next[i].plot === true)) {
                 lineModel.setProperty(i, "linePlot", next[i].plot === true);
+            }
+
+            if (row.lineRuler !== (next[i].ruler === true)) {
+                lineModel.setProperty(i, "lineRuler", next[i].ruler === true);
             }
         }
     }
@@ -386,6 +396,7 @@ Item {
                 required property bool lineHeading
                 required property bool lineBold
                 required property bool linePlot
+                required property bool lineRuler
 
                 // Lines with a dim run are drawn as several Texts in a Row;
                 // plain lines stay one Text. The run model is updated in place
@@ -410,7 +421,7 @@ Item {
                 // A plot row advances by the glyphs' ink height only: the
                 // empty leading of the line box is not drawn, so the graph's
                 // rows meet. Other rows keep their full line box.
-                implicitHeight: linePlot ? root.plotRowHeight : (split ? runRow.implicitHeight : plainLine.implicitHeight)
+                implicitHeight: lineRuler ? root.rulerRowHeight : (linePlot ? root.plotRowHeight : (split ? runRow.implicitHeight : plainLine.implicitHeight))
                 // Never size the line from the Column: a right-aligned line
                 // that feeds column.width back into its own width makes the
                 // Column grow-only, so its footer keeps the width of the
@@ -470,7 +481,7 @@ Item {
                     id: plainLine
 
                     visible: !tooltipLine.split
-                    y: tooltipLine.linePlot ? root.plotInkOffset : 0
+                    y: tooltipLine.lineRuler ? root.rulerInkOffset : (tooltipLine.linePlot ? root.plotInkOffset : 0)
                     textFormat: Text.PlainText
                     text: tooltipLine.body
                     color: tooltipLine.textColor
@@ -485,7 +496,7 @@ Item {
 
                     visible: tooltipLine.split
                     x: tooltipLine.alignRight ? column.width - runRow.implicitWidth : 0
-                    y: tooltipLine.linePlot ? root.plotInkOffset : 0
+                    y: tooltipLine.lineRuler ? root.rulerInkOffset : (tooltipLine.linePlot ? root.plotInkOffset : 0)
 
                     Repeater {
                         model: runModel
