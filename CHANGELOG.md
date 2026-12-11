@@ -12,7 +12,9 @@ the current HEAD; pick a tag to stay on a version.
   it lets go, so a spike does not alert and a static reading (battery health)
   still flips on time. Defaults keep the old figures (95 % disk/RAM, 20 %
   health) with a minute of persistence, and the CPU threshold is 95 %.
-  The same delay is the minimum zombie age, so one setting covers all five.
+  The same delay is the minimum zombie age, so one setting covers all five;
+  the Alerts bubble repeats it (`Raise after 60 s`) whenever a delayed alert
+  is up, and systemd units stay immediate.
 
 - **LOAD can close with other metrics.** Settings → Bar tooltips and → Desktop
   widgets gain an *Other metrics* group of four independent switches: CPU and

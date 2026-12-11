@@ -425,6 +425,7 @@ checkFor("The alert count includes the CPU", bar, "+ (metrics.cpuAlert ? 1 : 0)"
 checkFor("The alert log carries the CPU", bar, 'cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%"');
 checkFor("The alert rows right-align their values", tooltip, "lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);");
 checkFor("The alert settings carry their units", panel, 'settingKey: "alertAge"\n                            unit: " s"');
+checkFor("An alert repeats its Raise after delay", tooltip, 'spreadCells(raiseLabel, raiseValue, alertFloor)');
 checkFor("The bar alerts sliders are wired", panel, 'updateSetting("alertAge", Math.round(value))');
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");

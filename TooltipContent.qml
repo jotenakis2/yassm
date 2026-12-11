@@ -2790,7 +2790,9 @@ QtObject {
                 });
             }
 
-            let alertFloor = Math.max(Number(blockWidthChars) || 0, linesFloor(lines));
+            const raiseLabel = Yassm.I18n.t("alerts.raise_label");
+            const raiseValue = Math.round(Number(metrics.alertSettings.age) || 0) + " s";
+            let alertFloor = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), raiseLabel.length + 3 + raiseValue.length);
 
             for (let i = 0; i < metricRows.length; i++) {
                 alertFloor = Math.max(alertFloor, metricRows[i].label.length + 3 + metricRows[i].value.length);
@@ -2805,6 +2807,14 @@ QtObject {
 
                 lines.push(centeredMark + row.icon + " " + row.title);
                 lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);
+            }
+
+            // The delay is the same for the metric alerts and the zombies;
+            // systemd units do not wait. Say it once, in the same value column
+            // as the readings, so the block keeps one right edge.
+            if (metricRows.length > 0 || metrics.hasZombies) {
+                lines.push("");
+                lines.push(dimMark + spreadCells(raiseLabel, raiseValue, alertFloor) + dimEndMark);
             }
 
             return tooltipBlock(Yassm.I18n.t("title.alerts"), lines.join("\n"));

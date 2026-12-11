@@ -515,8 +515,8 @@ santé de la batterie en dessous du sien — une fois la condition tenue pendant
 cette durée. Réglages → Widgets de barre → **Alertes** règle les quatre seuils
 et la durée (qui est aussi l'âge minimum des zombies) : les défauts sont 95 %
 (disque, RAM, CPU), 20 % de santé et 60 s, et 0 s déclenche immédiatement. Son icône donne la gravité, l'infobulle en
-liste la cause. Il apparaît aussi lorsqu'un **outil requis** manque, même si
-Alertes est désactivé.
+liste la cause et rappelle le délai d'alerte utilisé. Il apparaît aussi
+lorsqu'un **outil requis** manque, même si Alertes est désactivé.
 
 ## Réglages
 
