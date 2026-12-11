@@ -1615,7 +1615,8 @@ QtObject {
 
                 if (topCpuRows.length > 0) {
                     lines.push("");
-                    lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.top_cpu"));
+                    // A label, not a section: left-aligned, no icon or rule.
+                    lines.push(boldMark + Yassm.I18n.t("head.top_cpu"));
 
                     for (let i = 0; i < topCpuRows.length; i++) {
                         lines.push(spreadCells(topLabel(topCpuRows[i]), topCpuValue(topCpuRows[i]), otherFloor));
@@ -1624,7 +1625,7 @@ QtObject {
 
                 if (topRamRows.length > 0) {
                     lines.push("");
-                    lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.top_ram"));
+                    lines.push(boldMark + Yassm.I18n.t("head.top_ram"));
 
                     for (let i = 0; i < topRamRows.length; i++) {
                         lines.push(spreadCells(topLabel(topRamRows[i]), topRamValue(topRamRows[i]), otherFloor));

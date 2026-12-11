@@ -420,7 +420,7 @@ checkFor("LOAD can list the top RAM processes", bar, 'readonly property bool loa
 checkFor("The desktop LOAD top lists are independent", bar, 'readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true');
 checkFor("The top CPU list is capped at five", tooltip, "(ctx.topCpuPids || []).slice(0, 5)");
 checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
-checkFor("The top lists use the process icon", tooltip, 'ctx.iconProc + " " + Yassm.I18n.t("head.top_cpu")');
+checkFor("The top lists are labels, not sections", tooltip, 'boldMark + Yassm.I18n.t("head.top_cpu")');
 checkFor("Each top row carries its pid in a fixed column", tooltip, 'topName(row.name) + "  " + String(row.pid).padStart(7)');
 checkFor("The top values have fixed widths", tooltip, 'formatKib(row.value).padStart(7)');
 checkFor("The top lists are per process", bar, "property var processCpuPids: []");
