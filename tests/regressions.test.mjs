@@ -378,6 +378,7 @@ checkFor("The mirror uses independent series peaks", tooltip, "Graph.bucketPeaks
 checkFor("The mirror splits the plot at half", tooltip, "const half = rows * 2;");
 checkFor("The ruler line is marked for its ink height", tooltip, "const ruler = line.indexOf(rulerMark) >= 0;");
 checkFor("The view tightens the ruler row", view, "lineRuler ? root.rulerRowHeight");
+checkFor("The ruler keeps one pixel of height", view, "readonly property real rulerRowHeight: 1");
 checkFor("The mirror axis is the time ruler", tooltip, "centeredMark + rulerMark + axisMark + mirrorRuler");
 checkFor("The mirror ruler sits between the halves", tooltip, "Math.floor(graph.length / 2), 0, centeredMark + rulerMark");
 checkFor("The mirror ruler ends at zero", tooltip, 'replace(/0m$/, " 0")');

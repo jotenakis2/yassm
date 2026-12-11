@@ -58,7 +58,7 @@ Item {
     // and draw the labels/ticks below that edge, so the upload half above and
     // the download half below both start on the axis and the labels sit in
     // the download half like a chart's x-axis labels.
-    readonly property real rulerRowHeight: 0
+    readonly property real rulerRowHeight: 1
     readonly property real rulerInkOffset: 0
 
     // The braille ink does not start at the top of the text line: the baseline
