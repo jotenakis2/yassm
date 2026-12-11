@@ -421,7 +421,8 @@ checkFor("The desktop LOAD top lists are independent", bar, 'readonly property b
 checkFor("The top CPU list is capped at five", tooltip, "(ctx.topCpuPids || []).slice(0, 5)");
 checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
 checkFor("The top lists use the process icon", tooltip, 'ctx.iconProc + " " + Yassm.I18n.t("head.top_cpu")');
-checkFor("Each top row carries its pid", tooltip, 'topName(row.name).padEnd(topNameWidth) + "  " + String(row.pid).padStart(topPidWidth)');
+checkFor("Each top row carries its pid in a fixed column", tooltip, 'topName(row.name) + "  " + String(row.pid).padStart(7)');
+checkFor("The top values have fixed widths", tooltip, 'formatKib(row.value).padStart(7)');
 checkFor("The top lists are per process", bar, "property var processCpuPids: []");
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');

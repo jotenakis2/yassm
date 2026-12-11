@@ -1572,28 +1572,23 @@ QtObject {
             // arrays are empty until a snapshot lands.
             const topCpuRows = ctx.loadTopCpu === true ? (ctx.topCpuPids || []).slice(0, 5) : [];
             const topRamRows = ctx.loadTopRam === true ? (ctx.topRamPids || []).slice(0, 5) : [];
+            // Fixed columns: the pid cannot shift when a 4-digit process
+            // replaces a 7-digit one, and a name or a value cannot redraw the
+            // table on its own. 15 cells is the process tables' name field;
+            // 7 covers the Linux pid range.
             const topName = function (name) {
                 const text = safeText(name);
 
-                return text.length > 18 ? text.slice(0, 17) + "…" : text;
+                return text.length >= 15 ? text.slice(0, 14) + "…" : text.padEnd(15);
             };
             const topCpuValue = function (row) {
-                return Math.round(Number(row.value) || 0) + "%";
+                return (Math.round(Number(row.value) || 0) + "%").padStart(4);
             };
             const topRamValue = function (row) {
-                return Yassm.Format.formatKib(row.value);
+                return Yassm.Format.formatKib(row.value).padStart(7);
             };
-            const topLists = topCpuRows.concat(topRamRows);
-            let topNameWidth = 0;
-            let topPidWidth = 0;
-
-            for (let i = 0; i < topLists.length; i++) {
-                topNameWidth = Math.max(topNameWidth, topName(topLists[i].name).length);
-                topPidWidth = Math.max(topPidWidth, String(topLists[i].pid).length);
-            }
-
             const topLabel = function (row) {
-                return topName(row.name).padEnd(topNameWidth) + "  " + String(row.pid).padStart(topPidWidth);
+                return topName(row.name) + "  " + String(row.pid).padStart(7);
             };
 
             if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {

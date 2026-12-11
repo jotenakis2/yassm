@@ -357,8 +357,9 @@ stacks by default.
   GPU utilisation, the RAM used percentage, DISK read/write and NET
   download/upload throughput in fixed-width fields, so the rows never move as
   the rates change, then the **top five processes** by CPU and by RAM, one row
-  per PID with the PID in its own column, each list behind its own switch
-  (all off by default);
+  per PID with the PID in a fixed column (and fixed name/value columns, so a
+  changing pid or rate cannot shift the table), each list behind its own
+  switch (all off by default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM/CPU/load over their thresholds, battery health under its threshold).
