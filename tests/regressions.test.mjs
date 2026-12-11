@@ -365,6 +365,10 @@ checkFor("The packages icon follows the upgrade state", bar, "function packageIc
 checkFor("The resting package icon carries no arrow", bar, "iconPackage: String.fromCodePoint(0xF03D3)");
 checkFor("Opening the packages bubble refreshes the check", bar, "Yassm.SystemMetrics.refreshUpdates(60000)");
 checkFor("The upgrade check throttles itself", metrics, "function refreshUpdates(throttleMs) {");
+checkFor("The packages segment can wait for a pending update", bar, 'setting("packagesPendingOnly", false)');
+checkFor("A pending-only packages segment hides at zero", bar, "metrics.packagesPending > 0");
+checkFor("The pending-only package option is in bar widgets", panel, 'updateSetting("packagesPendingOnly", !checked)');
+checkFor("The pending-only package option is exported", bar, "entry.packagesPendingOnly = root.packagesPendingOnly;");
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
 checkFor("The bar can show NET as one segment", bar, 'setting("netSingle", false)');
 checkFor("The single NET segment follows the busier direction", bar, "const busier = down >= up ? down : up;");

@@ -318,7 +318,10 @@ stacks by default.
   upgrades of the three ecosystems — dimmed when there is nothing to do, a dash
   when the check could not answer — and the date of the last package update the
   Uptime bubble already knows. The upgrade check has its own hourly cadence.
-  A missing tool shows a dash. The click is inert: nothing to open.
+  The bar segment can wait for the first pending upgrade (**Only when updates
+  are pending** in Settings → Bar widgets), so it stays hidden while every
+  ecosystem is up to date. A missing tool shows a dash. The click is inert:
+  nothing to open.
 - **Uptime**: time since boot and the installation date; installation age and
   the date of the last package update (extended). In the bar tooltip the rows
   drop the colon, right-align their values and read `Time since install` for

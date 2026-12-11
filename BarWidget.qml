@@ -556,6 +556,10 @@ BarWidget {
     // pending upgrades. The tooltip always carries both.
     readonly property string packagesDisplay: setting("packagesDisplay", "total") === "updates" ? "updates" : "total"
     readonly property string desktopPackagesDisplay: setting("desktopPackagesDisplay", "total") === "updates" ? "updates" : "total"
+    // The bar Packages segment can wait for the first pending upgrade: hidden
+    // at zero or while the check has not answered, so it only appears when
+    // there is something to act on.
+    readonly property bool packagesPendingOnly: setting("packagesPendingOnly", false) === true
     property bool showExtended: setting("extendedTooltips", true)
     // Per-module extended flags for the bar tooltips: a module present in the
     // map overrides the global switch above.
@@ -1075,7 +1079,7 @@ BarWidget {
             });
         }
 
-        if (showPackages && collected["packages"] !== false) {
+        if (showPackages && collected["packages"] !== false && (!root.packagesPendingOnly || metrics.packagesPending > 0)) {
             // The field follows the number shown: the pending-upgrade count
             // keeps four cells, the installed total reads four digits and
             // keeps five. PadStart only grows the field when a value outruns
@@ -2354,6 +2358,7 @@ BarWidget {
         entry.showUptime = root.showUptime;
         entry.showPackages = root.showPackages;
         entry.packagesDisplay = root.packagesDisplay;
+        entry.packagesPendingOnly = root.packagesPendingOnly;
         entry.desktopPackagesDisplay = root.desktopPackagesDisplay;
         entry.extendedTooltips = root.showExtended;
         entry.extendedModules = root.extendedModules;

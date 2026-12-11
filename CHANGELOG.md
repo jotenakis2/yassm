@@ -76,8 +76,11 @@ the current HEAD; pick a tag to stay on a version.
   throwaway database and leaves the real one alone), `flatpak remote-ls
   --updates`, `mise outdated` — on an hourly timer of their own, since that
   check talks to mirrors and registries; a row with nothing to do stays dim,
-  and a check that cannot answer shows a dash. A missing tool
-  shows a dash, the bar segment is off by default, and the click is inert.
+  and a check that cannot answer shows a dash. The bar segment can wait for
+  the first pending upgrade (**Only when updates are pending** in Settings →
+  Bar widgets), so it stays hidden while every ecosystem is up to date. A
+  missing tool shows a dash, the bar segment is off by default, and the click
+  is inert.
 
 - **The LOAD bubble can show pressure tables.** Settings → Bar tooltips and
   Settings → Desktop widgets each get a **LOAD pressure table** toggle: the

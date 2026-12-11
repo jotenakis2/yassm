@@ -346,8 +346,11 @@ pour les piles de bureau par défaut.
   les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
   et la date de la dernière mise à jour que la bulle Démarrage connaît déjà.
-  Cette vérification a sa propre cadence horaire. Un outil absent affiche
-  un tiret ; le clic ne fait rien.
+  Cette vérification a sa propre cadence horaire. Le segment de barre peut
+  attendre la première mise à jour en attente (**Seulement si une mise à jour
+  attend** dans Réglages → Widgets de barre) : il reste masqué tant que les
+  trois écosystèmes sont à jour. Un outil absent affiche un tiret ; le clic ne
+  fait rien.
 - **Uptime** : temps depuis le démarrage et date d'installation ; âge
   d'installation et date de la dernière mise à jour des paquets (étendu).
   Dans l'infobulle de barre, les lignes n'ont plus de deux-points et les

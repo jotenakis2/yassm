@@ -3167,6 +3167,38 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
+                        visible: root.hostWidget ? root.hostWidget.showPackages : false
+
+                        HoverHandler {
+                            id: packagesPendingHover
+                        }
+
+                        PanelToolTip {
+                            visible: packagesPendingHover.hovered
+                            text: Yassm.I18n.t("settings.packages_pending_only_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.packages_pending_only")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.packagesPendingOnly : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("packagesPendingOnly", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
 
                         CompactToggle {
                             Layout.fillWidth: true
