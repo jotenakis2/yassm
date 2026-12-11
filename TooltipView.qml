@@ -428,7 +428,10 @@ Item {
                 // that feeds column.width back into its own width makes the
                 // Column grow-only, so its footer keeps the width of the
                 // previous tooltip while the padded rows shrink.
-                width: implicitWidth
+                // A Column drops an item whose width is zero: an empty section
+                // gap would sit at the top and stay out of the height, so the
+                // Compact switch changed nothing. One pixel keeps the row.
+                width: Math.max(1, implicitWidth)
 
                 ListModel {
                     id: runModel

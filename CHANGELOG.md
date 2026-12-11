@@ -5,6 +5,13 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **Compact tooltips actually compact.** The switch removes the empty line
+  above each section, but a Qt Column drops an item whose width is zero, and an
+  empty gap row is exactly that: the row sat at the top and stayed out of the
+  height, so the bar tooltip and the desktop bubbles never changed. A gap row
+  now keeps one pixel of width, and the bubble shrinks or grows by one line per
+  section as the switch says.
+
 - **The NET widget can be one segment, and its plot can mirror.** Settings →
   Bar widgets gains *Single NET segment*: one reading, the icon of the busier
   direction and its rate. Settings → Bar tooltips and → Desktop widgets gain
