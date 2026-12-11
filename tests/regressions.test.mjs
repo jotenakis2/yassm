@@ -208,6 +208,24 @@ checkFor("The snapshot skips an unused GPU", metrics, 'metrics.gpuKind !== "none
 checkFor("A disabled source clears its history", metrics, "if (!metrics.cpuEnabled) {");
 checkFor("An empty snapshot is not written", bar, "Object.keys(snapshot.series).length === 0");
 checkFor("Settings export uses the guarded script", panel, 'resolvedUrl("scripts/settings-export.sh")');
+checkFor("The export starts from the stored settings", bar, "const current = root.settings || {};");
+checkFor("The import applies any setting key", panel, "host.updateSetting(key, pending.apply[key]);");
+
+// Every setting added recently must reach the exported entry; the guard is
+// the line itself, so a rename or a dropped export fails here.
+const recentExports = [
+    "swapInRam", "desktopSwapInRam",
+    "diskPlot", "desktopDiskPlot", "netPlot", "desktopNetPlot",
+    "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherNet",
+    "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherNet",
+    "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
+    "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
+    "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
+];
+
+for (const key of recentExports) {
+    checkFor(`The ${key} setting is exported`, bar, `entry.${key} = root.${key};`);
+}
 checkFor("Settings import uses the guarded script", panel, 'resolvedUrl("scripts/settings-import.sh")');
 checkFor("Imported click commands are separated", panel, 'value[id].indexOf("cmd:") === 0');
 checkFor("Imported commands need a second confirmation", panel, "root.commandText = Yassm.I18n.tf(\"settings.import_commands_question\"");
