@@ -3615,7 +3615,7 @@ Singleton {
     Process {
         id: alertsProcess
 
-        command: ["timeout", "10", "bash", metrics.alertsScriptPath]
+        command: ["timeout", "10", "bash", metrics.alertsScriptPath, "all", String(Math.round(Number(metrics.alertSettings.age) || 0))]
 
         stdout: StdioCollector {
             id: alertsOutput

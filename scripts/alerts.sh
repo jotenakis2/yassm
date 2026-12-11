@@ -9,7 +9,10 @@ shopt -s inherit_errexit
 # - systemd units in the failed state (system and user managers);
 # - zombies older than the threshold, to avoid flagging a process that is
 #   already being reaped by its parent.
-min_zombie_age=${YASSM_ZOMBIE_MIN_AGE:-60}
+# The caller passes the threshold as its second argument (the bar's Raise
+# after setting); the environment still covers a manual run.
+min_zombie_age=${2:-${YASSM_ZOMBIE_MIN_AGE:-60}}
+[[ ${min_zombie_age} =~ ^[0-9]+$ ]] || min_zombie_age=60
 
 # all (default) prints units and zombies; the alerts report asks for one kind
 # so it does not run the same systemctl calls twice.

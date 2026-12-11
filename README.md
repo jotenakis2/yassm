@@ -468,11 +468,11 @@ desktop widgets are not affected: their Default stays the theme colour.
 ## Alerts
 
 The module stays hidden until something is wrong: a failed systemd unit, a
-zombie older than 60 s, the root filesystem, RAM or CPU over its threshold, or
-a battery health under its threshold — once the condition has lasted the
-configured time. Settings → Bar widgets → **Alerts** sets the four thresholds
-and that time: the defaults are 95 % (disk, RAM, CPU), 20 % health and 60 s,
-and 0 s raises the alert at once. Its icon shows the severity; the tooltip
+zombie older than the alert delay, the root filesystem, RAM or CPU over its
+threshold, or a battery health under its threshold — once the condition has
+lasted that delay. Settings → Bar widgets → **Alerts** sets the four thresholds
+and the delay (which is also the minimum zombie age): the defaults are 95 %
+(disk, RAM, CPU), 20 % health and 60 s, and 0 s raises the alert at once. Its icon shows the severity; the tooltip
 lists the cause. It also appears when a **required tool** is missing, even if
 Alerts is disabled.
 
