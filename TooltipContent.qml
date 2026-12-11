@@ -1567,11 +1567,11 @@ QtObject {
                 });
             }
 
-            // The busiest processes close the Other metrics section. They use
-            // the same five rows the CPU/RAM tooltips keep; the arrays are
-            // empty until a snapshot lands.
-            const topCpuRows = ctx.loadTopCpu === true ? (ctx.processCpu || []).slice(0, 5) : [];
-            const topRamRows = ctx.loadTopRam === true ? (ctx.processMemory || []).slice(0, 5) : [];
+            // The busiest processes close the Other metrics section. They come
+            // per PID, one row each, so the pid can sit in its own column; the
+            // arrays are empty until a snapshot lands.
+            const topCpuRows = ctx.loadTopCpu === true ? (ctx.topCpuPids || []).slice(0, 5) : [];
+            const topRamRows = ctx.loadTopRam === true ? (ctx.topRamPids || []).slice(0, 5) : [];
             const topName = function (name) {
                 const text = safeText(name);
 
@@ -1582,6 +1582,18 @@ QtObject {
             };
             const topRamValue = function (row) {
                 return Yassm.Format.formatKib(row.value);
+            };
+            const topLists = topCpuRows.concat(topRamRows);
+            let topNameWidth = 0;
+            let topPidWidth = 0;
+
+            for (let i = 0; i < topLists.length; i++) {
+                topNameWidth = Math.max(topNameWidth, topName(topLists[i].name).length);
+                topPidWidth = Math.max(topPidWidth, String(topLists[i].pid).length);
+            }
+
+            const topLabel = function (row) {
+                return topName(row.name).padEnd(topNameWidth) + "  " + String(row.pid).padStart(topPidWidth);
             };
 
             if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {
@@ -1595,11 +1607,11 @@ QtObject {
                 }
 
                 for (let i = 0; i < topCpuRows.length; i++) {
-                    otherFloor = Math.max(otherFloor, topName(topCpuRows[i].name).length + 3 + topCpuValue(topCpuRows[i]).length);
+                    otherFloor = Math.max(otherFloor, topLabel(topCpuRows[i]).length + 3 + topCpuValue(topCpuRows[i]).length);
                 }
 
                 for (let i = 0; i < topRamRows.length; i++) {
-                    otherFloor = Math.max(otherFloor, topName(topRamRows[i].name).length + 3 + topRamValue(topRamRows[i]).length);
+                    otherFloor = Math.max(otherFloor, topLabel(topRamRows[i]).length + 3 + topRamValue(topRamRows[i]).length);
                 }
 
                 for (let i = 0; i < otherRows.length; i++) {
@@ -1611,7 +1623,7 @@ QtObject {
                     lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.top_cpu"));
 
                     for (let i = 0; i < topCpuRows.length; i++) {
-                        lines.push(spreadCells(topName(topCpuRows[i].name), topCpuValue(topCpuRows[i]), otherFloor));
+                        lines.push(spreadCells(topLabel(topCpuRows[i]), topCpuValue(topCpuRows[i]), otherFloor));
                     }
                 }
 
@@ -1620,7 +1632,7 @@ QtObject {
                     lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.top_ram"));
 
                     for (let i = 0; i < topRamRows.length; i++) {
-                        lines.push(spreadCells(topName(topRamRows[i].name), topRamValue(topRamRows[i]), otherFloor));
+                        lines.push(spreadCells(topLabel(topRamRows[i]), topRamValue(topRamRows[i]), otherFloor));
                     }
                 }
             }

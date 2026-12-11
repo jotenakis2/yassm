@@ -356,8 +356,9 @@ stacks by default.
   readings to an **Other metrics** section at the end of the bubble: CPU and
   GPU utilisation, the RAM used percentage, DISK read/write and NET
   download/upload throughput in fixed-width fields, so the rows never move as
-  the rates change, then the **top five processes** by CPU and by RAM, each
-  behind its own switch (all off by default);
+  the rates change, then the **top five processes** by CPU and by RAM, one row
+  per PID with the PID in its own column, each list behind its own switch
+  (all off by default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM/CPU/load over their thresholds, battery health under its threshold).

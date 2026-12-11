@@ -29,8 +29,10 @@ the current HEAD; pick a tag to stay on a version.
   bubble headed **Other metrics**, aligned like the rest; with none on, the
   bubble is unchanged, and a missing GPU prints a dimmed `--`. Two more
   switches add the top five processes by CPU and by RAM under that section,
-  fed by the same snapshots the CPU and RAM tooltips use (the desktop refresh
-  runs every five seconds).
+  one row per PID with the PID in its own column, fed by the same snapshots
+  the CPU and RAM tooltips use (the desktop refresh runs every five seconds).
+  The two lists wake independently, so enabling both never leaves the RAM one
+  empty.
 
 - **The DISK plot can mirror too.** Settings → Bar tooltips and → Desktop
   widgets gain *DISK plot*, with the two choices the NET plot already has:

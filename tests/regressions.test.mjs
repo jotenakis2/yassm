@@ -418,9 +418,11 @@ checkFor("The bar LOAD NET switch is wired", panel, 'updateSetting("loadOtherNet
 checkFor("LOAD can list the top CPU processes", bar, 'readonly property bool loadTopCpu: setting("loadTopCpu", false) === true');
 checkFor("LOAD can list the top RAM processes", bar, 'readonly property bool loadTopRam: setting("loadTopRam", false) === true');
 checkFor("The desktop LOAD top lists are independent", bar, 'readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true');
-checkFor("The top CPU list is capped at five", tooltip, "(ctx.processCpu || []).slice(0, 5)");
-checkFor("The top RAM list is capped at five", tooltip, "(ctx.processMemory || []).slice(0, 5)");
+checkFor("The top CPU list is capped at five", tooltip, "(ctx.topCpuPids || []).slice(0, 5)");
+checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
 checkFor("The top lists use the process icon", tooltip, 'ctx.iconProc + " " + Yassm.I18n.t("head.top_cpu")');
+checkFor("Each top row carries its pid", tooltip, 'topName(row.name).padEnd(topNameWidth) + "  " + String(row.pid).padStart(topPidWidth)');
+checkFor("The top lists are per process", bar, "property var processCpuPids: []");
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');
 checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "load" && root.loadTopCpu)');

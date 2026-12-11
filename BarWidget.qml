@@ -337,6 +337,8 @@ BarWidget {
         loadOtherNet: root.loadOtherNet,
         loadTopCpu: root.loadTopCpu,
         loadTopRam: root.loadTopRam,
+        topCpuPids: root.processCpuPids,
+        topRamPids: root.processMemoryPids,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
@@ -462,8 +464,8 @@ BarWidget {
         loadOtherNet: root.desktopLoadOtherNet,
         loadTopCpu: root.desktopLoadTopCpu,
         loadTopRam: root.desktopLoadTopRam,
-        processCpu: root.desktopLoadTopCpu ? root.processCpu : [],
-        processMemory: root.desktopLoadTopRam ? root.processMemory : [],
+        topCpuPids: root.desktopLoadTopCpu ? root.processCpuPids : [],
+        topRamPids: root.desktopLoadTopRam ? root.processMemoryPids : [],
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
@@ -555,6 +557,10 @@ BarWidget {
 
     property var processCpu: []
     property var processMemory: []
+    // The LOAD top lists are per process, not per name: one row per PID, so
+    // each line can carry its own pid.
+    property var processCpuPids: []
+    property var processMemoryPids: []
     // Same totals split between the current user, root and the rest.
     property real processCpuSelf: 0
     property real processCpuRoot: 0
@@ -1883,10 +1889,50 @@ BarWidget {
         };
     }
 
+    function topMemoryProcesses(content, limit) {
+        const rows = [];
+        const lines = String(content || "").split("\n");
+
+        for (let i = 0; i < lines.length; i++) {
+            const parts = lines[i].trim().split(/\s+/);
+
+            if (parts.length < 5) {
+                continue;
+            }
+
+            const pid = Number(parts[1]);
+            const ppid = Number(parts[2]);
+            const value = Number(parts[parts.length - 1]);
+            const name = parts.slice(3, -1).join(" ") || "?";
+
+            if (!Number.isFinite(pid) || !Number.isFinite(ppid)) {
+                continue;
+            }
+
+            // Kernel threads and our own probe stay out, like the tables.
+            if (pid === 2 || ppid === 2 || name === "ps" || !(value > 0)) {
+                continue;
+            }
+
+            rows.push({
+                name: name,
+                pid: pid,
+                value: value
+            });
+        }
+
+        rows.sort(function (left, right) {
+            return right.value - left.value;
+        });
+
+        return rows.slice(0, Math.max(1, Number(limit) || 10));
+    }
+
     function applyProcessMemory(content) {
         const aggregate = aggregateProcesses(content, root.maxProcesses);
 
         root.processMemory = aggregate.rows;
+        root.processMemoryPids = root.topMemoryProcesses(content, root.maxProcesses);
         root.applyUserTotals(aggregate.byUid, true);
     }
 
@@ -2106,6 +2152,7 @@ BarWidget {
 
         const byName = Object.create(null);
         const byUid = Object.create(null);
+        const perPid = [];
         const cores = Math.max(1, Number(Yassm.SystemMetrics.nproc) || 1);
 
         for (const key in current) {
@@ -2123,6 +2170,12 @@ BarWidget {
                 const seconds = (entry.ticks - before.ticks) / root.clkTck;
                 percent = 100 * seconds / elapsed / cores;
             }
+
+            perPid.push({
+                name: entry.comm,
+                pid: Number(key),
+                value: percent
+            });
 
             // Keep zero-delta processes too: the list is capped by the
             // "Processes shown" setting, so 30 always means 30 userland rows
@@ -2161,6 +2214,10 @@ BarWidget {
 
         root.applyUserTotals(byUid, false);
         root.processCpu = entries.slice(0, root.maxProcesses);
+        perPid.sort(function (left, right) {
+            return right.value - left.value;
+        });
+        root.processCpuPids = perPid.slice(0, root.maxProcesses);
     }
 
     // Braille graph of the CPU history: one glyph is two samples wide and four
@@ -2283,13 +2340,19 @@ BarWidget {
     }
 
     function refreshProcesses() {
+        // Independent checks: the LOAD bubble can want both top lists at once,
+        // and the old else-if chain let the CPU snapshot hide the RAM one.
         if (root.hoveredSegment === "cpu" || (root.hoveredSegment === "load" && root.loadTopCpu)) {
             root.startCpuSnapshot();
-        } else if (root.hoveredSegment === "memory" || (root.hoveredSegment === "load" && root.loadTopRam)) {
+        }
+
+        if (root.hoveredSegment === "memory" || (root.hoveredSegment === "load" && root.loadTopRam)) {
             if (!memoryTopProcess.running) {
                 memoryTopProcess.running = true;
             }
-        } else if (root.hoveredSegment === "disk" && root.showExtended) {
+        }
+
+        if (root.hoveredSegment === "disk" && root.showExtended) {
             root.startDiskIo();
         }
     }
