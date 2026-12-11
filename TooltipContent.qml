@@ -307,7 +307,12 @@ QtObject {
         // upload half and the download half. There is no second ruler at the
         // bottom.
         if (mirror === true && graph.length > 1) {
-            lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
+            // The mirror axis reads -5m ... 0: the right-hand label is the
+            // zero value, not the time "0m". The labels and ticks sit below
+            // the axis (TooltipView draws the ruler row below the zero edge).
+            const mirrorRuler = graphRuler(visibleWidth).replace(/0m$/, " 0");
+
+            lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + mirrorRuler + axisEndMark);
             lines.splice(index + offset + graph.length + 1, 0, "");
         } else {
             lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
