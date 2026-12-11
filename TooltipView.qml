@@ -53,11 +53,12 @@ Item {
     // the rows touch without overlapping.
     readonly property real brailleInkHeight: Math.ceil(Number(bodyMetrics.tightBoundingRect("⣿").height) || Style.font.body * 0.8)
     readonly property real plotRowHeight: root.brailleInkHeight
-    // The time ruler that becomes the zero axis of a mirrored NET plot: its
-    // ink must touch the braille rows above and below it, with no line-box
-    // gap. Measure the ticks and the labels together.
-    readonly property real rulerRowHeight: Math.ceil(Number(bodyMetrics.tightBoundingRect("╵-5m0m").height) || Style.font.body * 0.8)
-    readonly property real rulerInkOffset: -(Number(bodyMetrics.ascent) + Number(bodyMetrics.tightBoundingRect("╵-5m0m").top))
+    // The time ruler that becomes the zero axis of a mirrored NET plot: the
+    // axis is the ruler's baseline, not the bottom of its line box. Give the
+    // row no height and draw the labels/ticks above that baseline, so the
+    // upload half above and the download half below both start on the axis.
+    readonly property real rulerRowHeight: 0
+    readonly property real rulerInkOffset: -Number(bodyMetrics.ascent)
 
     // The braille ink does not start at the top of the text line: the baseline
     // sits at the font ascent and the tight rectangle says how far above it the
