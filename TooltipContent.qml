@@ -1536,7 +1536,7 @@ QtObject {
 
             if (otherRows.length > 0) {
                 lines.push("");
-                lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metric"));
+                lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));
 
                 const otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0);
 
