@@ -523,7 +523,9 @@ quand c'est utile :
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
   opacité du texte secondaire et nombre de capteurs affichés.
 
-Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Une
+Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Double-cliquez
+sur la valeur d'un curseur pour la saisir : Entrée (ou la sortie du champ) valide,
+Échap annule, et la valeur est bornée à la plage du curseur. Une
 poignée en haut du panneau permet de le déplacer ; la position revient à sa
 place à la réouverture.
 

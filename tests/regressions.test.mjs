@@ -14,6 +14,7 @@ const roleTable = readFileSync(new URL("../ThemeRoleTable.qml", import.meta.url)
 const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.meta.url), "utf8");
 const compactToggle = readFileSync(new URL("../CompactToggle.qml", import.meta.url), "utf8");
 const pillButton = readFileSync(new URL("../PillButton.qml", import.meta.url), "utf8");
+const editableValue = readFileSync(new URL("../EditableValue.qml", import.meta.url), "utf8");
 const openSettings = readFileSync(new URL("../scripts/open-settings.sh", import.meta.url), "utf8");
 const settingsDesktop = readFileSync(new URL("../scripts/yassm-settings.desktop", import.meta.url), "utf8");
 const installOpeners = readFileSync(new URL("../scripts/install-open-settings.sh", import.meta.url), "utf8");
@@ -494,6 +495,14 @@ checkFor("Text is the bar ink on the bar surface", rolesFile, 'if (String(surfac
 checkFor("The bar Default swatch shows the ink", roleTable, 'return Yassm.Roles.swatchColor("foreground", "bar", root.barInk);');
 checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdown {");
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
+checkFor("The theme opacity value is editable", roleTable, "slider: opacitySlider");
+checkFor("The theme opacity commits a typed value", roleTable, "root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);");
+checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 10);
+checkFor("A slider value opens on double-click", editableValue, "onDoubleClicked: root.beginEdit()");
+checkFor("The value field commits on Enter", editableValue, "onAccepted: root.commit()");
+checkFor("Escape cancels the value edit", editableValue, "Keys.onEscapePressed");
+checkFor("The value field clamps to the slider", editableValue, "Math.max(root.minimum, Math.min(root.maximum, parsed))");
+checkFor("The value field writes the setting", editableValue, "root.hostWidget.updateSetting(root.settingKey, next)");
 checkFor("The colour selector paints each option", colorDropdown, "color: root.optionColor(optionRow.modelData)");
 checkFor("The colour dropdown uses the chevron glyph", colorDropdown, "String.fromCodePoint(0xF0140)");
 checkFor("The colour popup shows its full list", colorDropdown, "implicitHeight: root.popupHeight");

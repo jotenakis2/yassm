@@ -2706,14 +2706,16 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(fastSlider.liveValue)) + " s"
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: fastSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "refreshInterval"
+                            unit: " s"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -2768,14 +2770,16 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(slowSlider.liveValue)) + " s"
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: slowSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "slowInterval"
+                            unit: " s"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -3183,14 +3187,16 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(borderSlider.liveValue)) + " px"
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: borderSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "boxBorder"
+                            unit: " px"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -3247,14 +3253,16 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(radiusSlider.liveValue)) + " px"
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: radiusSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "boxRadius"
+                            unit: " px"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -3309,14 +3317,15 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(spacingSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: spacingSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "spacing"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -3371,14 +3380,15 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(iconGapSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: iconGapSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "iconGap"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -4177,14 +4187,15 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(maxProcessesSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: maxProcessesSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "maxProcesses"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -5056,14 +5067,15 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(desktopInsetSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: desktopInsetSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "desktopInset"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -5110,14 +5122,15 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: String(Math.round(desktopGapSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: desktopGapSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "desktopGap"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {
@@ -5386,14 +5399,16 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Text {
+                        EditableValue {
                             Layout.preferredWidth: Style.space(30)
                             Layout.alignment: Qt.AlignVCenter
-                            horizontalAlignment: Text.AlignRight
-                            text: Math.round(desktopSensorsSlider.liveValue) === 0 ? Yassm.I18n.t("settings.desktop_sensors_all") : String(Math.round(desktopSensorsSlider.liveValue))
-                            color: Commons.Color.popups.text
-                            font.family: Style.font.family
-                            font.pixelSize: Style.font.body
+                            slider: desktopSensorsSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "desktopSensorCount"
+                            zeroLabel: Yassm.I18n.t("settings.desktop_sensors_all")
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
                         }
 
                         PanelSlider {

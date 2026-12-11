@@ -222,6 +222,8 @@ ColumnLayout {
             }
 
             PanelSlider {
+                id: opacitySlider
+
                 Layout.preferredWidth: Style.space(100)
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignVCenter
@@ -237,16 +239,20 @@ ColumnLayout {
                 }
             }
 
-            Text {
+            EditableValue {
                 Layout.preferredWidth: Style.space(40)
                 Layout.minimumWidth: Style.space(36)
                 Layout.maximumWidth: Style.space(44)
                 Layout.alignment: Qt.AlignVCenter
-                horizontalAlignment: Text.AlignRight
-                text: root.opacityOf(roleRow.modelData) + "%"
-                color: Commons.Color.popups.text
-                font.family: Style.font.family
-                font.pixelSize: Style.font.body
+                slider: opacitySlider
+                unit: "%"
+                foreground: Commons.Color.popups.text
+                fontFamily: Style.font.family
+                fontSize: Style.font.body
+
+                onCommitted: function (value) {
+                    root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);
+                }
             }
         }
     }
