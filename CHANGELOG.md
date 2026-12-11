@@ -7,9 +7,9 @@ the current HEAD; pick a tag to stay on a version.
 
 - **LOAD can close with other metrics.** Settings → Bar tooltips and → Desktop
   widgets gain an *Other metrics* group of four independent switches: CPU and
-  GPU utilisation, the RAM used percentage, then DISK read/write throughput in
-  fixed-width fields (the process-row fields), so the row does not move while
-  the rates change. Each adds its row to a section at the end of the LOAD
+  GPU utilisation, the RAM used percentage, then DISK read/write and NET
+  download/upload throughput in fixed-width fields (the process-row fields),
+  so the rows do not move while the rates change. Each adds its row to a section at the end of the LOAD
   bubble headed **Other metrics**, aligned like the rest; with none on, the
   bubble is unchanged, and a missing GPU prints a dimmed `--`.
 

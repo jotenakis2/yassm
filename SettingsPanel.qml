@@ -4815,6 +4815,21 @@ PanelWindow {
                                 }
                             }
                         }
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.net")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadOtherNet : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadOtherNet", !checked);
+                                }
+                            }
+                        }
                     }
 
                     RowLayout {
@@ -6297,6 +6312,21 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("desktopLoadOtherRam", !checked);
+                                }
+                            }
+                        }
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.net")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadOtherNet : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadOtherNet", !checked);
                                 }
                             }
                         }

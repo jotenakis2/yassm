@@ -1534,6 +1534,15 @@ QtObject {
                 });
             }
 
+            if (ctx.loadOtherNet === true) {
+                // Same fixed-width fields as DISK: download and upload rates
+                // move inside their columns, and the row stays put.
+                otherRows.push({
+                    label: Yassm.I18n.t("title.net"),
+                    value: "↓" + Yassm.Format.formatRateField(metrics.networkRxKib) + "  ↑" + Yassm.Format.formatRateField(metrics.networkTxKib)
+                });
+            }
+
             if (otherRows.length > 0) {
                 lines.push("");
                 lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));

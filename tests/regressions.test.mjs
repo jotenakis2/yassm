@@ -409,6 +409,11 @@ checkFor("LOAD can show the instant GPU", bar, 'readonly property bool loadOther
 checkFor("LOAD can show the instant DISK rate", bar, 'readonly property bool loadOtherDisk: setting("loadOtherDisk", false) === true');
 checkFor("LOAD can show the used RAM", bar, 'readonly property bool loadOtherRam: setting("loadOtherRam", false) === true');
 checkFor("The four LOAD readings are independent on the desktop", bar, 'readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true');
+checkFor("LOAD can show the instant NET rates", bar, 'readonly property bool loadOtherNet: setting("loadOtherNet", false) === true');
+checkFor("The desktop LOAD NET switch exists", bar, 'readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true');
+checkFor("The NET row carries both directions", tooltip, '"↓" + Yassm.Format.formatRateField(metrics.networkRxKib)');
+checkFor("The bar LOAD NET switch is wired", panel, 'updateSetting("loadOtherNet", !checked)');
+checkFor("The desktop LOAD NET switch is wired", panel, 'updateSetting("desktopLoadOtherNet", !checked)');
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
 checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
