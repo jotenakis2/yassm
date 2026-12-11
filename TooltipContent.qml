@@ -2000,23 +2000,27 @@ QtObject {
             // so drop that section there only.
             const skipUsage = ctx.desktop === true && !ctx.showExtended;
 
-            // One label column for both blocks, so the values line up.
+            // One label and value column for both blocks, so Usage's value
+            // sits under Objects' and Power's under Driver's.
             let gpuLabelWidth = 0;
+            let gpuValueWidth = 0;
 
             if (!skipUsage) {
                 for (let i = 0; i < headRows.length; i++) {
                     gpuLabelWidth = Math.max(gpuLabelWidth, headRows[i].label.length);
+                    gpuValueWidth = Math.max(gpuValueWidth, headRows[i].value.length);
                 }
             }
 
             for (let i = 0; i < memoryRows.length; i++) {
                 gpuLabelWidth = Math.max(gpuLabelWidth, memoryRows[i].label.length);
+                gpuValueWidth = Math.max(gpuValueWidth, memoryRows[i].value.length);
             }
 
             const lines = [];
             const gpuGraphAt = 0;
             const gpuCell = function (row) {
-                return row.label.padEnd(gpuLabelWidth) + "  " + row.value;
+                return row.label.padEnd(gpuLabelWidth) + "  " + row.value.padStart(gpuValueWidth);
             };
 
             if (!skipUsage) {
@@ -2031,7 +2035,7 @@ QtObject {
                     lines.push(spreadCells(gpuCell(headRows[0]), gpuCell(headRows[1]), gpuFloor));
                 } else {
                     for (let i = 0; i < headRows.length; i++) {
-                        lines.push(headRows[i].label.padEnd(gpuLabelWidth) + "  " + headRows[i].value);
+                        lines.push(gpuCell(headRows[i]));
                     }
                 }
             }
@@ -2054,7 +2058,7 @@ QtObject {
                     lines.push(spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor));
                 } else {
                     for (let i = 0; i < memoryRows.length; i++) {
-                        lines.push(memoryRows[i].label.padEnd(gpuLabelWidth) + "  " + memoryRows[i].value);
+                        lines.push(gpuCell(memoryRows[i]));
                     }
                 }
             }
@@ -2344,20 +2348,6 @@ QtObject {
             ] : [];
             let machinePairWidth = 0;
 
-            if (machineRows.length === 2) {
-                let machineLabelWidth = 0;
-                // Reserve "14.6 W"/"Charger" widths: crossing 9.9 → 10.1 must
-                // not resize the tooltip.
-                let machineValueWidth = 6;
-
-                for (let i = 0; i < machineRows.length; i++) {
-                    machineLabelWidth = Math.max(machineLabelWidth, machineRows[i].label.length);
-                    machineValueWidth = Math.max(machineValueWidth, machineRows[i].value.length);
-                }
-
-                machinePairWidth = 2 * (machineLabelWidth + 2 + machineValueWidth) + 3;
-            }
-
             const machineLabel = Yassm.I18n.t(metrics.hasPowerRail && !metrics.hasSystemRail ? "head.machine_ac" : "head.machine");
 
             // Each block opens with its plot; the heading doubles as the graph
@@ -2415,6 +2405,24 @@ QtObject {
                         value: Math.round(metrics.keyboardBrightnessPercent) + "%"
                     });
                 }
+            }
+
+            // One grid for the rail pair and the backlight pair: Screen sits
+            // under Total, Keyboard under Charger, and their values end on the
+            // same column. A wider label ("Keyboard") or value widens both.
+            let machineLabelWidth = 0;
+            // Reserve "14.6 W"/"Charger" widths: crossing 9.9 → 10.1 must not
+            // resize the tooltip.
+            let machineValueWidth = 6;
+            const machineGrid = machineRows.concat(brightnessRows);
+
+            for (let i = 0; i < machineGrid.length; i++) {
+                machineLabelWidth = Math.max(machineLabelWidth, machineGrid[i].label.length);
+                machineValueWidth = Math.max(machineValueWidth, machineGrid[i].value.length);
+            }
+
+            if (machineRows.length === 2) {
+                machinePairWidth = 2 * (machineLabelWidth + 2 + machineValueWidth) + 3;
             }
 
             if (metrics.hasBattery) {
@@ -2601,21 +2609,11 @@ QtObject {
                     // The desktop bubble spreads the pair to its edges; the bar
                     // tooltip lands on the graph's width, so it reads as a real
                     // two-column line instead of a compact run.
-                    let labelWidth = 0;
-                    let valueWidth = 6;
-
-                    for (let i = 0; i < machineRows.length; i++) {
-                        labelWidth = Math.max(labelWidth, machineRows[i].label.length);
-                        valueWidth = Math.max(valueWidth, machineRows[i].value.length);
-                    }
-
-                    const cell = function (index) {
-                        const text = machineRows[index].label.padEnd(labelWidth) + "  " + machineRows[index].value.padStart(valueWidth);
-
-                        return text;
+                    const cell = function (row) {
+                        return row.label.padEnd(machineLabelWidth) + "  " + row.value.padStart(machineValueWidth);
                     };
 
-                    lines.push(spreadCells(cell(0), cell(1), Math.max(linesFloor(lines), powerReserve())));
+                    lines.push(spreadCells(cell(machineRows[0]), cell(machineRows[1]), Math.max(linesFloor(lines), powerReserve())));
                 } else {
                     // No rail: the heading still names the block that carries
                     // the backlights.
@@ -2626,10 +2624,11 @@ QtObject {
                 // above: both surfaces keep the block's two edges, so the
                 // backlights read as one more row of the machine table.
                 if (brightnessRows.length === 2) {
-                    const left = brightnessRows[0].label + "  " + brightnessRows[0].value;
-                    const right = brightnessRows[1].label + "  " + brightnessRows[1].value;
+                    const cell = function (row) {
+                        return row.label.padEnd(machineLabelWidth) + "  " + row.value.padStart(machineValueWidth);
+                    };
 
-                    lines.push(spreadCells(left, right, Math.max(linesFloor(lines), powerReserve())));
+                    lines.push(spreadCells(cell(brightnessRows[0]), cell(brightnessRows[1]), Math.max(linesFloor(lines), powerReserve())));
                 } else if (brightnessRows.length === 1) {
                     appendRows(brightnessRows);
                 }

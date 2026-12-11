@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **Paired rows share one grid.** The GPU consumption and memory pairs put
+  Power above Driver with their values on one column, and the POWER machine
+  block puts Screen under Total and Keyboard under Charger instead of
+  right-aligning the second pair as a whole.
+
 - **The metric alerts are configurable, and the CPU and load join them.**
   Settings → Bar widgets → Alerts sets the disk, RAM, CPU, load and
   battery-health thresholds and how long a condition must last before it
