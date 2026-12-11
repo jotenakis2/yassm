@@ -660,7 +660,33 @@ QtObject {
         let floor = 0;
 
         for (let i = 0; i < lines.length; i++) {
-            floor = Math.max(floor, String(lines[i]).replace(/[\u0001-\u001F]/g, "").length);
+            const text = String(lines[i]);
+            let cells = 0;
+
+            for (let j = 0; j < text.length; j++) {
+                const code = text.charCodeAt(j);
+
+                // An icon is an astral character (a surrogate pair) but one
+                // cell: a raw .length would count it twice and push every
+                // justified line one column past the bubble edge.
+                if (code >= 0xD800 && code <= 0xDBFF && j + 1 < text.length) {
+                    const next = text.charCodeAt(j + 1);
+
+                    if (next >= 0xDC00 && next <= 0xDFFF) {
+                        cells++;
+                        j++;
+                        continue;
+                    }
+                }
+
+                if (code < 0x0020) {
+                    continue;
+                }
+
+                cells++;
+            }
+
+            floor = Math.max(floor, cells);
         }
 
         return floor;
@@ -1146,7 +1172,7 @@ QtObject {
     // swap section of the RAM tooltip. Without headings they fold under one
     // "Swap" title: no devices/zram/zswap titles, and every pool row carries
     // its own name so two compression lines stay apart.
-    function swapRows(ctx, extended, withHeadings) {
+    function swapRows(ctx, extended, withHeadings, floorWidth) {
         const metrics = Yassm.SystemMetrics;
         const devices = metrics.swapDevices || [];
         const totalPercent = metrics.swapTotalKb > 0 ? Math.round(100 * metrics.swapUsedKb / metrics.swapTotalKb) : 0;
@@ -1158,6 +1184,10 @@ QtObject {
 
             return Number(String(text).replace(" GiB", "")) === 0 ? "0" : text;
         };
+        // The caller can hand over the width the bubble will take: the RAM
+        // bubble also holds the process table, which is wider than the graph,
+        // and the swap values have to land on that same right edge.
+        const floor = Math.max(Number(floorWidth) || 0, Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0);
         let swapTable = 0;
 
         if (extended && devices.length > 0) {
@@ -1196,7 +1226,7 @@ QtObject {
             const valueGroup = function (row) {
                 return row.used.padStart(usedWidth) + " / " + row.total.padStart(totalWidth) + " (" + row.percent.padStart(percentWidth) + "%)";
             };
-            swapTable = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+            swapTable = Math.max(floor, linesFloor(lines));
 
             for (let i = 0; i < rows.length; i++) {
                 swapTable = Math.max(swapTable, rows[i].name.length + 3 + valueGroup(rows[i]).length);
@@ -1234,7 +1264,7 @@ QtObject {
                 // The badge ends on the graph's right edge in the bar, and
                 // on the bubble edge on the desktop. It is context, not a
                 // reading: the small type, like the note lines.
-                const swapFloor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
+                const swapFloor = Math.max(linesFloor(lines), floor);
                 const badges = smallMark + cells.join("  ") + smallEndMark;
 
                 lines.push(spreadCells(usage, badges, swapFloor));
@@ -1285,7 +1315,7 @@ QtObject {
         // The compression summaries close on the bubble's right edge: on
         // the desktop the bubble may be shared wider than this table, so
         // the shared block width wins over the table's own column.
-        const swapLineWidth = Math.max(swapTable, Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+        const swapLineWidth = Math.max(swapTable, floor, linesFloor(lines));
 
         if (zramEntries.length > 0) {
             if (withHeadings) {
@@ -1589,7 +1619,14 @@ QtObject {
                 const swapExtended = ctx.extendedModules && Object.prototype.hasOwnProperty.call(ctx.extendedModules, "swap")
                     ? ctx.extendedModules.swap === true
                     : ctx.showExtended === true;
-                const swapLines = swapRows(ctx, swapExtended, false);
+                // The process table is the widest part of the bubble; its
+                // reserve is known before the rows are appended, so the swap
+                // values end on the same column. A row with an owner has two
+                // gaps of its own, which the min gap of 3 in spreadCells
+                // widens past rowWidth: the owner column is the real edge.
+                const ownerRowWidth = withProcesses && table.ownerWidth > 0 ? nameWidth + 2 + valueWidth + 3 + table.ownerWidth : 0;
+                const swapFloor = Math.max(linesFloor(lines), ramMinWidth, ownerRowWidth);
+                const swapLines = swapRows(ctx, swapExtended, false, swapFloor);
 
                 if (swapLines.length > 0) {
                     lines.push("");

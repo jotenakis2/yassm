@@ -154,7 +154,7 @@ checkFor("Load data uses one table", tooltip, "const loadRow = function (label, 
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
 checkFor("Bar NET rows share the reserved floor", tooltip, "const ioFloor = netFloor();");
 checkFor("Bar RAM default rows are two columns", tooltip, "spreadCells(labels[i], values[i].padStart(valueWidth), floor)");
-checkFor("Bar SWAP default names its pools", tooltip, "const swapFloor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
+checkFor("Bar SWAP default names its pools", tooltip, "const swapFloor = Math.max(linesFloor(lines), floor);");
 checkFor("Bar power rows reach the reserved width", tooltip, "Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve())");
 checkFor("Bar machine pair reaches the reserved width", tooltip, "Math.max(linesFloor(lines), powerReserve())");
 checkNotFor("Sensor temperatures take one space", tooltip, '" " + "°C".padStart');
@@ -271,8 +271,9 @@ checkFor("GPU memory pairs on both surfaces", tooltip, "memoryRows.length === 2"
 checkFor("Swap rows use two columns", tooltip, "spreadCells(rows[i].name, valueGroup(rows[i]), swapTable)");
 checkFor("Swap compression lines close on the table column", tooltip, "target > 0 ? target - visibleCells(left) - visibleCells(right)");
 checkFor("Swap zram lines use the swap table width", tooltip, "compressionLine(zramEntries[i].originalKb");
-checkFor("Swap summaries close on the shared bubble width", tooltip, "const swapLineWidth = Math.max(swapTable, Number(blockWidthChars) || 0");
+checkFor("Swap summaries close on the shared bubble width", tooltip, "const swapLineWidth = Math.max(swapTable, floor, linesFloor(lines));");
 checkFor("Swap zeros have no unit", tooltip, "const swapSize = function (kib) {");
+checkFor("Justified lines count an icon as one cell", tooltip, "if (code >= 0xD800 && code <= 0xDBFF && j + 1 < text.length) {");
 checkFor("A sub-GiB swap reading is a bare zero", tooltip, 'Number(String(text).replace(" GiB", "")) === 0 ? "0" : text');
 checkNotFor("Swap rows have no colon", tooltip, 'rows[i].name.padEnd(nameWidth) + " :"');
 checkNotFor("GPU driver row is not gated on extended data", tooltip, "ctx.showExtended || ctx.desktop === true");
@@ -388,8 +389,10 @@ checkFor("The swap option reaches the bar context", bar, "swapInRam: root.swapIn
 checkFor("The swap option reaches the desktop context", bar, "swapInRam: root.desktopSwapInRam,");
 checkFor("The RAM tooltip appends the swap section", tooltip, "if (ctx.swapInRam === true) {");
 checkFor("The RAM swap section follows the Swap module's extended choice", tooltip, "Object.prototype.hasOwnProperty.call(ctx.extendedModules, \"swap\")");
-checkFor("The RAM swap section has no headings", tooltip, "swapRows(ctx, swapExtended, false)");
-checkFor("The swap helper can fold its rows", tooltip, "function swapRows(ctx, extended, withHeadings) {");
+checkFor("The RAM swap section has no headings", tooltip, "swapRows(ctx, swapExtended, false, swapFloor)");
+checkFor("The RAM swap rows reach the process table edge", tooltip, "const swapFloor = Math.max(linesFloor(lines), ramMinWidth, ownerRowWidth);");
+checkFor("The owner column sets the process edge", tooltip, "nameWidth + 2 + valueWidth + 3 + table.ownerWidth");
+checkFor("The swap helper can fold its rows", tooltip, "function swapRows(ctx, extended, withHeadings, floorWidth) {");
 checkFor("A folded zram row keeps its device name", tooltip, 'const prefix = withHeadings && zramEntries.length === 1 ? "" : zramEntries[i].name + "  ";');
 checkFor("The bar RAM swap switch is wired", panel, 'updateSetting("swapInRam", !checked)');
 checkFor("The desktop RAM swap switch is wired", panel, 'updateSetting("desktopSwapInRam", !checked)');

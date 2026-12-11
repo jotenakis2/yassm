@@ -5,6 +5,12 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **Justified lines land on the right edge.** The floor that aligns a
+  value with the bubble edge counted a Nerd Font icon as two cells (it is one
+  astral character, but one column), so a row in a block holding an icon could
+  end one column past — or short of — the others. The floor now counts an icon
+  once, like the renderer; swap, machine and sensor values share one edge.
+
 - **The RAM bubble can carry the swap readings.** *SWAP in RAM* in Settings →
   Bar tooltips and → Desktop widgets repeats the Swap rows under the RAM
   bubble: usage, devices, zram and zswap, without the graph or the
