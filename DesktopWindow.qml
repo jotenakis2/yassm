@@ -28,7 +28,8 @@ PanelWindow {
     // "vertical": a column of bubbles; "horizontal": a row of them.
     property string direction: "vertical"
     // "all", or the numeric id of the only workspace that shows this stack.
-    property string workspaceFilter: "all"
+    // "all", one slot string (the old setting), or a list of slots.
+    property var workspaceFilter: "all"
 
     // Each bubble pulls its content on this tick: fast while visible, once a
     // minute while a window covers the stack.
@@ -211,7 +212,7 @@ PanelWindow {
     // workspace by Hyprland: the stack follows the monitor's active workspace
     // and unmaps itself elsewhere.
     readonly property int workspaceSlot: root.workspaceId > 0 ? ((root.workspaceId - 1) % 10) + 1 : -1
-    readonly property bool workspaceVisible: root.workspaceFilter === "all" || String(root.workspaceSlot) === String(root.workspaceFilter)
+    readonly property bool workspaceVisible: DesktopGeometry.workspaceVisible(root.workspaceFilter, root.workspaceSlot)
     readonly property string specialWorkspace: {
         const ipc = root.monitor ? root.monitor.lastIpcObject : null;
 

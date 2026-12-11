@@ -1688,7 +1688,7 @@ PanelWindow {
         return options;
     }
 
-    // One workspace, or every workspace. The numbers are the slots the bar
+    // Every workspace, or a chosen set. The numbers are the slots the bar
     // shows, ten per monitor: Hyprland gives the second workspace of a block
     // starting at 11 the id 12, while the bar and the user read "2". Storing
     // the raw id here hid the stacks on the very workspace the user chose.
@@ -4721,19 +4721,45 @@ PanelWindow {
                             font.pixelSize: Style.font.body
                         }
 
-                        Dropdown {
+                        MultiSelect {
+                            id: workspacePicker
+
                             Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
-                            value: root.hostWidget ? root.hostWidget.desktopWorkspace : "all"
+                            values: root.hostWidget ? root.hostWidget.desktopWorkspaceValues : ["all"]
                             options: root.desktopWorkspaceOptions
+                            triggerLabel: Yassm.I18n.t("settings.desktop_workspace_all")
                             foreground: Commons.Color.popups.text
                             background: Commons.Color.popups.background
                             fontFamily: Style.font.family
 
-                            onChanged: function (value) {
-                                if (root.hostWidget && value !== root.hostWidget.desktopWorkspace) {
-                                    root.hostWidget.updateSetting("desktopWorkspace", value);
+                            onChanged: function (values) {
+                                if (!root.hostWidget) {
+                                    return;
                                 }
+
+                                const slots = [];
+                                let all = false;
+
+                                for (let i = 0; i < values.length; i++) {
+                                    const value = String(values[i]);
+
+                                    if (value === "all") {
+                                        all = true;
+                                    } else if (/^([1-9]|10)$/.test(value) && slots.indexOf(value) < 0) {
+                                        slots.push(value);
+                                    }
+                                }
+
+                                // "All" wins over a number; an empty pick and the
+                                // whole set both mean every workspace.
+                                const next = all || slots.length === 0 || slots.length === 10 ? "all" : slots;
+
+                                root.hostWidget.updateSetting("desktopWorkspaces", next);
+                                // The picker owns its value after a click; put the
+                                // canonical selection back so "all" clears the
+                                // numbers and an empty pick reads as all.
+                                workspacePicker.values = typeof next === "string" ? ["all"] : next;
                             }
                         }
                     }

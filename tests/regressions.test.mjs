@@ -121,9 +121,14 @@ const batteryExtendedAt = tooltip.indexOf("if (ctx.showExtended) {", batteryRema
 checkFor("The desktop battery line carries the runtime", tooltip, 'Yassm.I18n.t("battery.runtime")');
 checkFor("The uptime date is not behind extended", tooltip, "label: dateLabel,");
 checkFor("The bar uptime rows right-align their values", tooltip, "spreadCells(rows[i].label, typedValue(rows[i], String(rows[i].value)), width)");
-checkFor("The desktop stacks can be limited to a workspace", desktop, "workspaceFilter");
+checkFor("The desktop stacks can be limited to several workspaces", desktop, "DesktopGeometry.workspaceVisible");
 checkFor("The workspace filter follows the bar's slot numbers", desktop, "workspaceSlot");
-checkFor("All workspaces is the desktop default", bar, 'setting("desktopWorkspace", "all")');
+checkFor("The workspace list is the new setting", bar, 'setting("desktopWorkspaces", null)');
+checkFor("The old single workspace is still read", bar, 'setting("desktopWorkspace", "all")');
+checkFor("The workspace list is normalised", bar, 'slots.length > 0 && slots.length < 10 ? slots : "all"');
+checkFor("The picker reads the workspace list", bar, "desktopWorkspaceValues");
+checkFor("The workspace picker is a multi-select", panel, "MultiSelect {");
+checkFor("The workspace picker writes the list", panel, 'updateSetting("desktopWorkspaces", next)');
 checkFor("The workspace selector is in the desktop settings", panel, 'settings.desktop_workspace"');
 checkFor("Clicks lists only the bar modules", panel, "root.clickModulesVisible");
 checkFor("Clicks keeps the target of a hidden module", panel, "byKey[root.barWidgetRows[i].module]");

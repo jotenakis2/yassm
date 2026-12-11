@@ -128,11 +128,12 @@ Desktop widgets**.
 - The modules of a corner share one surface; **Stacking** lays them out in a
   column (vertical) or a row (horizontal).
 - Screen, opacity, margin and spacing are shared by all the stacks.
-- **Workspace** keeps the stacks on every workspace (the default) or on one
-  chosen number. The numbers are the slots the bar shows, ten per monitor, so
+- **Workspaces** keeps the stacks on every workspace (the default) or on a
+  chosen set. The numbers are the slots the bar shows, ten per monitor, so
   `2` is the screen's second workspace even when Hyprland gives it the id 12.
   Hyprland binds no layer surface to a workspace: the surface is unmapped
-  elsewhere rather than moved, and comes back with fresh content.
+  elsewhere rather than moved, and comes back with fresh content. A config
+  from before this picker (one number or `all`) still reads the same.
 
 ### Sizing
 

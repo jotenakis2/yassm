@@ -12,9 +12,9 @@ const source = readFileSync(new URL("../lib/DesktopGeometry.js", import.meta.url
 
 const context = vm.createContext({});
 
-vm.runInContext(`${source}\nthis.api = { rect, covers, stackExtent, fitScale };`, context);
+vm.runInContext(`${source}\nthis.api = { rect, covers, stackExtent, fitScale, workspaceVisible };`, context);
 
-const { rect, covers, stackExtent, fitScale } = context.api;
+const { rect, covers, stackExtent, fitScale, workspaceVisible } = context.api;
 
 let failures = 0;
 
@@ -124,6 +124,18 @@ check(
     stackExtent("horizontal", [null, 40], [undefined, 10], 2),
     { width: 42, height: 10 },
 );
+
+console.log("workspaceVisible");
+check("all shows every slot", workspaceVisible("all", 3), true);
+check("a single slot matches", workspaceVisible("3", 3), true);
+check("a single slot hides the others", workspaceVisible("3", 2), false);
+check("a list matches one slot", workspaceVisible(["1", "3"], 3), true);
+check("a list hides the others", workspaceVisible(["1", "3"], 2), false);
+check("all inside a list wins", workspaceVisible(["all"], 2), true);
+check("an empty list shows every slot", workspaceVisible([], 4), true);
+check("an unknown value falls back to every slot", workspaceVisible("x", 4), true);
+check("an unknown list falls back to every slot", workspaceVisible(["x"], 4), true);
+check("undefined shows every slot", workspaceVisible(undefined, 4), true);
 
 console.log("fitScale");
 check("a stack that fits keeps its size", fitScale(800, 600, 400, 300), 1);

@@ -133,12 +133,13 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 - Les modules d'un même coin partagent une seule surface ; **Empilement** les
   dispose en colonne (vertical) ou en ligne (horizontal).
 - L'écran, l'opacité, la marge et l'espacement sont partagés par les piles.
-- **Espace de travail** garde les piles sur tous les espaces (par défaut) ou
-  sur un seul numéro. Ce sont les numéros que la barre affiche, dix par
+- **Espaces de travail** garde les piles sur tous les espaces (par défaut) ou
+  sur un ensemble choisi. Ce sont les numéros que la barre affiche, dix par
   écran : « 2 » désigne donc le deuxième espace de l'écran même si Hyprland
   lui donne l'id 12. Hyprland ne lie aucune surface layer à un espace : la
   surface est démontée ailleurs plutôt que déplacée, et revient avec un
-  contenu à jour.
+  contenu à jour. Une config d'avant ce sélecteur (un numéro ou `all`) se lit
+  toujours de la même façon.
 
 ### Dimensions
 

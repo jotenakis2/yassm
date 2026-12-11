@@ -89,16 +89,74 @@ BarWidget {
     // What a desktop bubble's title shows: the module text, its logo, or both.
     readonly property bool desktopTitleText: root.setting("desktopTitleText", true) === true
     readonly property bool desktopTitleLogo: root.setting("desktopTitleLogo", true) === true
-    // "all" keeps the stacks on every workspace; a slot number (the one the
-    // bar shows, 1-10) limits them to the monitor that currently shows that
-    // workspace. Hyprland numbers each monitor's ten in a block (the second
-    // workspace of a block starting at 11 has id 12 but reads "2"), so the raw
-    // id is never what the setting stores. A layer surface cannot be bound to
-    // a workspace, so the stack hides its surface instead.
-    readonly property string desktopWorkspace: {
-        const value = String(root.setting("desktopWorkspace", "all") || "all");
+    // "all" keeps the stacks on every workspace; a slot number or a list of
+    // slots (the numbers the bar shows, 1-10) limits them to the workspaces
+    // the user picked. Hyprland numbers each monitor's ten in a block (the
+    // second workspace of a block starting at 11 has id 12 but reads "2"), so
+    // the raw id is never what the setting stores. A layer surface cannot be
+    // bound to a workspace, so the stack hides its surface instead.
+    //
+    // The plural key is new: the single `desktopWorkspace` key is still read
+    // when it is absent, so an existing configuration keeps its exact filter.
+    readonly property var desktopWorkspaces: {
+        const valid = /^([1-9]|10)$/;
+        const clean = function (value) {
+            const slot = String(value === undefined || value === null ? "" : value).trim();
 
-        return value === "all" || /^([1-9]|10)$/.test(value) ? value : "all";
+            return valid.test(slot) ? slot : "";
+        };
+        const raw = root.setting("desktopWorkspaces", null);
+
+        if (raw !== undefined && raw !== null) {
+            if (typeof raw === "string" || typeof raw === "number") {
+                const value = String(raw).trim();
+
+                return value === "all" ? "all" : (clean(value) !== "" ? clean(value) : "all");
+            }
+
+            if (typeof raw.length === "number") {
+                const slots = [];
+
+                for (let i = 0; i < raw.length; i++) {
+                    const value = String(raw[i] === undefined || raw[i] === null ? "" : raw[i]).trim();
+
+                    if (value === "all") {
+                        return "all";
+                    }
+
+                    if (clean(value) !== "" && slots.indexOf(clean(value)) < 0) {
+                        slots.push(clean(value));
+                    }
+                }
+
+                // Ten checked slots are every workspace: keep one canonical
+                // "all" instead of a list that behaves the same.
+                return slots.length > 0 && slots.length < 10 ? slots : "all";
+            }
+
+            return "all";
+        }
+
+        const legacy = String(root.setting("desktopWorkspace", "all") || "all");
+
+        return legacy === "all" || clean(legacy) !== "" ? (legacy === "all" ? "all" : legacy) : "all";
+    }
+    // The setting as the settings panel's multi-select reads it: always an
+    // array, with the special "all" value standing in for every workspace.
+    readonly property var desktopWorkspaceValues: {
+        const filter = root.desktopWorkspaces;
+
+        if (typeof filter === "string") {
+            return [filter];
+        }
+
+        const values = [];
+
+        for (let i = 0; i < filter.length; i++) {
+            values.push(String(filter[i]));
+        }
+
+        return values.length > 0 ? values : ["all"];
     }
     // Cap for a bubble's width; a very long mount path must not push a
     // column off the screen. Each stack computes its own shared width or
@@ -3196,7 +3254,7 @@ BarWidget {
             inset: root.desktopInset
             gap: root.desktopGap
             direction: root.desktopDirection
-            workspaceFilter: root.desktopWorkspace
+            workspaceFilter: root.desktopWorkspaces
         }
     }
 

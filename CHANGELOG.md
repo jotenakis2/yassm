@@ -5,6 +5,13 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **Desktop widgets can live on several workspaces.** Settings → Desktop
+  widgets → Workspaces is now a multi-select: every workspace (the default),
+  one, or any set of the ten slots the bar shows. The old single-value setting
+  is still read, so an existing configuration keeps its filter. A layer
+  surface cannot be bound to a workspace, so a stack still hides its surface
+  elsewhere.
+
 - **The bar tooltips can wear the module icon.** Settings → Bar tooltips gains
   *Icon in the title*: the module's glyph sits before the title, like a desktop
   bubble, with the NET segments sharing the wifi or ethernet glyph. Off by
