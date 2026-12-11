@@ -245,8 +245,9 @@ pour les piles de bureau par défaut.
   le total avec les lectures en couleur normale et les écritures empilées
   au-dessus en atténué, pour que le trafic de fond reste visible sous une
   rafale ; **Miroir** place les écritures au-dessus de la ligne zéro et les
-  lectures en dessous, dans la même encre, avec une flèche ↑/↓ à droite et une
-  échelle symétrique ±max sur chaque moitié, comme le graphe NET ; usage
+  lectures en dessous, dans la même encre, avec une marque W/R à droite et une
+  échelle symétrique ±max sur chaque moitié, comme le graphe NET (qui garde
+  ↑/↓) ; usage
   uniquement pour les montages cochés dans Réglages → Données → Montages
   (`/` est toujours actif et le seul coché par défaut ; les montages réseau
   sont interrogés à l'ouverture de l'infobulle, un montage qui ne répond pas

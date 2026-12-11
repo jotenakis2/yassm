@@ -227,8 +227,8 @@ stacks by default.
   scale. **Stacked** (the default) keeps the total with reads in the normal
   colour and writes stacked on top in dim, so background traffic stays visible
   under a burst; **Mirror** puts writes above the zero line and reads below,
-  both in the same ink, with an ↑/↓ arrow at the right and a symmetric ±max
-  scale on each half, like the NET plot; usage for only the mounts checked in Settings → Data →
+  both in the same ink, with a W/R mark at the right and a symmetric ±max
+  scale on each half, like the NET plot (which keeps ↑/↓); usage for only the mounts checked in Settings → Data →
   Mounts (`/` is always on and is the only one checked by default; network
   mounts are queried when the tooltip opens, a mount that does not answer
   within 2 s is omitted). On the desktop bubble's default view the mounts sit

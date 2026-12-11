@@ -252,7 +252,7 @@ QtObject {
     // Splice the braille graph in at `index`. The five-minute window stays the
     // same everywhere, and so does the width, so a minute looks the same in
     // every tooltip.
-    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel, mirror) {
+    function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel, mirror, mirrorMarks) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
         const graph = brailleGraph(history, Number(ctx.graphRows) || 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate", mirror === true);
@@ -296,11 +296,15 @@ QtObject {
                 ? scaleLabel.padEnd(Math.max(scaleLabel.length + 1, width - peakText.length)) + peakText
                 : scaleLabel.padEnd(width);
         };
+        // The mirrored halves carry a mark after their peak: arrows for NET
+        // (upload up, download down), the DISK caller asks for W and R.
+        const topMark = mirrorMarks && mirrorMarks[0] ? mirrorMarks[0] : "↑";
+        const bottomMark = mirrorMarks && mirrorMarks[1] ? mirrorMarks[1] : "↓";
         let offset = 1;
 
         if (scaleText !== "") {
             const topCaption = mirror === true
-                ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak) + " ↑"
+                ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak) + " " + topMark
                 : captionFor("", graph.peakValue);
 
             lines.splice(index + offset, 0, centeredMark + axisMark + topCaption + axisEndMark);
@@ -326,7 +330,7 @@ QtObject {
 
             lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + mirrorRuler + axisEndMark);
             // The lower half gets its own signed caption and download peak.
-            const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak) + " ↓";
+            const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak) + " " + bottomMark;
 
             lines.splice(index + offset + graph.length + 1, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
             lines.splice(index + offset + graph.length + 2, 0, "");
@@ -1128,7 +1132,7 @@ QtObject {
         // (see brailleGraph).
         // The plain "trend" label: the title already says this is I/O, and the
         // section arrow sits next to the plot it describes.
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror");
+        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror", ["W", "R"]);
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.

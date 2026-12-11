@@ -8,7 +8,7 @@ the current HEAD; pick a tag to stay on a version.
 - **The DISK plot can mirror too.** Settings → Bar tooltips and → Desktop
   widgets gain *DISK plot*, with the two choices the NET plot already has:
   **Stacked** (the default, reads normal and writes dimmed on top) and
-  **Mirror** (writes above the zero line, reads below, one ink, ↑/↓ arrows and
+  **Mirror** (writes above the zero line, reads below, one ink, W/R marks and
   a symmetric ±max scale). The choice is per surface, and an existing setup
   keeps the stacked graph.
 
