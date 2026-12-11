@@ -385,7 +385,11 @@ pour les piles de bureau par défaut.
   Widgets de bureau → Données étendues) ajoutent sous le graphe les moyennes
   PSI « some » (partiel) CPU, RAM et disque, puis les moyennes « full »
   (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
-  restent au bord gauche et les trois fenêtres forment un bloc centré ;
+  restent au bord gauche et les trois fenêtres forment un bloc centré.
+  Réglages → Infobulles de barre / Widgets de bureau → **Autres mesures**
+  ajoute quatre mesures instantanées indépendantes au bas de la bulle :
+  utilisation CPU et GPU, débit lecture/écriture disque, et pourcentage de RAM
+  utilisée (désactivées par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM, santé de la batterie sous 20 %).

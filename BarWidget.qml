@@ -330,6 +330,10 @@ BarWidget {
         rateScale: root.rateScale,
         netPlot: root.netPlot,
         diskPlot: root.diskPlot,
+        loadOtherCpu: root.loadOtherCpu,
+        loadOtherGpu: root.loadOtherGpu,
+        loadOtherDisk: root.loadOtherDisk,
+        loadOtherRam: root.loadOtherRam,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
@@ -448,6 +452,10 @@ BarWidget {
         rateScale: root.desktopRateScale,
         netPlot: root.desktopNetPlot,
         diskPlot: root.desktopDiskPlot,
+        loadOtherCpu: root.desktopLoadOtherCpu,
+        loadOtherGpu: root.desktopLoadOtherGpu,
+        loadOtherDisk: root.desktopLoadOtherDisk,
+        loadOtherRam: root.desktopLoadOtherRam,
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
@@ -634,6 +642,17 @@ BarWidget {
     // line (dimmed, as they are stacked on top), reads below in the normal ink.
     readonly property string diskPlot: setting("diskPlot", "stacked") === "mirror" ? "mirror" : "stacked"
     readonly property string desktopDiskPlot: setting("desktopDiskPlot", "stacked") === "mirror" ? "mirror" : "stacked"
+    // The LOAD bubble can close with an "Other metrics" section: four
+    // independent instantaneous readings, off by default so the bubble keeps
+    // its shape.
+    readonly property bool loadOtherCpu: setting("loadOtherCpu", false) === true
+    readonly property bool loadOtherGpu: setting("loadOtherGpu", false) === true
+    readonly property bool loadOtherDisk: setting("loadOtherDisk", false) === true
+    readonly property bool loadOtherRam: setting("loadOtherRam", false) === true
+    readonly property bool desktopLoadOtherCpu: setting("desktopLoadOtherCpu", false) === true
+    readonly property bool desktopLoadOtherGpu: setting("desktopLoadOtherGpu", false) === true
+    readonly property bool desktopLoadOtherDisk: setting("desktopLoadOtherDisk", false) === true
+    readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true
     readonly property string desktopNetPlot: setting("desktopNetPlot", "stacked") === "mirror" ? "mirror" : "stacked"
 
     // Which histories a graph surface can use: a module on the bar with its
@@ -2428,6 +2447,14 @@ BarWidget {
         entry.desktopNetPlot = root.desktopNetPlot;
         entry.diskPlot = root.diskPlot;
         entry.desktopDiskPlot = root.desktopDiskPlot;
+        entry.loadOtherCpu = root.loadOtherCpu;
+        entry.loadOtherGpu = root.loadOtherGpu;
+        entry.loadOtherDisk = root.loadOtherDisk;
+        entry.loadOtherRam = root.loadOtherRam;
+        entry.desktopLoadOtherCpu = root.desktopLoadOtherCpu;
+        entry.desktopLoadOtherGpu = root.desktopLoadOtherGpu;
+        entry.desktopLoadOtherDisk = root.desktopLoadOtherDisk;
+        entry.desktopLoadOtherRam = root.desktopLoadOtherRam;
         entry.desktopGraphRows = root.desktopGraphRows;
         entry.sectionRuleStyle = root.sectionRuleStyle;
         entry.desktopSectionRuleStyle = root.desktopSectionRuleStyle;

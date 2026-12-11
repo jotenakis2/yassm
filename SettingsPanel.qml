@@ -4695,6 +4695,131 @@ PanelWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(4)
+
+                        Text {
+                            id: loadOtherChevron
+
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Style.space(10)
+                            text: String.fromCodePoint(root.openSubsection === "loadOther" ? 0xF0140 : 0xF0142)
+                            color: loadOtherChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            MouseArea {
+                                id: loadOtherChevronArea
+
+                                anchors.fill: parent
+                                anchors.margins: -Style.space(4)
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("loadOther")
+                            }
+                        }
+
+                        PanelSectionHeader {
+                            text: Yassm.I18n.t("head.other_metrics")
+                            fontFamily: Style.font.family
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("loadOther")
+                            }
+
+                            HoverHandler {
+                                id: loadOtherHover
+                            }
+
+                            PanelToolTip {
+                                visible: loadOtherHover.hovered
+                                text: Yassm.I18n.t("settings.load_other_tip")
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        objectName: "settingsSubmenu"
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(18)
+                        visible: root.openSection === "tooltip" && root.openSubsection === "loadOther"
+                        spacing: Style.space(2)
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.cpu")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadOtherCpu : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadOtherCpu", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.gpu")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadOtherGpu : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadOtherGpu", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.disk")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadOtherDisk : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadOtherDisk", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.ram")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadOtherRam : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadOtherRam", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(6)
 
                         HoverHandler {
@@ -6052,6 +6177,131 @@ PanelWindow {
                             }
                         }
                     }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(4)
+
+                        Text {
+                            id: desktopLoadOtherChevron
+
+                            Layout.alignment: Qt.AlignVCenter
+                            Layout.preferredWidth: Style.space(10)
+                            text: String.fromCodePoint(root.openSubsection === "desktopLoadOther" ? 0xF0140 : 0xF0142)
+                            color: desktopLoadOtherChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+
+                            MouseArea {
+                                id: desktopLoadOtherChevronArea
+
+                                anchors.fill: parent
+                                anchors.margins: -Style.space(4)
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("desktopLoadOther")
+                            }
+                        }
+
+                        PanelSectionHeader {
+                            text: Yassm.I18n.t("head.other_metrics")
+                            fontFamily: Style.font.family
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+
+                                onClicked: root.toggleSubsection("desktopLoadOther")
+                            }
+
+                            HoverHandler {
+                                id: desktopLoadOtherHover
+                            }
+
+                            PanelToolTip {
+                                visible: desktopLoadOtherHover.hovered
+                                text: Yassm.I18n.t("settings.load_other_tip")
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
+
+                    ColumnLayout {
+                        objectName: "settingsSubmenu"
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Style.space(18)
+                        visible: root.openSection === "desktop" && root.openSubsection === "desktopLoadOther"
+                        spacing: Style.space(2)
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.cpu")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadOtherCpu : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadOtherCpu", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.gpu")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadOtherGpu : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadOtherGpu", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.disk")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadOtherDisk : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadOtherDisk", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.ram")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadOtherRam : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadOtherRam", !checked);
+                                }
+                            }
+                        }
+                    }
+
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight

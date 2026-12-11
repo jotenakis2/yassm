@@ -351,7 +351,11 @@ stacks by default.
   (**Load** in Settings → Bar tooltips / Desktop widgets → Extended data) adds
   the CPU, RAM and disk PSI `some` averages under the graph, then the RAM and
   disk `full` averages (the CPU has no `full` line); the labels sit at the left
-  edge and the three windows stay one block centred over the bubble; **Alerts**: a short
+  edge and the three windows stay one block centred over the bubble. Settings →
+  Bar tooltips / Desktop widgets → **Other metrics** adds four independent
+  instantaneous readings at the end of the bubble: CPU and GPU utilisation,
+  DISK read/write throughput, and the RAM used percentage (off by default);
+  **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM, battery health under 20 %).
 

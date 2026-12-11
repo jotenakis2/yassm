@@ -1498,6 +1498,50 @@ QtObject {
                 }
             }
 
+            // Optional instantaneous readings close the bubble. The four
+            // switches are independent, and the section only exists when at
+            // least one of them is on.
+            const otherRows = [];
+
+            if (ctx.loadOtherCpu === true) {
+                otherRows.push({
+                    label: Yassm.I18n.t("title.cpu"),
+                    value: Math.round(Number(metrics.cpuPercent) || 0) + "%"
+                });
+            }
+
+            if (ctx.loadOtherGpu === true) {
+                otherRows.push({
+                    label: Yassm.I18n.t("title.gpu"),
+                    value: metrics.gpu === null ? dimMark + "--" + dimEndMark : Math.round(Number(metrics.gpu) || 0) + "%"
+                });
+            }
+
+            if (ctx.loadOtherDisk === true) {
+                otherRows.push({
+                    label: Yassm.I18n.t("title.disk"),
+                    value: "R " + Yassm.Format.formatRateLong(metrics.diskReadKib) + "  W " + Yassm.Format.formatRateLong(metrics.diskWriteKib)
+                });
+            }
+
+            if (ctx.loadOtherRam === true) {
+                otherRows.push({
+                    label: Yassm.I18n.t("title.ram"),
+                    value: Math.round(Number(metrics.memoryPercent) || 0) + "%"
+                });
+            }
+
+            if (otherRows.length > 0) {
+                lines.push("");
+                lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));
+
+                const otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0);
+
+                for (let i = 0; i < otherRows.length; i++) {
+                    lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
+                }
+            }
+
             insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%");
 
             return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));

@@ -404,6 +404,18 @@ checkFor("The DISK graph honours the mirror choice", tooltip, '"rate", undefined
 checkFor("The DISK mirror labels writes and reads", tooltip, '["W", "R"]');
 checkFor("The bar DISK plot dropdown is wired", panel, 'updateSetting("diskPlot", value)');
 checkFor("The desktop DISK plot dropdown is wired", panel, 'updateSetting("desktopDiskPlot", value)');
+checkFor("LOAD can show the instant CPU", bar, 'readonly property bool loadOtherCpu: setting("loadOtherCpu", false) === true');
+checkFor("LOAD can show the instant GPU", bar, 'readonly property bool loadOtherGpu: setting("loadOtherGpu", false) === true');
+checkFor("LOAD can show the instant DISK rate", bar, 'readonly property bool loadOtherDisk: setting("loadOtherDisk", false) === true');
+checkFor("LOAD can show the used RAM", bar, 'readonly property bool loadOtherRam: setting("loadOtherRam", false) === true');
+checkFor("The four LOAD readings are independent on the desktop", bar, 'readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true');
+checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
+checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
+checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
+checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0) {");
+checkFor("The DISK reading carries both directions", tooltip, '"R " + Yassm.Format.formatRateLong(metrics.diskReadKib)');
+checkFor("The bar LOAD switches are wired", panel, 'updateSetting("loadOtherRam", !checked)');
+checkFor("The desktop LOAD switches are wired", panel, 'updateSetting("desktopLoadOtherRam", !checked)');
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
 checkFor("The bar can show NET as one segment", bar, 'setting("netSingle", false)');
 checkFor("The single NET segment follows the busier direction", bar, "const busier = down >= up ? down : up;");
