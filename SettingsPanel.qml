@@ -6242,7 +6242,28 @@ PanelWindow {
             width: Style.space(12)
             height: settingsFlick.height
             radius: width / 2
-            color: Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, 0.15)
+            color: Qt.rgba(Commons.Color.accent.r, Commons.Color.accent.g, Commons.Color.accent.b, trackMouse.containsMouse ? 0.24 : 0.15)
+
+            // The empty track pages the panel up or down, like the scrollbar
+            // of a desktop toolkit; the handle keeps its own drag area above.
+            // A wider invisible target than the 12 px track makes it easy.
+            MouseArea {
+                id: trackMouse
+
+                width: Style.space(20)
+                height: parent.height
+                x: (parent.width - width) / 2
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onPressed: function (mouse) {
+                    const maxOffset = Math.max(1, settingsFlick.contentHeight - settingsFlick.height);
+                    const handleTop = (settingsFlick.height - scrollIndicator.handleHeight) * (settingsFlick.contentY / maxOffset);
+                    const page = settingsFlick.height;
+
+                    root.scrollPanel(mouse.y < handleTop + scrollIndicator.handleHeight / 2 ? page : -page);
+                }
+            }
         }
 
         Rectangle {

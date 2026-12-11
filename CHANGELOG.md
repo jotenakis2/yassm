@@ -5,6 +5,10 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The settings scrollbar pages.** Clicking the empty track above or below the
+  handle scrolls one page, and the track lights on hover; dragging the handle
+  still works as before.
+
 - **Desktop widgets can live on several workspaces.** Settings → Desktop
   widgets → Workspaces is now a multi-select: every workspace (the default),
   one, or any set of the ten slots the bar shows. The old single-value setting
