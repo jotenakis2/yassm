@@ -22,6 +22,7 @@ const sectionHeader = readFileSync(new URL("../SettingsSectionHeader.qml", impor
 const sensors = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8");
 const check = readFileSync(new URL("../check.sh", import.meta.url), "utf8");
 const rails = readFileSync(new URL("../scripts/power-rails.sh", import.meta.url), "utf8");
+const brightnessPaths = readFileSync(new URL("../scripts/brightness-paths.sh", import.meta.url), "utf8");
 const updatesScript = readFileSync(new URL("../scripts/updates.sh", import.meta.url), "utf8");
 const packagesScript = readFileSync(new URL("../scripts/packages.sh", import.meta.url), "utf8");
 const loadHistory = readFileSync(new URL("../scripts/load-history.sh", import.meta.url), "utf8");
@@ -366,6 +367,16 @@ checkFor("The packages icon follows the upgrade state", bar, "function packageIc
 checkFor("The resting package icon carries no arrow", bar, "iconPackage: String.fromCodePoint(0xF03D3)");
 checkFor("Opening the packages bubble refreshes the check", bar, "Yassm.SystemMetrics.refreshUpdates(60000)");
 checkFor("The upgrade check throttles itself", metrics, "function refreshUpdates(throttleMs) {");
+checkFor("The backlight script names the screen light", brightnessPaths, "emit screen");
+checkFor("The backlight script names the keyboard light", brightnessPaths, "emit keyboard");
+checkFor("The backlight paths are discovered once", metrics, "metrics.refreshBrightnessPaths();");
+checkFor("The screen backlight is a FileView", metrics, 'path: metrics.brightnessPaths.screen || ""');
+checkFor("The backlights reload on a quiet timer", metrics, "interval: 5000");
+checkFor("A backlight level uses the device maximum", metrics, "100 * metrics.screenBrightnessRaw / metrics.screenBrightnessMax");
+checkFor("The power block carries the screen light", tooltip, 'value: Math.round(metrics.screenBrightnessPercent) + "%"');
+checkFor("The power block carries the keyboard light", tooltip, 'value: Math.round(metrics.keyboardBrightnessPercent) + "%"');
+checkFor("The machine block can exist for the backlights alone", tooltip, "metrics.hasPowerRail || brightnessRows.length > 0");
+checkFor("A backlight keeps the power tooltip alive", tooltip, "!metrics.hasBrightness");
 checkFor("The packages segment can wait for a pending update", bar, 'setting("packagesPendingOnly", false)');
 checkFor("A pending-only packages segment hides at zero", bar, "metrics.packagesPending > 0");
 checkFor("The pending-only package option is in bar widgets", panel, 'updateSetting("packagesPendingOnly", !checked)');

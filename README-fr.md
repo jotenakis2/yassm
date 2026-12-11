@@ -319,7 +319,11 @@ pour les piles de bureau par défaut.
   `Batt. depuis 8m (77%)` au bord gauche, `Autonomie  9h` au bord droit
   (ou `Pleine dans …` en charge, rien sur secteur). Le bloc **machine** (seulement là où la SMC
   expose ses rails) trace la consommation totale et liste le total et
-  l'entrée chargeur. Aucun bloc n'est indispensable seul : un bureau sans
+  l'entrée chargeur. Étendu, il ajoute la luminosité de l'écran et du clavier,
+  en pourcentage du maximum propre à chaque périphérique (chemins trouvés une
+  fois dans sysfs, puis relus toutes les cinq secondes sans processus) ; une
+  machine sans pack ni rail SMC garde le bloc machine pour ces seules lumières.
+  Aucun bloc n'est indispensable seul : un bureau sans
   batterie garde le bloc machine, un portable sans rail SMC garde le bloc
   batterie. Les libellés des rails sont comparés souplement (`System Power`,
   `Total Power`) : une SMC qui les nomme autrement est quand même lue ; si

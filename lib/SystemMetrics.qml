@@ -64,6 +64,19 @@ Singleton {
     // row, which stays unavailable).
     readonly property bool hasPowerRail: metrics.hasSystemRail || String(metrics.powerRailPaths.ac || "") !== ""
     property var systemPowerHistory: []
+    // Screen and keyboard backlights: brightness-paths.sh finds the sysfs files
+    // once, then FileViews read them with no process. A level is a percentage
+    // of the device's own maximum; the firmware scale is what the keys step.
+    property var brightnessPaths: ({})
+    property real screenBrightnessRaw: 0
+    property real screenBrightnessMax: 0
+    property real keyboardBrightnessRaw: 0
+    property real keyboardBrightnessMax: 0
+    readonly property bool hasScreenBrightness: String(metrics.brightnessPaths.screen || "") !== "" && metrics.screenBrightnessMax > 0
+    readonly property bool hasKeyboardBrightness: String(metrics.brightnessPaths.keyboard || "") !== "" && metrics.keyboardBrightnessMax > 0
+    readonly property bool hasBrightness: metrics.hasScreenBrightness || metrics.hasKeyboardBrightness
+    readonly property real screenBrightnessPercent: metrics.hasScreenBrightness ? Math.max(0, Math.min(100, 100 * metrics.screenBrightnessRaw / metrics.screenBrightnessMax)) : 0
+    readonly property real keyboardBrightnessPercent: metrics.hasKeyboardBrightness ? Math.max(0, Math.min(100, 100 * metrics.keyboardBrightnessRaw / metrics.keyboardBrightnessMax)) : 0
     // The pack's instantaneous power, read from its own sysfs: upowerd refreshes
     // changeRate on its own cadence, which is too slow for a per-tick graph.
     property real batteryPowerNowW: 0
@@ -674,6 +687,7 @@ Singleton {
 
     readonly property string cpuFreqScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/cpu-freq.sh").toString().replace("file://", ""))
     readonly property string powerRailsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/power-rails.sh").toString().replace("file://", ""))
+    readonly property string brightnessPathsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/brightness-paths.sh").toString().replace("file://", ""))
     property var coreFreqMhz: []
     property real uptimeSeconds: 0
     property string bootId: ""
@@ -2381,6 +2395,59 @@ Singleton {
         }
     }
 
+    function applyBrightnessPaths(content) {
+        const lines = String(content || "").split("\n");
+        const next = {};
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].trim().split("\t");
+
+            if (fields.length === 3 && (fields[0] === "screen" || fields[0] === "keyboard") && fields[1] !== "" && fields[2] !== "") {
+                next[fields[0]] = fields[1];
+                next[fields[0] + "_max"] = fields[2];
+            }
+        }
+
+        // Only publish when the paths change: the FileViews bind to this map.
+        if (JSON.stringify(next) !== JSON.stringify(metrics.brightnessPaths)) {
+            metrics.brightnessPaths = next;
+        }
+    }
+
+    function refreshBrightnessPaths() {
+        if (!brightnessPathProcess.running) {
+            brightnessPathProcess.running = true;
+        }
+    }
+
+    function applyBrightnessValue(key, content) {
+        const value = Number(String(content || "").trim());
+
+        if (!Number.isFinite(value) || value < 0) {
+            return;
+        }
+
+        if (key === "screen") {
+            metrics.screenBrightnessRaw = value;
+        } else if (key === "keyboard") {
+            metrics.keyboardBrightnessRaw = value;
+        }
+    }
+
+    function applyBrightnessMaximum(key, content) {
+        const value = Number(String(content || "").trim());
+
+        if (!Number.isFinite(value) || value <= 0) {
+            return;
+        }
+
+        if (key === "screen") {
+            metrics.screenBrightnessMax = value;
+        } else if (key === "keyboard") {
+            metrics.keyboardBrightnessMax = value;
+        }
+    }
+
     function applySystemPower(content) {
         const value = Number(String(content || "").trim());
 
@@ -2944,6 +3011,75 @@ Singleton {
         repeat: true
 
         onTriggered: batteryCyclesFile.reload()
+    }
+
+    Process {
+        id: brightnessPathProcess
+
+        command: ["timeout", "5", "bash", metrics.brightnessPathsScriptPath]
+
+        stdout: StdioCollector {
+            id: brightnessPathOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyBrightnessPaths(brightnessPathOutput.text)
+        }
+    }
+
+    FileView {
+        id: screenBrightnessFile
+        path: metrics.brightnessPaths.screen || ""
+        printErrors: false
+        onLoaded: metrics.applyBrightnessValue("screen", text())
+        // A renumbered device leaves a dead path behind: discover again.
+        onLoadFailed: {
+            if (String(metrics.brightnessPaths.screen || "") !== "") {
+                metrics.refreshBrightnessPaths();
+            }
+        }
+    }
+
+    FileView {
+        id: screenBrightnessMaxFile
+        path: metrics.brightnessPaths.screen_max || ""
+        printErrors: false
+        onLoaded: metrics.applyBrightnessMaximum("screen", text())
+    }
+
+    FileView {
+        id: keyboardBrightnessFile
+        path: metrics.brightnessPaths.keyboard || ""
+        printErrors: false
+        onLoaded: metrics.applyBrightnessValue("keyboard", text())
+        onLoadFailed: {
+            if (String(metrics.brightnessPaths.keyboard || "") !== "") {
+                metrics.refreshBrightnessPaths();
+            }
+        }
+    }
+
+    FileView {
+        id: keyboardBrightnessMaxFile
+        path: metrics.brightnessPaths.keyboard_max || ""
+        printErrors: false
+        onLoaded: metrics.applyBrightnessMaximum("keyboard", text())
+    }
+
+    Timer {
+        // Backlight levels change when the user presses a brightness key; two
+        // sysfs reads every five seconds cost nothing and spawn no process.
+        interval: 5000
+        running: metrics.hasBrightness
+        repeat: true
+
+        onTriggered: {
+            if (metrics.hasScreenBrightness) {
+                screenBrightnessFile.reload();
+            }
+
+            if (metrics.hasKeyboardBrightness) {
+                keyboardBrightnessFile.reload();
+            }
+        }
     }
 
     Process {
@@ -3548,6 +3684,7 @@ Singleton {
 
     Component.onCompleted: {
         metrics.refreshPowerRails();
+        metrics.refreshBrightnessPaths();
         installDateProcess.running = true;
         depsProcess.running = true;
         netSessionProcess.running = true;

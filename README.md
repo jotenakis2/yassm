@@ -293,7 +293,11 @@ stacks by default.
   while charging, nothing on mains). The
   **machine**
   block (only where the SMC exposes its rails) plots the whole-machine draw
-  and lists the total and the charger input. Neither block exists alone: a
+  and lists the total and the charger input. Extended, it also shows the
+  display and keyboard backlight levels, as percentages of each device's own
+  maximum (found in sysfs once, then read every five seconds with no process);
+  a machine with neither a pack nor an SMC rail keeps the machine block for
+  those lights alone. Neither block exists alone: a
   desktop with no battery keeps the machine block, a laptop without SMC rails
   keeps the battery block. Rail labels are matched loosely (`System Power`,
   `Total Power`), so an SMC whose wording differs is still read; if only the

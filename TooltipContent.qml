@@ -2158,7 +2158,7 @@ QtObject {
         if (key === "power") {
             const metrics = Yassm.SystemMetrics;
 
-            if (!metrics.hasBattery && !metrics.hasPowerRail) {
+            if (!metrics.hasBattery && !metrics.hasPowerRail && !metrics.hasBrightness) {
                 return tooltipBlock(Yassm.I18n.t("title.power"), Yassm.I18n.t("common.unavailable"));
             }
 
@@ -2199,7 +2199,7 @@ QtObject {
                 machinePairWidth = 2 * (machineLabelWidth + 2 + machineValueWidth) + 3;
             }
 
-            const machineLabel = Yassm.I18n.t(metrics.hasSystemRail ? "head.machine" : "head.machine_ac");
+            const machineLabel = Yassm.I18n.t(metrics.hasPowerRail && !metrics.hasSystemRail ? "head.machine_ac" : "head.machine");
 
             // Each block opens with its plot; the heading doubles as the graph
             // title, and is written plainly when no plot can be drawn (graphs
@@ -2236,6 +2236,27 @@ QtObject {
                     lines.push(text);
                 }
             };
+
+            // Backlight levels are extended data. They belong to the machine
+            // block, which can exist for them alone on a laptop with neither a
+            // pack nor an SMC rail.
+            const brightnessRows = [];
+
+            if (ctx.showExtended) {
+                if (metrics.hasScreenBrightness) {
+                    brightnessRows.push({
+                        label: Yassm.I18n.t("power.screen"),
+                        value: Math.round(metrics.screenBrightnessPercent) + "%"
+                    });
+                }
+
+                if (metrics.hasKeyboardBrightness) {
+                    brightnessRows.push({
+                        label: Yassm.I18n.t("power.keyboard"),
+                        value: Math.round(metrics.keyboardBrightnessPercent) + "%"
+                    });
+                }
+            }
 
             if (metrics.hasBattery) {
                 const rows = [];
@@ -2388,53 +2409,63 @@ QtObject {
                 }
             }
 
-            if (metrics.hasPowerRail) {
+            if (metrics.hasPowerRail || brightnessRows.length > 0) {
                 if (lines.length > 0) {
                     lines.push("");
                 }
 
-                const history = metrics.systemPowerHistory || [];
-                let peak = 0;
+                if (metrics.hasPowerRail) {
+                    const history = metrics.systemPowerHistory || [];
+                    let peak = 0;
 
-                for (let i = 0; i < history.length; i++) {
-                    peak = Math.max(peak, history[i]);
-                }
+                    for (let i = 0; i < history.length; i++) {
+                        peak = Math.max(peak, history[i]);
+                    }
 
-                // With no total rail the plot is the charger input: say so
-                // instead of letting it pass for the machine's own draw
-                // (machineLabel is resolved with the pair above).
+                    // With no total rail the plot is the charger input: say so
+                    // instead of letting it pass for the machine's own draw
+                    // (machineLabel is resolved with the pair above).
 
-                // One plot at a time on the desktop bubble: while the pack is
-                // active (discharging or charging), its graph is the story, so
-                // the machine plot yields and the heading stays plain. The
-                // machine plot returns when the pack rests on mains, and it is
-                // always there on a machine with no battery. The bar tooltip
-                // keeps both plots.
-                if (ctx.desktop === true && metrics.hasBattery && !packIdle) {
-                    lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
+                    // One plot at a time on the desktop bubble: while the pack
+                    // is active (discharging or charging), its graph is the
+                    // story, so the machine plot yields and the heading stays
+                    // plain. The machine plot returns when the pack rests on
+                    // mains, and it is always there on a machine with no
+                    // battery. The bar tooltip keeps both plots.
+                    if (ctx.desktop === true && metrics.hasBattery && !packIdle) {
+                        lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
+                    } else {
+                        appendSection(ctx.iconServer, machineLabel, history, Math.max(5, Math.ceil(peak / 5) * 5));
+                    }
+
+                    // The two rails are one reading: one line on both surfaces.
+                    // The desktop bubble spreads the pair to its edges; the bar
+                    // tooltip lands on the graph's width, so it reads as a real
+                    // two-column line instead of a compact run.
+                    let labelWidth = 0;
+                    let valueWidth = 6;
+
+                    for (let i = 0; i < machineRows.length; i++) {
+                        labelWidth = Math.max(labelWidth, machineRows[i].label.length);
+                        valueWidth = Math.max(valueWidth, machineRows[i].value.length);
+                    }
+
+                    const cell = function (index) {
+                        const text = machineRows[index].label.padEnd(labelWidth) + "  " + machineRows[index].value.padStart(valueWidth);
+
+                        return text;
+                    };
+
+                    lines.push(spreadCells(cell(0), cell(1), Math.max(linesFloor(lines), powerReserve())));
                 } else {
-                    appendSection(ctx.iconServer, machineLabel, history, Math.max(5, Math.ceil(peak / 5) * 5));
+                    // No rail: the heading still names the block that carries
+                    // the backlights.
+                    lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
                 }
 
-                // The two rails are one reading: one line on both surfaces.
-                // The desktop bubble spreads the pair to its edges; the bar
-                // tooltip lands on the graph's width, so it reads as a real
-                // two-column line instead of a compact run.
-                let labelWidth = 0;
-                let valueWidth = 6;
-
-                for (let i = 0; i < machineRows.length; i++) {
-                    labelWidth = Math.max(labelWidth, machineRows[i].label.length);
-                    valueWidth = Math.max(valueWidth, machineRows[i].value.length);
+                if (brightnessRows.length > 0) {
+                    appendRows(brightnessRows);
                 }
-
-                const cell = function (index) {
-                    const text = machineRows[index].label.padEnd(labelWidth) + "  " + machineRows[index].value.padStart(valueWidth);
-
-                    return text;
-                };
-
-                lines.push(spreadCells(cell(0), cell(1), Math.max(linesFloor(lines), powerReserve())));
             }
 
             // Reserve the width of the whole block: the machine draw crossing a

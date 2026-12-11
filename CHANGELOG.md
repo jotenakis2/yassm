@@ -5,6 +5,14 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The extended Power block reads the backlights.** The machine section gains
+  the display and keyboard brightness as percentages of each device's own
+  maximum, in the bar tooltip and the desktop bubble. The sysfs paths are
+  discovered once by `brightness-paths.sh`, then four FileViews read them every
+  five seconds with no process; a device that is absent simply leaves its row
+  out, and a machine with neither a pack nor an SMC rail keeps the machine
+  block for the lights alone. Extended mode only.
+
 - **Compact tooltips actually compact.** The switch removes the empty line
   above each section, but a Qt Column drops an item whose width is zero, and an
   empty gap row is exactly that: the row sat at the top and stayed out of the
