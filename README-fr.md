@@ -35,9 +35,9 @@ YASSM 2.0.
   lectures en dessous, chaque moitié avec son échelle et son pic.
 - **Cœurs CPU en pulse.** La section des cœurs peut dessiner un pulse codé en
   hauteur (avec les fréquences en étendu) au lieu de la grille de texte.
-- **Un graphe plus propre.** Un tick par minute, extrémités comprises, `-5m`
-  (ou `-10m`, `-15m`) et `0` dans les marges, l'échelle et `max` aux bords du
-  bloc, et des colonnes fixes pour que rien ne bouge.
+- **Un graphe plus propre.** Cinq ticks régulièrement espacés, extrémités
+  comprises, `-5m` (ou `-10m`, `-15m`) et `0` dans les marges, l'échelle et
+  `max` aux bords du bloc, et des colonnes fixes pour que rien ne bouge.
 - **Réglages des alertes.** Seuils disque, RAM, batterie, CPU et charge avec un
   délai commun avant qu'une alerte remonte, modifiables dans Widgets de barre.
 - **Métriques supplémentaires dans LOAD.** Lectures CPU, GPU, RAM, DISK et NET,
@@ -458,13 +458,15 @@ les graphes font la même largeur (250 px avec la police par défaut, 35
 caractères), centrés dans leur infobulle, donc la même fenêtre se lit pareil
 partout. L'échelle commence au bord gauche du bloc et le pic de la fenêtre,
 précédé de `max`, se termine au bord droit ; l'un comme l'autre peut déborder
-sur le tracé si le libellé est long ; une règle sous chaque graphe marque les
-minutes d'un tick chacune, extrémités comprises, quand le widget laisse au
+sur le tracé si le libellé est long ; une règle sous chaque graphe marque la
+fenêtre en cinq pas égaux, extrémités comprises, quand le widget laisse au
 moins huit cellules libres autour du tracé ; les libellés `-5m` (ou
 `-10m`/`-15m` selon la fenêtre) et `0` vont alors aux bords du bloc, dans cette
 marge, avec une cellule avant le premier tick pour que le `m` ne le touche
-jamais. Un graphe avec moins de place garde la règle historique, libellés aux
-extrémités, donc aucun décalage de mise en page. Les deux sont atténués comme
+jamais. Un libellé de 10 ou 15 minutes fait une cellule de plus, donc ce bloc
+s'élargit de deux cellules pour garder la cellule vide et le tick de bord. Un
+graphe avec moins de place garde la règle historique, libellés aux extrémités,
+et ne s'élargit pas. Les deux sont atténués comme
 le texte secondaire. La flèche du titre de section compare la dernière minute à
 la minute précédente : `→` stable, `↗`/`↘` dès que l'écart atteint 10 % de la
 plus grande moyenne, `↑`/`↓` dès 50 %, les flèches droites marquant un

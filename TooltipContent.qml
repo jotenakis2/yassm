@@ -349,15 +349,15 @@ QtObject {
         }
     }
 
-    // Time ruler under a graph: one tick per minute across the configured
-    // window, from -Nm to 0m, in both cases. It is exactly as wide as the
-    // graph, so it never widens the tooltip.
+    // Time ruler under a graph: five even steps across the configured window,
+    // from -Nm to 0m, in both cases. It is exactly as wide as the graph, so it
+    // never widens the tooltip.
     function graphRuler(widthChars) {
         return Graph.graphRuler(widthChars, Math.round(Yassm.SystemMetrics.historySeconds / 60));
     }
 
     function graphTicks(widthChars) {
-        return Graph.graphTicks(widthChars, Math.round(Yassm.SystemMetrics.historySeconds / 60));
+        return Graph.graphTicks(widthChars);
     }
 
     function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear, mirror) {
@@ -927,6 +927,30 @@ QtObject {
 
         for (let i = 0; i < lines.length; i++) {
             width = Math.max(width, visibleCells(lines[i]));
+        }
+
+        // A longer window label ("-10m", "-15m") is one cell wider than
+        // "-5m" and needs that cell back, plus one blank before the plot's
+        // edge tick. Widen the block by the two cells this buys (one on each
+        // margin) instead of dropping the edge tick and leaving a hole.
+        const sampler = Yassm.SystemMetrics;
+        const labelMinutes = Math.max(1, Math.round((sampler && Number(sampler.historySeconds) > 0 ? Number(sampler.historySeconds) : 300) / 60));
+        const labelWidth = ("-" + labelMinutes + "m").length;
+
+        for (let i = 0; i < lines.length; i++) {
+            if (lines[i].indexOf("╵") < 0 && lines[i].indexOf(rulerMark) < 0) {
+                continue;
+            }
+
+            const axisText = lines[i].replace(rulerMark, "").replace(axisMark, "").replace(axisEndMark, "");
+            const graphWidth = visibleCells(axisText);
+
+            // Only a block already wide enough for the margin ruler grows:
+            // a narrow block keeps the ruler with its labels at the ends, so
+            // it must not be widened by two cells for nothing.
+            if (width - graphWidth >= 8) {
+                width = Math.max(width, graphWidth + 2 * (labelWidth + 1));
+            }
         }
 
         function padLine(line) {

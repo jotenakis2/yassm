@@ -2297,10 +2297,11 @@ BarWidget {
 
     // Every graph is the same width, in pixels of the tooltip font: the
     // content decides the rest, and the graph is centred in it. The character
-    // count is rounded to a multiple of five so the minute ticks stay evenly
-    // spaced.
+    // count is chosen so the span between the two end cells is a multiple of
+    // five: the five ruler intervals are then the same number of cells, and a
+    // 35-cell plot (34 cells between the ends) cannot do it.
     readonly property int graphWidthPx: 250
-    readonly property int graphWidthChars: Math.min(120, Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5))
+    readonly property int graphWidthChars: Math.min(116, Math.max(11, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5 + 1))
     // One character of the tooltip font, in logical pixels. The desktop
     // columns pass the bubble width in characters to the content model; this
     // is the conversion, so a section rule can span the shared bubble width.
@@ -2314,9 +2315,8 @@ BarWidget {
     // everywhere, and so does the width, so a minute looks the same in every
     // tooltip.
 
-    // Time ruler under a graph: one tick per minute across the chosen window,
-    // from -Nm to 0m, in both cases. It is exactly as wide as the graph, so it
-    // never widens the tooltip.
+    // Time ruler under a graph: five even steps across the chosen window, from
+    // -Nm to 0m, in both cases. It is exactly as wide as the graph.
 
     TextMetrics {
         id: tooltipMetrics

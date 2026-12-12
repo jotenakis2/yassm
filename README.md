@@ -34,7 +34,7 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
   its own scale and its own peak.
 - **Pulse cores for the CPU.** The core section can draw a height-coded pulse
   (with frequencies when extended) instead of the text grid.
-- **A cleaner graph.** One tick per minute including the ends, `-5m` (or
+- **A cleaner graph.** Five evenly spaced ticks including the ends, `-5m` (or
   `-10m`, `-15m`) and `0` in the margins, the scale and `max` on the block
   edges, and fixed columns so nothing shifts.
 - **Alert settings.** Disk, RAM, battery, CPU and load thresholds with a shared
@@ -419,15 +419,17 @@ MemAvailable (like the `free` CLI tool).
 Nine tooltips open on a braille history of the window set in Data (five
 minutes by default, 10 or 15 in **History window**): one sample per fast tick,
 300 of them at the default interval and window. Every graph has the same width
-(250 px at the default font, 35 characters), centred in its tooltip, so the
+(250 px at the default font, 36 characters), centred in its tooltip, so the
 same window looks the same everywhere. The scale sits at the block's left
 edge and the window's peak, marked `max`, ends at its right edge; either may
 run over the plot when the label is long; a ruler under each graph marks the
-minutes with one tick each, ends included, when the widget leaves at least
+window in five even steps, ends included, when the widget leaves at least
 eight spare cells around the plot; the `-5m` (or the chosen `-10m`/`-15m`) and
 `0` labels then sit at the block's edges, in that margin, with a cell before
-the first tick so the `m` never touches it. A graph with less room keeps the
-historical ruler, labels at the ends, so no layout changes. Both are dimmed
+the first tick so the `m` never touches it. A 10- or 15-minute label is one
+cell longer, so that block grows by two cells to keep the blank cell and the
+edge tick. A graph with less room keeps the historical ruler, labels at the
+ends, and does not widen. Both are dimmed
 like the secondary text. The histories are stored in
 `~/.local/state/yassm/history.json`, so restarting the shell does not empty
 them; the file records the boot it belongs to, so a reboot starts with empty

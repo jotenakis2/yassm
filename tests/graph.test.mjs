@@ -109,46 +109,52 @@ check("a missing series reads zero", JSON.stringify(bucketPeaks([2], undefined, 
 
 console.log("ticks");
 {
-    const ticks = graphTicks(35);
+    const ticks = graphTicks(36);
+    const columns = [...ticks].map((glyph, index) => (glyph === " " ? -1 : index)).filter((index) => index >= 0);
 
-    check("tick row is the plot width", ticks.length, 35);
-    check("one tick per minute, ends included", (ticks.match(/[╵▏▕]/g) || []).length, 6);
-    check("the left tick hugs the plot's left edge", ticks.startsWith("▏"), true);
-    check("the right tick hugs the plot's right edge", ticks.endsWith("▕"), true);
-    check("interior ticks stay centred", (ticks.match(/╵/g) || []).length, 4);
+    check("tick row is the plot width", ticks.length, 36);
+    check("five intervals, ends included", columns.length, 6);
+    check("the left tick is centred", ticks.startsWith("╵"), true);
+    check("the right tick is centred", ticks.endsWith("╵"), true);
+    check("every interval is seven cells", columns.map((value, index) => (index === 0 ? 0 : value - columns[index - 1])).join(","), "0,7,7,7,7,7");
 }
 
 console.log("ruler");
 {
-    const ruler = graphRuler(35);
+    const ruler = graphRuler(36);
 
-    check("width", ruler.length, 35);
+    check("width", ruler.length, 36);
     check("starts at -5m", ruler.startsWith("-5m"), true);
     check("ends at 0m", ruler.endsWith("0m"), true);
-    check("one tick per minute", (ruler.match(/╵/g) || []).length, 4);
+    check("four interior ticks", (ruler.match(/╵/g) || []).length, 4);
     check("ticks are evenly spaced", ruler.indexOf("╵", 1), 7);
 }
 
 console.log("longer windows");
 {
-    const ticks = graphTicks(35, 15);
+    // Five intervals is what a 35-cell plot spaces evenly; ten minute ticks
+    // land on 3.4-cell steps and visibly jitter.
+    const ticks = graphTicks(36);
 
-    check("15 min tick row is the plot width", ticks.length, 35);
-    check("15 min keeps all sixteen ticks", (ticks.match(/[╵▏▕]/g) || []).length, 16);
-    check("15 min keeps the left edge tick", ticks.startsWith("▏"), true);
-    check("15 min keeps the right edge tick", ticks.endsWith("▕"), true);
+    check("the tick row is the plot width", ticks.length, 36);
+    check("five intervals, ends included", (ticks.match(/[╵▏▕]/g) || []).length, 6);
+    check("the left tick is centred", ticks.startsWith("╵"), true);
+    check("the right tick is centred", ticks.endsWith("╵"), true);
+    check("the interior ticks sit on even steps", ticks.indexOf("╵", 1), 7);
 
-    const ten = graphRuler(35, 10);
+    const ten = graphRuler(36, 10);
 
     check("10 min starts at -10m", ten.startsWith("-10m"), true);
     check("10 min ends at 0m", ten.endsWith("0m"), true);
     check("10 min leaves a blank after the label", ten[4], " ");
-    check("10 min keeps the ticks that fit", (ten.match(/╵/g) || []).length, 8);
+    check("10 min keeps the four even ticks", (ten.match(/╵/g) || []).length, 4);
+    check("10 min ticks use the five-minute rhythm", ten.indexOf("╵", 1), 7);
 
-    const fifteen = graphRuler(35, 15);
+    const fifteen = graphRuler(36, 15);
 
     check("15 min starts at -15m", fifteen.startsWith("-15m"), true);
-    check("15 min keeps the ticks the labels leave free", (fifteen.match(/╵/g) || []).length, 12);
+    check("15 min keeps the same four ticks", (fifteen.match(/╵/g) || []).length, 4);
+    check("15 min leaves a blank after the label", fifteen[4], " ");
 }
 
 if (failures > 0) {

@@ -112,9 +112,9 @@ console.log("rules disabled");
 
 console.log("minute ruler");
 {
-    const ticks = "╵" + " ".repeat(33) + "╵";
+    const ticks = "╵" + " ".repeat(34) + "╵";
     const ruler = `${centeredMark}\u0015${ticks}\u0016`;
-    const lines = build(43)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
+    const lines = build(44)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
 
     check("no rule on the axis", plain(lines[2]).indexOf("╌"), -1);
     check("scale label starts in the margin", plain(lines[2]).indexOf("-5m"), 1);
@@ -125,17 +125,18 @@ console.log("minute ruler");
 
 console.log("longer window label");
 {
-    // The plot's edge tick lands one cell past a five-minute label; a
-    // ten-minute label is one cell longer, so that tick must be dropped or
-    // the "m" would touch it.
-    const ticks = "\u258F" + "  " + "\u2575" + " ".repeat(30) + "\u2595";
+    // A ten-minute label is one cell longer than "-5m": the block grows by
+    // two cells so the label keeps its blank cell and the edge tick.
+    const ticks = "\u258F" + "  " + "\u2575" + " ".repeat(31) + "\u2595";
     const ruler = `${centeredMark}\u0015${ticks}\u0016`;
-    const lines = build(43, undefined, 600)("GPU", `${centeredMark}\uF0A1 tendance \u2198\n${ruler}`).split("\n");
+    const lines = build(44, undefined, 600)("GPU", `${centeredMark}\uF0A1 tendance \u2198\n${ruler}`).split("\n");
     const text = plain(lines[2]);
 
     check("ten-minute label starts at the block edge", text.indexOf("-10m"), 1);
     check("ten-minute label leaves a blank cell", text[5], " ");
-    check("the first tick that fits is kept", text[8], "\u2575");
+    check("the plot's edge tick is kept", text[6], "\u258F");
+    check("the next tick keeps the five-minute rhythm", text[9], "\u2575");
+    check("the block grows by two cells for the longer label", text.lastIndexOf("0"), 46);
 }
 
 console.log("plain lines");
