@@ -11,7 +11,8 @@ the current HEAD; pick a tag to stay on a version.
   out at the width the bubble already has, so no table moves.
 
 - **The graph axis carries a tick at both ends.** The ruler now has one tick
-  per minute, ends included. When the bubble leaves at least six cells around
+  per minute, ends included; the end ticks use the cell-edge bars (`▏`/`▕`),
+  so the braille plot no longer overhangs the 5-minute tick by a pixel. When the bubble leaves at least six cells around
   the plot, the `-5m` and `0` labels move to the block's edges, in that margin;
   a graph with fewer than six spare cells keeps the labels at the ends. The NET
   bubble reserves those six cells for itself (it has no centred table), so its

@@ -112,9 +112,10 @@ console.log("ticks");
     const ticks = graphTicks(35);
 
     check("tick row is the plot width", ticks.length, 35);
-    check("one tick per minute, ends included", (ticks.match(/╵/g) || []).length, 6);
-    check("first tick is the first column", ticks.indexOf("╵"), 0);
-    check("last tick is the last column", ticks.lastIndexOf("╵"), 34);
+    check("one tick per minute, ends included", (ticks.match(/[╵▏▕]/g) || []).length, 6);
+    check("the left tick hugs the plot's left edge", ticks.startsWith("▏"), true);
+    check("the right tick hugs the plot's right edge", ticks.endsWith("▕"), true);
+    check("interior ticks stay centred", (ticks.match(/╵/g) || []).length, 4);
 }
 
 console.log("ruler");

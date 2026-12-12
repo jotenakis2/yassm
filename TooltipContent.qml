@@ -960,8 +960,8 @@ QtObject {
                         ruler[width - 1] = "0";
 
                         for (let i = 0; i < axisText.length; i++) {
-                            if (axisText[i] === "╵") {
-                                ruler[offset + i] = "╵";
+                            if (axisText[i] !== " ") {
+                                ruler[offset + i] = axisText[i];
                             }
                         }
 
