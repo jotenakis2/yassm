@@ -383,7 +383,11 @@ the default font, 35 characters), centred in its tooltip, so the same five
 minutes look the same everywhere. The top of the scale sits in the graph's
 left margin and the window's peak, marked `max`, in its right margin; a ruler
 under each graph
-marks the minutes, from `-5m` to `0m`, dimmed like the secondary text. The histories are stored in
+marks the minutes with one tick each, ends included, when the bubble leaves at
+least six spare cells around the plot; the `-5m` and `0` labels then sit at the
+block's edges, in that margin. A graph with less room keeps the historical
+ruler, labels at the ends, so no layout changes. Both are dimmed like the
+secondary text. The histories are stored in
 `~/.local/state/yassm/history.json`, so restarting the shell does not empty
 them; the file records the boot it belongs to, so a reboot starts with empty
 graphs instead of drawing minutes the machine was not running. The arrow in

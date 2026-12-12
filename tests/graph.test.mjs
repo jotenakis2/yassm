@@ -13,11 +13,11 @@ const source = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
 const context = vm.createContext({});
 
 vm.runInContext(
-    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, bucketPeak, bucketPeaks, graphRuler };`,
+    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks };`,
     context,
 );
 
-const { historyTrend, trendArrow, rateCeiling, bucketPeak, bucketPeaks, graphRuler } = context.api;
+const { historyTrend, trendArrow, rateCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks } = context.api;
 
 let failures = 0;
 
@@ -106,6 +106,16 @@ console.log("bucket");
 console.log("bucket peaks");
 check("down and up peaks are independent", JSON.stringify(bucketPeaks([1, 5, 2], [0, 3, 4], 0, 3, 1)), JSON.stringify({ down: 5, up: 4 }));
 check("a missing series reads zero", JSON.stringify(bucketPeaks([2], undefined, 0, 1, 1)), JSON.stringify({ down: 2, up: 0 }));
+
+console.log("ticks");
+{
+    const ticks = graphTicks(35);
+
+    check("tick row is the plot width", ticks.length, 35);
+    check("one tick per minute, ends included", (ticks.match(/╵/g) || []).length, 6);
+    check("first tick is the first column", ticks.indexOf("╵"), 0);
+    check("last tick is the last column", ticks.lastIndexOf("╵"), 34);
+}
 
 console.log("ruler");
 {

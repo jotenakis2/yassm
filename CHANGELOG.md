@@ -5,6 +5,14 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The graph axis carries a tick at both ends.** The ruler now has one tick
+  per minute, ends included. When the bubble leaves at least six cells around
+  the plot, the `-5m` and `0` labels move to the block's edges, in that margin;
+  a graph with fewer than six spare cells keeps the labels at the ends. The NET
+  bubble reserves those six cells for itself (it has no centred table), so its
+  labels always sit in the margin. No width is added anywhere else, so centred
+  tables keep their old geometry.
+
 - **The settings import is guarded.** Every value is checked against its
   setting before it is applied: known numbers are clamped to the bounds the
   UI uses, choices are checked against their list, nested maps and lists are

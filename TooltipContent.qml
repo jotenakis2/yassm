@@ -334,7 +334,7 @@ QtObject {
             // The mirror axis reads -5m ... 0: the right-hand label is the
             // zero value, not the time "0m". The labels and ticks sit below
             // the axis (TooltipView draws the ruler row below the zero edge).
-            const mirrorRuler = graphRuler(visibleWidth).replace(/0m$/, " 0");
+            const mirrorRuler = graphTicks(visibleWidth);
 
             lines.splice(index + offset + Math.floor(graph.length / 2), 0, centeredMark + rulerMark + axisMark + mirrorRuler + axisEndMark);
             // The lower half gets its own signed caption and download peak.
@@ -343,7 +343,7 @@ QtObject {
             lines.splice(index + offset + graph.length + 1, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
             lines.splice(index + offset + graph.length + 2, 0, "");
         } else {
-            lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphRuler(visibleWidth) + axisEndMark);
+            lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphTicks(visibleWidth) + axisEndMark);
             lines.splice(index + offset + graph.length + 1, 0, "");
         }
     }
@@ -353,6 +353,10 @@ QtObject {
     // graph, so it never widens the tooltip.
     function graphRuler(widthChars) {
         return Graph.graphRuler(widthChars);
+    }
+
+    function graphTicks(widthChars) {
+        return Graph.graphTicks(widthChars);
     }
 
     function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear, mirror) {
@@ -933,6 +937,41 @@ QtObject {
                 // alerts report's sections. The graph rows (braille) and its
                 // axis stay centred: they are the plot, not a title.
                 const plotted = line.startsWith(plotMark) || body.indexOf(rulerMark) >= 0 || body.startsWith(axisMark) || /^[\u2800-\u28FF]/.test(body);
+
+                if (body.indexOf(rulerMark) >= 0 || body.indexOf("╵") >= 0) {
+                    const mirror = body.indexOf(rulerMark) >= 0;
+                    const axisText = body.replace(rulerMark, "").replace(axisMark, "").replace(axisEndMark, "");
+                    const graphWidth = visibleCells(axisText);
+                    const head = prefix + (mirror ? rulerMark : "") + axisMark;
+
+                    // With six spare cells the labels move to the block's
+                    // margins and the ruler keeps six clean ticks, ends
+                    // included. A block with no margin keeps the historical
+                    // ruler (labels at the ends), so the layout never grows.
+                    if (width - graphWidth >= 6) {
+                        const ruler = new Array(width).fill(" ");
+                        const offset = Math.floor((width - graphWidth) / 2);
+                        const leftLabel = "-5m";
+
+                        for (let i = 0; i < leftLabel.length; i++) {
+                            ruler[i] = leftLabel[i];
+                        }
+
+                        ruler[width - 1] = "0";
+
+                        for (let i = 0; i < axisText.length; i++) {
+                            if (axisText[i] === "╵") {
+                                ruler[offset + i] = "╵";
+                            }
+                        }
+
+                        return head + ruler.join("") + axisEndMark;
+                    }
+
+                    const indent = Math.max(0, Math.floor((width - graphWidth) / 2));
+
+                    return head + "\u00A0".repeat(indent) + graphRuler(graphWidth) + "\u00A0".repeat(Math.max(0, width - indent - graphWidth)) + axisEndMark;
+                }
 
                 if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();
@@ -2249,8 +2288,9 @@ QtObject {
             };
 
             // One target for the I/O rows, the latency, the interface table
-            // and the graph captions.
-            const netBlock = netFloor();
+            // and the graph captions. The six extra cells are the ruler's
+            // margin labels: no centred table lives in this bubble.
+            const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 6);
 
             if (ctx.desktop === true) {
                 // Two columns on the desktop bubble, extended or not: download

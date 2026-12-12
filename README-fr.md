@@ -415,8 +415,12 @@ Neuf infobulles s'ouvrent sur cinq minutes d'historique en braille : un
 même largeur (250 px avec la police par défaut, 35 caractères), centrés dans
 leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. Le haut
 de l'échelle occupe la marge gauche du graphe et le pic de la fenêtre, précédé
-de `max`, sa marge droite ; une règle sous chaque graphe marque les minutes, de `-5m` à `0m`,
-atténuée comme le texte secondaire. La flèche du titre de section compare la dernière minute à la minute
+de `max`, sa marge droite ; une règle sous chaque graphe marque les minutes d'un tick chacune, extrémités
+comprises, quand la bulle laisse au moins six cellules libres autour du tracé ;
+les libellés `-5m` et `0` vont alors aux bords du bloc, dans cette marge. Un
+graphe avec moins de place garde la règle historique, libellés aux extrémités,
+donc aucun décalage de mise en page. Les deux sont atténués comme le texte
+secondaire. La flèche du titre de section compare la dernière minute à la minute
 précédente : `→` stable, `↗`/`↘` dès que l'écart atteint 10 % de la plus grande
 moyenne, `↑`/`↓` dès 50 %, les flèches droites marquant un mouvement rapide.
 Les graphes de débit (NET, DISK) restent stables sous 1000 KiB/s : au repos, les
