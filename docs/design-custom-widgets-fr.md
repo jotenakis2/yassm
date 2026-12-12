@@ -53,7 +53,7 @@ d'échantillonnage**. Elle lit des valeurs déjà collectées — c'est aussi ce
 | Détail conditionné au survol et à `desktopExposure` | `BarWidget.qml:2292`, `:2299` |
 | Barre construite depuis `segmentCache` + `segmentOrder`, filtrée par `show*` | `BarWidget.qml:917-1044`, `:1104-1122` |
 | Barre vide : `emptyLabel` | `BarWidget.qml:2820` |
-| Bureau : une fenêtre par coin, une bulle par module, chacune avec son titre | `BarWidget.qml:139-165`, `DesktopWindow.qml:21-31`, `:511-522` |
+| Bureau : une fenêtre par coin, un widget par module, chacun avec son titre | `BarWidget.qml:139-165`, `DesktopWindow.qml:21-31`, `:511-522` |
 | Le contenu d'infobulle est un constructeur de lignes texte | `TooltipContent.qml:34` |
 | Les listes barre et bureau se réordonnent au glisser-déposer | `SettingsPanel.qml:1104-1127`, `:1161-1200`, `:1259-1365` |
 | Réglages : lecture `setting(key, default)`, écriture `updateSetting` → `shell.updateEntryInline` | `BarWidget.qml:2164` |
@@ -73,10 +73,10 @@ d'échantillonnage**. Elle lit des valeurs déjà collectées — c'est aussi ce
   segment) ou **personnalisé**, et **il en faut au moins un**. « La barre » ne désigne
   jamais le contenu d'un widget ici.
 - **item** — une entrée de cet ensemble ordonné (barre) ou de celui d'un coin (bureau) :
-  un **built-in** (segment, bulle de module) ou un **widget personnalisé**.
+  un **built-in** (segment, bloc de module) ou un **widget personnalisé**.
 - **widget personnalisé** — barre : des champs ordonnés dessinés en icône + valeur.
   Bureau : un titre (icône, texte, valeur) et un corps (champs, graphes, blocs).
-- **bloc** — la bulle existante d'un module : titre, valeur et les lignes étendues que
+- **bloc** — le widget existant d'un module : titre, valeur et les lignes étendues que
   `TooltipContent.content()` produit déjà.
 
 ## 5. Catalogue — `lib/Catalog.js`
@@ -102,7 +102,7 @@ Règles vérifiées par `tests/catalog.test.mjs` :
    `{unit, precision}` générique changerait la sortie ;
 3. chaque `history` nomme une propriété existante de `SystemMetrics` ;
 4. `tooltipKey` est la clé de segment qu'accepte `TooltipContent.content()`, pour que
-   survoler un élément personnalisé ouvre la bonne bulle ;
+   survoler un élément personnalisé ouvre le bon widget ;
 5. `labelKey` existe dans **les deux** tables de `lib/I18n.qml`, couvert par le test
    i18n ;
 6. les identifiants sont uniques, stables, persistés.
@@ -187,7 +187,7 @@ Deux renderers, volontairement :
 | `value` | valeur formatée | valeur du titre |
 | `iconValue` | glyphe puis valeur — la forme normale de la barre | icône + valeur du titre |
 | `graph` | jamais | graphe braille, largeur en cellules |
-| `block` | jamais | la bulle du module (titre, valeur, lignes étendues) |
+| `block` | jamais | le widget du module (titre, valeur, lignes étendues) |
 
 Décidé : **ni graphe ni jauge dans la barre** ; les graphes vivent dans l'infobulle et
 le widget de bureau. **La jauge est hors périmètre** — c'est un nouveau langage visuel.
@@ -195,7 +195,7 @@ le widget de bureau. **La jauge est hors périmètre** — c'est un nouveau lang
 **Barre verticale :** aujourd'hui la barre n'y dessine que l'icône ; un bloc
 personnalisé suit cette règle et l'éditeur le dit.
 
-**Infobulle :** survoler un élément personnalisé ouvre la bulle de son `tooltipKey` —
+**Infobulle :** survoler un élément personnalisé ouvre l'infobulle de son `tooltipKey` —
 la sortie existante de `content()`. Rien n'est redérivé, donc barre et infobulle ne
 peuvent pas diverger.
 
@@ -287,8 +287,8 @@ Un commit par item, la porte après chacun, aucun push pendant qu'une CI tourne.
 
 ## 13. Questions ouvertes
 
-1. Un `block` de bureau = la bulle entière du module (titre, valeur, lignes étendues) ou
-   seulement ses lignes ? *→ la bulle entière : la seule forme qui garde la parité avec
+1. Un `block` de bureau = le widget entier du module (titre, valeur, lignes étendues) ou
+   seulement ses lignes ? *→ le widget entier : la seule forme qui garde la parité avec
    les widgets de bureau actuels.*
 2. Dans la barre, un bloc personnalisé a-t-il son propre séparateur et sa boîte comme un
    segment, ou tient-il dans la boîte de ses voisins ? *→ son propre séparateur, mêmes

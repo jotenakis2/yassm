@@ -8,14 +8,14 @@ the current HEAD; pick a tag to stay on a version.
 - **Every graph scale reads from the block's margins.** The scale starts at
   the block's left edge and the window's peak, marked `max`, ends at its right
   edge — either can run over the plot when the label is long. The text is laid
-  out at the width the bubble already has, so no table moves.
+  out at the width the widget already has, so no table moves.
 
 - **The graph axis carries a tick at both ends.** The ruler now has one tick
   per minute, ends included; the end ticks use the cell-edge bars (`▏`/`▕`),
-  so the braille plot no longer overhangs the 5-minute tick by a pixel. When the bubble leaves at least six cells around
+  so the braille plot no longer overhangs the 5-minute tick by a pixel. When the widget leaves at least six cells around
   the plot, the `-5m` and `0` labels move to the block's edges, in that margin;
   a graph with fewer than six spare cells keeps the labels at the ends. The NET
-  bubble reserves those six cells for itself (it has no centred table), so its
+  widget reserves those six cells for itself (it has no centred table), so its
   labels always sit in the margin. No width is added anywhere else, so centred
   tables keep their old geometry.
 
@@ -43,7 +43,7 @@ the current HEAD; pick a tag to stay on a version.
   CPU and load, 20 % health — and an existing install starts with a 60 s
   persistence. The same delay is the minimum zombie age, so one setting covers
   them all;
-  the Alerts bubble repeats it (`Raise after 60 s`) whenever a delayed alert
+  the Alerts widget repeats it (`Raise after 60 s`) whenever a delayed alert
   is up, and systemd units stay immediate.
 
 - **LOAD can close with other metrics.** Settings → Bar tooltips and → Desktop
@@ -51,8 +51,8 @@ the current HEAD; pick a tag to stay on a version.
   utilisation, the RAM used percentage, DISK read/write and NET
   download/upload throughput in fixed-width fields (the process-row fields),
   so the rows do not move while the rates change. Each adds its row to a section at the end of the LOAD
-  bubble headed **Other metrics**, aligned like the rest; with none on, the
-  bubble is unchanged, and a missing GPU prints a dimmed `--`. Two more
+  widget headed **Other metrics**, aligned like the rest; with none on, the
+  widget is unchanged, and a missing GPU prints a dimmed `--`. Two more
   switches add the top five processes by CPU and by RAM under that section,
   one row per PID with the PID in a fixed column (fixed name and value
   columns too, so the table never shifts), fed by the same snapshots
@@ -68,21 +68,21 @@ the current HEAD; pick a tag to stay on a version.
   setup keeps the stacked graph.
 
 - **Justified lines land on the right edge.** The floor that aligns a
-  value with the bubble edge counted a Nerd Font icon as two cells (it is one
+  value with the widget edge counted a Nerd Font icon as two cells (it is one
   astral character, but one column), so a row in a block holding an icon could
   end one column past — or short of — the others. The floor now counts an icon
   once, like the renderer; swap, machine and sensor values share one edge.
 
-- **The RAM bubble can carry the swap readings.** *SWAP in RAM* in Settings →
+- **The RAM widget can carry the swap readings.** *SWAP in RAM* in Settings →
   Bar tooltips and → Desktop widgets repeats the Swap rows under the RAM
-  bubble: usage, devices, zram and zswap, without the graph or the
+  widget: usage, devices, zram and zswap, without the graph or the
   devices/zram/zswap titles (each pool row keeps its name), and before the
   process table. The rows follow the Swap module's Extended choice, so the
   section matches that tooltip. Off by default, per surface.
 
 - **The extended Power block reads the backlights.** The machine section gains
   the display and keyboard brightness on one line, as percentages of each
-  device's own maximum, in the bar tooltip and the desktop bubble. The sysfs paths are
+  device's own maximum, in the bar tooltip and the desktop widget. The sysfs paths are
   discovered once by `brightness-paths.sh`, then four FileViews read them every
   five seconds with no process; a device that is absent simply leaves its row
   out, and a machine with neither a pack nor an SMC rail keeps the machine
@@ -91,8 +91,8 @@ the current HEAD; pick a tag to stay on a version.
 - **Compact tooltips actually compact.** The switch removes the empty line
   above each section, but a Qt Column drops an item whose width is zero, and an
   empty gap row is exactly that: the row sat at the top and stayed out of the
-  height, so the bar tooltip and the desktop bubbles never changed. A gap row
-  now keeps one pixel of width, and the bubble shrinks or grows by one line per
+  height, so the bar tooltip and the desktop widgets never changed. A gap row
+  now keeps one pixel of width, and the widget shrinks or grows by one line per
   section as the switch says.
 
 - **The NET widget can be one segment, and its plot can mirror.** Settings →
@@ -127,7 +127,7 @@ the current HEAD; pick a tag to stay on a version.
 
 - **The bar tooltips can wear the module icon.** Settings → Bar tooltips gains
   *Icon in the title*: the module's glyph sits before the title, like a desktop
-  bubble, with the NET segments sharing the wifi or ethernet glyph. Off by
+  widget, with the NET segments sharing the wifi or ethernet glyph. Off by
   default, so the title is unchanged until it is turned on.
 
 - **The bar keeps the bar's ink.** A THEME role left at Default — and the Text
@@ -139,11 +139,11 @@ the current HEAD; pick a tag to stay on a version.
   the thresholds keep the values. The bar tooltips and desktop widgets are
   unchanged.
 
-- **One appearance model for the bar and its bubbles.** The bar widget, the
+- **One appearance model for the bar and its widgets.** The bar widget, the
   bar tooltips and the desktop widgets share one set of role names and defaults:
   titles, headings, labels, small notes, alerts, numbers, units, table headers,
   the graph braille plot and its axis, the core readings and bars, icons, boxes,
-  and the bubble surface and border. Each surface keeps its own overrides, so
+  and the widget surface and border. Each surface keeps its own overrides, so
   tuning one never moves another. Settings → THEME has three subtrees — bar
   widgets, desktop widgets and bar tooltips — each listing its roles with a
   colour droplist over the theme's closed token list, every token shown with
@@ -161,7 +161,7 @@ the current HEAD; pick a tag to stay on a version.
   (user and system, runtimes included) and mise tools (user and system
   configs); the bar segment shows the grand total of the three ecosystems, its
   carton switches to a carton with an up arrow while an upgrade is waiting, and
-  the tooltip repeats the last update date the Uptime bubble already knows. The same block also counts the **pending
+  the tooltip repeats the last update date the Uptime widget already knows. The same block also counts the **pending
   upgrades** of the three ecosystems — `checkupdates` (which syncs into a
   throwaway database and leaves the real one alone), `flatpak remote-ls
   --updates`, `mise outdated` — on an hourly timer of their own, since that
@@ -172,11 +172,11 @@ the current HEAD; pick a tag to stay on a version.
   missing tool shows a dash, the bar segment is off by default, and the click
   is inert.
 
-- **The LOAD bubble can show pressure tables.** Settings → Bar tooltips and
+- **The LOAD widget can show pressure tables.** Settings → Bar tooltips and
   Settings → Desktop widgets each get a **LOAD pressure table** toggle: the
   CPU, RAM and disk PSI **some** averages (10 s, 60 s, 300 s) under the load
   graph, then the RAM and disk **full** averages — the kernel exposes no
-  `full` line for the CPU. The labels sit at the bubble's left edge and the
+  `full` line for the CPU. The labels sit at the widget's left edge and the
   three windows stay one column block centred over it. The
   LOAD tooltip registers for the pressure samplers while the tables are on, and
   PSI is read on the fast tick — the tick already exists, so live averages cost
@@ -196,7 +196,7 @@ the current HEAD; pick a tag to stay on a version.
   sixteen levels); a wider core set spreads over balanced rows, still one bar
   per core. Pulse hides the per-core frequency; the text grid keeps it when
   extended data is on, and the setting tooltip says so.
-  Up to twelve cores stay on one line, the chart is centred in the bubble, and
+  Up to twelve cores stay on one line, the chart is centred in the widget, and
   the core numbers sit in the normal grid so they stay directly under their bar.
   The two surfaces choose independently.
 
@@ -215,12 +215,12 @@ the current HEAD; pick a tag to stay on a version.
   réseau et disque ») instead of `NET & DISK scale`.
 - **The graph history only persists what a graph surface can show.** The
   snapshot keeps the collected series of modules displayed on the bar with
-  graphs on, or in a desktop bubble with graphs on; an empty snapshot is not
+  graphs on, or in a desktop widget with graphs on; an empty snapshot is not
   written. Disabling a source clears its histories, so a restored graph never
   shows stale samples.
-- **Desktop extended bubbles line up on the right edge.** GPU usage and power
+- **Desktop extended widgets line up on the right edge.** GPU usage and power
   share one line, the SWAP device groups, NET interface values, DISK
-  I/O/pressure rows, POWER and UPTIME values reach the bubble edge, and the
+  I/O/pressure rows, POWER and UPTIME values reach the widget edge, and the
   sensor and fan sections keep their two-column (four-field) grid. The DISK
   usage table keeps the paired mounts of the default desktop view, extended
   or not, and the NET IO row keeps its download/upload pair there too. A swap
@@ -289,25 +289,25 @@ the current HEAD; pick a tag to stay on a version.
 ## 2.0.0
 
 - **Readings lead, labels follow.** CPU cores read `01 → 4%`, with the number
-  dimmed on the desktop bubbles. The GPU driver share no longer needs extended
-  data, on either surface, and the desktop bubble puts objects and driver on
-  one line at the bubble edges (the bar tooltip stacks them). RAM keeps the
+  dimmed on the desktop widgets. The GPU driver share no longer needs extended
+  data, on either surface, and the desktop widget puts objects and driver on
+  one line at the widget edges (the bar tooltip stacks them). RAM keeps the
   cache in the default view and lays its figures out in two columns, flush
-  left and flush right, on the desktop bubbles; the load readings pair the
-  same way, and the swap bubble's default view names the compression pools in
+  left and flush right, on the desktop widgets; the load readings pair the
+  same way, and the swap widget's default view names the compression pools in
   use (`zram`, `zswap`, or both) in a second column, while its extended view
   lists them like the bar tooltip. The network's default view now carries the
   WAN IP, the latency and the Wi-Fi band on both surfaces. The desktop
-  bubble pairs the two directions on one line (`↓ … cum …` / `↑ … cum …`),
+  widget pairs the two directions on one line (`↓ … cum …` / `↑ … cum …`),
   as it does LAN / WAN and SSID / band; a wired link drops the
   SSID/band line. The two-direction cells use fixed-width fields: a rate
   crossing K/M/G or a cumulative gaining a digit no longer resizes the whole
   desktop stack every tick. The grid uses fixed-width cells with the values
   right-aligned, like the RAM figures, so the right column starts on one line
-  and every value ends on the bubble edge; it also drops the country-flag
+  and every value ends on the widget edge; it also drops the country-flag
   glyph, which is narrower than two monospace cells. The latency line is
   justified the same way (`omarchy.org` left, the reading right). The latency and the Wi-Fi details now sample while a
-  NET desktop bubble exists, not only while the bar tooltip is hovered.
+  NET desktop widget exists, not only while the bar tooltip is hovered.
   Extended views stay identical on the bar and on the desktop. The htop comparison stays in
   the bar tooltip, where its column fits.
 - **Sensor rules live in one place.** Hiding, display names and path
@@ -315,7 +315,7 @@ the current HEAD; pick a tag to stay on a version.
   settings panel: the panel copy did not neutralise control characters in a
   driver label, and the two copies had drifted. The hidden list is indexed once
   per build instead of being scanned for every sensor.
-- **Second audit pass on widths and runtime.** A desktop bubble no longer
+- **Second audit pass on widths and runtime.** A desktop widget no longer
   reserves the width of the process table it hides (the left stack is ~28 %
   narrower), the history snapshot travels on stdin instead of a ~32 KB command
   line, and a corrupt history file is sliced before it is parsed.
@@ -330,7 +330,7 @@ the current HEAD; pick a tag to stay on a version.
   boot id: a file saved before a reboot is ignored, so the five-minute window
   starts empty instead of drawing minutes the machine was not running. A shell
   restart within the same boot still restores it, as before.
-- **Desktop bubbles keep their static rows.** The run model that draws the
+- **Desktop widgets keep their static rows.** The run model that draws the
   dim rules, scales and section titles was filled from a handler of the line
   text that read a binding QML had not re-evaluated yet: the model stayed
   empty, the row drew at height 0, and every line whose text never changed
@@ -338,11 +338,11 @@ the current HEAD; pick a tag to stay on a version.
   scales, `-5m … 0m` rules, `données`/`cœurs`/`mémoire`/`utilisation`/
   `températures` titles, GPU `mémoire`, swap `périphériques`). The runs now
   follow a binding, so the row is filled on the first pass.
-- **Desktop stacks share the section rules.** In a column the bubbles already
+- **Desktop stacks share the section rules.** In a column the widgets already
   used the widest width; the section separators kept the width of each
   module's own lines, so GPU and swap showed a short rule floating in a wide
-  bubble. The block now takes the shared width, with the plot still centred.
-- **A desktop Capteurs bubble can keep only the hottest sensors.** A slider in
+  widget. The block now takes the shared width, with the plot still centred.
+- **A desktop Capteurs widget can keep only the hottest sensors.** A slider in
   the desktop widgets settings (0 = all, capped at ten) trims the temperature
   rows to the X hottest selected ones. The bar tooltip and the graph are
   unchanged.
@@ -362,11 +362,11 @@ the current HEAD; pick a tag to stay on a version.
   flow rows — time remaining, smoothed rate, estimated runtime and
   instantaneous power — and the battery graph are omitted: they would only
   print `--` and a flat line. State, time on AC, temperature, cycles and
-  health still show. On the desktop bubble the machine block pairs its total
+  health still show. On the desktop widget the machine block pairs its total
   and charger figures on one line, flush left and flush right. Its title value
   now reads the machine's draw in watts (one decimal), falling back to the
   battery level when no rail measures it. While the pack discharges or charges,
-  the desktop bubble drops the machine plot (its heading and paired rows stay)
+  the desktop widget drops the machine plot (its heading and paired rows stay)
   so only one graph shows at a time; the plot returns when the pack rests on
   mains, and a machine with no battery always keeps it. The extended battery block no longer
   repeats the instantaneous power: that is the graph's newest sample, and
@@ -375,10 +375,10 @@ the current HEAD; pick a tag to stay on a version.
   decimal in Wh), next to the health it explains, and now also carries the
   smoothed 15-minute rate and the runtime it implies: the default battery view
   keeps state, time remaining and the time on battery or AC. On the desktop
-  bubble's default view the battery collapses to one line — `Sur batterie
+  widget's default view the battery collapses to one line — `Sur batterie
   depuis 8m (77%)` at the left, `Autonomie  9h` at the right (`Pleine dans …`
   while charging, nothing on mains).
-- **Desktop titles can carry the module logo.** A bubble's title shows the
+- **Desktop titles can carry the module logo.** A widget's title shows the
   module text, the bar segment's icon, or both, through the **Text title** and
   **Logo title** toggles in Settings → Desktop widgets. Power is the exception:
   its title uses a bolt, not the pack's battery/plug glyph.
@@ -438,20 +438,20 @@ the current HEAD; pick a tag to stay on a version.
 - **The bar POWER rows reach the reserved edge.** With graphs or extended data
   turned off, the block kept the width it had reserved and the rows stopped
   short of it; they now stretch to that width, so every value stays flush with
-  the bubble's right edge.
-- **The bar SWAP default view names its pools.** Like the desktop bubble, it
+  the widget's right edge.
+- **The bar SWAP default view names its pools.** Like the desktop widget, it
   ends the usage line with `zram`, `zswap` or both on the right edge, and shows
   no badge when neither pool is in use.
 - **The bar RAM default rows are two columns.** Total, used, available and
   cache keep the label at the left edge and the size on the right edge; the
-  extended view keeps its htop column, and the desktop bubbles are unchanged.
+  extended view keeps its htop column, and the desktop widgets are unchanged.
 - **The bar NET sections share one right edge.** A long SSID or interface name
   widens the address table past the graph, and the I/O and latency rows used to
   stop at the graph. The block now measures its widest row first and lays every
   row out on that width.
 - **The bar LOAD rows are two columns.** Each average keeps its label at the
   left edge and puts `load → %` on the graph's right edge. The 15-minute row
-  is still extended-only, and the desktop bubbles still pair two per line.
+  is still extended-only, and the desktop widgets still pair two per line.
 - **The bar sensor rows are two columns.** Temperatures and fans keep the
   label at the left edge and put the reading on the graph's right edge, with
   full names. The desktop default view still pairs two per line (labels
@@ -463,10 +463,10 @@ the current HEAD; pick a tag to stay on a version.
 - **The CPU owner split stops blinking.** Re-entering the CPU tooltip keeps the
   last process sample on screen instead of blanking it until the next baseline,
   and a `/proc` scrape that parses no process no longer clears the rows.
-- **The CPU core columns fill the bubble.** The pipes sit on gaps shared out
+- **The CPU core columns fill the widget.** The pipes sit on gaps shared out
   across the available width, so the grid starts at the left edge and the last
   core ends on the right one.
-- **Process owners are right-aligned on the bubble edge.** In the CPU and RAM
+- **Process owners are right-aligned on the widget edge.** In the CPU and RAM
   process tables the owner column ends on the block's right edge (`root` and
   `mbanjieu` both land there), not merely on the widest owner; the name and
   value columns are unchanged.
@@ -478,10 +478,10 @@ the current HEAD; pick a tag to stay on a version.
   A zero size prints `0`, not `0 GiB`.
 - **The bar GPU tooltip pairs its rows.** Usage and power (extended) share one
   line, and so do objects and driver; both span the graph width. The desktop
-  bubble keeps its edge-to-edge memory pair.
+  widget keeps its edge-to-edge memory pair.
 - **The Power tooltip reserves its width.** The machine value field keeps room
   for `14.6 W` (and the bar tooltip keeps its widest measured block), so the
-  machine draw crossing a digit no longer resizes the bubble. The reserve only
+  machine draw crossing a digit no longer resizes the widget. The reserve only
   grows.
 - **CPU pressure reads as three columns.** The extended section puts the 10s,
   60s and 300s PSI readings on one line: the first at the left edge, the second
@@ -497,11 +497,11 @@ the current HEAD; pick a tag to stay on a version.
   edge of its fixed field, and the latency row keeps `omarchy.org` at the left
   with the reading on the right edge in the bar tooltip too.
 - **The machine pair reaches the bar tooltip.** Total and charger share one
-  line there too, spanning the graph width; the desktop bubble keeps its
+  line there too, spanning the graph width; the desktop widget keeps its
   edge-to-edge pair.
-- **The address mask follows the NET bubble.** Both the bar tooltip's and the
+- **The address mask follows the NET widget.** Both the bar tooltip's and the
   desktop's "Mask network addresses" toggle appear only while that surface has
-  a NET bubble; the stored value is kept when the bubble leaves, ready for its
+  a NET widget; the stored value is kept when the widget leaves, ready for its
   return.
 - **Clicks only lists the modules on the bar.** Hiding a module from the bar
   takes its row out of the Clicks list; its target stays in `clickApps`, so
@@ -519,7 +519,7 @@ the current HEAD; pick a tag to stay on a version.
   Hyprland binds no layer surface to a workspace, so the surface is unmapped
   elsewhere; it refreshes at once when it comes back.
 - **Uptime shows the installation date by default.** The bar tooltip adds it
-  under the boot time, and the desktop bubble's default view pairs the boot
+  under the boot time, and the desktop widget's default view pairs the boot
   time at the left with the installation date at the right, without a colon so
   the line stays inside the shared width. Installation age and the last
   package update remain extended. In the bar tooltip every row is now a plain
@@ -533,7 +533,7 @@ the current HEAD; pick a tag to stay on a version.
 - **The desktop CAPTEURS block is two columns.** Sensor and fan rows pair two
   per line like the mounts; a name longer than twelve characters is elided with
   an ellipsis (the panel lets the reader rename it), so one long driver label
-  cannot stretch the bubble. The bar tooltip keeps its one-row-per-sensor
+  cannot stretch the widget. The bar tooltip keeps its one-row-per-sensor
   table with the full names.
 - **The desktop DISK usage block is two columns.** The mounts pair two per
   line, as many rows as they need, without the percentage and with the unit
@@ -559,7 +559,7 @@ the current HEAD; pick a tag to stay on a version.
   label is now the unit: hiding it hides every path that carries it, in the
   tooltips and in the settings list.
 - **The desktop network title carries its direction and unit.** The stacks'
-  Network bubble showed the busier direction as a bare number (`32M`); it now
+  Network widget showed the busier direction as a bare number (`32M`); it now
   reads as an oriented rate (`↓ 32M/s`, `↑ 4.1M/s`), like the tooltip rows. The
   bar segment is unchanged.
 - **Modules can stay on the desktop.** Settings gains a Desktop widgets
@@ -568,8 +568,8 @@ the current HEAD; pick a tag to stay on a version.
   a corner share one click-through surface below the windows; six corners are
   offered for the current stacking direction. **Stacking** lays them out in a
   column or a row. Screen, opacity, margin and spacing are shared. In a column
-  every bubble of a stack uses its widest width, capped at 450 px; in a row
-  every bubble of a stack uses its tallest height. Each stack is scaled down
+  every widget of a stack uses its widest width, capped at 450 px; in a row
+  every widget of a stack uses its tallest height. Each stack is scaled down
   as one block when it does not fit, independently of the others. The stacks
   show the tooltip content without the process tables, and their sources keep
   sampling while checked in Data, even when the bar hides them.
@@ -598,7 +598,7 @@ the current HEAD; pick a tag to stay on a version.
   position resets when it reopens.
 - The tooltip body and its content model are shared by the bar popup and the
   desktop window (`TooltipView.qml`, `TooltipContent.qml`), so the two surfaces
-  cannot drift apart. Each desktop bubble repeats its module's current value at
+  cannot drift apart. Each desktop widget repeats its module's current value at
   the right end of the title (from the sample, whether or not the bar shows
   it), and the GPU driver/power rows join the extended data.
 - Each desktop stack pulls its content at the bar's fast interval while it is
@@ -612,7 +612,7 @@ the current HEAD; pick a tag to stay on a version.
   button (middle by default, or right/left) are configurable in Clicks.
 - Smaller refinements: CPU cores use four columns without extended data; the
   1- and 5-minute loads share a line and the 15-minute average is extended;
-  the GPU usage section is omitted on desktop bubbles without extended data;
+  the GPU usage section is omitted on desktop widgets without extended data;
   mount rows show whole GiB; the disk graph trend reads “IO trend”/“tendance
   e/s”.
 
@@ -644,7 +644,7 @@ the current HEAD; pick a tag to stay on a version.
 - Restored `tooltipPinned` and `barHovered`, removed by accident with the
   floating-window block in 1.8.19: middle-click pins the tooltip again, and the
   missing property no longer feeds `undefined` into the popup visibility (which
-  was also the source of the tiny pin-only bubble).
+  was also the source of the tiny pin-only widget).
 
 ## 1.8.20
 
@@ -682,7 +682,7 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 1.8.16
 
-- Tooltip section titles are separators now: a dim rule fills the bubble on
+- Tooltip section titles are separators now: a dim rule fills the widget on
   both sides of the icon and label (`──── utilisation ────`), the same
   treatment as the alerts report. The graph rows, its scale and the minute
   ruler keep their centring.

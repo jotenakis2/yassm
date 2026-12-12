@@ -529,7 +529,7 @@ ce qui est une réponse normale.
 **Entrée** : JSON sur **stdin** (l'ancienne forme en argument reste acceptée).
 Le snapshot ne contient que les séries qu'une surface de graphe peut utiliser :
 source collectée, module présent sur la barre avec `showGraphs` ou dans une
-bulle de bureau avec `desktopShowGraphs`, et donnée existante (swap, capteurs,
+widget de bureau avec `desktopShowGraphs`, et donnée existante (swap, capteurs,
 batterie, GPU). Si aucune série ne qualifie, `BarWidget` n'écrit rien.
 
 **Limite** : 1 Mio. Au-delà, le script refuse et ne lit qu'un octet de plus

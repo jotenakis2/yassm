@@ -516,7 +516,7 @@ the three paths. A missing device prints nothing, which is a normal answer.
 
 **Input**: JSON on **stdin** (the older argument form is still accepted). The
 snapshot only carries the series a graph surface can use: the data source is
-collected, its module is on the bar with `showGraphs` or in a desktop bubble
+collected, its module is on the bar with `showGraphs` or in a desktop widget
 with `desktopShowGraphs`, and the data exists (swap, sensors, battery, GPU).
 When no series qualifies, `BarWidget` skips the write entirely.
 

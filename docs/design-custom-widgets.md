@@ -47,7 +47,7 @@ code is not modified at all.
 | Detail gated by hover and `desktopExposure` | `BarWidget.qml:2292`, `:2299` |
 | Bar built from `segmentCache` + `segmentOrder`, gated by `show*` | `BarWidget.qml:917-1044`, `:1104-1122` |
 | Empty bar shows `emptyLabel` | `BarWidget.qml:2820` |
-| Desktop: one window per corner, one bubble per module, each with its own title | `BarWidget.qml:139-165`, `DesktopWindow.qml:21-31`, `:511-522` |
+| Desktop: one window per corner, one widget per module, each with its own title | `BarWidget.qml:139-165`, `DesktopWindow.qml:21-31`, `:511-522` |
 | Tooltip content is a text-line builder | `TooltipContent.qml:34` |
 | Bar and desktop lists are edited by drag and drop | `SettingsPanel.qml:1104-1127`, `:1161-1200`, `:1259-1365` |
 | Settings: `setting(key, default)` read, `updateSetting` → `shell.updateEntryInline` | `BarWidget.qml:2164` |
@@ -67,10 +67,10 @@ code is not modified at all.
   or **custom**, and **at least one must be present**. "The bar" never means the
   contents of one widget here.
 - **item** — an entry of that ordered set (bar) or of a corner's ordered set
-  (desktop): a **built-in** (segment, module bubble) or a **custom widget**.
+  (desktop): a **built-in** (segment, module block) or a **custom widget**.
 - **custom widget** — bar: ordered fields drawn as icon + value. Desktop: a title
   (icon, text, value) and a body (fields, graphs, blocks).
-- **block** — a module's existing bubble: title, value and the extended lines
+- **block** — a module's existing widget: title, value and the extended lines
   `TooltipContent.content()` already produces.
 
 ## 5. Catalog — `lib/Catalog.js`
@@ -96,7 +96,7 @@ Rules enforced by `tests/catalog.test.mjs`:
    would change the output;
 3. every `history` names an existing `SystemMetrics` property;
 4. `tooltipKey` is the segment key `TooltipContent.content()` accepts, so hovering a
-   custom element opens the right bubble;
+   custom element opens the right widget;
 5. `labelKey` exists in **both** tables of `lib/I18n.qml`, covered by the i18n test;
 6. ids are unique, stable, persisted.
 
@@ -179,7 +179,7 @@ Two renderers, deliberately:
 | `value` | formatted value | title value |
 | `iconValue` | glyph then value — the bar's normal form | title icon + value |
 | `graph` | never | braille graph, width in cells |
-| `block` | never | the module's bubble (title, value, extended lines) |
+| `block` | never | the module's widget (title, value, extended lines) |
 
 Decided: **no graph and no gauge in the bar**; graphs live in the tooltip and the
 desktop widget. **A gauge is out of scope** — it is a new visual language.
@@ -187,7 +187,7 @@ desktop widget. **A gauge is out of scope** — it is a new visual language.
 **Vertical bar:** today the bar draws the icon only; a custom block follows that rule
 and the editor says so.
 
-**Tooltip:** hovering a custom element opens the bubble of its `tooltipKey` — the
+**Tooltip:** hovering a custom element opens the tooltip of its `tooltipKey` — the
 existing `content()` output. Nothing is re-derived, so bar and tooltip cannot drift.
 
 ## 8. Settings — extend the existing lists, one ordering per surface
@@ -272,8 +272,8 @@ One commit per item, gate after each, no push while a CI run is in progress.
 
 ## 13. Open questions
 
-1. A desktop `block` = the module's whole bubble (title, value, extended lines) or its
-   lines only? *→ the whole bubble: the only shape that keeps parity with today's
+1. A desktop `block` = the module's whole widget (title, value, extended lines) or its
+   lines only? *→ the whole widget: the only shape that keeps parity with today's
    desktop widgets.*
 2. In the bar, does a custom block get its own separator and box like a segment, or
    does it sit inside its neighbours' box? *→ its own separator, same rules.*

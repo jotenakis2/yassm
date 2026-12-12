@@ -28,7 +28,7 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
   absolute opacity slider.
 - **Packages, a new data source and its widgets.** pacman, flatpak and mise
   counts, pending upgrades and the last update date, in the bar, the tooltip
-  and the desktop bubbles.
+  and the desktop widgets.
 - **Mirror graphs for NET and DISK.** Stacked stays the default; mirror puts
   upload/writes above the zero line and download/reads below, each half with
   its own scale and its own peak.
@@ -43,7 +43,7 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
   five processes by CPU and by RAM, each behind its own switch under Other
   metrics.
 - **SWAP in RAM.** An option repeats the swap usage, devices, zram and zswap
-  rows under the RAM bubble, without the graph.
+  rows under the RAM widget, without the graph.
 - **Sliders you can type into.** Double-click a slider value to edit it; Enter
   commits, Escape cancels, and the bounds and steps are enforced.
 - **Settings you can move.** Export writes the plugin entry to a JSON file you
@@ -59,7 +59,7 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
 ![YASSM tooltips opening across the modules](docs/media/yassm-demo.gif)
 
-*Tooltips and desktop bubbles — [full tour, 15 s MP4](docs/media/yassm-demo.mp4).*
+*Tooltips and desktop widgets — [full tour, 15 s MP4](docs/media/yassm-demo.mp4).*
 
 *Desktop widgets on a dark theme and on a light theme:*
 
@@ -173,11 +173,11 @@ Desktop widgets**.
 
 ### Sizing
 
-- In a column, every bubble of a stack uses its widest width, capped at
-  450 px; in a row, every bubble uses its tallest height.
+- In a column, every widget of a stack uses its widest width, capped at
+  450 px; in a row, every widget uses its tallest height.
 - Each stack is scaled down as one block when it does not fit, independently
   of the other stacks.
-- In a column, the section rules fill the shared width: a bubble whose own
+- In a column, the section rules fill the shared width: a widget whose own
   lines are narrow (GPU, swap) still draws its rules edge to edge, with the
   plot centred inside, instead of keeping a short rule from its natural
   width.
@@ -193,11 +193,11 @@ Desktop widgets**.
 ### Display
 
 - The desktop widgets have their own address mask (shown only while a NET
-  bubble is on the desktop; the value is kept when it leaves), section
+  widget is on the desktop; the value is kept when it leaves), section
   separators and secondary-text opacity.
-- **Text title** and **Logo title** choose whether a bubble's title shows the
+- **Text title** and **Logo title** choose whether a widget's title shows the
   module name, the bar segment's icon (a bolt for Power), or both.
-- A slider keeps only the X hottest selected sensors in a **Sensors** bubble
+- A slider keeps only the X hottest selected sensors in a **Sensors** widget
   (0 = all, capped by how many are selected); the bar tooltip always lists
   every selected sensor.
 
@@ -205,7 +205,7 @@ Desktop widgets**.
 
 - The stacks leave the space the bar reserves: a top-right stack starts under
   a top bar, and a vertical bar pushes it sideways.
-- Each bubble shows the module tooltip content without the process tables,
+- Each widget shows the module tooltip content without the process tables,
   and repeats the current value at the right end of its title (`21%`,
   `7.3 GiB`, `61 °C`). It follows the collected sample whether or not the
   module is shown in the bar.
@@ -226,7 +226,7 @@ Desktop widgets**.
 ## Tooltips
 
 The pin button (middle by default, configurable in **Clicks**) pins a
-module's tooltip open — the pin at the top right of the bubble shows the
+module's tooltip open — the pin at the top right of the widget shows the
 state, and a second press releases it.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
@@ -235,19 +235,19 @@ stacks by default.
 
 - **CPU**: a five-minute braille graph, per-core usage in four columns (two
   wide columns with frequencies when extended, more only past 20 cores), the
-  columns spread across the bubble width, cores read `01 → 4%`, the number
-  dimmed on the desktop bubbles; top
+  columns spread across the widget width, cores read `01 → 4%`, the number
+  dimmed on the desktop widgets; top
   userland processes,
   split between you, root and
   other accounts, each row showing its owner; PSI — 10s/60s/300s on one line,
   at the left, centre and right — and per-core frequencies (extended);
 - **RAM**: a five-minute braille graph, total, used, available and cache — two
   columns, label at the left edge and size at the right, in the bar's default
-  view and on the desktop bubbles; top userland processes, split between you,
+  view and on the desktop widgets; top userland processes, split between you,
   root and other accounts, each row showing its owner; buffers, shared, the
   htop-style used figure and PSI (extended). **SWAP in RAM** in Settings →
   Bar tooltips (and → Desktop widgets) repeats the Swap readings under the RAM
-  bubble — usage, devices, zram and zswap, with no graph and no
+  widget — usage, devices, zram and zswap, with no graph and no
   devices/zram/zswap titles — before the process table; the rows follow the
   Swap module's Extended choice;
 - **Swap**: a five-minute braille graph, per-device usage, zram and zswap
@@ -267,7 +267,7 @@ stacks by default.
   own on each half, like the NET plot (which keeps ↑/↓); usage for only the mounts checked in Settings → Data →
   Mounts (`/` is always on and is the only one checked by default; network
   mounts are queried when the tooltip opens, a mount that does not answer
-  within 2 s is omitted). On the desktop bubble's default view the mounts sit
+  within 2 s is omitted). On the desktop widget's default view the mounts sit
   two per line as `used/total`, without the percentage, and the unit follows
   the mount's size: `/boot` reads `200/1020 MiB`, not `0/1 GiB` (MiB sizes round
   to the nearest ten, GiB and TiB sizes stay whole, and anything under ten
@@ -294,7 +294,7 @@ stacks by default.
   lookup off neither starts the request nor shows a shared WAN address.
   **Single NET segment** (Settings → Bar widgets) collapses the two bar
   readings into one: the icon follows the busier direction and the value is
-  its rate. On the desktop bubble's default view the two directions
+  its rate. On the desktop widget's default view the two directions
   share one line — `↓ 0 KiB/s cum 20 MiB` at the left, the upload at the
   right — and so do LAN and WAN. In the bar tooltip the interface is a
   two-column table in both views: one entry per row, the label at the left edge
@@ -311,7 +311,7 @@ stacks by default.
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
   the peak of the window — then every sensor kept in the settings and fan
   speed, hottest first (in the bar tooltip the label stays at the left edge and
-  the reading on the graph's right edge; a desktop bubble can keep only the
+  the reading on the graph's right edge; a desktop widget can keep only the
   hottest X, see Desktop widgets, and pairs the rows two per line with long
   labels elided — rename the sensor in Settings to keep it short); a thermal
   zone that mirrors
@@ -329,7 +329,7 @@ stacks by default.
   mains (plugged and not charging: charge threshold reached, or full), the
   flow rows — time remaining, smoothed rate, estimated runtime — and the graph
   are left out, since they would only print `--` and a flat line; the state,
-  the time on AC and the static readings remain. On the desktop bubble's
+  the time on AC and the static readings remain. On the desktop widget's
   default view the battery rows collapse to one line: `On batt. for 8m
   (77%)` at the left edge, `Runtime  9h` at the right (or `Full in …`
   while charging, nothing on mains). The
@@ -346,14 +346,14 @@ stacks by default.
   charger input is exposed, the machine block survives — its title says
   `machine (AC)`, the total stays `--`, and the segment shows the charger
   input rather than nothing. The machine block's total and charger share one
-  line on both surfaces: the desktop bubble spreads them to its edges, the bar
+  line on both surfaces: the desktop widget spreads them to its edges, the bar
   tooltip spans the graph width; the pair holds in both views, since it gains
   no extended row. The bar tooltip reserves its width, so the machine draw
   crossing a digit (9.9 → 14.6 W) does not resize it. The
-  bubble's title value is then the machine's draw (one decimal), falling back
+  widget's title value is then the machine's draw (one decimal), falling back
   to the battery level only when no rail measures it, since the level already
   reads in the battery block. While the pack discharges or charges, the desktop
-  bubble keeps only the battery plot: the machine heading stays, its rows stay
+  widget keeps only the battery plot: the machine heading stays, its rows stay
   paired, but its graph yields until the pack rests on mains (a machine with no
   battery always keeps it);
 - **Packages**: pacman explicit, total and repository-less counts (`-Qm`, the
@@ -363,7 +363,7 @@ stacks by default.
   while an upgrade is waiting — then the pending
   upgrades of the three ecosystems — dimmed when there is nothing to do, a dash
   when the check could not answer — and the date of the last package update the
-  Uptime bubble already knows. The upgrade check has its own hourly cadence.
+  Uptime widget already knows. The upgrade check has its own hourly cadence.
   The bar segment can wait for the first pending upgrade (**Only when updates
   are pending** in Settings → Bar widgets), so it stays hidden while every
   ecosystem is up to date. A missing tool shows a dash. The click is inert:
@@ -371,25 +371,25 @@ stacks by default.
 - **Uptime**: time since boot and the installation date; installation age and
   the date of the last package update (extended). In the bar tooltip the rows
   drop the colon, right-align their values and read `Time since install` for
-  the age; on the desktop bubble the default view puts the time since install
+  the age; on the desktop widget the default view puts the time since install
   and the installation date on two lines, each value right-aligned;
 - **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw (extended;
   when the GPU exposes it), and the GPU memory breakdown when the kernel
   exposes `gpu_memory`. In the bar tooltip the consumption section (usage and
   power, extended) and the memory section (objects and driver) each share one
-  line, spanning the graph width. On the desktop bubble the usage section is
+  line, spanning the graph width. On the desktop widget the usage section is
   omitted when extended data is off, since the title already shows it, and
-  objects and driver share one line at the bubble edges;
+  objects and driver share one line at the widget edges;
 - **Load**: a five-minute braille graph; the data block uses the pressure
   table's centred columns: 1 min, 5 min and 15 min are the headers, with the
   load average and the CPU-normalised percentage underneath. Extended data
   (**Load** in Settings → Bar tooltips / Desktop widgets → Extended data) adds
   the CPU, RAM and disk PSI `some` averages under the graph, then the RAM and
   disk `full` averages (the CPU has no `full` line); the labels sit at the left
-  edge and the three windows stay one block centred over the bubble. Settings →
+  edge and the three windows stay one block centred over the widget. Settings →
   Bar tooltips / Desktop widgets → **Other metrics in LOAD** adds independent
-  readings to an **Other metrics** section at the end of the bubble: CPU and
+  readings to an **Other metrics** section at the end of the widget: CPU and
   GPU utilisation, the RAM used percentage, DISK read/write and NET
   download/upload throughput in fixed-width fields, so the rows never move as
   the rates change, then the **top five processes** by CPU and by RAM, one row
@@ -420,7 +420,7 @@ minutes look the same everywhere. The scale sits at the block's left edge and
 the window's peak, marked `max`, ends at its right edge; either may run over
 the plot when the label is long; a ruler
 under each graph
-marks the minutes with one tick each, ends included, when the bubble leaves at
+marks the minutes with one tick each, ends included, when the widget leaves at
 least eight spare cells around the plot; the `-5m` and `0` labels then sit at the
 block's edges, in that margin, with a cell before the first tick so the `m`
 never touches it. A graph with less room keeps the historical
@@ -462,7 +462,7 @@ linear scale, where the height reads as the value.
 | One sampler for the whole shell | multi-monitor setups share the `/proc` reads and the timers |
 | Collection-aware sampling | unchecking a source in Data stops its reads and timers; hiding a bar segment does not |
 | No resident process | every helper is a short-lived script wrapped in `timeout` |
-| Fixed columns in tooltips | values never shift, the bubble never jitters |
+| Fixed columns in tooltips | values never shift, the widget never jitters |
 | Five-minute graphs, one fixed width | the same window everywhere, and no scrolling inside a tooltip |
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
@@ -557,7 +557,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
   (stacked or mirrored) and network & disk scale, screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, core display (Text or
   Pulse), section separators, opacity, secondary text opacity and how many
-  sensors the Capteurs bubble lists.
+  sensors the Capteurs widget lists.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.

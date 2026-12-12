@@ -29,7 +29,7 @@ YASSM 2.0.
   absolu.
 - **Paquets, une nouvelle source de données et ses widgets.** comptes pacman,
   flatpak et mise, mises à jour en attente et date de la dernière mise à jour,
-  dans la barre, l'infobulle et les bulles de bureau.
+  dans la barre, l'infobulle et les widgets de bureau.
 - **Graphes miroir pour NET et DISK.** L'empilé reste le défaut ; le miroir
   place l'upload/les écritures au-dessus de la ligne zéro et le download/les
   lectures en dessous, chaque moitié avec son échelle et son pic.
@@ -44,7 +44,7 @@ YASSM 2.0.
   puis les cinq processus les plus gourmands en CPU et en RAM, chacun derrière
   son interrupteur dans Autres mesures.
 - **SWAP dans RAM.** Une option reprend l'occupation du swap, les
-  périphériques, zram et zswap sous la bulle RAM, sans le graphe.
+  périphériques, zram et zswap sous le widget RAM, sans le graphe.
 - **Sliders éditables à la main.** Double-cliquez une valeur de curseur pour la
   modifier ; Entrée valide, Échap annule, bornes et pas sont respectés.
 - **Des réglages qui voyagent.** L'export écrit l'entrée du plugin dans un
@@ -61,7 +61,7 @@ YASSM 2.0.
 
 ![Les infobulles de YASSM qui s'ouvrent module par module](docs/media/yassm-demo.gif)
 
-*Infobulles et bulles de bureau — [démonstration complète, MP4 de 15 s](docs/media/yassm-demo.mp4).*
+*Infobulles et widgets de bureau — [démonstration complète, MP4 de 15 s](docs/media/yassm-demo.mp4).*
 
 *Les widgets de bureau sur un thème sombre et sur un thème clair :*
 
@@ -180,12 +180,12 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 
 ### Dimensions
 
-- En colonne, chaque bulle d'une pile prend sa largeur la plus large,
-  plafonnée à 450 px ; en ligne, chaque bulle prend sa hauteur la plus haute.
+- En colonne, chaque widget d'une pile prend sa largeur la plus large,
+  plafonnée à 450 px ; en ligne, chaque widget prend sa hauteur la plus haute.
 - Chaque pile est réduite d'un bloc quand elle ne tient pas, indépendamment
   des autres.
 - En colonne, les séparateurs de section remplissent cette largeur partagée :
-  une bulle dont les lignes sont étroites (GPU, swap) trace quand même ses
+  un widget dont les lignes sont étroites (GPU, swap) trace quand même ses
   filets d'un bord à l'autre, avec le graphe centré dedans, au lieu de garder
   un filet court à sa largeur naturelle.
 
@@ -202,13 +202,13 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 ### Affichage
 
 - Les widgets de bureau ont leur propre masquage des adresses (affiché
-  seulement tant qu'une bulle NET est sur le bureau ; la valeur est conservée
+  seulement tant qu'un widget NET est sur le bureau ; la valeur est conservée
   quand elle part), leurs propres séparateurs de sections et leur propre
   opacité du texte secondaire.
-- **Titre texte** et **Titre logo** choisissent si le titre d'une bulle montre
+- **Titre texte** et **Titre logo** choisissent si le titre d'un widget montre
   le nom du module, l'icône du segment de barre (un éclair pour Puissance), ou
   les deux.
-- Un curseur limite une bulle **Capteurs** aux X capteurs sélectionnés les
+- Un curseur limite un widget **Capteurs** aux X capteurs sélectionnés les
   plus chauds (0 = tous, plafonné au nombre sélectionné) ; l'infobulle de
   barre, elle, liste toujours tous les capteurs sélectionnés.
 
@@ -217,7 +217,7 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 - Les piles laissent la place réservée par la barre : une pile en haut à
   droite commence sous une barre haute, et une barre verticale la décale sur
   le côté.
-- Chaque bulle affiche le contenu de l'infobulle du module, sans les tables de
+- Chaque widget affiche le contenu de l'infobulle du module, sans les tables de
   processus, et répète la valeur courante à droite de son titre (`21 %`,
   `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le module soit
   affiché ou non dans la barre.
@@ -240,7 +240,7 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 ## Infobulles
 
 Le bouton d'épinglage (clic du milieu par défaut, réglable dans **Clics**)
-épingle l'infobulle d'un module — l'épingle en haut à droite de la bulle
+épingle l'infobulle d'un module — l'épingle en haut à droite du widget
 indique l'état, une seconde pression la libère.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
@@ -250,21 +250,21 @@ pour les piles de bureau par défaut.
 - **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur
   sur quatre colonnes (deux colonnes larges avec les fréquences en mode
   étendu, davantage seulement au-delà de 20 cœurs), les colonnes réparties sur
-  la largeur de la bulle, cœurs lus `01 → 4 %`, le numéro atténué sur les
-  bulles de bureau ; top des processus
+  la largeur du widget, cœurs lus `01 → 4 %`, le numéro atténué sur les
+  widgets de bureau ; top des processus
   utilisateur, réparti entre
   vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
   PSI — 10s/60s/300s sur une ligne, à gauche, au centre et à droite — et
   fréquences par cœur (étendu) ;
 - **RAM** : un graphe braille des cinq dernières minutes, total, utilisée,
   disponible et cache — deux colonnes, libellé au bord gauche et taille au
-  bord droit, dans la vue par défaut de la barre et sur les bulles de bureau ;
+  bord droit, dans la vue par défaut de la barre et sur les widgets de bureau ;
   top des
   processus utilisateur, réparti entre vous, root et les autres comptes,
   chaque ligne indiquant son propriétaire ; tampon, partagée, la valeur
   « utilisée » façon htop et PSI (étendu). **SWAP en RAM** dans Réglages →
   Infobulles de barre (et → Widgets de bureau) reprend les mesures du Swap
-  sous la bulle RAM — occupation, périphériques, zram et zswap, sans graphe ni
+  sous le widget RAM — occupation, périphériques, zram et zswap, sans graphe ni
   titres devices/zram/zswap — avant la table des processus ; les lignes
   suivent le réglage Étendu du module Swap ;
 - **Swap** : un graphe braille des cinq dernières minutes, usage par
@@ -287,7 +287,7 @@ pour les piles de bureau par défaut.
   uniquement pour les montages cochés dans Réglages → Données → Montages
   (`/` est toujours actif et le seul coché par défaut ; les montages réseau
   sont interrogés à l'ouverture de l'infobulle, un montage qui ne répond pas
-  en 2 s est omis). Sur la vue par défaut de la bulle de bureau, les montages
+  en 2 s est omis). Sur la vue par défaut du widget de bureau, les montages
   tiennent deux par ligne en `utilisé/total`, sans le pourcentage, et l'unité
   suit la taille du montage : `/boot` affiche `200/1020 MiB`, pas `0/1 GiB`
   (les MiB s'arrondissent à la dizaine, les GiB et TiB restent entiers, et sous
@@ -309,7 +309,7 @@ pour les piles de bureau par défaut.
   totaux de session (conservés d'un redémarrage du shell à l'autre, remis à
   zéro au reboot), adresses LAN et WAN, SSID, bande Wi-Fi et la latence vers la
   **passerelle locale** (à l'ouverture puis à chaque intervalle lent, dans
-  l'infobulle de barre comme sur une bulle de bureau ; aucun hôte externe).
+  l'infobulle de barre comme sur un widget de bureau ; aucun hôte externe).
   **Segment NET unique** (Réglages → Widgets de barre) replie les deux
   lectures de la barre en une seule : l'icône suit la direction la plus active
   et la valeur est son débit.
@@ -319,7 +319,7 @@ pour les piles de bureau par défaut.
   les cumuls
   suivent l'unité — dizaine en MiB, entier en GiB, une décimale sous dix ; la ligne est
   justifiée — `passerelle` à gauche, la valeur à droite). Sur la vue par
-  défaut de la bulle
+  défaut du widget
   de bureau, les deux directions partagent une ligne — `↓ 1,5M/s cum 20 MiB`
   à gauche, le montant à droite, en champs de largeur fixe pour qu'un
   débit qui passe en K/M/G ne redimensionne pas la pile — comme LAN / WAN et
@@ -340,7 +340,7 @@ pour les piles de bureau par défaut.
   (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
   froid (dans l'infobulle de barre, le libellé reste au bord gauche et la
-  lecture au bord droit du graphe ; une bulle de bureau peut ne garder que les
+  lecture au bord droit du graphe ; un widget de bureau peut ne garder que les
   X plus chauds, voir Widgets de bureau, et apparie les lignes deux par ligne
   en tronquant les libellés longs — renommer le capteur dans les Réglages le
   raccourcit) ; une zone thermique qui recopie une lecture hwmon est le même
@@ -358,7 +358,7 @@ pour les piles de bureau par défaut.
   secteur (branché et pas en charge : seuil atteint, ou plein), les lignes
   dérivées du flux — temps restant, débit lissé, autonomie estimée — et le
   graphe sont omis, puisqu'ils n'afficheraient que `--` et une ligne plate ;
-  restent l'état, le temps sur secteur et les mesures statiques. Sur la bulle
+  restent l'état, le temps sur secteur et les mesures statiques. Sur le widget
   de bureau, la vue par défaut replie les lignes batterie en une seule :
   `Batt. depuis 8m (77%)` au bord gauche, `Autonomie  9h` au bord droit
   (ou `Pleine dans …` en charge, rien sur secteur). Le bloc **machine** (seulement là où la SMC
@@ -374,15 +374,15 @@ pour les piles de bureau par défaut.
   seule l'entrée chargeur existe, le bloc machine survit — son titre indique
   `machine (secteur)`, le total reste `--` et le segment affiche l'entrée
   chargeur plutôt que rien. Les deux chiffres du bloc machine partagent une
-  ligne sur les deux surfaces : la bulle de bureau les écarte jusqu'aux bords,
+  ligne sur les deux surfaces : le widget de bureau les écarte jusqu'aux bords,
   l'infobulle de barre les cale sur la largeur du graphe ; la paire tient dans
   les deux vues, puisqu'elle n'ajoute aucune ligne étendue. L'infobulle de
   barre réserve sa largeur, donc un passage de 9,9 à 14,6 W ne la redimensionne
   plus. La valeur du titre
-  de la bulle est alors la
+  du widget est alors la
   consommation machine (une décimale), avec repli sur le niveau de batterie
   seulement si aucun rail ne la mesure, puisque le niveau figure déjà dans le
-  bloc batterie. Pendant que le pack se décharge ou se charge, la bulle de
+  bloc batterie. Pendant que le pack se décharge ou se charge, le widget de
   bureau ne garde que le graphe batterie : l'en-tête machine reste, ses lignes
   restent appariées, mais son graphe s'efface jusqu'à ce que le pack soit au
   repos sur secteur (une machine sans batterie le garde toujours) ;
@@ -393,7 +393,7 @@ pour les piles de bureau par défaut.
   son carton gagne une flèche vers le haut quand une mise à jour attend — puis
   les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
-  et la date de la dernière mise à jour que la bulle Démarrage connaît déjà.
+  et la date de la dernière mise à jour que le widget Démarrage connaît déjà.
   Cette vérification a sa propre cadence horaire. Le segment de barre peut
   attendre la première mise à jour en attente (**Seulement si une mise à jour
   attend** dans Réglages → Widgets de barre) : il reste masqué tant que les
@@ -403,7 +403,7 @@ pour les piles de bureau par défaut.
   d'installation et date de la dernière mise à jour des paquets (étendu).
   Dans l'infobulle de barre, les lignes n'ont plus de deux-points et les
   valeurs sont alignées à droite. Sur
-  la bulle de bureau, la vue par défaut place le temps depuis l'installation et
+  le widget de bureau, la vue par défaut place le temps depuis l'installation et
   la date d'installation sur deux lignes, chaque valeur alignée à droite ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
@@ -411,7 +411,7 @@ pour les piles de bureau par défaut.
   quand le noyau expose `gpu_memory`. Dans l'infobulle de barre, la section
   consommation (utilisation et puissance, étendu) et la section mémoire
   (objets et pilote) tiennent chacune sur une ligne, calées sur la largeur du
-  graphe. Sur la bulle de bureau, la section utilisation est masquée quand les
+  graphe. Sur le widget de bureau, la section utilisation est masquée quand les
   données étendues sont coupées, puisque le titre l'affiche déjà, et objets et
   pilote partagent une seule ligne ;
 - **Charge** : un graphe braille des cinq dernières minutes ; le bloc de
@@ -424,7 +424,7 @@ pour les piles de bureau par défaut.
   restent au bord gauche et les trois fenêtres forment un bloc centré.
   Réglages → Infobulles de barre / Widgets de bureau → **Autres mesures dans
   CHARGE** ajoute quatre mesures instantanées indépendantes à une section
-  **Autres mesures** au bas de la bulle :
+  **Autres mesures** au bas du widget :
   utilisation CPU et GPU, pourcentage de RAM utilisée, puis débit
   lecture/écriture disque dans des champs à largeur fixe, pour que la ligne ne
   bouge pas quand les débits changent (désactivées par défaut) ;
@@ -454,7 +454,7 @@ leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. L'échell
 commence au bord gauche du bloc et le pic de la fenêtre, précédé de `max`, se
 termine au bord droit ; l'un comme l'autre peut déborder sur le tracé si le
 libellé est long ; une règle sous chaque graphe marque les minutes d'un tick chacune, extrémités
-comprises, quand la bulle laisse au moins huit cellules libres autour du tracé ;
+comprises, quand le widget laisse au moins huit cellules libres autour du tracé ;
 les libellés `-5m` et `0` vont alors aux bords du bloc, dans cette marge, avec
 une cellule avant le premier tick pour que le `m` ne le touche jamais. Un
 graphe avec moins de place garde la règle historique, libellés aux extrémités,
@@ -502,8 +502,8 @@ linéaire, où la hauteur se lit comme la valeur.
 | Un seul échantillonneur pour tout le shell | les configurations multi-écrans partagent les lectures `/proc` et les timers |
 | Échantillonnage selon la collecte | décocher une source dans Données arrête ses lectures et ses timers ; masquer un segment de barre non |
 | Aucun processus résident | chaque auxiliaire est un script éphémère encadré par `timeout` |
-| Colonnes fixes dans les infobulles | les valeurs ne bougent pas, la bulle ne tremble pas |
-| Graphes de cinq minutes, largeur fixe | la même fenêtre partout, et pas de défilement dans une bulle |
+| Colonnes fixes dans les infobulles | les valeurs ne bougent pas, le widget ne tremble pas |
+| Graphes de cinq minutes, largeur fixe | la même fenêtre partout, et pas de défilement dans un widget |
 | Échelles linéaires pour les pourcentages, logarithmiques pour les débits | 47 % se lit 47 %, et un fond de 500 Kio/s reste visible sous une rafale |
 | De la couleur seulement là où elle signifie quelque chose | les seuils colorent la barre ; dans les graphes, l'atténué marque la direction secondaire |
 | Les réglages restent dans `shell.json` | un seul fichier que le shell possède |
