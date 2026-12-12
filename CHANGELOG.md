@@ -3,6 +3,21 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.2.3
+
+- **The settings import gates every click command.** Execution knows two
+  command flavours: `cmd:` (the terminal waits for Enter) and `cmd2:` (it
+  closes when the command exits). The import only recognised `cmd:`, so an
+  imported `cmd2:` target could be stored without the command-specific
+  consent. Both now go through the same shared predicate
+  (`Format.isCommandTarget`), at import and in the click-target editor.
+
+- **The command consent dialog names the commands.** It listed only their
+  count, so a file could hide a target behind "three commands". The import
+  summary and the consent dialog now list `module : command`, flattened and
+  capped, and zenity runs with `--no-markup` so a command cannot inject Pango
+  markup into the dialog.
+
 ## 2.2.2
 
 - **The process CPU percentages read per core.** The CPU tooltip's process
