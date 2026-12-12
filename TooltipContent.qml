@@ -1445,6 +1445,12 @@ QtObject {
             const cores = Math.max(1, Number(metrics.nproc) || 1);
             const lines = [];
             const loadGraphAt = 0;
+            // The ruler labels need six cells in the margin. The data and
+            // pressure tables are centred over this same width (below), so the
+            // extra cells move the whole grid together; no other bubble's
+            // floor changes.
+            const loadGraphWidth = Number(ctx.graphWidthChars) || 0;
+            const loadFloor = loadGraphWidth > 0 && ctx.showGraphs !== false ? loadGraphWidth + 6 : loadGraphWidth;
 
             lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
 
@@ -1474,7 +1480,7 @@ QtObject {
             );
             const columnTarget = Math.max(
                 Number(blockWidthChars) || 0,
-                Number(ctx.graphWidthChars) || 0,
+                loadFloor,
                 linesFloor(lines),
                 labelWidth + 1 + blockWidth
             );
@@ -1634,7 +1640,7 @@ QtObject {
                 lines.push("");
                 lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));
 
-                let otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0);
+                let otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, loadFloor);
 
                 for (let i = 0; i < otherRows.length; i++) {
                     otherFloor = Math.max(otherFloor, otherRows[i].label.length + 3 + otherRows[i].value.length);
@@ -1672,7 +1678,7 @@ QtObject {
                 }
             }
 
-            insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%");
+            insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%", undefined, undefined, Math.max(loadFloor, Number(blockWidthChars) || 0));
 
             return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));
         }
