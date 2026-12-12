@@ -2112,6 +2112,12 @@ BarWidget {
 
             const ppid = Number(fields[1]);
             const ticks = Number(fields[11]) + Number(fields[12]);
+            // Field 20 of /proc/<pid>/stat, the thread count. The window is
+            // measured between two read completions, so a read that takes a
+            // few milliseconds longer than the previous one can push a
+            // single-threaded process just past 100 % of one core; its own
+            // threads are the hard ceiling.
+            const threads = Math.max(1, Math.round(Number(fields[17])) || 1);
 
             if (!Number.isFinite(ppid) || !Number.isFinite(ticks)) {
                 continue;
@@ -2127,6 +2133,7 @@ BarWidget {
                 comm: comm,
                 ppid: ppid,
                 ticks: ticks,
+                threads: threads,
                 uid: Number.isFinite(known) ? known : (before ? before.uid : -1)
             };
         }
@@ -2178,7 +2185,7 @@ BarWidget {
 
             if (before && entry.ticks > before.ticks) {
                 const seconds = (entry.ticks - before.ticks) / root.clkTck;
-                percent = 100 * seconds / elapsed / cores;
+                percent = Math.min(100 * (Number(entry.threads) || 1) / cores, 100 * seconds / elapsed / cores);
             }
 
             perPid.push({

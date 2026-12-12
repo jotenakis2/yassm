@@ -448,6 +448,7 @@ checkFor("The desktop LOAD top lists are independent", bar, 'readonly property b
 checkFor("The top CPU list is capped at five", tooltip, "(ctx.topCpuPids || []).slice(0, 5)");
 checkFor("The process table reads CPU per core", tooltip, "perCorePercent(entries[i].value).toFixed(1)");
 checkFor("The top CPU rows read per core", tooltip, 'Math.round(perCorePercent(row.value)) + "%"');
+checkFor("A process cannot exceed its thread budget", bar, "percent = Math.min(100 * (Number(entry.threads) || 1) / cores, 100 * seconds / elapsed / cores);");
 checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
 checkFor("The top lists are labels, not sections", tooltip, 'boldMark + Yassm.I18n.t("head.top_cpu")');
 checkFor("Each top row carries its pid in a fixed column", tooltip, 'topName(row.name) + "  " + String(row.pid).padStart(7)');
