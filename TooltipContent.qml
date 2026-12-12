@@ -1605,9 +1605,9 @@ QtObject {
                 }
             }
 
-            // Optional instantaneous readings close the bubble. The four
-            // switches are independent, and the section only exists when at
-            // least one of them is on.
+            // Optional instantaneous readings close the bubble. The switches
+            // are independent, and the section only exists when at least one
+            // of them is on.
             const otherRows = [];
 
             if (ctx.loadOtherCpu === true) {
@@ -1647,6 +1647,23 @@ QtObject {
                 otherRows.push({
                     label: Yassm.I18n.t("title.net"),
                     value: "↓" + Yassm.Format.formatRateField(metrics.networkRxKib) + "  ↑" + Yassm.Format.formatRateField(metrics.networkTxKib)
+                });
+            }
+
+            if (ctx.loadOtherTasks === true) {
+                // Global counts from the process snapshot: one task per
+                // process, one thread per thread. They stay empty until the
+                // first snapshot lands (a machine always has at least one).
+                const tasks = Number(ctx.taskCount) || 0;
+                const threads = Number(ctx.threadCount) || 0;
+
+                otherRows.push({
+                    label: Yassm.I18n.t("row.tasks"),
+                    value: tasks > 0 ? String(tasks) : dimMark + "--" + dimEndMark
+                });
+                otherRows.push({
+                    label: Yassm.I18n.t("row.threads"),
+                    value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark
                 });
             }
 

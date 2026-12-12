@@ -225,8 +225,8 @@ checkFor("The import applies any setting key", panel, "host.updateSetting(key, p
 const recentExports = [
     "swapInRam", "desktopSwapInRam",
     "diskPlot", "desktopDiskPlot", "netPlot", "desktopNetPlot",
-    "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherNet",
-    "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherNet",
+    "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherNet", "loadOtherTasks",
+    "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
@@ -453,6 +453,12 @@ checkFor("LOAD can show the instant NET rates", bar, 'readonly property bool loa
 checkFor("The desktop LOAD NET switch exists", bar, 'readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true');
 checkFor("The NET row carries both directions", tooltip, '"↓" + Yassm.Format.formatRateField(metrics.networkRxKib)');
 checkFor("The bar LOAD NET switch is wired", panel, 'updateSetting("loadOtherNet", !checked)');
+checkFor("LOAD can show the global task and thread counts", bar, 'readonly property bool loadOtherTasks: setting("loadOtherTasks", false) === true');
+checkFor("The tasks switch wakes the process snapshot", bar, '(root.loadTopCpu || root.loadOtherTasks)');
+checkFor("The counters sum every thread", bar, 'threads += current[key].threads;');
+checkFor("The bubble reads the counters", tooltip, 'ctx.loadOtherTasks === true');
+checkFor("The bar LOAD tasks switch is wired", panel, 'updateSetting("loadOtherTasks", !checked)');
+checkFor("The desktop LOAD tasks switch is wired", panel, 'updateSetting("desktopLoadOtherTasks", !checked)');
 checkFor("LOAD can list the top CPU processes", bar, 'readonly property bool loadTopCpu: setting("loadTopCpu", false) === true');
 checkFor("LOAD can list the top RAM processes", bar, 'readonly property bool loadTopRam: setting("loadTopRam", false) === true');
 checkFor("The desktop LOAD top lists are independent", bar, 'readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true');
@@ -467,8 +473,8 @@ checkFor("The top values have fixed widths", tooltip, 'formatKib(row.value).padS
 checkFor("The top lists are per process", bar, "property var processCpuPids: []");
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');
-checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "load" && root.loadTopCpu)');
-checkFor("A LOAD hover restarts the CPU baseline", bar, 'hit.key === "load" && root.loadTopCpu');
+checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))');
+checkFor("A LOAD hover restarts the CPU baseline", bar, 'hit.key === "load" && (root.loadTopCpu || root.loadOtherTasks)');
 checkFor("A LOAD hover clears the stale CPU rows", bar, "root.processCpuPids = [];");
 checkFor("A stale CPU snapshot is only a baseline", bar, "if (elapsed > 3 * Math.max(5, root.refreshInterval)) {");
 checkFor("The desktop LOAD tops refresh on their own", bar, "interval: Math.max(250, root.refreshInterval * 1000)");

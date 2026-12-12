@@ -5844,6 +5844,21 @@ PanelWindow {
                         CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.load_tasks")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadOtherTasks : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadOtherTasks", !checked);
+                                }
+                            }
+                        }
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("settings.load_top_cpu")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
@@ -7368,6 +7383,21 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("desktopLoadOtherNet", !checked);
+                                }
+                            }
+                        }
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.load_tasks")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadOtherTasks : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadOtherTasks", !checked);
                                 }
                             }
                         }

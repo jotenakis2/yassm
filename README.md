@@ -39,9 +39,9 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
   edges, and fixed columns so nothing shifts.
 - **Alert settings.** Disk, RAM, battery, CPU and load thresholds with a shared
   delay before an alert surfaces, all editable in Bar widgets.
-- **Extra metrics in LOAD.** CPU, GPU, RAM, DISK and NET readings, then the top
-  five processes by CPU and by RAM, each behind its own switch under Other
-  metrics.
+- **Extra metrics in LOAD.** CPU, GPU, RAM, DISK and NET readings, the global
+  task and thread counts, then the top five processes by CPU and by RAM, each
+  behind its own switch under Other metrics.
 - **SWAP in RAM.** An option repeats the swap usage, devices, zram and zswap
   rows under the RAM widget, without the graph.
 - **Sliders you can type into.** Double-click a slider value to edit it; Enter
@@ -392,7 +392,9 @@ stacks by default.
   readings to an **Other metrics** section at the end of the widget: CPU and
   GPU utilisation, the RAM used percentage, DISK read/write and NET
   download/upload throughput in fixed-width fields, so the rows never move as
-  the rates change, then the **top five processes** by CPU and by RAM, one row
+  the rates change, the global task and thread counts (from the process
+  snapshot, so that switch wakes it while the bubble is open), then the **top
+  five processes** by CPU and by RAM, one row
   per PID with the PID in a fixed column (and fixed name/value columns, so a
   changing pid or rate cannot shift the table), each list behind its own
   switch (all off by default);

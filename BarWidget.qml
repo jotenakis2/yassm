@@ -39,6 +39,11 @@ BarWidget {
 
     property var cpuSnapshot: null
     property real cpuSnapshotTime: 0
+    // Global counts from the process snapshot: every process the kernel
+    // schedules, and the sum of their thread counts. Zero until a snapshot
+    // lands; the LOAD bubble reads them only while its switch is on.
+    property int taskCount: 0
+    property int threadCount: 0
 
     property string hoveredSegment: ""
 
@@ -335,6 +340,9 @@ BarWidget {
         loadOtherDisk: root.loadOtherDisk,
         loadOtherRam: root.loadOtherRam,
         loadOtherNet: root.loadOtherNet,
+        loadOtherTasks: root.loadOtherTasks,
+        taskCount: root.taskCount,
+        threadCount: root.threadCount,
         loadTopCpu: root.loadTopCpu,
         loadTopRam: root.loadTopRam,
         topCpuPids: root.processCpuPids,
@@ -462,6 +470,9 @@ BarWidget {
         loadOtherDisk: root.desktopLoadOtherDisk,
         loadOtherRam: root.desktopLoadOtherRam,
         loadOtherNet: root.desktopLoadOtherNet,
+        loadOtherTasks: root.desktopLoadOtherTasks,
+        taskCount: root.desktopLoadOtherTasks ? root.taskCount : 0,
+        threadCount: root.desktopLoadOtherTasks ? root.threadCount : 0,
         loadTopCpu: root.desktopLoadTopCpu,
         loadTopRam: root.desktopLoadTopRam,
         topCpuPids: root.desktopLoadTopCpu ? root.processCpuPids : [],
@@ -685,14 +696,17 @@ BarWidget {
     // line (dimmed, as they are stacked on top), reads below in the normal ink.
     readonly property string diskPlot: setting("diskPlot", "stacked") === "mirror" ? "mirror" : "stacked"
     readonly property string desktopDiskPlot: setting("desktopDiskPlot", "stacked") === "mirror" ? "mirror" : "stacked"
-    // The LOAD bubble can close with an "Other metrics" section: four
-    // independent instantaneous readings, off by default so the bubble keeps
-    // its shape.
+    // The LOAD bubble can close with an "Other metrics" section: five
+    // independent instantaneous readings plus the global task and thread
+    // counts, off by default so the bubble keeps its shape.
     readonly property bool loadOtherCpu: setting("loadOtherCpu", false) === true
     readonly property bool loadOtherGpu: setting("loadOtherGpu", false) === true
     readonly property bool loadOtherDisk: setting("loadOtherDisk", false) === true
     readonly property bool loadOtherRam: setting("loadOtherRam", false) === true
     readonly property bool loadOtherNet: setting("loadOtherNet", false) === true
+    // The global task and thread counts read the process snapshot; the switch
+    // is what makes the LOAD bubble ask for it.
+    readonly property bool loadOtherTasks: setting("loadOtherTasks", false) === true
     // The Other metrics section can close with the busiest processes, by CPU
     // and by memory, five each. Independent switches, per surface.
     readonly property bool loadTopCpu: setting("loadTopCpu", false) === true
@@ -702,6 +716,7 @@ BarWidget {
     readonly property bool desktopLoadOtherDisk: setting("desktopLoadOtherDisk", false) === true
     readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true
     readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true
+    readonly property bool desktopLoadOtherTasks: setting("desktopLoadOtherTasks", false) === true
     readonly property bool desktopLoadTopCpu: setting("desktopLoadTopCpu", false) === true
     readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true
     readonly property string desktopNetPlot: setting("desktopNetPlot", "stacked") === "mirror" ? "mirror" : "stacked"
@@ -2065,11 +2080,14 @@ BarWidget {
 
     function applyProcSnapshot(content) {
         const wanted = root.hoveredSegment === "cpu"
-            || (root.hoveredSegment === "load" && root.loadTopCpu)
-            || root.desktopLoadTopCpu;
+            || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))
+            || root.desktopLoadTopCpu
+            || root.desktopLoadOtherTasks;
 
         if (!wanted) {
             root.cpuSnapshot = null;
+            root.taskCount = 0;
+            root.threadCount = 0;
             return;
         }
 
@@ -2146,6 +2164,19 @@ BarWidget {
                 uid: Number.isFinite(known) ? known : (before ? before.uid : -1)
             };
         }
+
+        // The global counters cover every scheduling entity, kernel threads
+        // included: one task per process, one thread per /proc thread count.
+        let tasks = 0;
+        let threads = 0;
+
+        for (const key in current) {
+            tasks += 1;
+            threads += current[key].threads;
+        }
+
+        root.taskCount = tasks;
+        root.threadCount = threads;
 
         const previous = root.cpuSnapshot;
         const previousTime = root.cpuSnapshotTime;
@@ -2368,7 +2399,7 @@ BarWidget {
     function refreshProcesses() {
         // Independent checks: the LOAD bubble can want both top lists at once,
         // and the old else-if chain let the CPU snapshot hide the RAM one.
-        if (root.hoveredSegment === "cpu" || (root.hoveredSegment === "load" && root.loadTopCpu)) {
+        if (root.hoveredSegment === "cpu" || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))) {
             root.startCpuSnapshot();
         }
 
@@ -2413,7 +2444,7 @@ BarWidget {
             // line vanish for a second every time the tooltip came back.
             root.cpuSnapshot = null;
             root.cpuSnapshotTime = 0;
-        } else if (hit.key === "load" && root.loadTopCpu) {
+        } else if (hit.key === "load" && (root.loadTopCpu || root.loadOtherTasks)) {
             // The top list is the point of the LOAD tooltip, and the last
             // sample may be minutes old: its average would read as a fraction
             // of the current CPU. Start from a clean baseline and fill the
@@ -2599,6 +2630,7 @@ BarWidget {
         entry.loadOtherDisk = root.loadOtherDisk;
         entry.loadOtherRam = root.loadOtherRam;
         entry.loadOtherNet = root.loadOtherNet;
+        entry.loadOtherTasks = root.loadOtherTasks;
         entry.loadTopCpu = root.loadTopCpu;
         entry.loadTopRam = root.loadTopRam;
         entry.desktopLoadOtherCpu = root.desktopLoadOtherCpu;
@@ -2606,6 +2638,7 @@ BarWidget {
         entry.desktopLoadOtherDisk = root.desktopLoadOtherDisk;
         entry.desktopLoadOtherRam = root.desktopLoadOtherRam;
         entry.desktopLoadOtherNet = root.desktopLoadOtherNet;
+        entry.desktopLoadOtherTasks = root.desktopLoadOtherTasks;
         entry.desktopLoadTopCpu = root.desktopLoadTopCpu;
         entry.desktopLoadTopRam = root.desktopLoadTopRam;
         entry.desktopGraphRows = root.desktopGraphRows;
@@ -3099,27 +3132,28 @@ BarWidget {
         repeat: true
         running: root.hoveredSegment === "cpu"
             || root.hoveredSegment === "memory"
-            || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadTopRam))
+            || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadTopRam || root.loadOtherTasks))
             || (root.hoveredSegment === "disk" && root.showExtended)
 
         onTriggered: root.refreshProcesses()
     }
 
     Timer {
-        // The desktop LOAD bubble shows its top lists without a hover to wake
-        // them: sample them at the bar cadence, but only while the bubble is
+        // The desktop LOAD bubble shows its top lists and counts without a
+        // hover to wake them: sample them at the bar cadence, but only while
+        // the bubble is
         // exposed. A window that covers the stack, another workspace, a locked
         // session or a dark output stops the readers; the stack only pulls
         // once a minute then, and nobody can read the rows anyway.
         interval: Math.max(250, root.refreshInterval * 1000)
         repeat: true
         triggeredOnStart: true
-        running: (root.desktopLoadTopCpu || root.desktopLoadTopRam)
+        running: (root.desktopLoadTopCpu || root.desktopLoadTopRam || root.desktopLoadOtherTasks)
             && (root.desktopModules || []).indexOf("load") >= 0
             && root.desktopExposure.load === true
 
         onTriggered: {
-            if (root.desktopLoadTopCpu) {
+            if (root.desktopLoadTopCpu || root.desktopLoadOtherTasks) {
                 root.startCpuSnapshot();
             }
 

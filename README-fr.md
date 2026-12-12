@@ -41,8 +41,9 @@ YASSM 2.0.
 - **Réglages des alertes.** Seuils disque, RAM, batterie, CPU et charge avec un
   délai commun avant qu'une alerte remonte, modifiables dans Widgets de barre.
 - **Métriques supplémentaires dans LOAD.** Lectures CPU, GPU, RAM, DISK et NET,
-  puis les cinq processus les plus gourmands en CPU et en RAM, chacun derrière
-  son interrupteur dans Autres mesures.
+  les nombres globaux de tâches et de threads, puis les cinq processus les
+  plus gourmands en CPU et en RAM, chacun derrière son interrupteur dans
+  Autres mesures.
 - **SWAP dans RAM.** Une option reprend l'occupation du swap, les
   périphériques, zram et zswap sous le widget RAM, sans le graphe.
 - **Sliders éditables à la main.** Double-cliquez une valeur de curseur pour la
@@ -423,11 +424,13 @@ pour les piles de bureau par défaut.
   (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
   restent au bord gauche et les trois fenêtres forment un bloc centré.
   Réglages → Infobulles de barre / Widgets de bureau → **Autres mesures dans
-  CHARGE** ajoute quatre mesures instantanées indépendantes à une section
+  CHARGE** ajoute des mesures instantanées indépendantes à une section
   **Autres mesures** au bas du widget :
-  utilisation CPU et GPU, pourcentage de RAM utilisée, puis débit
-  lecture/écriture disque dans des champs à largeur fixe, pour que la ligne ne
-  bouge pas quand les débits changent (désactivées par défaut) ;
+  utilisation CPU et GPU, pourcentage de RAM utilisée, débit lecture/écriture
+  disque dans des champs à largeur fixe, pour que la ligne ne bouge pas quand
+  les débits changent, et les nombres globaux de tâches et de threads (lus
+  dans l'instantané des processus, que cet interrupteur réveille pendant que
+  la bulle est ouverte) (désactivées par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM/CPU/charge au-delà de leurs seuils, santé de la batterie
