@@ -1487,6 +1487,9 @@ QtObject {
         return lines;
     }
 
+    // One builder per module, dispatched by key. The shared helpers above
+    // (tooltipBlock, insertGraph, processTable, pressureRows, swapRows,
+    // mountsTooltip) keep each block itself small and testable.
     function moduleTooltip(key, withProcesses, context) {
         const ctx = context || model.ctx;
         // The desktop widget shows the same content without the process
@@ -1495,1992 +1498,2047 @@ QtObject {
             withProcesses = true;
         }
 
-        const metrics = Yassm.SystemMetrics;
-
         if (key === "load") {
-            // Load average on the left, CPU-normalised percentage on the
-            // right. Both columns are fixed so the tooltip never jitters.
-            const loads = [metrics.load1, metrics.load5, metrics.load15];
-            // The interval headings are column headers, painted by the header
-            // type; the header run also keeps their digits out of the
-            // value/unit types.
-            const labels = ["1 min", "5 min", "15 min"];
-            const cores = Math.max(1, Number(metrics.nproc) || 1);
-            const lines = [];
-            const loadGraphAt = 0;
-            // The ruler labels need six cells in the margin. The data and
-            // pressure tables are centred over this same width (below), so the
-            // extra cells move the whole grid together; no other bubble's
-            // floor changes.
-            const loadGraphWidth = Number(ctx.graphWidthChars) || 0;
-            const loadFloor = loadGraphWidth > 0 && ctx.showGraphs !== false ? loadGraphWidth + 8 : loadGraphWidth;
-
-            lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
-
-            // The data block and the pressure some/full tables share one
-            // column grid: 1 min, 5 min and 15 min are the headers, then the
-            // load average row and the CPU-normalised percentages without a
-            // CPU label. The three columns fit the graph width, so 15 min is
-            // never hidden.
-            const count = loads.length;
-            const loadValues = loads.map(function (value) {
-                return Yassm.Format.formatLoad(value);
-            });
-            const cpuValues = loads.map(function (value) {
-                return String(Math.round(100 * Number(value) / cores)).padStart(3, " ") + "%";
-            });
-            // The data table and both pressure tables share one column grid,
-            // so their three value columns land on the same cells. The widest
-            // row label of the three tables sets the label column.
-            const valueWidth = 6;
-            const gap = 2;
-            const blockWidth = count * valueWidth + (count - 1) * gap;
-            const labelWidth = Math.max(
-                Yassm.I18n.t("module.load").length,
-                Yassm.I18n.t("title.cpu").length,
-                Yassm.I18n.t("title.ram").length,
-                Yassm.I18n.t("title.disk").length
-            );
-            const columnTarget = Math.max(
-                Number(blockWidthChars) || 0,
-                loadFloor,
-                linesFloor(lines),
-                labelWidth + 1 + blockWidth
-            );
-            const columnStart = Math.max(labelWidth + 1, Math.floor((columnTarget - blockWidth) / 2));
-            const loadRow = function (label, values, isHeader) {
-                return label.padEnd(columnStart) + values.map(function (value) {
-                    const text = value.padStart(valueWidth);
-
-                    // The interval names are column headers, like the pressure
-                    // tables' 10s/60s/300s: the header type paints them and
-                    // keeps their digits out of the value/unit types.
-                    return isHeader ? headerMark + text + headerEndMark : text;
-                }).join(" ".repeat(gap));
-            };
-
-            lines.push(loadRow("", labels.slice(0, count), true));
-            lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));
-            lines.push(loadRow("", cpuValues.slice(0, count)));
-
-            if (ctx.showExtended === true) {
-                // Extended data adds the PSI tables to the LOAD bubble: the
-                // three average windows are the columns, one row per resource.
-                // The kernel exposes no `full` line for the CPU, so that table
-                // stops at RAM and disk.
-                const resources = [
-                    {
-                        label: Yassm.I18n.t("title.cpu"),
-                        values: [metrics.cpuPressure10, metrics.cpuPressure60, metrics.cpuPressure300]
-                    },
-                    {
-                        label: Yassm.I18n.t("title.ram"),
-                        values: [metrics.memoryPressure10, metrics.memoryPressure60, metrics.memoryPressure300]
-                    },
-                    {
-                        label: Yassm.I18n.t("title.disk"),
-                        values: [metrics.ioPressure10, metrics.ioPressure60, metrics.ioPressure300]
-                    }
-                ];
-                const fullResources = [
-                    {
-                        label: Yassm.I18n.t("title.ram"),
-                        values: [metrics.memoryPressureFull10, metrics.memoryPressureFull60, metrics.memoryPressureFull300]
-                    },
-                    {
-                        label: Yassm.I18n.t("title.disk"),
-                        values: [metrics.ioPressureFull10, metrics.ioPressureFull60, metrics.ioPressureFull300]
-                    }
-                ];
-                // Both tables reuse the data table's column grid, so the
-                // pressure values sit under the load values.
-                const windows = ["10s", "60s", "300s"];
-                const header = headerMark + " ".repeat(columnStart) + windows.map(function (value) {
-                    return value.padStart(valueWidth);
-                }).join(" ".repeat(gap)) + headerEndMark;
-                const table = function (rows) {
-                    const out = [header];
-
-                    for (let i = 0; i < rows.length; i++) {
-                        const values = rows[i].values.map(function (value) {
-                            return (Number(value || 0).toFixed(1) + "%").padStart(valueWidth);
-                        });
-
-                        out.push(rows[i].label.padEnd(columnStart) + values.join(" ".repeat(gap)));
-                    }
-
-                    return out;
-                };
-                const pressureTitle = ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure") + " · ";
-                const someTable = table(resources);
-                const fullTable = table(fullResources);
-
-                lines.push("");
-                lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.some"));
-
-                for (let i = 0; i < someTable.length; i++) {
-                    lines.push(someTable[i]);
-                }
-
-                lines.push("");
-                lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.full"));
-
-                for (let i = 0; i < fullTable.length; i++) {
-                    lines.push(fullTable[i]);
-                }
-            }
-
-            // Optional instantaneous readings close the bubble. The switches
-            // are independent, and the section only exists when at least one
-            // of them is on.
-            const otherRows = [];
-
-            if (ctx.loadOtherCpu === true) {
-                otherRows.push({
-                    label: Yassm.I18n.t("title.cpu"),
-                    value: Math.round(Number(metrics.cpuPercent) || 0) + "%"
-                });
-            }
-
-            if (ctx.loadOtherGpu === true) {
-                otherRows.push({
-                    label: Yassm.I18n.t("title.gpu"),
-                    value: metrics.gpu === null ? dimMark + "--" + dimEndMark : Math.round(Number(metrics.gpu) || 0) + "%"
-                });
-            }
-
-            if (ctx.loadOtherRam === true) {
-                otherRows.push({
-                    label: Yassm.I18n.t("title.ram"),
-                    value: Math.round(Number(metrics.memoryPercent) || 0) + "%"
-                });
-            }
-
-            if (ctx.loadOtherDisk === true) {
-                // Fixed-width rate fields, the same ones the process rows
-                // use: the row keeps its length while the rates move, so the
-                // value does not jitter and the section never resizes.
-                otherRows.push({
-                    label: Yassm.I18n.t("title.disk"),
-                    value: "R" + Yassm.Format.formatRateField(metrics.diskReadKib) + "  W" + Yassm.Format.formatRateField(metrics.diskWriteKib)
-                });
-            }
-
-            if (ctx.loadOtherNet === true) {
-                // Same fixed-width fields as DISK: download and upload rates
-                // move inside their columns, and the row stays put.
-                otherRows.push({
-                    label: Yassm.I18n.t("title.net"),
-                    value: "↓" + Yassm.Format.formatRateField(metrics.networkRxKib) + "  ↑" + Yassm.Format.formatRateField(metrics.networkTxKib)
-                });
-            }
-
-            if (ctx.loadOtherTasks === true) {
-                // Global counts from the process snapshot: one task per
-                // process, one thread per thread. They stay empty until the
-                // first snapshot lands (a machine always has at least one).
-                const tasks = Number(ctx.taskCount) || 0;
-                const threads = Number(ctx.threadCount) || 0;
-
-                otherRows.push({
-                    label: Yassm.I18n.t("row.tasks"),
-                    value: tasks > 0 ? String(tasks) : dimMark + "--" + dimEndMark
-                });
-                otherRows.push({
-                    label: Yassm.I18n.t("row.threads"),
-                    value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark
-                });
-            }
-
-            // The busiest processes close the Other metrics section. They come
-            // per PID, one row each, so the pid can sit in its own column; the
-            // arrays are empty until a snapshot lands.
-            const topCpuRows = ctx.loadTopCpu === true ? (ctx.topCpuPids || []).slice(0, 5) : [];
-            const topRamRows = ctx.loadTopRam === true ? (ctx.topRamPids || []).slice(0, 5) : [];
-            // Fixed columns: the pid cannot shift when a 4-digit process
-            // replaces a 7-digit one, and a name or a value cannot redraw the
-            // table on its own. 15 cells is the process tables' name field;
-            // 7 covers the Linux pid range.
-            const topName = function (name) {
-                const text = safeText(name);
-
-                return text.length >= 15 ? text.slice(0, 14) + "…" : text.padEnd(15);
-            };
-            const topCpuValue = function (row) {
-                return (Math.round(perCorePercent(row.value)) + "%").padStart(4);
-            };
-            const topRamValue = function (row) {
-                return Yassm.Format.formatKib(row.value).padStart(7);
-            };
-            const topLabel = function (row) {
-                return topName(row.name) + "  " + String(row.pid).padStart(7);
-            };
-
-            if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));
-
-                let otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, loadFloor);
-
-                for (let i = 0; i < otherRows.length; i++) {
-                    otherFloor = Math.max(otherFloor, otherRows[i].label.length + 3 + otherRows[i].value.length);
-                }
-
-                for (let i = 0; i < topCpuRows.length; i++) {
-                    otherFloor = Math.max(otherFloor, topLabel(topCpuRows[i]).length + 3 + topCpuValue(topCpuRows[i]).length);
-                }
-
-                for (let i = 0; i < topRamRows.length; i++) {
-                    otherFloor = Math.max(otherFloor, topLabel(topRamRows[i]).length + 3 + topRamValue(topRamRows[i]).length);
-                }
-
-                for (let i = 0; i < otherRows.length; i++) {
-                    lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
-                }
-
-                if (topCpuRows.length > 0) {
-                    lines.push("");
-                    // A label, not a section: left-aligned, no icon or rule.
-                    lines.push(boldMark + Yassm.I18n.t("head.top_cpu"));
-
-                    for (let i = 0; i < topCpuRows.length; i++) {
-                        lines.push(spreadCells(topLabel(topCpuRows[i]), topCpuValue(topCpuRows[i]), otherFloor));
-                    }
-                }
-
-                if (topRamRows.length > 0) {
-                    lines.push("");
-                    lines.push(boldMark + Yassm.I18n.t("head.top_ram"));
-
-                    for (let i = 0; i < topRamRows.length; i++) {
-                        lines.push(spreadCells(topLabel(topRamRows[i]), topRamValue(topRamRows[i]), otherFloor));
-                    }
-                }
-            }
-
-            insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%", undefined, undefined, Math.max(loadFloor, Number(blockWidthChars) || 0));
-
-            return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));
+            return loadTooltip(withProcesses, ctx);
         }
 
         if (key === "memory") {
-            // The cache is part of the reading, not of the extended detail: it
-            // is the memory the kernel is holding for reuse.
-            const labels = [Yassm.I18n.t("row.total"), Yassm.I18n.t("row.used"), Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")];
-            const values = [Yassm.Format.formatKibAsGib(metrics.memoryTotalKb), Yassm.Format.formatKibAsGib(metrics.memoryUsedKb), Yassm.Format.formatKibAsGib(metrics.memoryAvailableKb), Yassm.Format.formatKibAsGib(metrics.memoryCacheKb)];
-
-
-            if (ctx.showExtended) {
-                // Buffer and Shared close the block, dimmed: both are parts of
-                // the cache pool, not totals of their own.
-                labels.push(Yassm.I18n.t("row.buffer"));
-                values.push(Yassm.Format.formatKibAsGib(metrics.memoryBuffersKb));
-
-                labels.push(Yassm.I18n.t("row.shared"));
-                values.push(Yassm.Format.formatKibAsGib(metrics.memorySharedKb));
-
-            }
-            const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
-            const table = withProcesses ? processTable(ctx.processMemory, true, 10) : [];
-            const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0) : 0;
-            const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
-            // Fixed columns: the process list follows the bar refresh and the
-            // values must not shift when the longest name or value changes.
-            const nameWidth = 15;
-            const valueWidth = 10;
-
-            const lines = [];
-
-            if (withProcesses && ctx.processMemory.length > 0) {
-                lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
-                lines.push(userSummaryLine(ctx.processMemorySelfKb, ctx.processMemoryRootKb, ctx.processMemoryOtherKb, true));
-                lines.push("");
-            }
-
-            // The graph opens the tooltip: the usage split reads under it.
-            const memoryGraphAt = 0;
-
-            lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.data"));
-
-            // htop does not use MemAvailable: it subtracts MemFree, Buffers,
-            // Cached and SReclaimable, then adds Shmem back. Shows next to the
-            // kernel's "used" figure so the two definitions can be compared.
-            const htopUsedKb = Math.max(0, metrics.memoryTotalKb - metrics.memoryFreeKb - metrics.memoryCacheKb - metrics.memoryBuffersKb + metrics.memorySharedKb);
-
-            const htopText = Yassm.Format.formatKibAsGib(htopUsedKb);
-
-            // The htop figure rides in a second value column: it fits the bar
-            // tooltip, not the desktop bubble's two-column grid.
-            if (ctx.showExtended && ctx.desktop !== true) {
-                // Tiny caption centred over the extra column's value: the
-                // padding stays in the body font, only "htop" is small, so the
-                // position is exact.
-                const columnStart = nameWidth + 2 + valueWidth + 2;
-                const captionPad = columnStart + valueWidth - htopText.length + Math.floor((htopText.length - 4) / 2);
-
-                lines.push("".padEnd(captionPad) + smallMark + "htop" + smallEndMark);
-            }
-
-            if (ctx.desktop === true) {
-                // The desktop bubble reads the same four figures in two
-                // columns, paired left to right; the extended rows (buffer,
-                // shared) follow in the same grid.
-                let gridName = 0;
-                let gridValue = 0;
-
-                for (let i = 0; i < labels.length; i++) {
-                    gridName = Math.max(gridName, labels[i].length);
-                    gridValue = Math.max(gridValue, values[i].length);
-                }
-
-                const gridCell = function (index) {
-                    const text = labels[index].padEnd(gridName) + "  " + values[index].padStart(gridValue);
-
-                    return text;
-                };
-                for (let i = 0; i < labels.length; i += 2) {
-                    const left = gridCell(i);
-
-                    lines.push(i + 1 < labels.length ? spreadCells(left, gridCell(i + 1)) : left);
-                }
-            } else if (!ctx.showExtended) {
-                // Bar tooltip, default view: two columns, the label at the
-                // left edge and the size on the graph's right edge, like the
-                // other readings.
-                const floor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0, ramMinWidth);
-
-                for (let i = 0; i < labels.length; i++) {
-                    lines.push(spreadCells(labels[i], values[i].padStart(valueWidth), floor));
-                }
-            } else {
-                for (let i = 0; i < labels.length; i++) {
-                    const base = labels[i].padEnd(nameWidth) + "  " + values[i].padStart(valueWidth);
-
-                    if (i === 1) {
-                        lines.push(base + "  " + htopText.padStart(valueWidth));
-                    } else {
-                        lines.push(base);
-                    }
-                }
-            }
-
-            if (ctx.showExtended) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
-
-                const ramPressureWidth = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), ramMinWidth);
-                const pressure = pressureRows(metrics.memoryPressure10, metrics.memoryPressure60, metrics.memoryPressure300, metrics.memoryPressureFull10, metrics.memoryPressureFull60, metrics.memoryPressureFull300, true, ramPressureWidth);
-
-                for (let i = 0; i < pressure.length; i++) {
-                    lines.push(pressure[i]);
-                }
-            }
-
-            // Optional swap readings under the RAM bubble. They follow the
-            // Swap module's own Extended choice, since these are the rows its
-            // tooltip would show; the graph and the section titles stay out.
-            if (ctx.swapInRam === true) {
-                const swapExtended = ctx.extendedModules && Object.prototype.hasOwnProperty.call(ctx.extendedModules, "swap")
-                    ? ctx.extendedModules.swap === true
-                    : ctx.showExtended === true;
-                // The process table is the widest part of the bubble; its
-                // reserve is known before the rows are appended, so the swap
-                // values end on the same column. A row with an owner has two
-                // gaps of its own, which the min gap of 3 in spreadCells
-                // widens past rowWidth: the owner column is the real edge.
-                const ownerRowWidth = withProcesses && table.ownerWidth > 0 ? nameWidth + 2 + valueWidth + 3 + table.ownerWidth : 0;
-                const swapFloor = Math.max(linesFloor(lines), ramMinWidth, ownerRowWidth);
-                const swapLines = swapRows(ctx, swapExtended, false, swapFloor);
-
-                if (swapLines.length > 0) {
-                    lines.push("");
-                    lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("title.swap"));
-
-                    for (let i = 0; i < swapLines.length; i++) {
-                        lines.push(swapLines[i]);
-                    }
-                }
-            }
-
-            // The process section is the process table and the kernel row:
-            // the desktop widget hides the whole block, header included.
-            if (withProcesses && (showKernel || ctx.processMemory.length > 0)) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
-            }
-
-            if (withProcesses && showKernel) {
-                lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
-            }
-
-            if (withProcesses && ctx.processMemory.length > 0) {
-                appendTableRows(lines, table, nameWidth, valueWidth);
-            }
-
-            insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"), 0, false, undefined, undefined, undefined, "%");
-
-            // The reserve covers the owner split and the process table, both
-            // bar-only: a desktop bubble hides them, so reserving their width
-            // there only made the stack wider than its content.
-            return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), ramMinWidth);
+            return memoryTooltip(withProcesses, ctx);
         }
 
         if (key === "swap") {
-            const swapLines = swapRows(ctx, ctx.showExtended === true, true);
-
-            insertGraph(swapLines, 0, metrics.swapTotalKb > 0 ? metrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.swap"), swapLines.join("\n"));
+            return swapTooltip(withProcesses, ctx);
         }
 
         if (key === "disk") {
-            return mountsTooltip(withProcesses, ctx);
+            return diskTooltip(withProcesses, ctx);
         }
 
         if (key === "cpu") {
-            const cores = metrics.corePercents || [];
-            const lines = [];
-
-            // Hidden until the first pair of snapshots lands: before that the
-            // split is a meaningless row of zeros.
-            if (withProcesses && ctx.processCpu.length > 0) {
-                lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
-                lines.push(userSummaryLine(ctx.processCpuSelf, ctx.processCpuRoot, ctx.processCpuOther, false));
-                lines.push("");
-            }
-
-            // The graph opens the tooltip: the usage split reads under it.
-            const graphAt = 0;
-            const table = withProcesses ? processTable(ctx.processCpu, false, 6) : [];
-            const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
-
-            if (cores.length > 0) {
-                const frequencies = ctx.showExtended ? (metrics.coreFreqMhz || []) : [];
-
-                lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cores"));
-
-                if (ctx.coreDisplay === "pulse") {
-                    // One height-coded bar per core on a sparkline; a wider
-                    // core set wraps into several lines, still one bar each.
-                    // When Extended data is on, the frequency (GHz) sits under
-                    // its core, in the same three-column cell as the bar.
-                    // Two rows of blocks per core: sixteen levels instead of
-                    // eight, so a mid-range core is not flattened to one cell.
-                    const blocks = " ▁▂▃▄▅▆▇█";
-                    const target = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), cpuMinWidth);
-                    const labelWidth = cores.length >= 100 ? 3 : 2;
-                    const subscripts = "₀₁₂₃₄₅₆₇₈₉";
-                    // One separator column per core: two digits plus a gap in
-                    // text mode, three GHz characters plus a gap when the
-                    // frequency is shown.
-                    const cellWidth = labelWidth + 1;
-                    // Up to twelve cores stay on one line even when the
-                    // frequency column makes it a little wider than the graph:
-                    // the bar tooltip is already wide enough for its process
-                    // table. More than twelve falls back to balanced rows.
-                    const maxPerLine = Math.max(1, Math.floor((target + 1) / cellWidth));
-                    const fitAll = cores.length <= 12 ? cores.length : maxPerLine;
-                    const rowCount = Math.max(1, Math.ceil(cores.length / fitAll));
-                    const perLine = Math.max(1, Math.ceil(cores.length / rowCount));
-
-                    for (let start = 0; start < cores.length; start += perLine) {
-                        const end = Math.min(cores.length, start + perLine);
-                        const count = end - start;
-                        let topBars = "";
-                        let bottomBars = "";
-                        let labels = "";
-
-                        for (let i = start; i < end; i++) {
-                            const percent = Math.max(0, Math.min(100, Number(cores[i]) || 0));
-                            // A non-zero core keeps at least one block; only a
-                            // true zero has no bar.
-                            const level = percent > 0 ? Math.max(1, Math.round(percent * 16 / 100)) : 0;
-                            // Subscript digits are much smaller but share the
-                            // monospace advance, so they stay under the bar.
-                            const label = String(i + 1).padStart(labelWidth, "0").replace(/[0-9]/g, function (digit) {
-                                return subscripts.charAt(Number(digit));
-                            });
-
-                            // A bar spans the label width, so a two-digit core
-                            // number stays centred over its bar; the cell adds
-                            // one separating space.
-                            const barWidth = labelWidth;
-
-                            topBars += blocks.charAt(Math.max(0, level - 8)).repeat(barWidth) + " ".repeat(cellWidth - barWidth);
-                            bottomBars += blocks.charAt(Math.min(8, level)).repeat(barWidth) + " ".repeat(cellWidth - barWidth);
-                            labels += label + " ".repeat(cellWidth - label.length);
-                        }
-
-                        if (start > 0) {
-                            lines.push("");
-                        }
-
-                        // The block is the cell grid; centre it in the bubble
-                        // instead of hugging the left edge.
-                        // A twelve-core line may be a little wider than the
-                        // graph; centre it on the wider of the two. The last
-                        // frequency line reserves room for the GHz unit at its
-                        // far end.
-                        const groupTarget = Math.max(target, count * cellWidth);
-                        const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));
-                        const offset = " ".repeat(indent);
-
-                        lines.push(offset + coreBarMark + topBars + coreBarEndMark);
-                        lines.push(offset + coreBarMark + bottomBars + coreBarEndMark);
-                        // The core numbers are labels: normal size, so they
-                        // stay on the cell grid the bars are drawn on.
-                        lines.push(offset + labels);
-
-                    }
-                } else {
-                let frequencyWidth = 0;
-
-                for (let i = 0; i < frequencies.length; i++) {
-                    const mhz = Number(frequencies[i]);
-
-                    if (Number.isFinite(mhz) && mhz > 0) {
-                        frequencyWidth = Math.max(frequencyWidth, String(Math.round(mhz)).length);
-                    }
-                }
-
-                // Without the MHz column there is room for four columns. The
-                // extended view keeps the wider two-column cells with a
-                // frequency per core.
-                const columns = ctx.showExtended ? Math.max(2, Math.ceil(cores.length / 10)) : Math.min(4, cores.length);
-                const rows = Math.ceil(cores.length / columns);
-                const labelWidth = cores.length >= 100 ? 3 : 2;
-
-                // The columns fill the available width: the extra space is
-                // shared between the gaps, the first cell staying at the left
-                // edge and the last ending at the right one. The pipe stays
-                // between the columns.
-                const visible = function (text) {
-                    return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
-                };
-                const coreTarget = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth);
-                const gapWidth = ctx.showExtended ? 3 : 2;
-                const coreRow = function (cells) {
-                    let base = 0;
-                    let line = "";
-
-                    for (let i = 0; i < cells.length; i++) {
-                        base += visible(cells[i]);
-                    }
-
-                    const gaps = Math.max(0, cells.length - 1);
-                    const target = Math.max(coreTarget, base + gaps * gapWidth);
-                    const extra = target - base - gaps * gapWidth;
-                    const per = gaps > 0 ? Math.floor(extra / gaps) : 0;
-                    let rest = gaps > 0 ? extra - per * gaps : 0;
-
-                    if (cells.length > 0) {
-                        line = cells[0];
-                    }
-
-                    for (let i = 1; i < cells.length; i++) {
-                        const add = per + (rest > 0 ? 1 : 0);
-
-                        if (rest > 0) {
-                            rest -= 1;
-                        }
-
-                        line += " ".repeat(1 + add) + (ctx.showExtended ? "│ " : "│") + cells[i];
-                    }
-
-                    return line;
-                };
-
-                for (let row = 0; row < rows; row++) {
-                    const cells = [];
-
-                    for (let column = 0; column < columns; column++) {
-                        const index = column * rows + row;
-
-                        if (index < cores.length) {
-                            cells.push(coreEntry(String(index + 1), cores[index], labelWidth, frequencies[index], frequencyWidth));
-                        }
-                    }
-
-                    lines.push(coreRow(cells));
-                }
-                }
-            }
-
-            if (ctx.showExtended) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
-
-                const pressureWidth = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth);
-
-                lines.push(pressureLine(metrics.cpuPressure10, metrics.cpuPressure60, metrics.cpuPressure300, pressureWidth));
-            }
-
-            const showKernel = ctx.showExtended;
-            const kernelValue = showKernel ? metrics.kernelPercent.toFixed(1) + "%" : "";
-            const nameWidth = 15;
-            const valueWidth = 6;
-
-            // The process section is the process table and the kernel row:
-            // the desktop widget hides the whole block, header included.
-            if (withProcesses && (showKernel || ctx.processCpu.length > 0)) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
-
-                if (showKernel) {
-                    lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
-                }
-
-                if (ctx.processCpu.length > 0) {
-                    appendTableRows(lines, table, nameWidth, valueWidth);
-                }
-            }
-
-            insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"), 0, false, undefined, undefined, undefined, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), cpuMinWidth);
+            return cpuTooltip(withProcesses, ctx);
         }
 
         if (key === "gpu") {
-            const headRows = [
-                {
-                    label: Yassm.I18n.t("gpu.usage"),
-                    value: Yassm.SystemMetrics.gpu === null ? Yassm.I18n.t("common.unavailable") : Math.round(Yassm.SystemMetrics.gpu) + "%",
-                }
-            ];
-
-            if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx" && Yassm.SystemMetrics.gpuPowerMw > 0) {
-                headRows.push({
-                    label: Yassm.I18n.t("gpu.power"),
-                    value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--"
-                });
-            }
-
-            // Memory is its own block: driver-side allocations and the buffers
-            // the applications asked for ("objects").
-            const memoryRows = [];
-
-            if (Yassm.SystemMetrics.gpuMemoryPath !== "") {
-                memoryRows.push({
-                    label: Yassm.I18n.t("gpu.objects"),
-                    value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--"
-                });
-                // Both shares are one reading, in both views: the bar tooltip
-                // stacks them, the desktop bubble keeps them on one line.
-                memoryRows.push({
-                    label: Yassm.I18n.t("gpu.driver"),
-                    value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--"
-                });
-            }
-
-            // On the desktop bubble, the usage value is already in the title.
-            // With extended data off the usage section would repeat it alone,
-            // so drop that section there only.
-            const skipUsage = ctx.desktop === true && !ctx.showExtended;
-
-            // One label and value column for both blocks, so Usage's value
-            // sits under Objects' and Power's under Driver's.
-            let gpuLabelWidth = 0;
-            let gpuValueWidth = 0;
-
-            if (!skipUsage) {
-                for (let i = 0; i < headRows.length; i++) {
-                    gpuLabelWidth = Math.max(gpuLabelWidth, headRows[i].label.length);
-                    gpuValueWidth = Math.max(gpuValueWidth, headRows[i].value.length);
-                }
-            }
-
-            for (let i = 0; i < memoryRows.length; i++) {
-                gpuLabelWidth = Math.max(gpuLabelWidth, memoryRows[i].label.length);
-                gpuValueWidth = Math.max(gpuValueWidth, memoryRows[i].value.length);
-            }
-
-            const lines = [];
-            const gpuGraphAt = 0;
-            const gpuCell = function (row) {
-                return row.label.padEnd(gpuLabelWidth) + "  " + row.value.padStart(gpuValueWidth);
-            };
-
-            if (!skipUsage) {
-                lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(headRows.length));
-
-                if (headRows.length === 2) {
-                    // Both surfaces, extended: usage and power as one
-                    // two-column line, the label at the left edge and the
-                    // power at the right one.
-                    const gpuFloor = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
-
-                    lines.push(spreadCells(gpuCell(headRows[0]), gpuCell(headRows[1]), gpuFloor));
-                } else {
-                    for (let i = 0; i < headRows.length; i++) {
-                        lines.push(gpuCell(headRows[i]));
-                    }
-                }
-            }
-
-            if (memoryRows.length > 0) {
-                // Only separate the blocks when the usage block is there; on
-                // the desktop without extended data the memory block follows
-                // the graph directly, like the other modules.
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("gpu.memory"));
-
-                if (memoryRows.length === 2) {
-                    // The two figures are one reading: both surfaces keep them
-                    // on a single line, the bar tooltip on the graph width.
-                    const gpuFloor = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
-
-                    lines.push(spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor));
-                } else {
-                    for (let i = 0; i < memoryRows.length; i++) {
-                        lines.push(gpuCell(memoryRows[i]));
-                    }
-                }
-            }
-
-            insertGraph(lines, gpuGraphAt, Yassm.SystemMetrics.gpu === null ? [] : Yassm.SystemMetrics.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, Yassm.SystemMetrics.gpuHistoryLength, "%");
-
-            return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
+            return gpuTooltip(withProcesses, ctx);
         }
 
         if (key === "net" || key === "netDown" || key === "netUp" || key === "netOffline") {
-            const metrics = Yassm.SystemMetrics;
-
-            if (!metrics.hasNetwork) {
-                return tooltipBlock(Yassm.I18n.t("title.net"), Yassm.I18n.t("common.unavailable"));
-            }
-
-            const ifaceIcon = metrics.activeWifi ? ctx.iconWifi : ctx.iconEthernet;
-            const lines = [centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io")];
-
-            // The interface rows are built before the I/O lines so the block
-            // width can be reserved once: a long SSID makes the address table
-            // wider than the graph, and the earlier lines must still end on the
-            // same right edge.
-            const ifaceRows = [];
-
-            ifaceRows.push({
-                label: Yassm.I18n.t("net.lan"),
-                value: metrics.ifaceIpv4 !== "" ? masked(metrics.ifaceIpv4) : "--"
-            });
-
-            // The WAN address belongs to the default view on both surfaces:
-            // it is the address the machine is seen as from outside, not an
-            // extended detail.
-            const wanFlag = Yassm.Format.countryFlag(metrics.wanCountry);
-
-            // A flag glyph is narrower than two monospace cells (1.77 measured),
-            // which leaves a justified cell a pixel short. The desktop grid
-            // drops it; the bar tooltip keeps it. The flag goes before the
-            // address: trailing, it pushed the WAN IP a couple of cells off the
-            // right-aligned address column.
-            // The WAN value is shared in SystemMetrics but belongs to the
-            // widget that requested the lookup: an opted-out instance never
-            // shows another instance's address.
-            const wanEnabled = ctx.wanLookup === true;
-            const wanPlain = wanEnabled && !(ctx.desktop === true && !ctx.showExtended) ? wanFlag : "";
-
-            ifaceRows.push({
-                label: Yassm.I18n.t("net.wan"),
-                value: wanEnabled && metrics.wanIp !== "" ? (wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp) : "--"
-            });
-
-            if (ctx.showExtended) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.gateway"),
-                    value: metrics.gatewayV4 !== "" ? masked(metrics.gatewayV4) : "--"
-                });
-            }
-
-            // The interface name only earns its row next to the extended data
-            // (gateway, radio details); with LAN, WAN and SSID alone it
-            // just repeats "wlan0" or "eth0".
-            if (ctx.showExtended) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.iface"),
-                    value: metrics.networkInterface
-                });
-            }
-
-            if (metrics.activeWifi) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.ssid"),
-                    value: metrics.wifiSsid !== "" ? masked(metrics.wifiSsid, true) : Yassm.I18n.t("common.hidden_ssid"),
-                    // The SSID is a text value: one `value` run, never split
-                    // on its digits.
-                    typed: "value"
-                });
-            }
-
-            if (metrics.activeWifi) {
-                // The band follows the SSID: on the desktop the two share one
-                // line, and on a wired link neither row exists.
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.band"),
-                    value: metrics.wifiFreqMhz > 0 ? Yassm.Format.formatBand(metrics.wifiFreqMhz) : "--"
-                });
-            }
-
-            if (ctx.showExtended && metrics.activeWifi) {
-                ifaceRows.push({
-                    label: Yassm.I18n.t("net.signal"),
-                    value: metrics.wifiLevel < 0 ? Math.round(metrics.wifiLevel) + " dBm" : "--"
-                });
-            }
-
-            const netWidth = function (text) {
-                return String(text).replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
-            };
-            let barLabelWidth = 0;
-            let barValueWidth = 0;
-
-            for (let i = 0; i < ifaceRows.length; i++) {
-                barLabelWidth = Math.max(barLabelWidth, ifaceRows[i].label.length);
-                barValueWidth = Math.max(barValueWidth, netWidth(ifaceRows[i].value));
-            }
-
-            // The external probe is a separate opt-in: the row reads the
-            // shipped gateway sample unless this widget asked for omarchy.org.
-            const externalPing = ctx.externalPing === true;
-            const latencyText = function () {
-                if (externalPing) {
-                    return metrics.externalPingMeasured ? (metrics.externalPingMs > 0 ? Math.round(metrics.externalPingMs) + " ms" : "KO") : "--";
-                }
-
-                return metrics.pingMeasured ? (metrics.pingMs > 0 ? Math.round(metrics.pingMs) + " ms" : "KO") : "--";
-            };
-            const ioReserve = Math.max(
-                netWidth("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum"))),
-                netWidth("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")))
-            );
-            const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
-            const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
-            // The widest line wins the bubble; laying every bar row out on
-            // this floor keeps the I/O rows, the latency and the interface
-            // table flush with the same right edge.
-            const netFloor = function () {
-                return Math.max(
-                    linesFloor(lines),
-                    Number(ctx.graphWidthChars) || 0,
-                    ioReserve,
-                    latencyReserve,
-                    ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0
-                );
-            };
-
-            // One target for the I/O rows, the latency, the interface table
-            // and the graph captions. The six extra cells are the ruler's
-            // margin labels: no centred table lives in this bubble.
-            const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 8);
-
-            if (ctx.desktop === true) {
-                // Two columns on the desktop bubble, extended or not: download
-                // at the left edge, upload at the right one. "cum" on both
-                // surfaces: the line is already the widest thing in the bubble.
-                // The bar keeps its two rows.
-                // Fixed fields: the rate switches K/M/G every few ticks and a
-                // cumulative gains a digit. A varying width would resize the
-                // whole desktop stack once a second; formatRate is always
-                // three digits plus a unit, and the cum cell keeps a fixed
-                // width (the label's length plus 14) and hugs the right edge.
-                const ioCell = function (arrow, rate, total) {
-                    return arrow + " " + Yassm.Format.formatRate(rate) + "/s " + Yassm.Format.formatSessionCompact(total, Yassm.I18n.t("common.cum"));
-                };
-
-                // One space between the two directions: the arrows and units
-                // already separate them, and the column drops from 45 to 43.
-                // Only the upload arrow is dimmed, like the plot's top half.
-                lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell(dimMark + "↑" + dimEndMark, metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1));
-            } else {
-                lines.push(spreadCells("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib), Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
-                // Only the arrow glyph takes the plot's dim run: the upload
-                // half of the graph is dimmed, so the legend maps onto it at a
-                // glance while the readings stay fully legible.
-                lines.push(spreadCells(dimMark + "↑" + dimEndMark + " " + Yassm.Format.formatRateField(metrics.networkTxKib), Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
-            }
-
-            // The latency is a default reading, like the addresses: it needs
-            // the ping capability, not extended data.
-            if (ctx.hasPing) {
-                const latency = latencyText();
-
-                lines.push("");
-                lines.push(centeredMark + ctx.iconUptime + " " + Yassm.I18n.t("head.latency"));
-                // Desktop default view: host at the left edge, reading at the
-                // right one, like the other data blocks.
-                lines.push(spreadCells(latencyHost, latency, netBlock));
-            }
-
-            lines.push("");
-            lines.push(centeredMark + ifaceIcon + " " + Yassm.I18n.t("head.interface"));
-
-            // The bubble width is shared and fixed, so a value landing late
-            // (ip, route files, WAN lookup, `iw`) cannot resize it.
-
-            if (ctx.desktop === true && !ctx.showExtended) {
-                // The desktop default view pairs the addresses: LAN at the left
-                // edge, WAN at the right one, then a lone row (SSID) if any.
-                // The label field follows the rows shown, not the extended set.
-                let gridLabelWidth = 0;
-                let gridValueWidth = 0;
-
-                for (let i = 0; i < ifaceRows.length; i++) {
-                    gridLabelWidth = Math.max(gridLabelWidth, ifaceRows[i].label.length);
-                    gridValueWidth = Math.max(gridValueWidth, String(ifaceRows[i].value).length);
-                }
-
-                // Fixed-width cells with the value right-aligned, like the RAM
-                // grid: both pairs share the same left edge for the right
-                // column, and every value ends on the bubble edge.
-                const cell = function (index) {
-                    const row = ifaceRows[index];
-                    const text = row.label.padEnd(gridLabelWidth) + "  " + typedValue(row, String(row.value).padStart(gridValueWidth));
-
-                    return text;
-                };
-
-                const gridFloor = netBlock;
-
-                for (let i = 0; i < ifaceRows.length; i += 2) {
-                    const left = cell(i);
-
-                    lines.push(i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), netBlock) : left);
-                }
-            } else if (ctx.desktop !== true) {
-                // Bar tooltip: one row per interface entry. The label stays at
-                // the left edge and the value is right-aligned in a column
-                // anchored to the right edge of the block, like the machine
-                // pair's right-hand value.
-                //
-                // Widths are counted in displayed cells, not UTF-16 units: a
-                // flag is one surrogate pair per regional indicator, so its
-                // four units render as two cells. Using .length here pushed
-                // every address two cells off the shared right edge.
-                const padStartCells = function (text, width) {
-                    return " ".repeat(Math.max(0, width - netWidth(text))) + String(text);
-                };
-                const valueStart = Math.max(barLabelWidth + 2, netBlock - barValueWidth);
-
-                for (let i = 0; i < ifaceRows.length; i++) {
-                    const text = ifaceRows[i].label.padEnd(valueStart) + typedValue(ifaceRows[i], padStartCells(ifaceRows[i].value, barValueWidth));
-
-                    lines.push(text);
-                }
-            } else {
-                // Desktop extended: one row per entry, the label at the left
-                // edge and the value against the bubble's right edge. The
-                // target includes the widest row: a longer WAN address must not
-                // leave the LAN and gateway values short of the same edge.
-                let ifaceRowWidth = 0;
-
-                for (let i = 0; i < ifaceRows.length; i++) {
-                    ifaceRowWidth = Math.max(ifaceRowWidth, ifaceRows[i].label.length + 3 + netWidth(String(ifaceRows[i].value)));
-                }
-
-                const ifaceFloor = Math.max(netBlock, ifaceRowWidth);
-
-                for (let i = 0; i < ifaceRows.length; i++) {
-                    const text = spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor);
-
-                    // "--" means the value is not available on this link (no
-                    // gateway, WAN lookup pending, radio details off): dim the
-                    // row instead of letting it read like a real address.
-                    lines.push(text);
-                }
-            }
-
-            insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror", undefined, netBlock);
-
-            return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
+            return netTooltip(withProcesses, ctx);
         }
 
         if (key === "power") {
-            const metrics = Yassm.SystemMetrics;
-
-            if (!metrics.hasBattery && !metrics.hasPowerRail && !metrics.hasBrightness) {
-                return tooltipBlock(Yassm.I18n.t("title.power"), Yassm.I18n.t("common.unavailable"));
-            }
-
-            const lines = [];
-
-            // The pack rests on mains (threshold reached, or full) when it is
-            // plugged and not charging: no flow in either direction.
-            const packIdle = metrics.hasBattery && metrics.batteryPlugged && !metrics.batteryCharging;
-
-            // The machine pair is drawn after the battery block, but its width
-            // is needed first: the battery rows right-align on the same column,
-            // so a wider pair cannot leave them short of the block's right edge.
-            // A rail can read a few microwatts of noise while it is idle: below
-            // 0.05 W that is not a reading, so it prints "--" and dims.
-            const machineRows = metrics.hasPowerRail ? [
-                {
-                    label: Yassm.I18n.t("power.system"),
-                    value: metrics.hasSystemRail && metrics.systemPowerW >= 0.05 ? metrics.systemPowerW.toFixed(1) + " W" : "--",
-                    },
-                {
-                    label: Yassm.I18n.t("power.ac_input"),
-                    value: metrics.acInputPowerW >= 0.05 ? metrics.acInputPowerW.toFixed(1) + " W" : "--",
-                }
-            ] : [];
-            let machinePairWidth = 0;
-
-            const machineLabel = Yassm.I18n.t(metrics.hasPowerRail && !metrics.hasSystemRail ? "head.machine_ac" : "head.machine");
-
-            // Each block opens with its plot; the heading doubles as the graph
-            // title, and is written plainly when no plot can be drawn (graphs
-            // off, or fewer than two samples).
-            const appendSection = function (icon, label, history, scale, secondHistory) {
-                const before = lines.length;
-
-                insertGraph(lines, lines.length, history, label, scale, false, secondHistory, undefined, undefined, "W", label);
-
-                if (lines.length === before) {
-                    lines.push(centeredMark + icon + " " + label);
-                }
-            };
-            // The reserved block width can be wider than the current rows:
-            // it only grows (a state change must not resize the tooltip), so
-            // the rows have to reach it rather than stop at their own width.
-            const powerReserve = function () {
-                return ctx.desktop !== true ? Number(ctx.powerWidth) || 0 : 0;
-            };
-            const appendRows = function (rows) {
-                let valueWidth = 0;
-
-                for (let i = 0; i < rows.length; i++) {
-                    valueWidth = Math.max(valueWidth, rows[i].label.length + 3 + rows[i].value.length);
-                }
-
-                // Every value ends on the block edge, on both surfaces: the
-                // labels stay at the left, the readings on the same column.
-                const barFloor = Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve());
-
-                for (let i = 0; i < rows.length; i++) {
-                    const text = spreadCells(rows[i].label, rows[i].value, barFloor);
-
-                    lines.push(text);
-                }
-            };
-
-            // Backlight levels are extended data. They belong to the machine
-            // block, which can exist for them alone on a laptop with neither a
-            // pack nor an SMC rail.
-            const brightnessRows = [];
-
-            if (ctx.showExtended) {
-                if (metrics.hasScreenBrightness) {
-                    brightnessRows.push({
-                        label: Yassm.I18n.t("power.screen"),
-                        value: Math.round(metrics.screenBrightnessPercent) + "%"
-                    });
-                }
-
-                if (metrics.hasKeyboardBrightness) {
-                    brightnessRows.push({
-                        label: Yassm.I18n.t("power.keyboard"),
-                        value: Math.round(metrics.keyboardBrightnessPercent) + "%"
-                    });
-                }
-            }
-
-            // One grid for the rail pair and the backlight pair: Screen sits
-            // under Total, Keyboard under Charger, and their values end on the
-            // same column. A wider label ("Keyboard") or value widens both.
-            let machineLabelWidth = 0;
-            // Reserve "14.6 W"/"Charger" widths: crossing 9.9 → 10.1 must not
-            // resize the tooltip.
-            let machineValueWidth = 6;
-            const machineGrid = machineRows.concat(brightnessRows);
-
-            for (let i = 0; i < machineGrid.length; i++) {
-                machineLabelWidth = Math.max(machineLabelWidth, machineGrid[i].label.length);
-                machineValueWidth = Math.max(machineValueWidth, machineGrid[i].value.length);
-            }
-
-            if (machineRows.length === 2) {
-                machinePairWidth = 2 * (machineLabelWidth + 2 + machineValueWidth) + 3;
-            }
-
-            if (metrics.hasBattery) {
-                const rows = [];
-                // While the pack is idle on mains, anything derived from its
-                // flow — a runtime, a smoothed rate — would only print "--",
-                // and the graph would be a flat line. Keep the readings that
-                // still describe the pack.
-                const state = batteryStateLabel(metrics.batteryStatus) + " (" + Math.round(metrics.batteryPercent) + "%)";
-
-                rows.push({
-                    label: Yassm.I18n.t("battery.state"),
-                    value: state
-                });
-
-                if (!packIdle) {
-                    let remaining = "--";
-
-                    if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
-                        remaining = Yassm.Format.formatDuration(metrics.batteryTimeToFull);
-                    } else if (metrics.batteryTimeToEmpty > 0) {
-                        remaining = Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
-                    }
-
-                    rows.push({
-                        label: Yassm.I18n.t("battery.remaining_time"),
-                        value: remaining
-                    });
-                }
-
-                // How long the current state has lasted: charging, on mains, or
-                // on battery. The sampler stamps each change, UPower exposes none.
-                let since = 0;
-                let sinceLabel = "";
-
-                if (metrics.batteryCharging && metrics.batteryChargingSince > 0) {
-                    since = metrics.batteryChargingSince;
-                    sinceLabel = Yassm.I18n.t("battery.charging_since");
-                } else if (metrics.batteryStateSince > 0) {
-                    since = metrics.batteryStateSince;
-                    sinceLabel = Yassm.I18n.t(metrics.batteryPlugged ? "battery.on_mains_since" : "battery.on_battery_since");
-                }
-
-                if (since > 0) {
-                    rows.push({
-                        label: sinceLabel,
-                        value: Yassm.Format.formatDuration((Date.now() - since) / 1000)
-                    });
-                }
-
-                if (ctx.showExtended) {
-                    // The instant power is the graph's newest sample: no row
-                    // repeats it (and UPower's slower changeRate would disagree
-                    // with the plot at every transition).
-                    if (!packIdle) {
-                        // Smoothed rate and the runtime it implies: UPower's own
-                        // estimate is a running average too, and the two rarely
-                        // agree.
-                        const averageText = metrics.powerAverageW > 0 ? metrics.powerAverageW.toFixed(1) + " W" : "--";
-
-                        rows.push({
-                            label: Yassm.I18n.t("battery.average"),
-                            value: averageText,
-                            dim: averageText === "--"
-                        });
-
-                        const estimateText = metrics.batteryEstimateHours > 0 ? Yassm.Format.formatDuration(metrics.batteryEstimateHours * 3600) : "--";
-
-                        rows.push({
-                            label: Yassm.I18n.t("battery.estimate"),
-                            value: estimateText,
-                            dim: estimateText === "--"
-                        });
-                    }
-
-                    // The battery's own sysfs `temp`, the same file upowerd reads
-                    // for `Temperature`; it needs no sensor scan. A hwmon sensor
-                    // whose name mentions "batt" is only a fallback for packs
-                    // that expose no temp file.
-                    let batteryCelsius = Number(metrics.batteryTemperatureC) || 0;
-
-                    if (!(batteryCelsius > 0)) {
-                        for (let i = 0; i < metrics.temperatures.length; i++) {
-                            if (metrics.temperatures[i].sensor.toLowerCase().indexOf("batt") >= 0) {
-                                batteryCelsius = metrics.temperatures[i].celsius;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (batteryCelsius > 0) {
-                        rows.push({
-                            label: Yassm.I18n.t("battery.temperature"),
-                            value: Math.round(batteryCelsius) + "°C"
-                        });
-                    }
-
-                    const capacityText = metrics.batteryEnergyCapacityWh > 0 ? metrics.batteryEnergyCapacityWh.toFixed(1) + " Wh" : "--";
-
-                    rows.push({
-                        label: Yassm.I18n.t("battery.energy_max"),
-                        value: capacityText
-                    });
-                    rows.push({
-                        label: Yassm.I18n.t("battery.cycles"),
-                        value: metrics.batteryCycles > 0 ? String(metrics.batteryCycles) : "--"
-                    });
-                    rows.push({
-                        label: Yassm.I18n.t("battery.health"),
-                        value: metrics.batteryHealth > 0 ? Math.round(metrics.batteryHealth) + "%" : "--"
-                    });
-                }
-
-                const outHistory = metrics.powerOutHistory || [];
-                const inHistory = metrics.powerInHistory || [];
-                let powerPeak = 0;
-
-                for (let i = 0; i < outHistory.length; i++) {
-                    powerPeak = Math.max(powerPeak, outHistory[i]);
-                }
-
-                for (let i = 0; i < inHistory.length; i++) {
-                    powerPeak = Math.max(powerPeak, inHistory[i]);
-                }
-
-                if (packIdle) {
-                    // Nothing flows: a plain heading keeps the block's name
-                    // without drawing a dead graph.
-                    lines.push(centeredMark + ctx.iconBatteryFull + " " + Yassm.I18n.t("head.battery"));
-                } else {
-                    appendSection(ctx.iconBatteryFull, Yassm.I18n.t("head.battery"), outHistory, Math.max(5, Math.ceil(powerPeak / 5) * 5), inHistory);
-                }
-
-                if (ctx.desktop === true && !ctx.showExtended) {
-                    // One line on the desktop bubble: how long the current
-                    // source has lasted, with the level, then the runtime at
-                    // the right edge. The extended view keeps the full rows.
-                    const sinceText = since > 0 ? sinceLabel + " " + Yassm.Format.formatDuration((Date.now() - since) / 1000) : "";
-                    const left = sinceText !== "" ? sinceText + " (" + Math.round(metrics.batteryPercent) + "%)" : state;
-                    let right = "";
-
-                    if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
-                        right = Yassm.I18n.t("battery.full_in") + "  " + Yassm.Format.formatDuration(metrics.batteryTimeToFull);
-                    } else if (!metrics.batteryPlugged && metrics.batteryTimeToEmpty > 0) {
-                        right = Yassm.I18n.t("battery.runtime") + "  " + Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
-                    }
-
-                    lines.push(right !== "" ? spreadCells(left, right) : left);
-                } else {
-                    appendRows(rows);
-                }
-            }
-
-            if (metrics.hasPowerRail || brightnessRows.length > 0) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                if (metrics.hasPowerRail) {
-                    const history = metrics.systemPowerHistory || [];
-                    let peak = 0;
-
-                    for (let i = 0; i < history.length; i++) {
-                        peak = Math.max(peak, history[i]);
-                    }
-
-                    // With no total rail the plot is the charger input: say so
-                    // instead of letting it pass for the machine's own draw
-                    // (machineLabel is resolved with the pair above).
-
-                    // One plot at a time on the desktop bubble: while the pack
-                    // is active (discharging or charging), its graph is the
-                    // story, so the machine plot yields and the heading stays
-                    // plain. The machine plot returns when the pack rests on
-                    // mains, and it is always there on a machine with no
-                    // battery. The bar tooltip keeps both plots.
-                    if (ctx.desktop === true && metrics.hasBattery && !packIdle) {
-                        lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
-                    } else {
-                        appendSection(ctx.iconServer, machineLabel, history, Math.max(5, Math.ceil(peak / 5) * 5));
-                    }
-
-                    // The two rails are one reading: one line on both surfaces.
-                    // The desktop bubble spreads the pair to its edges; the bar
-                    // tooltip lands on the graph's width, so it reads as a real
-                    // two-column line instead of a compact run.
-                    const cell = function (row) {
-                        return row.label.padEnd(machineLabelWidth) + "  " + row.value.padStart(machineValueWidth);
-                    };
-
-                    lines.push(spreadCells(cell(machineRows[0]), cell(machineRows[1]), Math.max(linesFloor(lines), powerReserve())));
-                } else {
-                    // No rail: the heading still names the block that carries
-                    // the backlights.
-                    lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
-                }
-
-                // Screen and keyboard share one line, like the rail pair
-                // above: both surfaces keep the block's two edges, so the
-                // backlights read as one more row of the machine table.
-                if (brightnessRows.length === 2) {
-                    const cell = function (row) {
-                        return row.label.padEnd(machineLabelWidth) + "  " + row.value.padStart(machineValueWidth);
-                    };
-
-                    lines.push(spreadCells(cell(brightnessRows[0]), cell(brightnessRows[1]), Math.max(linesFloor(lines), powerReserve())));
-                } else if (brightnessRows.length === 1) {
-                    appendRows(brightnessRows);
-                }
-            }
-
-            // Reserve the width of the whole block: the machine draw crossing a
-            // digit must not resize the tooltip, and the battery state can be
-            // shorter than the pair. The reserve only grows.
-            const visible = function (text) {
-                return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
-            };
-            let powerWidth = visible(Yassm.I18n.t("title.power"));
-
-            for (let i = 0; i < lines.length; i++) {
-                powerWidth = Math.max(powerWidth, visible(lines[i]));
-            }
-
-            const reservedPowerWidth = ctx.desktop !== true ? Math.max(powerWidth, Number(ctx.powerWidth) || 0) : 0;
-
-            if (ctx.desktop !== true && reservedPowerWidth > (Number(ctx.powerWidth) || 0) && typeof ctx.setPowerWidth === "function") {
-                const next = reservedPowerWidth;
-
-                Qt.callLater(function () {
-                    ctx.setPowerWidth(next);
-                });
-            }
-
-            return tooltipBlock(Yassm.I18n.t("title.power"), lines.join("\n"), reservedPowerWidth);
+            return powerTooltip(withProcesses, ctx);
         }
 
         if (key === "alerts") {
-            const systemUnits = metrics.failedSystemUnits || [];
-            const userUnits = metrics.failedUserUnits || [];
-            const zombies = metrics.zombieAlerts || [];
-            const missingDeps = metrics.missingRequiredDeps || [];
-            const lines = [];
-
-            if (missingDeps.length > 0) {
-                lines.push(centeredMark + ctx.iconAlert + " " + Yassm.I18n.t("head.missing"));
-
-                for (let i = 0; i < missingDeps.length; i++) {
-                    const dep = missingDeps[i];
-                    lines.push(labelRun(dep.name + " — " + Yassm.I18n.t("dep." + dep.name, dep.purpose)));
-                }
-            }
-
-            const unitRows = 15;
-            const unitName = function (value) {
-                const text = safeText(value);
-                return text.length > 60 ? text.slice(0, 59) + "…" : text;
-            };
-            const appendUnits = function (units, icon, title) {
-                if (units.length === 0) {
-                    return;
-                }
-
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + icon + " " + title);
-
-                const shown = units.slice(0, unitRows);
-
-                for (let i = 0; i < shown.length; i++) {
-                    lines.push(labelRun(unitName(shown[i])));
-                }
-
-                if (units.length > shown.length) {
-                    const remaining = units.length - shown.length;
-                    lines.push(smallMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_units", remaining) + smallEndMark);
-                }
-            };
-
-            appendUnits(systemUnits, ctx.iconServer, Yassm.I18n.t("head.systemd"));
-            appendUnits(userUnits, ctx.iconUser, Yassm.I18n.t("head.systemd_user"));
-
-            if (zombies.length > 0) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + ctx.iconGhost + " " + Yassm.I18n.t("head.zombie"));
-
-                // Aligned columns: pid, name, age, then the parent that is not
-                // reaping the child, which is the actionable bit.
-                //
-                // The list is capped: a leak can leave hundreds of zombies, and
-                // an unbounded table made the bubble taller than the screen
-                // (the popup does not scroll). The oldest come first, so the
-                // ones that need attention stay visible.
-                const zombieRows = 15;
-                const sorted = zombies.slice().sort(function (left, right) {
-                    return right.age - left.age;
-                });
-                const shown = sorted.slice(0, zombieRows);
-                let zombiePidWidth = 0;
-                let zombieNameWidth = 0;
-                let zombieAgeWidth = 0;
-
-                for (let i = 0; i < shown.length; i++) {
-                    zombiePidWidth = Math.max(zombiePidWidth, String(shown[i].pid).length);
-                    zombieNameWidth = Math.max(zombieNameWidth, safeText(shown[i].name).length);
-                    zombieAgeWidth = Math.max(zombieAgeWidth, Yassm.Format.formatDuration(shown[i].age).length);
-                }
-
-                for (let i = 0; i < shown.length; i++) {
-                    const zombie = shown[i];
-
-                    lines.push(String(zombie.pid).padStart(zombiePidWidth) + "  " + labelRun(safeText(zombie.name).padEnd(zombieNameWidth)) + "  " + Yassm.Format.formatDuration(zombie.age).padStart(zombieAgeWidth) + "  ← " + zombie.parentPid + " " + labelRun(safeText(zombie.parentName)));
-                }
-
-                if (sorted.length > shown.length) {
-                    const remaining = sorted.length - shown.length;
-                    lines.push(smallMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_zombies", remaining) + smallEndMark);
-                }
-            }
-
-            // The four metric alerts are label/value rows, right-aligned on
-            // one column like every other reading: the sentence forms
-            // ("Usage / : 34%") left every value short of the edge, and a
-            // floor computed before the rows only saw the unit list.
-            const metricRows = [];
-
-            if (metrics.diskAlert) {
-                metricRows.push({
-                    icon: ctx.iconDisk,
-                    title: Yassm.I18n.t("head.disk"),
-                    label: Yassm.I18n.t("alerts.disk_label"),
-                    value: Math.round(metrics.diskPercent) + "%"
-                });
-            }
-
-            if (metrics.memoryAlert) {
-                metricRows.push({
-                    icon: ctx.iconMemory,
-                    title: Yassm.I18n.t("head.ram"),
-                    label: Yassm.I18n.t("alerts.ram_label"),
-                    value: Math.round(metrics.memoryPercent) + "%"
-                });
-            }
-
-            if (metrics.batteryHealthAlert) {
-                metricRows.push({
-                    icon: ctx.iconBatteryEmpty,
-                    title: Yassm.I18n.t("head.battery"),
-                    label: Yassm.I18n.t("alerts.battery_label"),
-                    value: Math.round(metrics.batteryHealth) + "%"
-                });
-            }
-
-            if (metrics.cpuAlert) {
-                metricRows.push({
-                    icon: ctx.iconCpu,
-                    title: Yassm.I18n.t("head.cpu"),
-                    label: Yassm.I18n.t("alerts.cpu_label"),
-                    value: Math.round(metrics.cpuPercent) + "%"
-                });
-            }
-
-            if (metrics.loadAlert) {
-                metricRows.push({
-                    icon: ctx.iconLoadHigh,
-                    title: Yassm.I18n.t("head.load"),
-                    label: Yassm.I18n.t("alerts.load_label"),
-                    value: Math.round(metrics.loadPercent) + "%"
-                });
-            }
-
-            const raiseLabel = Yassm.I18n.t("alerts.raise_label");
-            const raiseValue = Math.round(Number(metrics.alertSettings.age) || 0) + " s";
-            let alertFloor = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), raiseLabel.length + 3 + raiseValue.length);
-
-            for (let i = 0; i < metricRows.length; i++) {
-                alertFloor = Math.max(alertFloor, metricRows[i].label.length + 3 + metricRows[i].value.length);
-            }
-
-            for (let i = 0; i < metricRows.length; i++) {
-                const row = metricRows[i];
-
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + row.icon + " " + row.title);
-                lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);
-            }
-
-            // The delay is the same for the metric alerts and the zombies;
-            // systemd units do not wait. Say it once, in the same value column
-            // as the readings, so the block keeps one right edge.
-            if (metricRows.length > 0 || metrics.hasZombies) {
-                lines.push("");
-                lines.push(dimMark + spreadCells(raiseLabel, raiseValue, alertFloor) + dimEndMark);
-            }
-
-            return tooltipBlock(Yassm.I18n.t("title.alerts"), lines.join("\n"));
+            return alertsTooltip(withProcesses, ctx);
         }
 
         if (key === "uptime") {
-            const bootLabel = Yassm.I18n.t("uptime.boot");
-            const dateLabel = Yassm.I18n.t("uptime.date");
-            const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
+            return uptimeTooltip(withProcesses, ctx);
+        }
 
-            if (ctx.desktop === true && !ctx.showExtended) {
-                // Two lines on the desktop bubble keep it narrow: the time
-                // since install on the first, the installation date on the
-                // second, each value right-aligned at the bubble edge.
-                const ageDays = installAgeDays();
-                const ageText = ageDays >= 0 ? formatInstallAge(ageDays) : Yassm.I18n.t("common.unknown");
-                const lines = [
-                    spreadCells(Yassm.I18n.t("uptime.age"), valueMark + ageText + valueEndMark),
-                    spreadCells(dateLabel, valueMark + dateText + valueEndMark)
-                ];
+        if (key === "packages") {
+            return packagesTooltip(withProcesses, ctx);
+        }
 
-                return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
-            }
+        if (key === "temp") {
+            return tempTooltip(withProcesses, ctx);
+        }
 
-            // One row per reading on both surfaces: the label at the left
-            // edge and the value right-aligned at the right edge.
-            const rows = [
+        return "";
+    }
+
+    function loadTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        // Load average on the left, CPU-normalised percentage on the
+        // right. Both columns are fixed so the tooltip never jitters.
+        const loads = [metrics.load1, metrics.load5, metrics.load15];
+        // The interval headings are column headers, painted by the header
+        // type; the header run also keeps their digits out of the
+        // value/unit types.
+        const labels = ["1 min", "5 min", "15 min"];
+        const cores = Math.max(1, Number(metrics.nproc) || 1);
+        const lines = [];
+        const loadGraphAt = 0;
+        // The ruler labels need six cells in the margin. The data and
+        // pressure tables are centred over this same width (below), so the
+        // extra cells move the whole grid together; no other bubble's
+        // floor changes.
+        const loadGraphWidth = Number(ctx.graphWidthChars) || 0;
+        const loadFloor = loadGraphWidth > 0 && ctx.showGraphs !== false ? loadGraphWidth + 8 : loadGraphWidth;
+
+        lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
+
+        // The data block and the pressure some/full tables share one
+        // column grid: 1 min, 5 min and 15 min are the headers, then the
+        // load average row and the CPU-normalised percentages without a
+        // CPU label. The three columns fit the graph width, so 15 min is
+        // never hidden.
+        const count = loads.length;
+        const loadValues = loads.map(function (value) {
+            return Yassm.Format.formatLoad(value);
+        });
+        const cpuValues = loads.map(function (value) {
+            return String(Math.round(100 * Number(value) / cores)).padStart(3, " ") + "%";
+        });
+        // The data table and both pressure tables share one column grid,
+        // so their three value columns land on the same cells. The widest
+        // row label of the three tables sets the label column.
+        const valueWidth = 6;
+        const gap = 2;
+        const blockWidth = count * valueWidth + (count - 1) * gap;
+        const labelWidth = Math.max(
+            Yassm.I18n.t("module.load").length,
+            Yassm.I18n.t("title.cpu").length,
+            Yassm.I18n.t("title.ram").length,
+            Yassm.I18n.t("title.disk").length
+        );
+        const columnTarget = Math.max(
+            Number(blockWidthChars) || 0,
+            loadFloor,
+            linesFloor(lines),
+            labelWidth + 1 + blockWidth
+        );
+        const columnStart = Math.max(labelWidth + 1, Math.floor((columnTarget - blockWidth) / 2));
+        const loadRow = function (label, values, isHeader) {
+            return label.padEnd(columnStart) + values.map(function (value) {
+                const text = value.padStart(valueWidth);
+
+                // The interval names are column headers, like the pressure
+                // tables' 10s/60s/300s: the header type paints them and
+                // keeps their digits out of the value/unit types.
+                return isHeader ? headerMark + text + headerEndMark : text;
+            }).join(" ".repeat(gap));
+        };
+
+        lines.push(loadRow("", labels.slice(0, count), true));
+        lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));
+        lines.push(loadRow("", cpuValues.slice(0, count)));
+
+        if (ctx.showExtended === true) {
+            // Extended data adds the PSI tables to the LOAD bubble: the
+            // three average windows are the columns, one row per resource.
+            // The kernel exposes no `full` line for the CPU, so that table
+            // stops at RAM and disk.
+            const resources = [
                 {
-                    label: bootLabel,
-                    value: Yassm.Format.formatUptimeLong(metrics.uptimeSeconds)
+                    label: Yassm.I18n.t("title.cpu"),
+                    values: [metrics.cpuPressure10, metrics.cpuPressure60, metrics.cpuPressure300]
+                },
+                {
+                    label: Yassm.I18n.t("title.ram"),
+                    values: [metrics.memoryPressure10, metrics.memoryPressure60, metrics.memoryPressure300]
+                },
+                {
+                    label: Yassm.I18n.t("title.disk"),
+                    values: [metrics.ioPressure10, metrics.ioPressure60, metrics.ioPressure300]
                 }
             ];
+            const fullResources = [
+                {
+                    label: Yassm.I18n.t("title.ram"),
+                    values: [metrics.memoryPressureFull10, metrics.memoryPressureFull60, metrics.memoryPressureFull300]
+                },
+                {
+                    label: Yassm.I18n.t("title.disk"),
+                    values: [metrics.ioPressureFull10, metrics.ioPressureFull60, metrics.ioPressureFull300]
+                }
+            ];
+            // Both tables reuse the data table's column grid, so the
+            // pressure values sit under the load values.
+            const windows = ["10s", "60s", "300s"];
+            const header = headerMark + " ".repeat(columnStart) + windows.map(function (value) {
+                return value.padStart(valueWidth);
+            }).join(" ".repeat(gap)) + headerEndMark;
+            const table = function (rows) {
+                const out = [header];
 
-            if (ctx.showExtended) {
-                const ageDays = installAgeDays();
-
-                if (ageDays >= 0) {
-                    rows.push({
-                        label: Yassm.I18n.t("uptime.age"),
-                        value: formatInstallAge(ageDays)
+                for (let i = 0; i < rows.length; i++) {
+                    const values = rows[i].values.map(function (value) {
+                        return (Number(value || 0).toFixed(1) + "%").padStart(valueWidth);
                     });
+
+                    out.push(rows[i].label.padEnd(columnStart) + values.join(" ".repeat(gap)));
+                }
+
+                return out;
+            };
+            const pressureTitle = ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure") + " · ";
+            const someTable = table(resources);
+            const fullTable = table(fullResources);
+
+            lines.push("");
+            lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.some"));
+
+            for (let i = 0; i < someTable.length; i++) {
+                lines.push(someTable[i]);
+            }
+
+            lines.push("");
+            lines.push(centeredMark + pressureTitle + Yassm.I18n.t("psi.full"));
+
+            for (let i = 0; i < fullTable.length; i++) {
+                lines.push(fullTable[i]);
+            }
+        }
+
+        // Optional instantaneous readings close the bubble. The switches
+        // are independent, and the section only exists when at least one
+        // of them is on.
+        const otherRows = [];
+
+        if (ctx.loadOtherCpu === true) {
+            otherRows.push({
+                label: Yassm.I18n.t("title.cpu"),
+                value: Math.round(Number(metrics.cpuPercent) || 0) + "%"
+            });
+        }
+
+        if (ctx.loadOtherGpu === true) {
+            otherRows.push({
+                label: Yassm.I18n.t("title.gpu"),
+                value: metrics.gpu === null ? dimMark + "--" + dimEndMark : Math.round(Number(metrics.gpu) || 0) + "%"
+            });
+        }
+
+        if (ctx.loadOtherRam === true) {
+            otherRows.push({
+                label: Yassm.I18n.t("title.ram"),
+                value: Math.round(Number(metrics.memoryPercent) || 0) + "%"
+            });
+        }
+
+        if (ctx.loadOtherDisk === true) {
+            // Fixed-width rate fields, the same ones the process rows
+            // use: the row keeps its length while the rates move, so the
+            // value does not jitter and the section never resizes.
+            otherRows.push({
+                label: Yassm.I18n.t("title.disk"),
+                value: "R" + Yassm.Format.formatRateField(metrics.diskReadKib) + "  W" + Yassm.Format.formatRateField(metrics.diskWriteKib)
+            });
+        }
+
+        if (ctx.loadOtherNet === true) {
+            // Same fixed-width fields as DISK: download and upload rates
+            // move inside their columns, and the row stays put.
+            otherRows.push({
+                label: Yassm.I18n.t("title.net"),
+                value: "↓" + Yassm.Format.formatRateField(metrics.networkRxKib) + "  ↑" + Yassm.Format.formatRateField(metrics.networkTxKib)
+            });
+        }
+
+        if (ctx.loadOtherTasks === true) {
+            // Global counts from the process snapshot: one task per
+            // process, one thread per thread. They stay empty until the
+            // first snapshot lands (a machine always has at least one).
+            const tasks = Number(ctx.taskCount) || 0;
+            const threads = Number(ctx.threadCount) || 0;
+
+            otherRows.push({
+                label: Yassm.I18n.t("row.tasks"),
+                value: tasks > 0 ? String(tasks) : dimMark + "--" + dimEndMark
+            });
+            otherRows.push({
+                label: Yassm.I18n.t("row.threads"),
+                value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark
+            });
+        }
+
+        // The busiest processes close the Other metrics section. They come
+        // per PID, one row each, so the pid can sit in its own column; the
+        // arrays are empty until a snapshot lands.
+        const topCpuRows = ctx.loadTopCpu === true ? (ctx.topCpuPids || []).slice(0, 5) : [];
+        const topRamRows = ctx.loadTopRam === true ? (ctx.topRamPids || []).slice(0, 5) : [];
+        // Fixed columns: the pid cannot shift when a 4-digit process
+        // replaces a 7-digit one, and a name or a value cannot redraw the
+        // table on its own. 15 cells is the process tables' name field;
+        // 7 covers the Linux pid range.
+        const topName = function (name) {
+            const text = safeText(name);
+
+            return text.length >= 15 ? text.slice(0, 14) + "…" : text.padEnd(15);
+        };
+        const topCpuValue = function (row) {
+            return (Math.round(perCorePercent(row.value)) + "%").padStart(4);
+        };
+        const topRamValue = function (row) {
+            return Yassm.Format.formatKib(row.value).padStart(7);
+        };
+        const topLabel = function (row) {
+            return topName(row.name) + "  " + String(row.pid).padStart(7);
+        };
+
+        if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {
+            lines.push("");
+            lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));
+
+            let otherFloor = Math.max(linesFloor(lines), Number(blockWidthChars) || 0, loadFloor);
+
+            for (let i = 0; i < otherRows.length; i++) {
+                otherFloor = Math.max(otherFloor, otherRows[i].label.length + 3 + otherRows[i].value.length);
+            }
+
+            for (let i = 0; i < topCpuRows.length; i++) {
+                otherFloor = Math.max(otherFloor, topLabel(topCpuRows[i]).length + 3 + topCpuValue(topCpuRows[i]).length);
+            }
+
+            for (let i = 0; i < topRamRows.length; i++) {
+                otherFloor = Math.max(otherFloor, topLabel(topRamRows[i]).length + 3 + topRamValue(topRamRows[i]).length);
+            }
+
+            for (let i = 0; i < otherRows.length; i++) {
+                lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
+            }
+
+            if (topCpuRows.length > 0) {
+                lines.push("");
+                // A label, not a section: left-aligned, no icon or rule.
+                lines.push(boldMark + Yassm.I18n.t("head.top_cpu"));
+
+                for (let i = 0; i < topCpuRows.length; i++) {
+                    lines.push(spreadCells(topLabel(topCpuRows[i]), topCpuValue(topCpuRows[i]), otherFloor));
                 }
             }
 
-            rows.push({
-                label: dateLabel,
-                value: dateText,
+            if (topRamRows.length > 0) {
+                lines.push("");
+                lines.push(boldMark + Yassm.I18n.t("head.top_ram"));
+
+                for (let i = 0; i < topRamRows.length; i++) {
+                    lines.push(spreadCells(topLabel(topRamRows[i]), topRamValue(topRamRows[i]), otherFloor));
+                }
+            }
+        }
+
+        insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%", undefined, undefined, Math.max(loadFloor, Number(blockWidthChars) || 0));
+
+        return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));
+    }
+
+    function memoryTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        // The cache is part of the reading, not of the extended detail: it
+        // is the memory the kernel is holding for reuse.
+        const labels = [Yassm.I18n.t("row.total"), Yassm.I18n.t("row.used"), Yassm.I18n.t("row.available"), Yassm.I18n.t("row.cache")];
+        const values = [Yassm.Format.formatKibAsGib(metrics.memoryTotalKb), Yassm.Format.formatKibAsGib(metrics.memoryUsedKb), Yassm.Format.formatKibAsGib(metrics.memoryAvailableKb), Yassm.Format.formatKibAsGib(metrics.memoryCacheKb)];
+
+
+        if (ctx.showExtended) {
+            // Buffer and Shared close the block, dimmed: both are parts of
+            // the cache pool, not totals of their own.
+            labels.push(Yassm.I18n.t("row.buffer"));
+            values.push(Yassm.Format.formatKibAsGib(metrics.memoryBuffersKb));
+
+            labels.push(Yassm.I18n.t("row.shared"));
+            values.push(Yassm.Format.formatKibAsGib(metrics.memorySharedKb));
+
+        }
+        const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
+        const table = withProcesses ? processTable(ctx.processMemory, true, 10) : [];
+        const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0) : 0;
+        const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
+        // Fixed columns: the process list follows the bar refresh and the
+        // values must not shift when the longest name or value changes.
+        const nameWidth = 15;
+        const valueWidth = 10;
+
+        const lines = [];
+
+        if (withProcesses && ctx.processMemory.length > 0) {
+            lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
+            lines.push(userSummaryLine(ctx.processMemorySelfKb, ctx.processMemoryRootKb, ctx.processMemoryOtherKb, true));
+            lines.push("");
+        }
+
+        // The graph opens the tooltip: the usage split reads under it.
+        const memoryGraphAt = 0;
+
+        lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("head.data"));
+
+        // htop does not use MemAvailable: it subtracts MemFree, Buffers,
+        // Cached and SReclaimable, then adds Shmem back. Shows next to the
+        // kernel's "used" figure so the two definitions can be compared.
+        const htopUsedKb = Math.max(0, metrics.memoryTotalKb - metrics.memoryFreeKb - metrics.memoryCacheKb - metrics.memoryBuffersKb + metrics.memorySharedKb);
+
+        const htopText = Yassm.Format.formatKibAsGib(htopUsedKb);
+
+        // The htop figure rides in a second value column: it fits the bar
+        // tooltip, not the desktop bubble's two-column grid.
+        if (ctx.showExtended && ctx.desktop !== true) {
+            // Tiny caption centred over the extra column's value: the
+            // padding stays in the body font, only "htop" is small, so the
+            // position is exact.
+            const columnStart = nameWidth + 2 + valueWidth + 2;
+            const captionPad = columnStart + valueWidth - htopText.length + Math.floor((htopText.length - 4) / 2);
+
+            lines.push("".padEnd(captionPad) + smallMark + "htop" + smallEndMark);
+        }
+
+        if (ctx.desktop === true) {
+            // The desktop bubble reads the same four figures in two
+            // columns, paired left to right; the extended rows (buffer,
+            // shared) follow in the same grid.
+            let gridName = 0;
+            let gridValue = 0;
+
+            for (let i = 0; i < labels.length; i++) {
+                gridName = Math.max(gridName, labels[i].length);
+                gridValue = Math.max(gridValue, values[i].length);
+            }
+
+            const gridCell = function (index) {
+                const text = labels[index].padEnd(gridName) + "  " + values[index].padStart(gridValue);
+
+                return text;
+            };
+            for (let i = 0; i < labels.length; i += 2) {
+                const left = gridCell(i);
+
+                lines.push(i + 1 < labels.length ? spreadCells(left, gridCell(i + 1)) : left);
+            }
+        } else if (!ctx.showExtended) {
+            // Bar tooltip, default view: two columns, the label at the
+            // left edge and the size on the graph's right edge, like the
+            // other readings.
+            const floor = Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0, ramMinWidth);
+
+            for (let i = 0; i < labels.length; i++) {
+                lines.push(spreadCells(labels[i], values[i].padStart(valueWidth), floor));
+            }
+        } else {
+            for (let i = 0; i < labels.length; i++) {
+                const base = labels[i].padEnd(nameWidth) + "  " + values[i].padStart(valueWidth);
+
+                if (i === 1) {
+                    lines.push(base + "  " + htopText.padStart(valueWidth));
+                } else {
+                    lines.push(base);
+                }
+            }
+        }
+
+        if (ctx.showExtended) {
+            lines.push("");
+            lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
+
+            const ramPressureWidth = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), ramMinWidth);
+            const pressure = pressureRows(metrics.memoryPressure10, metrics.memoryPressure60, metrics.memoryPressure300, metrics.memoryPressureFull10, metrics.memoryPressureFull60, metrics.memoryPressureFull300, true, ramPressureWidth);
+
+            for (let i = 0; i < pressure.length; i++) {
+                lines.push(pressure[i]);
+            }
+        }
+
+        // Optional swap readings under the RAM bubble. They follow the
+        // Swap module's own Extended choice, since these are the rows its
+        // tooltip would show; the graph and the section titles stay out.
+        if (ctx.swapInRam === true) {
+            const swapExtended = ctx.extendedModules && Object.prototype.hasOwnProperty.call(ctx.extendedModules, "swap")
+                ? ctx.extendedModules.swap === true
+                : ctx.showExtended === true;
+            // The process table is the widest part of the bubble; its
+            // reserve is known before the rows are appended, so the swap
+            // values end on the same column. A row with an owner has two
+            // gaps of its own, which the min gap of 3 in spreadCells
+            // widens past rowWidth: the owner column is the real edge.
+            const ownerRowWidth = withProcesses && table.ownerWidth > 0 ? nameWidth + 2 + valueWidth + 3 + table.ownerWidth : 0;
+            const swapFloor = Math.max(linesFloor(lines), ramMinWidth, ownerRowWidth);
+            const swapLines = swapRows(ctx, swapExtended, false, swapFloor);
+
+            if (swapLines.length > 0) {
+                lines.push("");
+                lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("title.swap"));
+
+                for (let i = 0; i < swapLines.length; i++) {
+                    lines.push(swapLines[i]);
+                }
+            }
+        }
+
+        // The process section is the process table and the kernel row:
+        // the desktop widget hides the whole block, header included.
+        if (withProcesses && (showKernel || ctx.processMemory.length > 0)) {
+            lines.push("");
+            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
+        }
+
+        if (withProcesses && showKernel) {
+            lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+        }
+
+        if (withProcesses && ctx.processMemory.length > 0) {
+            appendTableRows(lines, table, nameWidth, valueWidth);
+        }
+
+        insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"), 0, false, undefined, undefined, undefined, "%");
+
+        // The reserve covers the owner split and the process table, both
+        // bar-only: a desktop bubble hides them, so reserving their width
+        // there only made the stack wider than its content.
+        return tooltipBlock(Yassm.I18n.t("title.ram"), lines.join("\n"), ramMinWidth);
+    }
+
+    function swapTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        const swapLines = swapRows(ctx, ctx.showExtended === true, true);
+
+        insertGraph(swapLines, 0, metrics.swapTotalKb > 0 ? metrics.swapHistory : [], Yassm.I18n.t("title.swap"), 0, false, undefined, undefined, undefined, "%");
+
+        return tooltipBlock(Yassm.I18n.t("title.swap"), swapLines.join("\n"));
+    }
+
+    function diskTooltip(withProcesses, ctx) {
+        return mountsTooltip(withProcesses, ctx);
+    }
+
+    function cpuTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        const cores = metrics.corePercents || [];
+        const lines = [];
+
+        // Hidden until the first pair of snapshots lands: before that the
+        // split is a meaningless row of zeros.
+        if (withProcesses && ctx.processCpu.length > 0) {
+            lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
+            lines.push(userSummaryLine(ctx.processCpuSelf, ctx.processCpuRoot, ctx.processCpuOther, false));
+            lines.push("");
+        }
+
+        // The graph opens the tooltip: the usage split reads under it.
+        const graphAt = 0;
+        const table = withProcesses ? processTable(ctx.processCpu, false, 6) : [];
+        const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
+
+        if (cores.length > 0) {
+            const frequencies = ctx.showExtended ? (metrics.coreFreqMhz || []) : [];
+
+            lines.push(centeredMark + ctx.iconCpu + " " + Yassm.I18n.t("head.cores"));
+
+            if (ctx.coreDisplay === "pulse") {
+                // One height-coded bar per core on a sparkline; a wider
+                // core set wraps into several lines, still one bar each.
+                // When Extended data is on, the frequency (GHz) sits under
+                // its core, in the same three-column cell as the bar.
+                // Two rows of blocks per core: sixteen levels instead of
+                // eight, so a mid-range core is not flattened to one cell.
+                const blocks = " ▁▂▃▄▅▆▇█";
+                const target = Math.max(Number(blockWidthChars) || 0, Number(ctx.graphWidthChars) || 0, linesFloor(lines), cpuMinWidth);
+                const labelWidth = cores.length >= 100 ? 3 : 2;
+                const subscripts = "₀₁₂₃₄₅₆₇₈₉";
+                // One separator column per core: two digits plus a gap in
+                // text mode, three GHz characters plus a gap when the
+                // frequency is shown.
+                const cellWidth = labelWidth + 1;
+                // Up to twelve cores stay on one line even when the
+                // frequency column makes it a little wider than the graph:
+                // the bar tooltip is already wide enough for its process
+                // table. More than twelve falls back to balanced rows.
+                const maxPerLine = Math.max(1, Math.floor((target + 1) / cellWidth));
+                const fitAll = cores.length <= 12 ? cores.length : maxPerLine;
+                const rowCount = Math.max(1, Math.ceil(cores.length / fitAll));
+                const perLine = Math.max(1, Math.ceil(cores.length / rowCount));
+
+                for (let start = 0; start < cores.length; start += perLine) {
+                    const end = Math.min(cores.length, start + perLine);
+                    const count = end - start;
+                    let topBars = "";
+                    let bottomBars = "";
+                    let labels = "";
+
+                    for (let i = start; i < end; i++) {
+                        const percent = Math.max(0, Math.min(100, Number(cores[i]) || 0));
+                        // A non-zero core keeps at least one block; only a
+                        // true zero has no bar.
+                        const level = percent > 0 ? Math.max(1, Math.round(percent * 16 / 100)) : 0;
+                        // Subscript digits are much smaller but share the
+                        // monospace advance, so they stay under the bar.
+                        const label = String(i + 1).padStart(labelWidth, "0").replace(/[0-9]/g, function (digit) {
+                            return subscripts.charAt(Number(digit));
+                        });
+
+                        // A bar spans the label width, so a two-digit core
+                        // number stays centred over its bar; the cell adds
+                        // one separating space.
+                        const barWidth = labelWidth;
+
+                        topBars += blocks.charAt(Math.max(0, level - 8)).repeat(barWidth) + " ".repeat(cellWidth - barWidth);
+                        bottomBars += blocks.charAt(Math.min(8, level)).repeat(barWidth) + " ".repeat(cellWidth - barWidth);
+                        labels += label + " ".repeat(cellWidth - label.length);
+                    }
+
+                    if (start > 0) {
+                        lines.push("");
+                    }
+
+                    // The block is the cell grid; centre it in the bubble
+                    // instead of hugging the left edge.
+                    // A twelve-core line may be a little wider than the
+                    // graph; centre it on the wider of the two. The last
+                    // frequency line reserves room for the GHz unit at its
+                    // far end.
+                    const groupTarget = Math.max(target, count * cellWidth);
+                    const indent = Math.max(0, Math.floor((groupTarget - count * cellWidth) / 2));
+                    const offset = " ".repeat(indent);
+
+                    lines.push(offset + coreBarMark + topBars + coreBarEndMark);
+                    lines.push(offset + coreBarMark + bottomBars + coreBarEndMark);
+                    // The core numbers are labels: normal size, so they
+                    // stay on the cell grid the bars are drawn on.
+                    lines.push(offset + labels);
+
+                }
+            } else {
+            let frequencyWidth = 0;
+
+            for (let i = 0; i < frequencies.length; i++) {
+                const mhz = Number(frequencies[i]);
+
+                if (Number.isFinite(mhz) && mhz > 0) {
+                    frequencyWidth = Math.max(frequencyWidth, String(Math.round(mhz)).length);
+                }
+            }
+
+            // Without the MHz column there is room for four columns. The
+            // extended view keeps the wider two-column cells with a
+            // frequency per core.
+            const columns = ctx.showExtended ? Math.max(2, Math.ceil(cores.length / 10)) : Math.min(4, cores.length);
+            const rows = Math.ceil(cores.length / columns);
+            const labelWidth = cores.length >= 100 ? 3 : 2;
+
+            // The columns fill the available width: the extra space is
+            // shared between the gaps, the first cell staying at the left
+            // edge and the last ending at the right one. The pipe stays
+            // between the columns.
+            const visible = function (text) {
+                return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            };
+            const coreTarget = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth);
+            const gapWidth = ctx.showExtended ? 3 : 2;
+            const coreRow = function (cells) {
+                let base = 0;
+                let line = "";
+
+                for (let i = 0; i < cells.length; i++) {
+                    base += visible(cells[i]);
+                }
+
+                const gaps = Math.max(0, cells.length - 1);
+                const target = Math.max(coreTarget, base + gaps * gapWidth);
+                const extra = target - base - gaps * gapWidth;
+                const per = gaps > 0 ? Math.floor(extra / gaps) : 0;
+                let rest = gaps > 0 ? extra - per * gaps : 0;
+
+                if (cells.length > 0) {
+                    line = cells[0];
+                }
+
+                for (let i = 1; i < cells.length; i++) {
+                    const add = per + (rest > 0 ? 1 : 0);
+
+                    if (rest > 0) {
+                        rest -= 1;
+                    }
+
+                    line += " ".repeat(1 + add) + (ctx.showExtended ? "│ " : "│") + cells[i];
+                }
+
+                return line;
+            };
+
+            for (let row = 0; row < rows; row++) {
+                const cells = [];
+
+                for (let column = 0; column < columns; column++) {
+                    const index = column * rows + row;
+
+                    if (index < cores.length) {
+                        cells.push(coreEntry(String(index + 1), cores[index], labelWidth, frequencies[index], frequencyWidth));
+                    }
+                }
+
+                lines.push(coreRow(cells));
+            }
+            }
+        }
+
+        if (ctx.showExtended) {
+            lines.push("");
+            lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.pressure"));
+
+            const pressureWidth = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth);
+
+            lines.push(pressureLine(metrics.cpuPressure10, metrics.cpuPressure60, metrics.cpuPressure300, pressureWidth));
+        }
+
+        const showKernel = ctx.showExtended;
+        const kernelValue = showKernel ? metrics.kernelPercent.toFixed(1) + "%" : "";
+        const nameWidth = 15;
+        const valueWidth = 6;
+
+        // The process section is the process table and the kernel row:
+        // the desktop widget hides the whole block, header included.
+        if (withProcesses && (showKernel || ctx.processCpu.length > 0)) {
+            if (lines.length > 0) {
+                lines.push("");
+            }
+
+            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
+
+            if (showKernel) {
+                lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+            }
+
+            if (ctx.processCpu.length > 0) {
+                appendTableRows(lines, table, nameWidth, valueWidth);
+            }
+        }
+
+        insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"), 0, false, undefined, undefined, undefined, "%");
+
+        return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), cpuMinWidth);
+    }
+
+    function gpuTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        const headRows = [
+            {
+                label: Yassm.I18n.t("gpu.usage"),
+                value: Yassm.SystemMetrics.gpu === null ? Yassm.I18n.t("common.unavailable") : Math.round(Yassm.SystemMetrics.gpu) + "%",
+            }
+        ];
+
+        if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx" && Yassm.SystemMetrics.gpuPowerMw > 0) {
+            headRows.push({
+                label: Yassm.I18n.t("gpu.power"),
+                value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--"
+            });
+        }
+
+        // Memory is its own block: driver-side allocations and the buffers
+        // the applications asked for ("objects").
+        const memoryRows = [];
+
+        if (Yassm.SystemMetrics.gpuMemoryPath !== "") {
+            memoryRows.push({
+                label: Yassm.I18n.t("gpu.objects"),
+                value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--"
+            });
+            // Both shares are one reading, in both views: the bar tooltip
+            // stacks them, the desktop bubble keeps them on one line.
+            memoryRows.push({
+                label: Yassm.I18n.t("gpu.driver"),
+                value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--"
+            });
+        }
+
+        // On the desktop bubble, the usage value is already in the title.
+        // With extended data off the usage section would repeat it alone,
+        // so drop that section there only.
+        const skipUsage = ctx.desktop === true && !ctx.showExtended;
+
+        // One label and value column for both blocks, so Usage's value
+        // sits under Objects' and Power's under Driver's.
+        let gpuLabelWidth = 0;
+        let gpuValueWidth = 0;
+
+        if (!skipUsage) {
+            for (let i = 0; i < headRows.length; i++) {
+                gpuLabelWidth = Math.max(gpuLabelWidth, headRows[i].label.length);
+                gpuValueWidth = Math.max(gpuValueWidth, headRows[i].value.length);
+            }
+        }
+
+        for (let i = 0; i < memoryRows.length; i++) {
+            gpuLabelWidth = Math.max(gpuLabelWidth, memoryRows[i].label.length);
+            gpuValueWidth = Math.max(gpuValueWidth, memoryRows[i].value.length);
+        }
+
+        const lines = [];
+        const gpuGraphAt = 0;
+        const gpuCell = function (row) {
+            return row.label.padEnd(gpuLabelWidth) + "  " + row.value.padStart(gpuValueWidth);
+        };
+
+        if (!skipUsage) {
+            lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(headRows.length));
+
+            if (headRows.length === 2) {
+                // Both surfaces, extended: usage and power as one
+                // two-column line, the label at the left edge and the
+                // power at the right one.
+                const gpuFloor = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+
+                lines.push(spreadCells(gpuCell(headRows[0]), gpuCell(headRows[1]), gpuFloor));
+            } else {
+                for (let i = 0; i < headRows.length; i++) {
+                    lines.push(gpuCell(headRows[i]));
+                }
+            }
+        }
+
+        if (memoryRows.length > 0) {
+            // Only separate the blocks when the usage block is there; on
+            // the desktop without extended data the memory block follows
+            // the graph directly, like the other modules.
+            if (lines.length > 0) {
+                lines.push("");
+            }
+
+            lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("gpu.memory"));
+
+            if (memoryRows.length === 2) {
+                // The two figures are one reading: both surfaces keep them
+                // on a single line, the bar tooltip on the graph width.
+                const gpuFloor = Math.max(Number(ctx.graphWidthChars) || 0, linesFloor(lines));
+
+                lines.push(spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor));
+            } else {
+                for (let i = 0; i < memoryRows.length; i++) {
+                    lines.push(gpuCell(memoryRows[i]));
+                }
+            }
+        }
+
+        insertGraph(lines, gpuGraphAt, Yassm.SystemMetrics.gpu === null ? [] : Yassm.SystemMetrics.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, Yassm.SystemMetrics.gpuHistoryLength, "%");
+
+        return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
+    }
+
+    function netTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+
+        if (!metrics.hasNetwork) {
+            return tooltipBlock(Yassm.I18n.t("title.net"), Yassm.I18n.t("common.unavailable"));
+        }
+
+        const ifaceIcon = metrics.activeWifi ? ctx.iconWifi : ctx.iconEthernet;
+        const lines = [centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io")];
+
+        // The interface rows are built before the I/O lines so the block
+        // width can be reserved once: a long SSID makes the address table
+        // wider than the graph, and the earlier lines must still end on the
+        // same right edge.
+        const ifaceRows = [];
+
+        ifaceRows.push({
+            label: Yassm.I18n.t("net.lan"),
+            value: metrics.ifaceIpv4 !== "" ? masked(metrics.ifaceIpv4) : "--"
+        });
+
+        // The WAN address belongs to the default view on both surfaces:
+        // it is the address the machine is seen as from outside, not an
+        // extended detail.
+        const wanFlag = Yassm.Format.countryFlag(metrics.wanCountry);
+
+        // A flag glyph is narrower than two monospace cells (1.77 measured),
+        // which leaves a justified cell a pixel short. The desktop grid
+        // drops it; the bar tooltip keeps it. The flag goes before the
+        // address: trailing, it pushed the WAN IP a couple of cells off the
+        // right-aligned address column.
+        // The WAN value is shared in SystemMetrics but belongs to the
+        // widget that requested the lookup: an opted-out instance never
+        // shows another instance's address.
+        const wanEnabled = ctx.wanLookup === true;
+        const wanPlain = wanEnabled && !(ctx.desktop === true && !ctx.showExtended) ? wanFlag : "";
+
+        ifaceRows.push({
+            label: Yassm.I18n.t("net.wan"),
+            value: wanEnabled && metrics.wanIp !== "" ? (wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp) : "--"
+        });
+
+        if (ctx.showExtended) {
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.gateway"),
+                value: metrics.gatewayV4 !== "" ? masked(metrics.gatewayV4) : "--"
+            });
+        }
+
+        // The interface name only earns its row next to the extended data
+        // (gateway, radio details); with LAN, WAN and SSID alone it
+        // just repeats "wlan0" or "eth0".
+        if (ctx.showExtended) {
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.iface"),
+                value: metrics.networkInterface
+            });
+        }
+
+        if (metrics.activeWifi) {
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.ssid"),
+                value: metrics.wifiSsid !== "" ? masked(metrics.wifiSsid, true) : Yassm.I18n.t("common.hidden_ssid"),
+                // The SSID is a text value: one `value` run, never split
+                // on its digits.
                 typed: "value"
             });
+        }
 
-            if (ctx.showExtended) {
-                rows.push({
-                    label: Yassm.I18n.t("uptime.update"),
-                    value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown"),
-                    typed: "value"
-                });
+        if (metrics.activeWifi) {
+            // The band follows the SSID: on the desktop the two share one
+            // line, and on a wired link neither row exists.
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.band"),
+                value: metrics.wifiFreqMhz > 0 ? Yassm.Format.formatBand(metrics.wifiFreqMhz) : "--"
+            });
+        }
+
+        if (ctx.showExtended && metrics.activeWifi) {
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.signal"),
+                value: metrics.wifiLevel < 0 ? Math.round(metrics.wifiLevel) + " dBm" : "--"
+            });
+        }
+
+        const netWidth = function (text) {
+            return String(text).replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+        };
+        let barLabelWidth = 0;
+        let barValueWidth = 0;
+
+        for (let i = 0; i < ifaceRows.length; i++) {
+            barLabelWidth = Math.max(barLabelWidth, ifaceRows[i].label.length);
+            barValueWidth = Math.max(barValueWidth, netWidth(ifaceRows[i].value));
+        }
+
+        // The external probe is a separate opt-in: the row reads the
+        // shipped gateway sample unless this widget asked for omarchy.org.
+        const externalPing = ctx.externalPing === true;
+        const latencyText = function () {
+            if (externalPing) {
+                return metrics.externalPingMeasured ? (metrics.externalPingMs > 0 ? Math.round(metrics.externalPingMs) + " ms" : "KO") : "--";
             }
 
-            let width = 0;
+            return metrics.pingMeasured ? (metrics.pingMs > 0 ? Math.round(metrics.pingMs) + " ms" : "KO") : "--";
+        };
+        const ioReserve = Math.max(
+            netWidth("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum"))),
+            netWidth("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")))
+        );
+        const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
+        const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
+        // The widest line wins the bubble; laying every bar row out on
+        // this floor keeps the I/O rows, the latency and the interface
+        // table flush with the same right edge.
+        const netFloor = function () {
+            return Math.max(
+                linesFloor(lines),
+                Number(ctx.graphWidthChars) || 0,
+                ioReserve,
+                latencyReserve,
+                ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0
+            );
+        };
 
-            for (let i = 0; i < rows.length; i++) {
-                width = Math.max(width, rows[i].label.length + 3 + rows[i].value.length);
+        // One target for the I/O rows, the latency, the interface table
+        // and the graph captions. The six extra cells are the ruler's
+        // margin labels: no centred table lives in this bubble.
+        const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 8);
+
+        if (ctx.desktop === true) {
+            // Two columns on the desktop bubble, extended or not: download
+            // at the left edge, upload at the right one. "cum" on both
+            // surfaces: the line is already the widest thing in the bubble.
+            // The bar keeps its two rows.
+            // Fixed fields: the rate switches K/M/G every few ticks and a
+            // cumulative gains a digit. A varying width would resize the
+            // whole desktop stack once a second; formatRate is always
+            // three digits plus a unit, and the cum cell keeps a fixed
+            // width (the label's length plus 14) and hugs the right edge.
+            const ioCell = function (arrow, rate, total) {
+                return arrow + " " + Yassm.Format.formatRate(rate) + "/s " + Yassm.Format.formatSessionCompact(total, Yassm.I18n.t("common.cum"));
+            };
+
+            // One space between the two directions: the arrows and units
+            // already separate them, and the column drops from 45 to 43.
+            // Only the upload arrow is dimmed, like the plot's top half.
+            lines.push(spreadCells(ioCell("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioCell(dimMark + "↑" + dimEndMark, metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1));
+        } else {
+            lines.push(spreadCells("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib), Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
+            // Only the arrow glyph takes the plot's dim run: the upload
+            // half of the graph is dimmed, so the legend maps onto it at a
+            // glance while the readings stay fully legible.
+            lines.push(spreadCells(dimMark + "↑" + dimEndMark + " " + Yassm.Format.formatRateField(metrics.networkTxKib), Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
+        }
+
+        // The latency is a default reading, like the addresses: it needs
+        // the ping capability, not extended data.
+        if (ctx.hasPing) {
+            const latency = latencyText();
+
+            lines.push("");
+            lines.push(centeredMark + ctx.iconUptime + " " + Yassm.I18n.t("head.latency"));
+            // Desktop default view: host at the left edge, reading at the
+            // right one, like the other data blocks.
+            lines.push(spreadCells(latencyHost, latency, netBlock));
+        }
+
+        lines.push("");
+        lines.push(centeredMark + ifaceIcon + " " + Yassm.I18n.t("head.interface"));
+
+        // The bubble width is shared and fixed, so a value landing late
+        // (ip, route files, WAN lookup, `iw`) cannot resize it.
+
+        if (ctx.desktop === true && !ctx.showExtended) {
+            // The desktop default view pairs the addresses: LAN at the left
+            // edge, WAN at the right one, then a lone row (SSID) if any.
+            // The label field follows the rows shown, not the extended set.
+            let gridLabelWidth = 0;
+            let gridValueWidth = 0;
+
+            for (let i = 0; i < ifaceRows.length; i++) {
+                gridLabelWidth = Math.max(gridLabelWidth, ifaceRows[i].label.length);
+                gridValueWidth = Math.max(gridValueWidth, String(ifaceRows[i].value).length);
             }
 
-            const lines = [];
+            // Fixed-width cells with the value right-aligned, like the RAM
+            // grid: both pairs share the same left edge for the right
+            // column, and every value ends on the bubble edge.
+            const cell = function (index) {
+                const row = ifaceRows[index];
+                const text = row.label.padEnd(gridLabelWidth) + "  " + typedValue(row, String(row.value).padStart(gridValueWidth));
 
-            for (let i = 0; i < rows.length; i++) {
-                const text = spreadCells(rows[i].label, typedValue(rows[i], String(rows[i].value)), width);
+                return text;
+            };
+
+            const gridFloor = netBlock;
+
+            for (let i = 0; i < ifaceRows.length; i += 2) {
+                const left = cell(i);
+
+                lines.push(i + 1 < ifaceRows.length ? spreadCells(left, cell(i + 1), netBlock) : left);
+            }
+        } else if (ctx.desktop !== true) {
+            // Bar tooltip: one row per interface entry. The label stays at
+            // the left edge and the value is right-aligned in a column
+            // anchored to the right edge of the block, like the machine
+            // pair's right-hand value.
+            //
+            // Widths are counted in displayed cells, not UTF-16 units: a
+            // flag is one surrogate pair per regional indicator, so its
+            // four units render as two cells. Using .length here pushed
+            // every address two cells off the shared right edge.
+            const padStartCells = function (text, width) {
+                return " ".repeat(Math.max(0, width - netWidth(text))) + String(text);
+            };
+            const valueStart = Math.max(barLabelWidth + 2, netBlock - barValueWidth);
+
+            for (let i = 0; i < ifaceRows.length; i++) {
+                const text = ifaceRows[i].label.padEnd(valueStart) + typedValue(ifaceRows[i], padStartCells(ifaceRows[i].value, barValueWidth));
 
                 lines.push(text);
             }
+        } else {
+            // Desktop extended: one row per entry, the label at the left
+            // edge and the value against the bubble's right edge. The
+            // target includes the widest row: a longer WAN address must not
+            // leave the LAN and gateway values short of the same edge.
+            let ifaceRowWidth = 0;
+
+            for (let i = 0; i < ifaceRows.length; i++) {
+                ifaceRowWidth = Math.max(ifaceRowWidth, ifaceRows[i].label.length + 3 + netWidth(String(ifaceRows[i].value)));
+            }
+
+            const ifaceFloor = Math.max(netBlock, ifaceRowWidth);
+
+            for (let i = 0; i < ifaceRows.length; i++) {
+                const text = spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor);
+
+                // "--" means the value is not available on this link (no
+                // gateway, WAN lookup pending, radio details off): dim the
+                // row instead of letting it read like a real address.
+                lines.push(text);
+            }
+        }
+
+        insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror", undefined, netBlock);
+
+        return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
+    }
+
+    function powerTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+
+        if (!metrics.hasBattery && !metrics.hasPowerRail && !metrics.hasBrightness) {
+            return tooltipBlock(Yassm.I18n.t("title.power"), Yassm.I18n.t("common.unavailable"));
+        }
+
+        const lines = [];
+
+        // The pack rests on mains (threshold reached, or full) when it is
+        // plugged and not charging: no flow in either direction.
+        const packIdle = metrics.hasBattery && metrics.batteryPlugged && !metrics.batteryCharging;
+
+        // The machine pair is drawn after the battery block, but its width
+        // is needed first: the battery rows right-align on the same column,
+        // so a wider pair cannot leave them short of the block's right edge.
+        // A rail can read a few microwatts of noise while it is idle: below
+        // 0.05 W that is not a reading, so it prints "--" and dims.
+        const machineRows = metrics.hasPowerRail ? [
+            {
+                label: Yassm.I18n.t("power.system"),
+                value: metrics.hasSystemRail && metrics.systemPowerW >= 0.05 ? metrics.systemPowerW.toFixed(1) + " W" : "--",
+                },
+            {
+                label: Yassm.I18n.t("power.ac_input"),
+                value: metrics.acInputPowerW >= 0.05 ? metrics.acInputPowerW.toFixed(1) + " W" : "--",
+            }
+        ] : [];
+        let machinePairWidth = 0;
+
+        const machineLabel = Yassm.I18n.t(metrics.hasPowerRail && !metrics.hasSystemRail ? "head.machine_ac" : "head.machine");
+
+        // Each block opens with its plot; the heading doubles as the graph
+        // title, and is written plainly when no plot can be drawn (graphs
+        // off, or fewer than two samples).
+        const appendSection = function (icon, label, history, scale, secondHistory) {
+            const before = lines.length;
+
+            insertGraph(lines, lines.length, history, label, scale, false, secondHistory, undefined, undefined, "W", label);
+
+            if (lines.length === before) {
+                lines.push(centeredMark + icon + " " + label);
+            }
+        };
+        // The reserved block width can be wider than the current rows:
+        // it only grows (a state change must not resize the tooltip), so
+        // the rows have to reach it rather than stop at their own width.
+        const powerReserve = function () {
+            return ctx.desktop !== true ? Number(ctx.powerWidth) || 0 : 0;
+        };
+        const appendRows = function (rows) {
+            let valueWidth = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                valueWidth = Math.max(valueWidth, rows[i].label.length + 3 + rows[i].value.length);
+            }
+
+            // Every value ends on the block edge, on both surfaces: the
+            // labels stay at the left, the readings on the same column.
+            const barFloor = Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve());
+
+            for (let i = 0; i < rows.length; i++) {
+                const text = spreadCells(rows[i].label, rows[i].value, barFloor);
+
+                lines.push(text);
+            }
+        };
+
+        // Backlight levels are extended data. They belong to the machine
+        // block, which can exist for them alone on a laptop with neither a
+        // pack nor an SMC rail.
+        const brightnessRows = [];
+
+        if (ctx.showExtended) {
+            if (metrics.hasScreenBrightness) {
+                brightnessRows.push({
+                    label: Yassm.I18n.t("power.screen"),
+                    value: Math.round(metrics.screenBrightnessPercent) + "%"
+                });
+            }
+
+            if (metrics.hasKeyboardBrightness) {
+                brightnessRows.push({
+                    label: Yassm.I18n.t("power.keyboard"),
+                    value: Math.round(metrics.keyboardBrightnessPercent) + "%"
+                });
+            }
+        }
+
+        // One grid for the rail pair and the backlight pair: Screen sits
+        // under Total, Keyboard under Charger, and their values end on the
+        // same column. A wider label ("Keyboard") or value widens both.
+        let machineLabelWidth = 0;
+        // Reserve "14.6 W"/"Charger" widths: crossing 9.9 → 10.1 must not
+        // resize the tooltip.
+        let machineValueWidth = 6;
+        const machineGrid = machineRows.concat(brightnessRows);
+
+        for (let i = 0; i < machineGrid.length; i++) {
+            machineLabelWidth = Math.max(machineLabelWidth, machineGrid[i].label.length);
+            machineValueWidth = Math.max(machineValueWidth, machineGrid[i].value.length);
+        }
+
+        if (machineRows.length === 2) {
+            machinePairWidth = 2 * (machineLabelWidth + 2 + machineValueWidth) + 3;
+        }
+
+        if (metrics.hasBattery) {
+            const rows = [];
+            // While the pack is idle on mains, anything derived from its
+            // flow — a runtime, a smoothed rate — would only print "--",
+            // and the graph would be a flat line. Keep the readings that
+            // still describe the pack.
+            const state = batteryStateLabel(metrics.batteryStatus) + " (" + Math.round(metrics.batteryPercent) + "%)";
+
+            rows.push({
+                label: Yassm.I18n.t("battery.state"),
+                value: state
+            });
+
+            if (!packIdle) {
+                let remaining = "--";
+
+                if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
+                    remaining = Yassm.Format.formatDuration(metrics.batteryTimeToFull);
+                } else if (metrics.batteryTimeToEmpty > 0) {
+                    remaining = Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
+                }
+
+                rows.push({
+                    label: Yassm.I18n.t("battery.remaining_time"),
+                    value: remaining
+                });
+            }
+
+            // How long the current state has lasted: charging, on mains, or
+            // on battery. The sampler stamps each change, UPower exposes none.
+            let since = 0;
+            let sinceLabel = "";
+
+            if (metrics.batteryCharging && metrics.batteryChargingSince > 0) {
+                since = metrics.batteryChargingSince;
+                sinceLabel = Yassm.I18n.t("battery.charging_since");
+            } else if (metrics.batteryStateSince > 0) {
+                since = metrics.batteryStateSince;
+                sinceLabel = Yassm.I18n.t(metrics.batteryPlugged ? "battery.on_mains_since" : "battery.on_battery_since");
+            }
+
+            if (since > 0) {
+                rows.push({
+                    label: sinceLabel,
+                    value: Yassm.Format.formatDuration((Date.now() - since) / 1000)
+                });
+            }
+
+            if (ctx.showExtended) {
+                // The instant power is the graph's newest sample: no row
+                // repeats it (and UPower's slower changeRate would disagree
+                // with the plot at every transition).
+                if (!packIdle) {
+                    // Smoothed rate and the runtime it implies: UPower's own
+                    // estimate is a running average too, and the two rarely
+                    // agree.
+                    const averageText = metrics.powerAverageW > 0 ? metrics.powerAverageW.toFixed(1) + " W" : "--";
+
+                    rows.push({
+                        label: Yassm.I18n.t("battery.average"),
+                        value: averageText,
+                        dim: averageText === "--"
+                    });
+
+                    const estimateText = metrics.batteryEstimateHours > 0 ? Yassm.Format.formatDuration(metrics.batteryEstimateHours * 3600) : "--";
+
+                    rows.push({
+                        label: Yassm.I18n.t("battery.estimate"),
+                        value: estimateText,
+                        dim: estimateText === "--"
+                    });
+                }
+
+                // The battery's own sysfs `temp`, the same file upowerd reads
+                // for `Temperature`; it needs no sensor scan. A hwmon sensor
+                // whose name mentions "batt" is only a fallback for packs
+                // that expose no temp file.
+                let batteryCelsius = Number(metrics.batteryTemperatureC) || 0;
+
+                if (!(batteryCelsius > 0)) {
+                    for (let i = 0; i < metrics.temperatures.length; i++) {
+                        if (metrics.temperatures[i].sensor.toLowerCase().indexOf("batt") >= 0) {
+                            batteryCelsius = metrics.temperatures[i].celsius;
+                            break;
+                        }
+                    }
+                }
+
+                if (batteryCelsius > 0) {
+                    rows.push({
+                        label: Yassm.I18n.t("battery.temperature"),
+                        value: Math.round(batteryCelsius) + "°C"
+                    });
+                }
+
+                const capacityText = metrics.batteryEnergyCapacityWh > 0 ? metrics.batteryEnergyCapacityWh.toFixed(1) + " Wh" : "--";
+
+                rows.push({
+                    label: Yassm.I18n.t("battery.energy_max"),
+                    value: capacityText
+                });
+                rows.push({
+                    label: Yassm.I18n.t("battery.cycles"),
+                    value: metrics.batteryCycles > 0 ? String(metrics.batteryCycles) : "--"
+                });
+                rows.push({
+                    label: Yassm.I18n.t("battery.health"),
+                    value: metrics.batteryHealth > 0 ? Math.round(metrics.batteryHealth) + "%" : "--"
+                });
+            }
+
+            const outHistory = metrics.powerOutHistory || [];
+            const inHistory = metrics.powerInHistory || [];
+            let powerPeak = 0;
+
+            for (let i = 0; i < outHistory.length; i++) {
+                powerPeak = Math.max(powerPeak, outHistory[i]);
+            }
+
+            for (let i = 0; i < inHistory.length; i++) {
+                powerPeak = Math.max(powerPeak, inHistory[i]);
+            }
+
+            if (packIdle) {
+                // Nothing flows: a plain heading keeps the block's name
+                // without drawing a dead graph.
+                lines.push(centeredMark + ctx.iconBatteryFull + " " + Yassm.I18n.t("head.battery"));
+            } else {
+                appendSection(ctx.iconBatteryFull, Yassm.I18n.t("head.battery"), outHistory, Math.max(5, Math.ceil(powerPeak / 5) * 5), inHistory);
+            }
+
+            if (ctx.desktop === true && !ctx.showExtended) {
+                // One line on the desktop bubble: how long the current
+                // source has lasted, with the level, then the runtime at
+                // the right edge. The extended view keeps the full rows.
+                const sinceText = since > 0 ? sinceLabel + " " + Yassm.Format.formatDuration((Date.now() - since) / 1000) : "";
+                const left = sinceText !== "" ? sinceText + " (" + Math.round(metrics.batteryPercent) + "%)" : state;
+                let right = "";
+
+                if (metrics.batteryStatus === "Charging" && metrics.batteryTimeToFull > 0) {
+                    right = Yassm.I18n.t("battery.full_in") + "  " + Yassm.Format.formatDuration(metrics.batteryTimeToFull);
+                } else if (!metrics.batteryPlugged && metrics.batteryTimeToEmpty > 0) {
+                    right = Yassm.I18n.t("battery.runtime") + "  " + Yassm.Format.formatDuration(metrics.batteryTimeToEmpty);
+                }
+
+                lines.push(right !== "" ? spreadCells(left, right) : left);
+            } else {
+                appendRows(rows);
+            }
+        }
+
+        if (metrics.hasPowerRail || brightnessRows.length > 0) {
+            if (lines.length > 0) {
+                lines.push("");
+            }
+
+            if (metrics.hasPowerRail) {
+                const history = metrics.systemPowerHistory || [];
+                let peak = 0;
+
+                for (let i = 0; i < history.length; i++) {
+                    peak = Math.max(peak, history[i]);
+                }
+
+                // With no total rail the plot is the charger input: say so
+                // instead of letting it pass for the machine's own draw
+                // (machineLabel is resolved with the pair above).
+
+                // One plot at a time on the desktop bubble: while the pack
+                // is active (discharging or charging), its graph is the
+                // story, so the machine plot yields and the heading stays
+                // plain. The machine plot returns when the pack rests on
+                // mains, and it is always there on a machine with no
+                // battery. The bar tooltip keeps both plots.
+                if (ctx.desktop === true && metrics.hasBattery && !packIdle) {
+                    lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
+                } else {
+                    appendSection(ctx.iconServer, machineLabel, history, Math.max(5, Math.ceil(peak / 5) * 5));
+                }
+
+                // The two rails are one reading: one line on both surfaces.
+                // The desktop bubble spreads the pair to its edges; the bar
+                // tooltip lands on the graph's width, so it reads as a real
+                // two-column line instead of a compact run.
+                const cell = function (row) {
+                    return row.label.padEnd(machineLabelWidth) + "  " + row.value.padStart(machineValueWidth);
+                };
+
+                lines.push(spreadCells(cell(machineRows[0]), cell(machineRows[1]), Math.max(linesFloor(lines), powerReserve())));
+            } else {
+                // No rail: the heading still names the block that carries
+                // the backlights.
+                lines.push(centeredMark + ctx.iconServer + " " + machineLabel);
+            }
+
+            // Screen and keyboard share one line, like the rail pair
+            // above: both surfaces keep the block's two edges, so the
+            // backlights read as one more row of the machine table.
+            if (brightnessRows.length === 2) {
+                const cell = function (row) {
+                    return row.label.padEnd(machineLabelWidth) + "  " + row.value.padStart(machineValueWidth);
+                };
+
+                lines.push(spreadCells(cell(brightnessRows[0]), cell(brightnessRows[1]), Math.max(linesFloor(lines), powerReserve())));
+            } else if (brightnessRows.length === 1) {
+                appendRows(brightnessRows);
+            }
+        }
+
+        // Reserve the width of the whole block: the machine draw crossing a
+        // digit must not resize the tooltip, and the battery state can be
+        // shorter than the pair. The reserve only grows.
+        const visible = function (text) {
+            return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+        };
+        let powerWidth = visible(Yassm.I18n.t("title.power"));
+
+        for (let i = 0; i < lines.length; i++) {
+            powerWidth = Math.max(powerWidth, visible(lines[i]));
+        }
+
+        const reservedPowerWidth = ctx.desktop !== true ? Math.max(powerWidth, Number(ctx.powerWidth) || 0) : 0;
+
+        if (ctx.desktop !== true && reservedPowerWidth > (Number(ctx.powerWidth) || 0) && typeof ctx.setPowerWidth === "function") {
+            const next = reservedPowerWidth;
+
+            Qt.callLater(function () {
+                ctx.setPowerWidth(next);
+            });
+        }
+
+        return tooltipBlock(Yassm.I18n.t("title.power"), lines.join("\n"), reservedPowerWidth);
+    }
+
+    function alertsTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        const systemUnits = metrics.failedSystemUnits || [];
+        const userUnits = metrics.failedUserUnits || [];
+        const zombies = metrics.zombieAlerts || [];
+        const missingDeps = metrics.missingRequiredDeps || [];
+        const lines = [];
+
+        if (missingDeps.length > 0) {
+            lines.push(centeredMark + ctx.iconAlert + " " + Yassm.I18n.t("head.missing"));
+
+            for (let i = 0; i < missingDeps.length; i++) {
+                const dep = missingDeps[i];
+                lines.push(labelRun(dep.name + " — " + Yassm.I18n.t("dep." + dep.name, dep.purpose)));
+            }
+        }
+
+        const unitRows = 15;
+        const unitName = function (value) {
+            const text = safeText(value);
+            return text.length > 60 ? text.slice(0, 59) + "…" : text;
+        };
+        const appendUnits = function (units, icon, title) {
+            if (units.length === 0) {
+                return;
+            }
+
+            if (lines.length > 0) {
+                lines.push("");
+            }
+
+            lines.push(centeredMark + icon + " " + title);
+
+            const shown = units.slice(0, unitRows);
+
+            for (let i = 0; i < shown.length; i++) {
+                lines.push(labelRun(unitName(shown[i])));
+            }
+
+            if (units.length > shown.length) {
+                const remaining = units.length - shown.length;
+                lines.push(smallMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_units", remaining) + smallEndMark);
+            }
+        };
+
+        appendUnits(systemUnits, ctx.iconServer, Yassm.I18n.t("head.systemd"));
+        appendUnits(userUnits, ctx.iconUser, Yassm.I18n.t("head.systemd_user"));
+
+        if (zombies.length > 0) {
+            if (lines.length > 0) {
+                lines.push("");
+            }
+
+            lines.push(centeredMark + ctx.iconGhost + " " + Yassm.I18n.t("head.zombie"));
+
+            // Aligned columns: pid, name, age, then the parent that is not
+            // reaping the child, which is the actionable bit.
+            //
+            // The list is capped: a leak can leave hundreds of zombies, and
+            // an unbounded table made the bubble taller than the screen
+            // (the popup does not scroll). The oldest come first, so the
+            // ones that need attention stay visible.
+            const zombieRows = 15;
+            const sorted = zombies.slice().sort(function (left, right) {
+                return right.age - left.age;
+            });
+            const shown = sorted.slice(0, zombieRows);
+            let zombiePidWidth = 0;
+            let zombieNameWidth = 0;
+            let zombieAgeWidth = 0;
+
+            for (let i = 0; i < shown.length; i++) {
+                zombiePidWidth = Math.max(zombiePidWidth, String(shown[i].pid).length);
+                zombieNameWidth = Math.max(zombieNameWidth, safeText(shown[i].name).length);
+                zombieAgeWidth = Math.max(zombieAgeWidth, Yassm.Format.formatDuration(shown[i].age).length);
+            }
+
+            for (let i = 0; i < shown.length; i++) {
+                const zombie = shown[i];
+
+                lines.push(String(zombie.pid).padStart(zombiePidWidth) + "  " + labelRun(safeText(zombie.name).padEnd(zombieNameWidth)) + "  " + Yassm.Format.formatDuration(zombie.age).padStart(zombieAgeWidth) + "  ← " + zombie.parentPid + " " + labelRun(safeText(zombie.parentName)));
+            }
+
+            if (sorted.length > shown.length) {
+                const remaining = sorted.length - shown.length;
+                lines.push(smallMark + "… " + String(remaining) + " " + Yassm.I18n.plural("alert.more_zombies", remaining) + smallEndMark);
+            }
+        }
+
+        // The four metric alerts are label/value rows, right-aligned on
+        // one column like every other reading: the sentence forms
+        // ("Usage / : 34%") left every value short of the edge, and a
+        // floor computed before the rows only saw the unit list.
+        const metricRows = [];
+
+        if (metrics.diskAlert) {
+            metricRows.push({
+                icon: ctx.iconDisk,
+                title: Yassm.I18n.t("head.disk"),
+                label: Yassm.I18n.t("alerts.disk_label"),
+                value: Math.round(metrics.diskPercent) + "%"
+            });
+        }
+
+        if (metrics.memoryAlert) {
+            metricRows.push({
+                icon: ctx.iconMemory,
+                title: Yassm.I18n.t("head.ram"),
+                label: Yassm.I18n.t("alerts.ram_label"),
+                value: Math.round(metrics.memoryPercent) + "%"
+            });
+        }
+
+        if (metrics.batteryHealthAlert) {
+            metricRows.push({
+                icon: ctx.iconBatteryEmpty,
+                title: Yassm.I18n.t("head.battery"),
+                label: Yassm.I18n.t("alerts.battery_label"),
+                value: Math.round(metrics.batteryHealth) + "%"
+            });
+        }
+
+        if (metrics.cpuAlert) {
+            metricRows.push({
+                icon: ctx.iconCpu,
+                title: Yassm.I18n.t("head.cpu"),
+                label: Yassm.I18n.t("alerts.cpu_label"),
+                value: Math.round(metrics.cpuPercent) + "%"
+            });
+        }
+
+        if (metrics.loadAlert) {
+            metricRows.push({
+                icon: ctx.iconLoadHigh,
+                title: Yassm.I18n.t("head.load"),
+                label: Yassm.I18n.t("alerts.load_label"),
+                value: Math.round(metrics.loadPercent) + "%"
+            });
+        }
+
+        const raiseLabel = Yassm.I18n.t("alerts.raise_label");
+        const raiseValue = Math.round(Number(metrics.alertSettings.age) || 0) + " s";
+        let alertFloor = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), raiseLabel.length + 3 + raiseValue.length);
+
+        for (let i = 0; i < metricRows.length; i++) {
+            alertFloor = Math.max(alertFloor, metricRows[i].label.length + 3 + metricRows[i].value.length);
+        }
+
+        for (let i = 0; i < metricRows.length; i++) {
+            const row = metricRows[i];
+
+            if (lines.length > 0) {
+                lines.push("");
+            }
+
+            lines.push(centeredMark + row.icon + " " + row.title);
+            lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);
+        }
+
+        // The delay is the same for the metric alerts and the zombies;
+        // systemd units do not wait. Say it once, in the same value column
+        // as the readings, so the block keeps one right edge.
+        if (metricRows.length > 0 || metrics.hasZombies) {
+            lines.push("");
+            lines.push(dimMark + spreadCells(raiseLabel, raiseValue, alertFloor) + dimEndMark);
+        }
+
+        return tooltipBlock(Yassm.I18n.t("title.alerts"), lines.join("\n"));
+    }
+
+    function uptimeTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        const bootLabel = Yassm.I18n.t("uptime.boot");
+        const dateLabel = Yassm.I18n.t("uptime.date");
+        const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
+
+        if (ctx.desktop === true && !ctx.showExtended) {
+            // Two lines on the desktop bubble keep it narrow: the time
+            // since install on the first, the installation date on the
+            // second, each value right-aligned at the bubble edge.
+            const ageDays = installAgeDays();
+            const ageText = ageDays >= 0 ? formatInstallAge(ageDays) : Yassm.I18n.t("common.unknown");
+            const lines = [
+                spreadCells(Yassm.I18n.t("uptime.age"), valueMark + ageText + valueEndMark),
+                spreadCells(dateLabel, valueMark + dateText + valueEndMark)
+            ];
 
             return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
         }
 
-        if (key === "packages") {
-            // Counts, not measurements: one row per ecosystem with its two
-            // readings, then the upgrade date the Uptime bubble already
-            // carries. A missing tool answers -1, drawn as a dash.
-            const rows = [
-                {
-                    label: Yassm.I18n.t("packages.pacman"),
-                    first: metrics.pacmanExplicit,
-                    firstUnit: Yassm.I18n.t("packages.explicit"),
-                    second: metrics.pacmanTotal,
-                    secondUnit: Yassm.I18n.t("packages.total"),
-                    // The asterisk ties the explicit count to the
-                    // repository-less footnote; it sits in the count field's
-                    // padding cell. ASCII keeps the body font's advance.
-                    mark: metrics.pacmanForeign > 0 ? "*" : ""
-                },
-                {
-                    label: Yassm.I18n.t("packages.flatpak"),
-                    first: metrics.flatpakUser,
-                    firstUnit: Yassm.I18n.t("packages.user"),
-                    second: metrics.flatpakSystem,
-                    secondUnit: Yassm.I18n.t("packages.system")
-                },
-                {
-                    label: Yassm.I18n.t("packages.mise"),
-                    first: metrics.miseUser,
-                    firstUnit: Yassm.I18n.t("packages.user"),
-                    second: metrics.miseSystem,
-                    secondUnit: Yassm.I18n.t("packages.system")
-                }
-            ];
-            let labelWidth = 0;
-
-            for (let i = 0; i < rows.length; i++) {
-                labelWidth = Math.max(labelWidth, rows[i].label.length);
+        // One row per reading on both surfaces: the label at the left
+        // edge and the value right-aligned at the right edge.
+        const rows = [
+            {
+                label: bootLabel,
+                value: Yassm.Format.formatUptimeLong(metrics.uptimeSeconds)
             }
+        ];
 
-            const count = function (value) {
-                return value >= 0 ? String(value) : "--";
-            };
-            // Four fixed fields so the grid holds whatever the numbers and the
-            // words do: label, count, first unit, then the second group. A
-            // unit is padded to its column, otherwise the right-hand counts
-            // drift with the longer word ("explicit" against "user").
-            const countWidth = 4;
-            let leftUnitWidth = 0;
-            let rightUnitWidth = 0;
+        if (ctx.showExtended) {
+            const ageDays = installAgeDays();
 
-            for (let i = 0; i < rows.length; i++) {
-                const mark = rows[i].mark ? rows[i].mark : "";
-
-                // The mark rides with its unit, so it counts in the column
-                // width: otherwise the starred row is one cell wider and the
-                // right-hand column shifts for that line only.
-                leftUnitWidth = Math.max(leftUnitWidth, rows[i].firstUnit.length + mark.length);
-                rightUnitWidth = Math.max(rightUnitWidth, rows[i].secondUnit.length);
-            }
-
-            // Build the table rows first: the whole block shares one width,
-            // so the section rule, the installed columns and the pending
-            // counts meet the same right edge. Spreading each line to its own
-            // natural width left the rule short of the table.
-            const rightLine = function (text) {
-                return rightMark + smallMark + text + smallEndMark;
-            };
-            const tableRows = [];
-
-            for (let i = 0; i < rows.length; i++) {
-                const mark = rows[i].mark ? rows[i].mark : "";
-                const left = rows[i].label.padEnd(labelWidth)
-                    + "  " + count(rows[i].first).padStart(countWidth)
-                    + " " + (rows[i].firstUnit + mark).padEnd(leftUnitWidth);
-                // The second unit closes the table's right edge: pad it on the
-                // left, or "total" stops a cell before "system" and the
-                // right-aligned note lines look past the table instead of
-                // meeting it.
-                const right = count(rows[i].second).padStart(countWidth)
-                    + " " + rows[i].secondUnit.padStart(rightUnitWidth);
-
-                tableRows.push({
-                    left: left,
-                    right: right
+            if (ageDays >= 0) {
+                rows.push({
+                    label: Yassm.I18n.t("uptime.age"),
+                    value: formatInstallAge(ageDays)
                 });
             }
+        }
 
-            // Pending upgrades: the count when the check answered, a dash
-            // otherwise, and the whole row recedes when there is nothing to do.
-            const pending = [
-                {
-                    label: Yassm.I18n.t("packages.pacman"),
-                    value: metrics.updatesPacman
-                },
-                {
-                    label: Yassm.I18n.t("packages.flatpak"),
-                    value: metrics.updatesFlatpak
-                },
-                {
-                    label: Yassm.I18n.t("packages.mise"),
-                    value: metrics.updatesMise
-                }
-            ];
+        rows.push({
+            label: dateLabel,
+            value: dateText,
+            typed: "value"
+        });
 
-            // Extended adds the package names behind the counts, in the order
-            // the check reported them, capped at twenty across the three
-            // ecosystems; one last line says how many are left out. A name is
-            // a text value, so a label run keeps digits in names such as
-            // "python3.12" out of the value type.
-            const pendingNameLists = [
-                metrics.updatesPacmanNames || [],
-                metrics.updatesFlatpakNames || [],
-                metrics.updatesMiseNames || []
-            ];
-            const nameLimit = 20;
-            const shownNames = [[], [], []];
-            const clipName = function (name) {
-                const text = String(name);
+        if (ctx.showExtended) {
+            rows.push({
+                label: Yassm.I18n.t("uptime.update"),
+                value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown"),
+                typed: "value"
+            });
+        }
 
-                return text.length > 30 ? text.slice(0, 29) + "…" : text;
-            };
-            let shownCount = 0;
-            let pendingCount = 0;
+        let width = 0;
 
-            for (let i = 0; i < pending.length; i++) {
-                pendingCount += Math.max(0, Number(pending[i].value) || 0);
+        for (let i = 0; i < rows.length; i++) {
+            width = Math.max(width, rows[i].label.length + 3 + rows[i].value.length);
+        }
+
+        const lines = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            const text = spreadCells(rows[i].label, typedValue(rows[i], String(rows[i].value)), width);
+
+            lines.push(text);
+        }
+
+        return tooltipBlock(Yassm.I18n.t("title.uptime"), lines.join("\n"));
+    }
+
+    function packagesTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        // Counts, not measurements: one row per ecosystem with its two
+        // readings, then the upgrade date the Uptime bubble already
+        // carries. A missing tool answers -1, drawn as a dash.
+        const rows = [
+            {
+                label: Yassm.I18n.t("packages.pacman"),
+                first: metrics.pacmanExplicit,
+                firstUnit: Yassm.I18n.t("packages.explicit"),
+                second: metrics.pacmanTotal,
+                secondUnit: Yassm.I18n.t("packages.total"),
+                // The asterisk ties the explicit count to the
+                // repository-less footnote; it sits in the count field's
+                // padding cell. ASCII keeps the body font's advance.
+                mark: metrics.pacmanForeign > 0 ? "*" : ""
+            },
+            {
+                label: Yassm.I18n.t("packages.flatpak"),
+                first: metrics.flatpakUser,
+                firstUnit: Yassm.I18n.t("packages.user"),
+                second: metrics.flatpakSystem,
+                secondUnit: Yassm.I18n.t("packages.system")
+            },
+            {
+                label: Yassm.I18n.t("packages.mise"),
+                first: metrics.miseUser,
+                firstUnit: Yassm.I18n.t("packages.user"),
+                second: metrics.miseSystem,
+                secondUnit: Yassm.I18n.t("packages.system")
             }
+        ];
+        let labelWidth = 0;
 
-            for (let i = 0; i < pendingNameLists.length; i++) {
-                const list = pendingNameLists[i];
+        for (let i = 0; i < rows.length; i++) {
+            labelWidth = Math.max(labelWidth, rows[i].label.length);
+        }
 
-                for (let j = 0; j < list.length && shownCount < nameLimit; j++) {
-                    shownNames[i].push(clipName(list[j]));
-                    shownCount += 1;
-                }
+        const count = function (value) {
+            return value >= 0 ? String(value) : "--";
+        };
+        // Four fixed fields so the grid holds whatever the numbers and the
+        // words do: label, count, first unit, then the second group. A
+        // unit is padded to its column, otherwise the right-hand counts
+        // drift with the longer word ("explicit" against "user").
+        const countWidth = 4;
+        let leftUnitWidth = 0;
+        let rightUnitWidth = 0;
+
+        for (let i = 0; i < rows.length; i++) {
+            const mark = rows[i].mark ? rows[i].mark : "";
+
+            // The mark rides with its unit, so it counts in the column
+            // width: otherwise the starred row is one cell wider and the
+            // right-hand column shifts for that line only.
+            leftUnitWidth = Math.max(leftUnitWidth, rows[i].firstUnit.length + mark.length);
+            rightUnitWidth = Math.max(rightUnitWidth, rows[i].secondUnit.length);
+        }
+
+        // Build the table rows first: the whole block shares one width,
+        // so the section rule, the installed columns and the pending
+        // counts meet the same right edge. Spreading each line to its own
+        // natural width left the rule short of the table.
+        const rightLine = function (text) {
+            return rightMark + smallMark + text + smallEndMark;
+        };
+        const tableRows = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            const mark = rows[i].mark ? rows[i].mark : "";
+            const left = rows[i].label.padEnd(labelWidth)
+                + "  " + count(rows[i].first).padStart(countWidth)
+                + " " + (rows[i].firstUnit + mark).padEnd(leftUnitWidth);
+            // The second unit closes the table's right edge: pad it on the
+            // left, or "total" stops a cell before "system" and the
+            // right-aligned note lines look past the table instead of
+            // meeting it.
+            const right = count(rows[i].second).padStart(countWidth)
+                + " " + rows[i].secondUnit.padStart(rightUnitWidth);
+
+            tableRows.push({
+                left: left,
+                right: right
+            });
+        }
+
+        // Pending upgrades: the count when the check answered, a dash
+        // otherwise, and the whole row recedes when there is nothing to do.
+        const pending = [
+            {
+                label: Yassm.I18n.t("packages.pacman"),
+                value: metrics.updatesPacman
+            },
+            {
+                label: Yassm.I18n.t("packages.flatpak"),
+                value: metrics.updatesFlatpak
+            },
+            {
+                label: Yassm.I18n.t("packages.mise"),
+                value: metrics.updatesMise
             }
+        ];
 
-            const moreNames = Math.max(0, pendingCount - shownCount);
-            let namesWidth = 0;
+        // Extended adds the package names behind the counts, in the order
+        // the check reported them, capped at twenty across the three
+        // ecosystems; one last line says how many are left out. A name is
+        // a text value, so a label run keeps digits in names such as
+        // "python3.12" out of the value type.
+        const pendingNameLists = [
+            metrics.updatesPacmanNames || [],
+            metrics.updatesFlatpakNames || [],
+            metrics.updatesMiseNames || []
+        ];
+        const nameLimit = 20;
+        const shownNames = [[], [], []];
+        const clipName = function (name) {
+            const text = String(name);
 
-            for (let i = 0; i < shownNames.length; i++) {
-                for (let j = 0; j < shownNames[i].length; j++) {
-                    namesWidth = Math.max(namesWidth, 2 + visibleCells(shownNames[i][j]));
-                }
+            return text.length > 30 ? text.slice(0, 29) + "…" : text;
+        };
+        let shownCount = 0;
+        let pendingCount = 0;
+
+        for (let i = 0; i < pending.length; i++) {
+            pendingCount += Math.max(0, Number(pending[i].value) || 0);
+        }
+
+        for (let i = 0; i < pendingNameLists.length; i++) {
+            const list = pendingNameLists[i];
+
+            for (let j = 0; j < list.length && shownCount < nameLimit; j++) {
+                shownNames[i].push(clipName(list[j]));
+                shownCount += 1;
             }
+        }
 
-            if (moreNames > 0) {
-                namesWidth = Math.max(namesWidth, 2 + visibleCells("… +" + moreNames));
+        const moreNames = Math.max(0, pendingCount - shownCount);
+        let namesWidth = 0;
+
+        for (let i = 0; i < shownNames.length; i++) {
+            for (let j = 0; j < shownNames[i].length; j++) {
+                namesWidth = Math.max(namesWidth, 2 + visibleCells(shownNames[i][j]));
             }
+        }
 
-            // `pacman -Qm`: the packages no repository provides. A footnote on
-            // its own line under the table, fainter than the rest and carrying
-            // the same star as the count it explains.
-            const footnote = metrics.pacmanForeign >= 0 ? "*" + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign") : "";
-            // The upgrade date closes the block, faint and right-aligned like
-            // the repository-less footnote: context, not a reading.
-            const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
-            const updateText = Yassm.I18n.t("packages.last_update") + "  " + update;
-            let blockWidth = Math.max(Number(model.blockWidthChars) || 0, visibleCells(Yassm.I18n.t("title.packages")));
+        if (moreNames > 0) {
+            namesWidth = Math.max(namesWidth, 2 + visibleCells("… +" + moreNames));
+        }
 
-            for (let i = 0; i < tableRows.length; i++) {
-                blockWidth = Math.max(blockWidth, visibleCells(tableRows[i].left) + 3 + visibleCells(tableRows[i].right));
-            }
+        // `pacman -Qm`: the packages no repository provides. A footnote on
+        // its own line under the table, fainter than the rest and carrying
+        // the same star as the count it explains.
+        const footnote = metrics.pacmanForeign >= 0 ? "*" + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign") : "";
+        // The upgrade date closes the block, faint and right-aligned like
+        // the repository-less footnote: context, not a reading.
+        const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
+        const updateText = Yassm.I18n.t("packages.last_update") + "  " + update;
+        let blockWidth = Math.max(Number(model.blockWidthChars) || 0, visibleCells(Yassm.I18n.t("title.packages")));
 
-            const pendingLeft = function (label) {
-                return label.padEnd(labelWidth) + "  " + "".padStart(countWidth) + " " + "".padEnd(leftUnitWidth);
-            };
-            const pendingRight = function (value) {
-                return count(value).padStart(countWidth) + " " + "".padEnd(rightUnitWidth);
-            };
+        for (let i = 0; i < tableRows.length; i++) {
+            blockWidth = Math.max(blockWidth, visibleCells(tableRows[i].left) + 3 + visibleCells(tableRows[i].right));
+        }
 
-            for (let i = 0; i < pending.length; i++) {
-                blockWidth = Math.max(blockWidth, visibleCells(pendingLeft(pending[i].label)) + 3 + visibleCells(pendingRight(pending[i].value)));
-            }
+        const pendingLeft = function (label) {
+            return label.padEnd(labelWidth) + "  " + "".padStart(countWidth) + " " + "".padEnd(leftUnitWidth);
+        };
+        const pendingRight = function (value) {
+            return count(value).padStart(countWidth) + " " + "".padEnd(rightUnitWidth);
+        };
 
-            if (footnote !== "") {
-                blockWidth = Math.max(blockWidth, visibleCells(rightLine(footnote)));
-            }
+        for (let i = 0; i < pending.length; i++) {
+            blockWidth = Math.max(blockWidth, visibleCells(pendingLeft(pending[i].label)) + 3 + visibleCells(pendingRight(pending[i].value)));
+        }
 
-            blockWidth = Math.max(blockWidth, visibleCells(rightLine(updateText)));
+        if (footnote !== "") {
+            blockWidth = Math.max(blockWidth, visibleCells(rightLine(footnote)));
+        }
+
+        blockWidth = Math.max(blockWidth, visibleCells(rightLine(updateText)));
+
+        if (ctx.showExtended) {
+            blockWidth = Math.max(blockWidth, namesWidth);
+        }
+
+        const lines = [];
+
+        for (let i = 0; i < tableRows.length; i++) {
+            lines.push(spreadCells(tableRows[i].left, tableRows[i].right, blockWidth));
+        }
+
+        if (footnote !== "") {
+            lines.push(rightLine(footnote));
+        }
+
+        lines.push("");
+
+        // The updates heading is built at the block width by hand: a
+        // centered section line lets padLine and the glyph advances pick
+        // a different width, which is what made this tooltip map and
+        // unmap depending on the font metrics of the moment.
+        const updatesLabel = Yassm.I18n.t("packages.updates");
+        let updatesLine = updatesLabel;
+
+        if (ctx.sectionRuleStyle !== "none") {
+            const ruleChar = sectionRuleChar();
+            const ruleSpace = Math.max(2, blockWidth - visibleCells(updatesLabel) - 2);
+            const left = Math.floor(ruleSpace / 2);
+            const right = ruleSpace - left;
+
+            updatesLine = faintMark + ruleChar.repeat(left) + faintEndMark + " " + updatesLabel + " " + faintMark + ruleChar.repeat(right) + faintEndMark;
+        } else {
+            const indent = Math.max(0, Math.floor((blockWidth - visibleCells(updatesLabel)) / 2));
+
+            updatesLine = " ".repeat(indent) + updatesLabel;
+        }
+
+        lines.push(updatesLine);
+
+        // Same label column as the table above, with the count meeting
+        // the block's right edge.
+        for (let i = 0; i < pending.length; i++) {
+            lines.push(spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth));
 
             if (ctx.showExtended) {
-                blockWidth = Math.max(blockWidth, namesWidth);
+                for (let j = 0; j < shownNames[i].length; j++) {
+                    lines.push("  " + packageRun(shownNames[i][j]));
+                }
+            }
+        }
+
+        if (ctx.showExtended && moreNames > 0) {
+            lines.push(smallMark + "  … +" + moreNames + smallEndMark);
+        }
+
+        lines.push(rightLine(updateText));
+
+        return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
+    }
+
+    function tempTooltip(withProcesses, ctx) {
+        const metrics = Yassm.SystemMetrics;
+        const temperatures = metrics.temperatures || [];
+        const fans = metrics.fans || [];
+
+        if (temperatures.length === 0 && fans.length === 0) {
+            return tooltipBlock(Yassm.I18n.t("title.sensors"), Yassm.I18n.t("common.unavailable"));
+        }
+
+        // One "name value unit" grid shared by both sections: the names
+        // and the numbers line up from the first sensor to the last fan.
+        const tempRows = [];
+        const fanRows = [];
+        const hidden = Sensors.hiddenIndex(ctx.hiddenSensors);
+        let nameWidth = 0;
+        let valueWidth = 0;
+
+        for (let i = 0; i < temperatures.length; i++) {
+            if (Sensors.isHidden(hidden, temperatures[i].key, temperatures[i].sensor)) {
+                continue;
             }
 
-            const lines = [];
+            const name = Sensors.displayName(ctx.sensorNames, temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor);
+            const value = temperatures[i].celsius.toFixed(1);
 
-            for (let i = 0; i < tableRows.length; i++) {
-                lines.push(spreadCells(tableRows[i].left, tableRows[i].right, blockWidth));
+            tempRows.push({
+                name: name,
+                value: value,
+                celsius: temperatures[i].celsius
+            });
+        }
+
+        // A desktop bubble can keep only the hottest few. The rows arrive
+        // sorted by temperature, and the bar tooltip context carries no
+        // limit, so it keeps listing every selected sensor.
+        const sensorLimit = ctx.desktop === true ? Math.max(0, Number(ctx.sensorLimit) || 0) : 0;
+
+        if (sensorLimit > 0 && tempRows.length > sensorLimit) {
+            tempRows.length = sensorLimit;
+        }
+
+        for (let i = 0; i < tempRows.length; i++) {
+            nameWidth = Math.max(nameWidth, tempRows[i].name.length);
+            valueWidth = Math.max(valueWidth, tempRows[i].value.length);
+        }
+
+        for (let i = 0; i < fans.length; i++) {
+            if (Sensors.isHidden(hidden, fans[i].key, fans[i].name)) {
+                continue;
             }
 
-            if (footnote !== "") {
-                lines.push(rightLine(footnote));
+            const name = Sensors.displayName(ctx.sensorNames, fans[i].key, String(fans[i].name), fans[i].name);
+            const value = String(Math.round(fans[i].rpm));
+
+            nameWidth = Math.max(nameWidth, name.length);
+            valueWidth = Math.max(valueWidth, value.length);
+            fanRows.push({
+                name: name,
+                value: value,
+                // A fan at 0 rpm is stopped: report it, but keep it out of
+                // the way of the sensors that are actually measuring.
+                dim: !(Number(fans[i].rpm) > 0)
+            });
+        }
+
+
+        const lines = [];
+        // The desktop pairs two sensors per line, extended or not, like
+        // the mounts: name/value, then the next name/value. A long driver
+        // label is truncated with an ellipsis: the panel lets the user
+        // rename the sensor, and one label must not stretch the bubble.
+        // The bar keeps one row per sensor: the label at the left edge,
+        // the reading on the right edge.
+        const desktopGrid = ctx.desktop === true;
+        const barFloor = function () {
+            return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
+        };
+        const appendGrid = function (rows, unit, floor, isDim, typedName) {
+            const nameCap = 12;
+            let field = 0;
+            let valueField = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                field = Math.max(field, Math.min(rows[i].name.length, nameCap));
+                valueField = Math.max(valueField, rows[i].value.length);
             }
 
-            lines.push("");
+            const cell = function (index) {
+                const row = rows[index];
+                const name = row.name.length > nameCap ? row.name.slice(0, nameCap - 1) + "…" : row.name;
+                const nameText = typedName ? labelRun(name.padEnd(field)) : name.padEnd(field);
+                const text = nameText + "  " + row.value.padStart(valueField) + " " + unit;
 
-            // The updates heading is built at the block width by hand: a
-            // centered section line lets padLine and the glyph advances pick
-            // a different width, which is what made this tooltip map and
-            // unmap depending on the font metrics of the moment.
-            const updatesLabel = Yassm.I18n.t("packages.updates");
-            let updatesLine = updatesLabel;
+                return isDim(row) ? dimMark + text + dimEndMark : text;
+            };
 
-            if (ctx.sectionRuleStyle !== "none") {
-                const ruleChar = sectionRuleChar();
-                const ruleSpace = Math.max(2, blockWidth - visibleCells(updatesLabel) - 2);
-                const left = Math.floor(ruleSpace / 2);
-                const right = ruleSpace - left;
+            for (let i = 0; i < rows.length; i += 2) {
+                const left = cell(i);
 
-                updatesLine = faintMark + ruleChar.repeat(left) + faintEndMark + " " + updatesLabel + " " + faintMark + ruleChar.repeat(right) + faintEndMark;
+                lines.push(i + 1 < rows.length ? spreadCells(left, cell(i + 1), floor) : left);
+            }
+        };
+
+        // Every row was hidden in the panel: say so instead of an empty
+        // grid, and keep the graph (it still covers all sensors).
+        if (tempRows.length === 0 && fanRows.length === 0) {
+            lines.push(smallMark + Yassm.I18n.t("sensors.none_selected") + smallEndMark);
+        }
+
+        if (tempRows.length > 0) {
+            lines.push(centeredMark + ctx.iconTemp + " " + Yassm.I18n.t("head.temperatures"));
+
+            if (desktopGrid) {
+                // Cool sensors are context: anything at or below 35 C.
+                appendGrid(tempRows, "°C", linesFloor(lines), function () {
+                    return false;
+                }, true);
             } else {
-                const indent = Math.max(0, Math.floor((blockWidth - visibleCells(updatesLabel)) / 2));
+                const floor = barFloor();
 
-                updatesLine = " ".repeat(indent) + updatesLabel;
-            }
+                for (let i = 0; i < tempRows.length; i++) {
+                    const right = tempRows[i].value.padStart(valueWidth) + " " + "°C";
+                    const text = spreadCells(labelRun(tempRows[i].name), right, floor);
 
-            lines.push(updatesLine);
-
-            // Same label column as the table above, with the count meeting
-            // the block's right edge.
-            for (let i = 0; i < pending.length; i++) {
-                lines.push(spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth));
-
-                if (ctx.showExtended) {
-                    for (let j = 0; j < shownNames[i].length; j++) {
-                        lines.push("  " + packageRun(shownNames[i][j]));
-                    }
+                    lines.push(text);
                 }
             }
-
-            if (ctx.showExtended && moreNames > 0) {
-                lines.push(smallMark + "  … +" + moreNames + smallEndMark);
-            }
-
-            lines.push(rightLine(updateText));
-
-            return tooltipBlock(Yassm.I18n.t("title.packages"), lines.join("\n"));
         }
 
-        if (key === "temp") {
-            const temperatures = metrics.temperatures || [];
-            const fans = metrics.fans || [];
-
-            if (temperatures.length === 0 && fans.length === 0) {
-                return tooltipBlock(Yassm.I18n.t("title.sensors"), Yassm.I18n.t("common.unavailable"));
+        if (fanRows.length > 0) {
+            if (lines.length > 0) {
+                lines.push("");
             }
 
-            // One "name value unit" grid shared by both sections: the names
-            // and the numbers line up from the first sensor to the last fan.
-            const tempRows = [];
-            const fanRows = [];
-            const hidden = Sensors.hiddenIndex(ctx.hiddenSensors);
-            let nameWidth = 0;
-            let valueWidth = 0;
+            lines.push(centeredMark + ctx.iconFan + " " + Yassm.I18n.t("head.fans"));
 
-            for (let i = 0; i < temperatures.length; i++) {
-                if (Sensors.isHidden(hidden, temperatures[i].key, temperatures[i].sensor)) {
-                    continue;
-                }
+            if (desktopGrid) {
+                appendGrid(fanRows, "rpm", linesFloor(lines), function () {
+                    return false;
+                }, true);
+            } else {
+                const floor = barFloor();
 
-                const name = Sensors.displayName(ctx.sensorNames, temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor);
-                const value = temperatures[i].celsius.toFixed(1);
+                for (let i = 0; i < fanRows.length; i++) {
+                    const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
+                    const text = spreadCells(labelRun(fanRows[i].name), right, floor);
 
-                tempRows.push({
-                    name: name,
-                    value: value,
-                    celsius: temperatures[i].celsius
-                });
-            }
-
-            // A desktop bubble can keep only the hottest few. The rows arrive
-            // sorted by temperature, and the bar tooltip context carries no
-            // limit, so it keeps listing every selected sensor.
-            const sensorLimit = ctx.desktop === true ? Math.max(0, Number(ctx.sensorLimit) || 0) : 0;
-
-            if (sensorLimit > 0 && tempRows.length > sensorLimit) {
-                tempRows.length = sensorLimit;
-            }
-
-            for (let i = 0; i < tempRows.length; i++) {
-                nameWidth = Math.max(nameWidth, tempRows[i].name.length);
-                valueWidth = Math.max(valueWidth, tempRows[i].value.length);
-            }
-
-            for (let i = 0; i < fans.length; i++) {
-                if (Sensors.isHidden(hidden, fans[i].key, fans[i].name)) {
-                    continue;
-                }
-
-                const name = Sensors.displayName(ctx.sensorNames, fans[i].key, String(fans[i].name), fans[i].name);
-                const value = String(Math.round(fans[i].rpm));
-
-                nameWidth = Math.max(nameWidth, name.length);
-                valueWidth = Math.max(valueWidth, value.length);
-                fanRows.push({
-                    name: name,
-                    value: value,
-                    // A fan at 0 rpm is stopped: report it, but keep it out of
-                    // the way of the sensors that are actually measuring.
-                    dim: !(Number(fans[i].rpm) > 0)
-                });
-            }
-
-
-            const lines = [];
-            // The desktop pairs two sensors per line, extended or not, like
-            // the mounts: name/value, then the next name/value. A long driver
-            // label is truncated with an ellipsis: the panel lets the user
-            // rename the sensor, and one label must not stretch the bubble.
-            // The bar keeps one row per sensor: the label at the left edge,
-            // the reading on the right edge.
-            const desktopGrid = ctx.desktop === true;
-            const barFloor = function () {
-                return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);
-            };
-            const appendGrid = function (rows, unit, floor, isDim, typedName) {
-                const nameCap = 12;
-                let field = 0;
-                let valueField = 0;
-
-                for (let i = 0; i < rows.length; i++) {
-                    field = Math.max(field, Math.min(rows[i].name.length, nameCap));
-                    valueField = Math.max(valueField, rows[i].value.length);
-                }
-
-                const cell = function (index) {
-                    const row = rows[index];
-                    const name = row.name.length > nameCap ? row.name.slice(0, nameCap - 1) + "…" : row.name;
-                    const nameText = typedName ? labelRun(name.padEnd(field)) : name.padEnd(field);
-                    const text = nameText + "  " + row.value.padStart(valueField) + " " + unit;
-
-                    return isDim(row) ? dimMark + text + dimEndMark : text;
-                };
-
-                for (let i = 0; i < rows.length; i += 2) {
-                    const left = cell(i);
-
-                    lines.push(i + 1 < rows.length ? spreadCells(left, cell(i + 1), floor) : left);
-                }
-            };
-
-            // Every row was hidden in the panel: say so instead of an empty
-            // grid, and keep the graph (it still covers all sensors).
-            if (tempRows.length === 0 && fanRows.length === 0) {
-                lines.push(smallMark + Yassm.I18n.t("sensors.none_selected") + smallEndMark);
-            }
-
-            if (tempRows.length > 0) {
-                lines.push(centeredMark + ctx.iconTemp + " " + Yassm.I18n.t("head.temperatures"));
-
-                if (desktopGrid) {
-                    // Cool sensors are context: anything at or below 35 C.
-                    appendGrid(tempRows, "°C", linesFloor(lines), function () {
-                        return false;
-                    }, true);
-                } else {
-                    const floor = barFloor();
-
-                    for (let i = 0; i < tempRows.length; i++) {
-                        const right = tempRows[i].value.padStart(valueWidth) + " " + "°C";
-                        const text = spreadCells(labelRun(tempRows[i].name), right, floor);
-
-                        lines.push(text);
-                    }
+                    lines.push(text);
                 }
             }
-
-            if (fanRows.length > 0) {
-                if (lines.length > 0) {
-                    lines.push("");
-                }
-
-                lines.push(centeredMark + ctx.iconFan + " " + Yassm.I18n.t("head.fans"));
-
-                if (desktopGrid) {
-                    appendGrid(fanRows, "rpm", linesFloor(lines), function () {
-                        return false;
-                    }, true);
-                } else {
-                    const floor = barFloor();
-
-                    for (let i = 0; i < fanRows.length; i++) {
-                        const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
-                        const text = spreadCells(labelRun(fanRows[i].name), right, floor);
-
-                        lines.push(text);
-                    }
-                }
-            }
-
-            // Absolute mode frames the graph on the thresholds: ten degrees
-            // below warm at the bottom, ten above critical at the top, so the
-            // height reads against the colours the bar already uses.
-            const tempAuto = ctx.graphScale === "auto";
-            const tempFloor = Math.max(0, ctx.temperatureWarm - 10);
-            const tempTop = Math.min(130, Math.max(tempFloor + 20, ctx.temperatureCritical + 10));
-
-            insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : tempTop, false, undefined, tempAuto ? 0 : tempFloor, undefined, "\u00B0C");
-
-            return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
         }
 
-        return "";
+        // Absolute mode frames the graph on the thresholds: ten degrees
+        // below warm at the bottom, ten above critical at the top, so the
+        // height reads against the colours the bar already uses.
+        const tempAuto = ctx.graphScale === "auto";
+        const tempFloor = Math.max(0, ctx.temperatureWarm - 10);
+        const tempTop = Math.min(130, Math.max(tempFloor + 20, ctx.temperatureCritical + 10));
+
+        insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : tempTop, false, undefined, tempAuto ? 0 : tempFloor, undefined, "\u00B0C");
+
+        return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
     }
 
 }
