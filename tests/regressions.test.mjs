@@ -459,6 +459,8 @@ checkFor("The counters sum every thread", bar, 'threads += current[key].threads;
 checkFor("The bubble reads the counters", tooltip, 'ctx.loadOtherTasks === true');
 checkFor("The bar LOAD tasks switch is wired", panel, 'updateSetting("loadOtherTasks", !checked)');
 checkFor("The desktop LOAD tasks switch is wired", panel, 'updateSetting("desktopLoadOtherTasks", !checked)');
+checkFor("A counts-only bar bubble samples on the slow tick", bar, 'interval: (root.barLoadCountsOnly ? root.slowInterval : root.refreshInterval) * 1000');
+checkFor("A counts-only desktop bubble samples on the slow tick", bar, 'interval: (root.desktopLoadCountsOnly ? root.slowInterval : root.refreshInterval) * 1000');
 checkFor("LOAD can list the top CPU processes", bar, 'readonly property bool loadTopCpu: setting("loadTopCpu", false) === true');
 checkFor("LOAD can list the top RAM processes", bar, 'readonly property bool loadTopRam: setting("loadTopRam", false) === true');
 checkFor("The desktop LOAD top lists are independent", bar, 'readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true');
@@ -477,7 +479,7 @@ checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "
 checkFor("A LOAD hover restarts the CPU baseline", bar, 'hit.key === "load" && (root.loadTopCpu || root.loadOtherTasks)');
 checkFor("A LOAD hover clears the stale CPU rows", bar, "root.processCpuPids = [];");
 checkFor("A stale CPU snapshot is only a baseline", bar, "if (elapsed > 3 * Math.max(5, root.refreshInterval)) {");
-checkFor("The desktop LOAD tops refresh on their own", bar, "interval: Math.max(250, root.refreshInterval * 1000)");
+checkFor("The desktop LOAD tops refresh on their own", bar, "interval: (root.desktopLoadCountsOnly ? root.slowInterval : root.refreshInterval) * 1000");
 checkFor("The desktop LOAD tops stop while the stack is covered", bar, "&& root.desktopExposure.load === true");
 checkFor("The desktop LOAD NET switch is wired", panel, 'updateSetting("desktopLoadOtherNet", !checked)');
 checkFor("The alert age is a bar setting", bar, 'setting("alertAge", 60)');

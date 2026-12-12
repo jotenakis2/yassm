@@ -393,7 +393,8 @@ stacks by default.
   GPU utilisation, the RAM used percentage, DISK read/write and NET
   download/upload throughput in fixed-width fields, so the rows never move as
   the rates change, the global task and thread counts (from the process
-  snapshot, so that switch wakes it while the bubble is open), then the **top
+  snapshot, which that switch wakes on the slow interval while the bubble is
+  open), then the **top
   five processes** by CPU and by RAM, one row
   per PID with the PID in a fixed column (and fixed name/value columns, so a
   changing pid or rate cannot shift the table), each list behind its own

@@ -707,6 +707,10 @@ BarWidget {
     // The global task and thread counts read the process snapshot; the switch
     // is what makes the LOAD bubble ask for it.
     readonly property bool loadOtherTasks: setting("loadOtherTasks", false) === true
+    // A bubble that only shows the counts needs no fast snapshot: the numbers
+    // follow the slow tick, and the fast one comes back with a top list.
+    readonly property bool barLoadCountsOnly: root.hoveredSegment === "load" && root.loadOtherTasks && !root.loadTopCpu && !root.loadTopRam
+    readonly property bool desktopLoadCountsOnly: root.desktopLoadOtherTasks && !root.desktopLoadTopCpu && !root.desktopLoadTopRam
     // The Other metrics section can close with the busiest processes, by CPU
     // and by memory, five each. Independent switches, per surface.
     readonly property bool loadTopCpu: setting("loadTopCpu", false) === true
@@ -3126,9 +3130,10 @@ BarWidget {
     }
 
     // Keep the process list live while the CPU, RAM or DISK tooltip is open,
-    // at the same cadence as the bar value.
+    // at the same cadence as the bar value. The LOAD counts alone ride the
+    // slow tick: two counters do not need a snapshot every second.
     Timer {
-        interval: root.refreshInterval * 1000
+        interval: (root.barLoadCountsOnly ? root.slowInterval : root.refreshInterval) * 1000
         repeat: true
         running: root.hoveredSegment === "cpu"
             || root.hoveredSegment === "memory"
@@ -3140,12 +3145,12 @@ BarWidget {
 
     Timer {
         // The desktop LOAD bubble shows its top lists and counts without a
-        // hover to wake them: sample them at the bar cadence, but only while
-        // the bubble is
-        // exposed. A window that covers the stack, another workspace, a locked
-        // session or a dark output stops the readers; the stack only pulls
-        // once a minute then, and nobody can read the rows anyway.
-        interval: Math.max(250, root.refreshInterval * 1000)
+        // hover to wake them: sample them at the bar cadence (the slow one for
+        // the counts alone), but only while the bubble is exposed. A window
+        // that covers the stack, another workspace, a locked session or a dark
+        // output stops the readers; the stack only pulls once a minute then,
+        // and nobody can read the rows anyway.
+        interval: (root.desktopLoadCountsOnly ? root.slowInterval : root.refreshInterval) * 1000
         repeat: true
         triggeredOnStart: true
         running: (root.desktopLoadTopCpu || root.desktopLoadTopRam || root.desktopLoadOtherTasks)
