@@ -236,8 +236,12 @@ for (const key of recentExports) {
     checkFor(`The ${key} setting is exported`, bar, `entry.${key} = root.${key};`);
 }
 checkFor("Settings import uses the guarded script", panel, 'resolvedUrl("scripts/settings-import.sh")');
-checkFor("Imported click commands are separated", panel, 'value[id].indexOf("cmd:") === 0');
-checkFor("Imported commands need a second confirmation", panel, "root.commandText = Yassm.I18n.tf(\"settings.import_commands_question\"");
+checkFor("Imported click commands are separated", panel, "Yassm.Format.isCommandTarget(value[id])");
+checkFor("Both click command prefixes are commands", format, 'return text.startsWith("cmd:") || text.startsWith("cmd2:");');
+checkFor("The command dialog lists the commands", panel, "root.commandListText(commands, 8)");
+checkFor("The import warning lists the commands", panel, '+ "\\n" + root.commandListText(commands, 8)');
+checkFor("The command dialog disables zenity markup", panel, '"--no-markup"');
+checkFor("Imported commands need a second confirmation", panel, "root.commandQuestionText(");
 checkNotFor("Import never executes the file", panel, "execDetached");
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
 checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor)");

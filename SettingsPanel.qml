@@ -211,6 +211,38 @@ PanelWindow {
         return String(key) !== "__proto__" && String(key) !== "constructor" && String(key) !== "prototype";
     }
 
+    // The command consent dialog names what it is about to store: a count
+    // alone let a file hide a target behind "three commands". Each line is
+    // flattened and capped, and the dialogs pass --no-markup, so a command
+    // cannot grow the dialog or inject Pango markup.
+    function commandListText(commands, limit) {
+        const ids = Object.keys(commands || {});
+        const shown = [];
+        const count = Math.min(ids.length, Math.max(1, Number(limit) || 8));
+
+        for (let i = 0; i < count; i += 1) {
+            const id = ids[i];
+            const target = String(commands[id] || "");
+            const command = target.slice(Yassm.Format.commandPrefix(target).length);
+            const flat = command.replace(/\s+/g, " ").trim();
+            const text = flat.length > 96 ? flat.slice(0, 95) + "…" : flat;
+
+            shown.push("• " + id + " : " + text);
+        }
+
+        if (ids.length > count) {
+            shown.push("… +" + String(ids.length - count));
+        }
+
+        return shown.join("\n");
+    }
+
+    // The consent question, with the commands it would store under it.
+    function commandQuestionText(commands) {
+        return Yassm.I18n.tf("settings.import_commands_question", [Object.keys(commands || {}).length])
+            + "\n\n" + root.commandListText(commands, 8);
+    }
+
     function importGuardText(stats) {
         if (!stats) {
             return "";
@@ -612,7 +644,7 @@ PanelWindow {
 
                     if (typeof value[id] !== "string") {
                         stats.dropped += 1;
-                    } else if (value[id].indexOf("cmd:") === 0) {
+                    } else if (Yassm.Format.isCommandTarget(value[id])) {
                         commands[id] = value[id].slice(0, 4096);
                         clickCount += 1;
                     } else {
@@ -663,7 +695,7 @@ PanelWindow {
 
         if (appliedCount === 0) {
             // Only commands: ask the command question straight away.
-            root.commandText = Yassm.I18n.tf("settings.import_commands_question", [commandCount]);
+            root.commandText = root.commandQuestionText(commands);
             commandConfirm.running = true;
             return;
         }
@@ -676,7 +708,7 @@ PanelWindow {
         }
 
         if (commandCount > 0) {
-            text += "\n\n" + Yassm.I18n.tf("settings.import_commands_warning", [commandCount]);
+            text += "\n\n" + Yassm.I18n.tf("settings.import_commands_warning", [commandCount]) + "\n" + root.commandListText(commands, 8);
         }
 
         root.confirmText = text;
@@ -822,7 +854,7 @@ PanelWindow {
 
         onStarted: root.hideForDialog()
 
-        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.confirmText]
+        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--no-markup", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.confirmText]
 
         onExited: function (exitCode) {
             if (exitCode !== 0) {
@@ -832,7 +864,7 @@ PanelWindow {
             }
 
             if (root.pendingImport && Object.keys(root.pendingImport.commands).length > 0) {
-                root.commandText = Yassm.I18n.tf("settings.import_commands_question", [Object.keys(root.pendingImport.commands).length]);
+                root.commandText = root.commandQuestionText(root.pendingImport.commands);
                 commandConfirm.running = true;
             } else {
                 // The final information dialog brings the panel back.
@@ -846,7 +878,7 @@ PanelWindow {
 
         onStarted: root.hideForDialog()
 
-        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.commandText]
+        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--no-markup", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.commandText]
 
         onExited: function (exitCode) {
             root.applyImport(exitCode === 0);
@@ -4116,7 +4148,7 @@ PanelWindow {
                             readonly property bool commandVisible: {
                                 const target = root.clickTarget(clickRow.modelData.key);
 
-                                return target.startsWith("cmd:") || target.startsWith("cmd2:");
+                                return Yassm.Format.isCommandTarget(target);
                             }
 
                             function focusCommand() {
@@ -4218,11 +4250,11 @@ PanelWindow {
                                         // custom target while the field was losing
                                         // focus; in that case the stale text must
                                         // not put the row back into custom mode.
-                                        if (!current.startsWith("cmd:") && !current.startsWith("cmd2:")) {
+                                        if (!Yassm.Format.isCommandTarget(current)) {
                                             return;
                                         }
 
-                                        const prefix = current.startsWith("cmd2:") ? "cmd2:" : "cmd:";
+                                        const prefix = Yassm.Format.commandPrefix(current);
                                         const command = text.trim();
 
                                         if (command !== "" && command !== current.slice(prefix.length)) {

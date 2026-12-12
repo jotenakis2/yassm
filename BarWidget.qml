@@ -842,7 +842,8 @@ BarWidget {
         return Number.isFinite(value) ? Math.max(0, Math.min(3, value)) : 1;
     }
 
-    // Left-click target per module: preset:<id>, app:<desktop-id> or cmd:<command>.
+    // Left-click target per module: preset:<id>, app:<desktop-id>, cmd:<command>
+    // or cmd2:<command> (interactive terminal).
     readonly property var clickApps: {
         const stored = setting("clickApps", {});
         const source = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};

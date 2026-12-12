@@ -255,4 +255,24 @@ QtObject {
 
         return String(value).padStart(cells, " ");
     }
+
+    // Click targets that execute a shell command: "cmd:" keeps the terminal
+    // open for the output, "cmd2:" closes it when the command exits. Both run
+    // code, so a settings import must treat them the same and ask before it
+    // stores either one.
+    function isCommandTarget(target) {
+        const text = String(target || "");
+
+        return text.startsWith("cmd:") || text.startsWith("cmd2:");
+    }
+
+    function commandPrefix(target) {
+        const text = String(target || "");
+
+        if (text.startsWith("cmd2:")) {
+            return "cmd2:";
+        }
+
+        return text.startsWith("cmd:") ? "cmd:" : "";
+    }
 }
