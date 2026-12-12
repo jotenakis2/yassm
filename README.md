@@ -59,7 +59,7 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
 ![YASSM tooltips opening across the modules](docs/media/yassm-demo.gif)
 
-*Tooltips and desktop widgets — [full tour, 15 s MP4](docs/media/yassm-demo.mp4).*
+*Tooltips opening module by module — [full tour, 15 s MP4](docs/media/yassm-demo.mp4).*
 
 *Desktop widgets on a dark theme and on a light theme:*
 

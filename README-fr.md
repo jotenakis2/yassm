@@ -61,7 +61,7 @@ YASSM 2.0.
 
 ![Les infobulles de YASSM qui s'ouvrent module par module](docs/media/yassm-demo.gif)
 
-*Infobulles et widgets de bureau — [démonstration complète, MP4 de 15 s](docs/media/yassm-demo.mp4).*
+*Les infobulles qui s'ouvrent module par module — [démonstration complète, MP4 de 15 s](docs/media/yassm-demo.mp4).*
 
 *Les widgets de bureau sur un thème sombre et sur un thème clair :*
 
