@@ -459,14 +459,13 @@ caractères), centrés dans leur infobulle, donc la même fenêtre se lit pareil
 partout. L'échelle commence au bord gauche du bloc et le pic de la fenêtre,
 précédé de `max`, se termine au bord droit ; l'un comme l'autre peut déborder
 sur le tracé si le libellé est long ; une règle sous chaque graphe marque la
-fenêtre en cinq pas égaux, extrémités comprises, quand le widget laisse au
-moins huit cellules libres autour du tracé ; les libellés `-5m` (ou
-`-10m`/`-15m` selon la fenêtre) et `0` vont alors aux bords du bloc, dans cette
-marge, avec une cellule avant le premier tick pour que le `m` ne le touche
-jamais. Un libellé de 10 ou 15 minutes fait une cellule de plus, donc ce bloc
-s'élargit de deux cellules pour garder la cellule vide et le tick de bord. Un
-graphe avec moins de place garde la règle historique, libellés aux extrémités,
-et ne s'élargit pas. Les deux sont atténués comme
+fenêtre en cinq pas égaux, extrémités comprises ; les libellés `-5m` (ou
+`-10m`/`-15m` selon la fenêtre) et `0` vont aux bords du bloc, dans des marges
+que chaque bloc de graphe réserve, avec une cellule avant le premier tick pour
+que le `m` ne le touche jamais. Un libellé de 10 ou 15 minutes fait une
+cellule de plus, donc le bloc s'élargit de deux cellules (une par marge) ;
+les infobulles de barre et les bulles de bureau dessinent ainsi la même règle,
+jamais une plus courte parce que la bulle est plus étroite. Les deux sont atténués comme
 le texte secondaire. La flèche du titre de section compare la dernière minute à
 la minute précédente : `→` stable, `↗`/`↘` dès que l'écart atteint 10 % de la
 plus grande moyenne, `↑`/`↓` dès 50 %, les flèches droites marquant un

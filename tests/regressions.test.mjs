@@ -538,7 +538,7 @@ checkFor("The ruler ticks cover the plot's ends", tooltip, "const mirrorRuler = 
 checkFor("The history window drives the graph ring", bar, 'property: "historySeconds"');
 checkFor("The history window is exported", bar, "entry.historyWindow = root.historyWindow;");
 checkFor("The ruler keeps five even steps", tooltip, "return Graph.graphTicks(widthChars);");
-checkFor("A longer label widens the block instead of dropping the tick", tooltip, "width = Math.max(width, graphWidth + 2 * (labelWidth + 1));");
+checkFor("Every graph block reserves the ruler margins", tooltip, "width = Math.max(width, graphWidth + Math.max(8, 2 * (labelWidth + 1)));");
 checkFor("The graph width leaves five equal ruler intervals", bar, "Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5 + 1");
 checkFor("The history window is a closed list", panel, 'if (key === "historyWindow") {');
 checkFor("The upper mirror caption is signed", tooltip, 'captionFor("+", graph.upPeak');

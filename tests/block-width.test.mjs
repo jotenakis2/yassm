@@ -123,18 +123,32 @@ console.log("minute ruler");
     check("axis keeps its own type", lines[2].includes("\u0015") && lines[2].includes("\u0016"), true);
 }
 
+console.log("narrow graph block");
+{
+    // The bar CPU bubble is only as wide as its content; the ruler still
+    // keeps its labels in the margins, like the desktop bubble.
+    const ticks = "╵" + " ".repeat(34) + "╵";
+    const ruler = `${centeredMark}\u0015${ticks}\u0016`;
+    const lines = build(36)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
+    const text = plain(lines[2]);
+
+    check("the block reserves the ruler margins", text.lastIndexOf("0"), 44);
+    check("the label sits in the margin", text.indexOf("-5m"), 1);
+    check("the plot keeps its width", (text.match(/╵/g) || []).length, 2);
+}
+
 console.log("longer window label");
 {
     // A ten-minute label is one cell longer than "-5m": the block grows by
-    // two cells so the label keeps its blank cell and the edge tick.
-    const ticks = "\u258F" + "  " + "\u2575" + " ".repeat(31) + "\u2595";
+    // two cells so the label keeps its blank cell and the first tick.
+    const ticks = "\u2575" + "  " + "\u2575" + " ".repeat(31) + "\u2575";
     const ruler = `${centeredMark}\u0015${ticks}\u0016`;
     const lines = build(44, undefined, 600)("GPU", `${centeredMark}\uF0A1 tendance \u2198\n${ruler}`).split("\n");
     const text = plain(lines[2]);
 
     check("ten-minute label starts at the block edge", text.indexOf("-10m"), 1);
     check("ten-minute label leaves a blank cell", text[5], " ");
-    check("the plot's edge tick is kept", text[6], "\u258F");
+    check("the first tick is kept", text[6], "\u2575");
     check("the next tick keeps the five-minute rhythm", text[9], "\u2575");
     check("the block grows by two cells for the longer label", text.lastIndexOf("0"), 46);
 }

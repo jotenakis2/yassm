@@ -929,10 +929,12 @@ QtObject {
             width = Math.max(width, visibleCells(lines[i]));
         }
 
-        // A longer window label ("-10m", "-15m") is one cell wider than
-        // "-5m" and needs that cell back, plus one blank before the plot's
-        // edge tick. Widen the block by the two cells this buys (one on each
-        // margin) instead of dropping the edge tick and leaving a hole.
+        // Every graph block reserves the margins the ruler labels need, so
+        // the bar tooltips and the desktop bubbles draw the same ruler: five
+        // even steps with "-Nm" and "0" at the block's edges, never a
+        // different ruler because the bubble happens to be narrower. The plot
+        // keeps its own width; only the block grows. A longer 10/15-minute
+        // label adds the two cells it needs (one per margin).
         const sampler = Yassm.SystemMetrics;
         const labelMinutes = Math.max(1, Math.round((sampler && Number(sampler.historySeconds) > 0 ? Number(sampler.historySeconds) : 300) / 60));
         const labelWidth = ("-" + labelMinutes + "m").length;
@@ -945,12 +947,7 @@ QtObject {
             const axisText = lines[i].replace(rulerMark, "").replace(axisMark, "").replace(axisEndMark, "");
             const graphWidth = visibleCells(axisText);
 
-            // Only a block already wide enough for the margin ruler grows:
-            // a narrow block keeps the ruler with its labels at the ends, so
-            // it must not be widened by two cells for nothing.
-            if (width - graphWidth >= 8) {
-                width = Math.max(width, graphWidth + 2 * (labelWidth + 1));
-            }
+            width = Math.max(width, graphWidth + Math.max(8, 2 * (labelWidth + 1)));
         }
 
         function padLine(line) {
@@ -979,11 +976,10 @@ QtObject {
                     const graphWidth = visibleCells(axisText);
                     const head = prefix + (mirror ? rulerMark : "") + axisMark;
 
-                    // With six spare cells the labels move to the block's
-                    // margins and the ruler keeps one clean tick per minute,
-                    // ends included. A block with no margin keeps the
-                    // historical ruler (labels at the ends), so the layout
-                    // never grows.
+                    // The block reserves the margins the labels need (the
+                    // pre-pass guarantees it); the ruler keeps one clean
+                    // tick per fifth, ends included. The fallback below only
+                    // catches a line the pre-pass could not measure.
                     if (width - graphWidth >= 8) {
                         const ruler = new Array(width).fill(" ");
                         const offset = Math.floor((width - graphWidth) / 2);
