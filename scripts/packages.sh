@@ -15,6 +15,8 @@ shopt -s inherit_errexit
 #   flatpak_system    flatpak packages installed system-wide, runtimes included
 #   mise_user         tools a user config declares
 #   mise_system       tools only /etc/mise declares
+#   omarchy_plugins_enabled  third-party Omarchy plugins the shell loads
+#   omarchy_plugins_total    third-party Omarchy plugins installed
 #
 # Flatpak counts every installation, runtimes included: a runtime is a
 # package the machine carries, and the bar total is about what is installed,
@@ -93,4 +95,30 @@ if command -v mise >/dev/null 2>&1; then
 else
 	printf 'mise_user\t-1\n'
 	printf 'mise_system\t-1\n'
+fi
+
+if command -v omarchy >/dev/null 2>&1; then
+	plugin_listing=$(omarchy plugin list 2>/dev/null || true)
+	plugin_counts=$(awk '
+		# First-party plugins ship with Omarchy; only the local ones the
+		# user added count. Columns: ID STATE SOURCE KINDS NAME, the name
+		# may contain spaces.
+		NR > 1 && $3 == "third-party" {
+			total++
+
+			if ($2 == "enabled") {
+				enabled++
+			}
+		}
+
+		END {
+			print enabled + 0, total + 0
+		}
+	' <<<"${plugin_listing}")
+	read -r plugins_enabled plugins_total <<<"${plugin_counts:-0 0}"
+	printf 'omarchy_plugins_enabled\t%s\n' "${plugins_enabled:-0}"
+	printf 'omarchy_plugins_total\t%s\n' "${plugins_total:-0}"
+else
+	printf 'omarchy_plugins_enabled\t-1\n'
+	printf 'omarchy_plugins_total\t-1\n'
 fi

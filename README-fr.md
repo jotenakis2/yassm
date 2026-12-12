@@ -119,7 +119,7 @@ s'ouvrent sur le côté de la barre.
 | Capteurs | capteur le plus chaud en °C |
 | Puissance | le niveau de batterie avec son icône d'état ; la consommation machine quand il n'y a pas de batterie |
 | Uptime | minutes sous une heure, puis `hMM` |
-| Paquets | tous les paquets que porte la machine : pacman, flatpak et mise réunis |
+| Paquets | tous les paquets que porte la machine : pacman, flatpak, mise et les plugins Omarchy locaux |
 | Alertes | icône seule, quand une alerte est active |
 
 Chaque affichage (widgets de barre, widgets de bureau) choisit ses modules et
@@ -389,8 +389,10 @@ pour les piles de bureau par défaut.
   repos sur secteur (une machine sans batterie le garde toujours) ;
 - **Paquets** : paquets pacman explicites, total et hors dépôt (`-Qm`, les
   paquets AUR et construits à la main, étoilés), flatpak (utilisateur et
-  système, runtimes compris) et outils mise (configs utilisateur et
-  système) — le segment de barre affiche le total des trois écosystèmes, et
+  système, runtimes compris), outils mise (configs utilisateur et système) et
+  plugins Omarchy locaux (activés / installés ; les plugins livrés avec Omarchy
+  ne comptent pas) — le segment de barre affiche le total des trois
+  écosystèmes et des plugins, et
   son carton gagne une flèche vers le haut quand une mise à jour attend — puis
   les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —

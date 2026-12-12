@@ -115,7 +115,7 @@ vertical bar's slot width, and the tooltips open on the side of the bar.
 | Sensors | hottest sensor °C |
 | Power | the battery level with its state icon; the machine's draw when there is no battery |
 | Uptime | minutes below one hour, then `hMM` |
-| Packages | every package the machine carries: pacman, flatpak and mise together |
+| Packages | every package the machine carries: pacman, flatpak, mise and the local Omarchy plugins |
 | Alerts | icon only, when an alert is active |
 
 Each display (bar widgets, desktop widgets) chooses its own modules and order;
@@ -358,9 +358,11 @@ stacks by default.
   battery always keeps it);
 - **Packages**: pacman explicit, total and repository-less counts (`-Qm`, the
   AUR and hand-built packages, starred), flatpak (user and system, runtimes
-  included) and mise tools (user and system configs) — the bar segment shows
-  the grand total of the three ecosystems, and its carton grows an up arrow
-  while an upgrade is waiting — then the pending
+  included), mise tools (user and system configs) and the local Omarchy
+  plugins (enabled / installed; the plugins shipped with Omarchy do not
+  count) — the bar segment shows the grand total of the three ecosystems and
+  the plugins, and its carton grows an up arrow while an upgrade is waiting —
+  then the pending
   upgrades of the three ecosystems — dimmed when there is nothing to do, a dash
   when the check could not answer — and the date of the last package update the
   Uptime widget already knows. The upgrade check has its own hourly cadence.

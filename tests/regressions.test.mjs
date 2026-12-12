@@ -381,6 +381,11 @@ checkFor("DISK pressure reads three columns", tooltip, "metrics.ioPressureFull30
 checkFor("RAM pressure reads the same table", tooltip, "metrics.memoryPressureFull300, true, ramPressureWidth)");
 checkFor("PSI is sampled on the fast tick", metrics, "running: metrics.fastEnabled || metrics.pressureEnabled");
 checkFor("Package counts come from their script", metrics, "packages.sh");
+checkFor("The package script counts Omarchy plugins", packagesScript, "omarchy_plugins_total");
+checkFor("Plugin counts come from the plugin list", packagesScript, "omarchy plugin list");
+checkFor("Only local plugins count", packagesScript, '$3 == "third-party"');
+checkFor("The package total includes the plugins", metrics, "miseUser, miseSystem, omarchyPluginsTotal");
+checkFor("The packages tooltip lists the plugins", tooltip, 'Yassm.I18n.t("packages.plugins")');
 checkFor("The package counts are parsed", metrics, "function applyPackages(content)");
 checkFor("Packages run on the slow tick", metrics, "if (metrics.packagesEnabled && !packagesProcess.running)");
 checkFor("The packages tooltip has its block", tooltip, 'if (key === "packages") {');

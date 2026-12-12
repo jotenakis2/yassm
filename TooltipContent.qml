@@ -3201,6 +3201,15 @@ QtObject {
                 firstUnit: Yassm.I18n.t("packages.user"),
                 second: metrics.miseSystem,
                 secondUnit: Yassm.I18n.t("packages.system")
+            },
+            {
+                // First-party plugins ship with Omarchy; this row counts the
+                // ones the user installed.
+                label: Yassm.I18n.t("packages.plugins"),
+                first: metrics.omarchyPluginsEnabled,
+                firstUnit: Yassm.I18n.t("packages.enabled"),
+                second: metrics.omarchyPluginsTotal,
+                secondUnit: Yassm.I18n.t("packages.total")
             }
         ];
         let labelWidth = 0;

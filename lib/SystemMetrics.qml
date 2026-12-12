@@ -710,8 +710,11 @@ Singleton {
     property int flatpakSystem: -1
     property int miseUser: -1
     property int miseSystem: -1
-    // Everything the machine carries, the three ecosystems together; a source
-    // that did not answer (-1) is left out rather than counted as zero.
+    property int omarchyPluginsEnabled: -1
+    property int omarchyPluginsTotal: -1
+    // Everything the machine carries, the three package ecosystems and the
+    // local Omarchy plugins together; a source that did not answer (-1) is
+    // left out rather than counted as zero.
     // Pending upgrades, the three ecosystems together; a source that did not
     // answer (-1) does not count as "up to date".
     readonly property int packagesPending: {
@@ -729,7 +732,7 @@ Singleton {
     readonly property int packagesInstalled: {
         let total = 0;
         let known = false;
-        const values = [pacmanTotal, flatpakUser, flatpakSystem, miseUser, miseSystem];
+        const values = [pacmanTotal, flatpakUser, flatpakSystem, miseUser, miseSystem, omarchyPluginsTotal];
 
         for (let i = 0; i < values.length; i++) {
             if (values[i] >= 0) {
@@ -2655,7 +2658,9 @@ Singleton {
             flatpak_user: -1,
             flatpak_system: -1,
             mise_user: -1,
-            mise_system: -1
+            mise_system: -1,
+            omarchy_plugins_enabled: -1,
+            omarchy_plugins_total: -1
         };
 
         for (let i = 0; i < lines.length; i++) {
@@ -2678,6 +2683,8 @@ Singleton {
         metrics.flatpakSystem = next.flatpak_system;
         metrics.miseUser = next.mise_user;
         metrics.miseSystem = next.mise_system;
+        metrics.omarchyPluginsEnabled = next.omarchy_plugins_enabled;
+        metrics.omarchyPluginsTotal = next.omarchy_plugins_total;
     }
 
     function applyUpdates(content) {
