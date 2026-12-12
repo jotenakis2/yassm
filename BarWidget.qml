@@ -3090,10 +3090,16 @@ BarWidget {
 
     Timer {
         // The desktop LOAD bubble shows its top lists without a hover to wake
-        // them: refresh them on the slow side of the tooltip cadence.
-        interval: 5000
+        // them: sample them at the bar cadence, but only while the bubble is
+        // exposed. A window that covers the stack, another workspace, a locked
+        // session or a dark output stops the readers; the stack only pulls
+        // once a minute then, and nobody can read the rows anyway.
+        interval: Math.max(250, root.refreshInterval * 1000)
         repeat: true
-        running: (root.desktopLoadTopCpu || root.desktopLoadTopRam) && (root.desktopModules || []).indexOf("load") >= 0
+        triggeredOnStart: true
+        running: (root.desktopLoadTopCpu || root.desktopLoadTopRam)
+            && (root.desktopModules || []).indexOf("load") >= 0
+            && root.desktopExposure.load === true
 
         onTriggered: {
             if (root.desktopLoadTopCpu) {

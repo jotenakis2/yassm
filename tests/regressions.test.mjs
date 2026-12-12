@@ -457,7 +457,8 @@ checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "
 checkFor("A LOAD hover restarts the CPU baseline", bar, 'hit.key === "load" && root.loadTopCpu');
 checkFor("A LOAD hover clears the stale CPU rows", bar, "root.processCpuPids = [];");
 checkFor("A stale CPU snapshot is only a baseline", bar, "if (elapsed > 3 * Math.max(5, root.refreshInterval)) {");
-checkFor("The desktop LOAD tops refresh on their own", bar, 'interval: 5000');
+checkFor("The desktop LOAD tops refresh on their own", bar, "interval: Math.max(250, root.refreshInterval * 1000)");
+checkFor("The desktop LOAD tops stop while the stack is covered", bar, "&& root.desktopExposure.load === true");
 checkFor("The desktop LOAD NET switch is wired", panel, 'updateSetting("desktopLoadOtherNet", !checked)');
 checkFor("The alert age is a bar setting", bar, 'setting("alertAge", 60)');
 checkFor("The alert thresholds are bar settings", bar, 'setting("alertDisk", 95)');

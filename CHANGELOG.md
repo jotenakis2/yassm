@@ -3,6 +3,22 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.2.1
+
+- **The LOAD top CPU list samples a fresh window.** Its percentages came from
+  the tick delta between two snapshots, and the first sample after a gap was
+  divided by the whole gap: a burst at 100 % then read as a fraction of a
+  percent until the next sample. A snapshot older than three refreshes is now
+  only a baseline (with a one-second warm-up), and opening the LOAD tooltip
+  starts from a clean baseline instead of reusing the stale average.
+
+- **The desktop LOAD top lists follow the bubble's exposure.** They sampled
+  every five seconds whether or not the stack could be seen. They now run at
+  the bar's fast interval and stop while a window covers the stack, while
+  another workspace is shown, and while the output is off or the session is
+  locked — the same exposure signal the other desktop readers follow. The rows
+  keep up with the live CPU figure, and a covered desktop costs nothing.
+
 ## 2.2.0
 
 - **Every graph scale reads from the block's margins.** The scale starts at
