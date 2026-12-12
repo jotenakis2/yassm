@@ -366,6 +366,8 @@ BarWidget {
         processCpuRoot: root.processCpuRoot,
         processCpuOther: root.processCpuOther,
         processMemory: root.processMemory,
+        processCpuPids: root.processCpuPids,
+        processMemoryPids: root.processMemoryPids,
         processMemorySelfKb: root.processMemorySelfKb,
         processMemoryRootKb: root.processMemoryRootKb,
         processMemoryOtherKb: root.processMemoryOtherKb,
@@ -1946,7 +1948,8 @@ BarWidget {
             rows.push({
                 name: name,
                 pid: pid,
-                value: value
+                value: value,
+                uid: Number(parts[0])
             });
         }
 
@@ -2243,7 +2246,8 @@ BarWidget {
             perPid.push({
                 name: entry.comm,
                 pid: Number(key),
-                value: percent
+                value: percent,
+                uid: entry.uid
             });
 
             // Keep zero-delta processes too: the list is capped by the

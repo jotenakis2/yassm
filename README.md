@@ -236,15 +236,15 @@ stacks by default.
 - **CPU**: a braille graph, per-core usage in four columns (two
   wide columns with frequencies when extended, more only past 20 cores), the
   columns spread across the widget width, cores read `01 → 4%`, the number
-  dimmed on the desktop widgets; top
-  userland processes,
-  split between you, root and
-  other accounts, each row showing its owner; PSI — 10s/60s/300s on one line,
-  at the left, centre and right — and per-core frequencies (extended);
+  dimmed on the desktop widgets; the top userland processes, one row per PID
+  with a small PID column and a PID / Process / CPU / User header, above the
+  you / root / others split; PSI — 10s/60s/300s on one line, at the left,
+  centre and right — and per-core frequencies (extended);
 - **RAM**: a braille graph, total, used, available and cache — two
   columns, label at the left edge and size at the right, in the bar's default
-  view and on the desktop widgets; top userland processes, split between you,
-  root and other accounts, each row showing its owner; buffers, shared, the
+  view and on the desktop widgets; the top userland processes, one row per
+  PID with a small PID column and a PID / Process / RAM / User header, above
+  the you / root / others split; buffers, shared, the
   htop-style used figure and PSI (extended). **SWAP in RAM** in Settings →
   Bar tooltips (and → Desktop widgets) repeats the Swap readings under the RAM
   widget — usage, devices, zram and zswap, with no graph and no

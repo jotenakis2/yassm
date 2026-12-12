@@ -474,6 +474,14 @@ checkFor("The top lists are labels, not sections", tooltip, 'boldMark + Yassm.I1
 checkFor("Each top row carries its pid in a fixed column", tooltip, 'topName(row.name) + "  " + String(row.pid).padStart(7)');
 checkFor("The top values have fixed widths", tooltip, 'formatKib(row.value).padStart(7)');
 checkFor("The top lists are per process", bar, "property var processCpuPids: []");
+checkFor("The CPU table is per process", tooltip, "processTable(ctx.processCpuPids, false, 6)");
+checkFor("The RAM table is per process", tooltip, "processTable(ctx.processMemoryPids, true, 10)");
+checkFor("The per-PID CPU rows carry the owner", bar, "uid: entry.uid");
+checkFor("The per-PID RAM rows carry the owner", bar, "uid: Number(parts[0])");
+checkFor("The PID column is small", tooltip, "smallMark + text.padStart(7) + smallEndMark");
+checkFor("The process table has a header", tooltip, "appendTableHeader(lines, table, nameWidth, valueWidth");
+checkFor("The PID column is reserved in the table width", tooltip, "pidCells + 2 + nameColumn + 2");
+checkFor("A small table rounds the block width", tooltip, "width = Math.ceil(width);");
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');
 checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))');

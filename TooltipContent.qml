@@ -638,12 +638,22 @@ QtObject {
         return Number(value || 0) * cores;
     }
 
+    // The PID cell is seven characters in the small font: the column is the
+    // same in the header, the rows and the kernel line, so they line up.
+    function pidField(value) {
+        const text = Number(value) > 0 ? String(Math.round(Number(value))) : "";
+
+        return smallMark + text.padStart(7) + smallEndMark;
+    }
+
     function processTable(entries, memory, valueColumn) {
         const nameColumn = 15;
         // The owner column is fixed: the process list changes with what runs,
         // and sizing it from the widest user made the whole bubble widen the
         // moment a long system account (systemd-resolve) appeared.
         const ownerColumn = 15;
+        const pidColumn = 7;
+        const pidCells = Math.ceil(pidColumn * (Number(model.smallRatio) || 0.78));
         let valueWidth = 0;
         let hasOwner = false;
         const rows = [];
@@ -656,6 +666,7 @@ QtObject {
             valueWidth = Math.max(valueWidth, value.length);
             hasOwner = hasOwner || owner !== "";
             rows.push({
+                pid: Number(entries[i].pid) || 0,
                 name: name,
                 value: value,
                 owner: owner
@@ -667,14 +678,15 @@ QtObject {
             nameWidth: nameColumn,
             valueWidth: valueWidth,
             ownerWidth: hasOwner ? ownerColumn : 0,
-            // Name + gap + value + optional gap and owner, exactly as
-            // appendTableRows renders it: the rendered columns are fixed, so
-            // the reserve must be too.
-            rowWidth: nameColumn + 2 + (Number(valueColumn) || 10) + (hasOwner ? 2 + ownerColumn : 0)
+            // PID + gap + name + gap + value + optional gap and owner, exactly
+            // as the header and appendTableRows render it: the columns are
+            // fixed, so the reserve must be too. The PID is small, hence
+            // pidCells rather than pidColumn.
+            rowWidth: pidCells + 2 + nameColumn + 2 + (Number(valueColumn) || 10) + (hasOwner ? 2 + ownerColumn : 0)
         };
     }
 
-    function appendTableRows(lines, table, nameWidth, valueWidth) {
+    function appendTableRows(lines, table, nameWidth, valueWidth, floorWidth) {
         const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
         const ow = table.ownerWidth || 0;
@@ -684,16 +696,32 @@ QtObject {
             return value.length > width ? value.slice(0, Math.max(0, width - 1)) + "…" : value;
         };
         // The owner column ends on the block's right edge, not merely on the
-        // widest owner: spreadCells pushes it to the current floor.
-        const floor = linesFloor(lines);
+        // widest owner: spreadCells pushes it to the same target as the
+        // header, so a small PID column cannot shift the two apart.
+        const floor = floorWidth === undefined ? linesFloor(lines) : Number(floorWidth);
 
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
-            const left = labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
+            const left = pidField(row.pid) + "  " + labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
             const owner = row.owner ? labelRun(clip(row.owner, ow).padStart(ow)) : "";
 
             lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
         }
+    }
+
+    // A header over the process table: PID (small, like its column), the
+    // process name, the module's value and the owner.
+    function appendTableHeader(lines, table, nameWidth, valueWidth, valueLabel, floorWidth) {
+        const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
+        const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
+        const ow = table.ownerWidth || 0;
+        const left = smallMark + Yassm.I18n.t("row.pid").padStart(7) + smallEndMark + "  "
+            + headerMark + Yassm.I18n.t("row.process").padEnd(nw) + headerEndMark + "  "
+            + headerMark + String(valueLabel).padStart(vw) + headerEndMark;
+        const owner = ow > 0 ? headerMark + Yassm.I18n.t("row.user").padStart(ow) + headerEndMark : "";
+        const floor = floorWidth === undefined ? linesFloor(lines) : Number(floorWidth);
+
+        lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
     }
 
     // Widest line the block already holds, in cells: a justified line has to
@@ -949,6 +977,12 @@ QtObject {
 
             width = Math.max(width, graphWidth + Math.max(8, 2 * (labelWidth + 1)));
         }
+
+        // A small run draws narrower than one cell per character, so a line
+        // can be 48.46 cells wide. The ruler builds arrays from this width:
+        // round up once, or the block would be sized below its own content
+        // and the ruler arrays would get a fractional length.
+        width = Math.ceil(width);
 
         function padLine(line) {
             // NBSP padding keeps every line the same width, so the bar's
@@ -1835,7 +1869,7 @@ QtObject {
 
         }
         const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
-        const table = withProcesses ? processTable(ctx.processMemory, true, 10) : [];
+        const table = withProcesses ? processTable(ctx.processMemoryPids, true, 10) : [];
         const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0) : 0;
         const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
         // Fixed columns: the process list follows the bar refresh and the
@@ -1957,18 +1991,22 @@ QtObject {
         }
 
         // The process section is the process table and the kernel row:
-        // the desktop widget hides the whole block, header included.
-        if (withProcesses && (showKernel || ctx.processMemory.length > 0)) {
+        // the desktop widget hides the whole block, header included. Header
+        // and rows share one target, so the small PID cannot shift them.
+        const ramTableFloor = Math.max(Number(table.rowWidth) || 0, linesFloor(lines), Number(ctx.graphWidthChars) || 0);
+
+        if (withProcesses && (showKernel || ctx.processMemoryPids.length > 0)) {
             lines.push("");
             lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
+            appendTableHeader(lines, table, nameWidth, valueWidth, Yassm.I18n.t("title.ram"), ramTableFloor);
         }
 
         if (withProcesses && showKernel) {
-            lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+            lines.push(pidField(0) + "  " + boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
         }
 
-        if (withProcesses && ctx.processMemory.length > 0) {
-            appendTableRows(lines, table, nameWidth, valueWidth);
+        if (withProcesses && ctx.processMemoryPids.length > 0) {
+            appendTableRows(lines, table, nameWidth, valueWidth, ramTableFloor);
         }
 
         insertGraph(lines, memoryGraphAt, Yassm.SystemMetrics.memoryHistory, Yassm.I18n.t("title.ram"), 0, false, undefined, undefined, undefined, "%");
@@ -2007,7 +2045,7 @@ QtObject {
 
         // The graph opens the tooltip: the usage split reads under it.
         const graphAt = 0;
-        const table = withProcesses ? processTable(ctx.processCpu, false, 6) : [];
+        const table = withProcesses ? processTable(ctx.processCpuPids, false, 6) : [];
         const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
 
         if (cores.length > 0) {
@@ -2175,22 +2213,26 @@ QtObject {
         const kernelValue = showKernel ? metrics.kernelPercent.toFixed(1) + "%" : "";
         const nameWidth = 15;
         const valueWidth = 6;
+        // Header and rows share one target, so the small PID cannot shift
+        // them apart.
+        const cpuTableFloor = Math.max(Number(table.rowWidth) || 0, linesFloor(lines), Number(ctx.graphWidthChars) || 0);
 
         // The process section is the process table and the kernel row:
         // the desktop widget hides the whole block, header included.
-        if (withProcesses && (showKernel || ctx.processCpu.length > 0)) {
+        if (withProcesses && (showKernel || ctx.processCpuPids.length > 0)) {
             if (lines.length > 0) {
                 lines.push("");
             }
 
             lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
+            appendTableHeader(lines, table, nameWidth, valueWidth, Yassm.I18n.t("title.cpu"), cpuTableFloor);
 
             if (showKernel) {
-                lines.push(boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+                lines.push(pidField(0) + "  " + boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
             }
 
-            if (ctx.processCpu.length > 0) {
-                appendTableRows(lines, table, nameWidth, valueWidth);
+            if (ctx.processCpuPids.length > 0) {
+                appendTableRows(lines, table, nameWidth, valueWidth, cpuTableFloor);
             }
         }
 

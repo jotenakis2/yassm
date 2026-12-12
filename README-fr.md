@@ -248,21 +248,21 @@ Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous ; elle est active pour l'infobulle de barre et désactivée
 pour les piles de bureau par défaut.
 
-- **CPU** : un graphe braille des cinq dernières minutes, utilisation par cœur
+- **CPU** : un graphe braille de la fenêtre choisie, utilisation par cœur
   sur quatre colonnes (deux colonnes larges avec les fréquences en mode
   étendu, davantage seulement au-delà de 20 cœurs), les colonnes réparties sur
   la largeur du widget, cœurs lus `01 → 4 %`, le numéro atténué sur les
-  widgets de bureau ; top des processus
-  utilisateur, réparti entre
-  vous, root et les autres comptes, chaque ligne indiquant son propriétaire ;
-  PSI — 10s/60s/300s sur une ligne, à gauche, au centre et à droite — et
-  fréquences par cœur (étendu) ;
-- **RAM** : un graphe braille des cinq dernières minutes, total, utilisée,
+  widgets de bureau ; le top des processus utilisateur, une ligne par PID avec
+  une colonne PID en petit et un en-tête PID / Processus / CPU / Utilisateur,
+  au-dessus de la répartition vous / root / autres ; PSI — 10s/60s/300s sur
+  une ligne, à gauche, au centre et à droite — et fréquences par cœur
+  (étendu) ;
+- **RAM** : un graphe braille de la fenêtre choisie, total, utilisée,
   disponible et cache — deux colonnes, libellé au bord gauche et taille au
   bord droit, dans la vue par défaut de la barre et sur les widgets de bureau ;
-  top des
-  processus utilisateur, réparti entre vous, root et les autres comptes,
-  chaque ligne indiquant son propriétaire ; tampon, partagée, la valeur
+  le top des processus utilisateur, une ligne par PID avec une colonne PID en
+  petit et un en-tête PID / Processus / RAM / Utilisateur, au-dessus de la
+  répartition vous / root / autres ; tampon, partagée, la valeur
   « utilisée » façon htop et PSI (étendu). **SWAP en RAM** dans Réglages →
   Infobulles de barre (et → Widgets de bureau) reprend les mesures du Swap
   sous le widget RAM — occupation, périphériques, zram et zswap, sans graphe ni
