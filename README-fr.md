@@ -430,8 +430,8 @@ pour les piles de bureau par défaut.
   disque dans des champs à largeur fixe, pour que la ligne ne bouge pas quand
   les débits changent, et les nombres globaux de tâches et de threads (lus
   dans l'instantané des processus, que cet interrupteur réveille à
-  l'intervalle lent pendant que la bulle est ouverte) (désactivées par
-  défaut) ;
+  l'intervalle lent pendant que la bulle est ouverte ; les threads noyau sont
+  exclus, comme dans la vue par défaut de htop) (désactivées par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM/CPU/charge au-delà de leurs seuils, santé de la batterie

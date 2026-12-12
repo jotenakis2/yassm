@@ -394,7 +394,7 @@ stacks by default.
   download/upload throughput in fixed-width fields, so the rows never move as
   the rates change, the global task and thread counts (from the process
   snapshot, which that switch wakes on the slow interval while the bubble is
-  open), then the **top
+  open; kernel threads are left out like htop's default view), then the **top
   five processes** by CPU and by RAM, one row
   per PID with the PID in a fixed column (and fixed name/value columns, so a
   changing pid or rate cannot shift the table), each list behind its own

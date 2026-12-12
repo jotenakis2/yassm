@@ -39,9 +39,10 @@ BarWidget {
 
     property var cpuSnapshot: null
     property real cpuSnapshotTime: 0
-    // Global counts from the process snapshot: every process the kernel
-    // schedules, and the sum of their thread counts. Zero until a snapshot
-    // lands; the LOAD bubble reads them only while its switch is on.
+    // Global counts from the process snapshot: userland processes and the
+    // sum of their thread counts (kernel threads excluded, like htop). Zero
+    // until a snapshot lands; the LOAD bubble reads them only while its
+    // switch is on.
     property int taskCount: 0
     property int threadCount: 0
 
@@ -2169,14 +2170,21 @@ BarWidget {
             };
         }
 
-        // The global counters cover every scheduling entity, kernel threads
-        // included: one task per process, one thread per /proc thread count.
+        // The global counters follow htop's default view: userland tasks only,
+        // kernel threads (kthreadd's children) left out. One task per process,
+        // one thread per /proc thread count.
         let tasks = 0;
         let threads = 0;
 
         for (const key in current) {
+            const entry = current[key];
+
+            if (Number(key) === 2 || entry.ppid === 2) {
+                continue;
+            }
+
             tasks += 1;
-            threads += current[key].threads;
+            threads += entry.threads;
         }
 
         root.taskCount = tasks;

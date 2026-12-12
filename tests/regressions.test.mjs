@@ -455,7 +455,8 @@ checkFor("The NET row carries both directions", tooltip, '"↓" + Yassm.Format.f
 checkFor("The bar LOAD NET switch is wired", panel, 'updateSetting("loadOtherNet", !checked)');
 checkFor("LOAD can show the global task and thread counts", bar, 'readonly property bool loadOtherTasks: setting("loadOtherTasks", false) === true');
 checkFor("The tasks switch wakes the process snapshot", bar, '(root.loadTopCpu || root.loadOtherTasks)');
-checkFor("The counters sum every thread", bar, 'threads += current[key].threads;');
+checkFor("The counters sum every userland thread", bar, 'threads += entry.threads;');
+checkFor("The counters leave kernel threads out", bar, 'if (Number(key) === 2 || entry.ppid === 2) {\n                continue;\n            }\n\n            tasks += 1;');
 checkFor("The bubble reads the counters", tooltip, 'ctx.loadOtherTasks === true');
 checkFor("The bar LOAD tasks switch is wired", panel, 'updateSetting("loadOtherTasks", !checked)');
 checkFor("The desktop LOAD tasks switch is wired", panel, 'updateSetting("desktopLoadOtherTasks", !checked)');
