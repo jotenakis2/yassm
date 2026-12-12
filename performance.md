@@ -184,7 +184,8 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
   on the Slow tick as a safety net; the Fast tick reads `/proc/net/dev` alone.
 - **Cheap paths for `/proc`.** Anything that can be a plain file read
   (`/proc/stat`, `meminfo`, `loadavg`, `net/dev`, `pressure/*`, `diskstats`,
-  `uptime`, zswap state) is read with a `FileView`, with no process spawn.
+  `uptime`, zswap state, and the screen/keyboard backlights) is read with a
+  `FileView`, with no process spawn; the backlights are refreshed every 5 s.
 - **Transient scripts, with timeouts.** `findmnt`, `ps`, `alerts.sh` and
   `temperature.sh` are wrapped in `timeout` so a dead network mount or a
   stuck systemd query cannot freeze the widget.
@@ -203,7 +204,9 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
   (bar, clock and every plugin — not YASSM alone) with the CPU tooltip held
   open at 1 s: 2.95 % of one core against 1.10 % with the pointer away, so the
   open tooltip adds ≈1.85 points, ≈19 ms per second for the process snapshot
-  and its owner table. Everything stops when the pointer leaves. YASSM's own
+  and its owner table. Everything stops when the pointer leaves. The LOAD
+  top lists reuse the same snapshots: they wake while the LOAD tooltip is open,
+  or every 5 s for a desktop LOAD bubble whose top switch is on. YASSM's own
   share of that 1.10 % baseline is ≈0.6–0.9 point: removing the widget from
   the bar brings the shell back to 0.03–0.18 %.
 - RSS is not reported here: the shell process is shared with every other

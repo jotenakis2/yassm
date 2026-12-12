@@ -1,6 +1,6 @@
 # Changelog
 
-The releases after 1.5.1, newest first. `omarchy plugin add` always installs
+The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
@@ -13,17 +13,18 @@ the current HEAD; pick a tag to stay on a version.
 - **The metric alerts are configurable, and the CPU and load join them.**
   Settings → Bar widgets → Alerts sets the disk, RAM, CPU, load and
   battery-health thresholds and how long a condition must last before it
-  raises an alert (0 s raises at once). The four clocks start when the condition first holds and reset when
+  raises an alert (0 s raises at once). The five clocks start when the condition first holds and reset when
   it lets go, so a spike does not alert and a static reading (battery health)
-  still flips on time. Defaults keep the old figures (95 % disk/RAM, 20 %
-  health) with a minute of persistence, and the CPU threshold is 95 %.
-  The same delay is the minimum zombie age, so one setting covers all five;
+  still flips on time. Defaults keep the old thresholds — 95 % for disk, RAM,
+  CPU and load, 20 % health — and an existing install starts with a 60 s
+  persistence. The same delay is the minimum zombie age, so one setting covers
+  them all;
   the Alerts bubble repeats it (`Raise after 60 s`) whenever a delayed alert
   is up, and systemd units stay immediate.
 
 - **LOAD can close with other metrics.** Settings → Bar tooltips and → Desktop
-  widgets gain an *Other metrics* group of four independent switches: CPU and
-  GPU utilisation, the RAM used percentage, then DISK read/write and NET
+  widgets gain an *Other metrics* group of independent switches: CPU and GPU
+  utilisation, the RAM used percentage, DISK read/write and NET
   download/upload throughput in fixed-width fields (the process-row fields),
   so the rows do not move while the rates change. Each adds its row to a section at the end of the LOAD
   bubble headed **Other metrics**, aligned like the rest; with none on, the

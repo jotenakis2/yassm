@@ -22,6 +22,7 @@ Quickshell (QML)
 │   ├── detect-gpu.sh         détection GPU (une fois)
 │   ├── wifi-freq.sh          SSID / fréquence / signal
 │   ├── power-rails.sh        chemins des rails d'alimentation (Apple)
+│   ├── brightness-paths.sh    chemins écran / rétroéclairage clavier
 │   ├── alerts.sh             unités en échec + zombies
 │   ├── wan-lookup.sh         adresse publique (opt-in)
 │   ├── system-age.sh         installation / dernière mise à jour
@@ -78,7 +79,8 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | `detect-gpu.sh` | détection GPU | `SystemMetrics` | une fois | JSON sur une ligne |
 | `wifi-freq.sh` | SSID / fréquence / signal | `SystemMetrics` | rapide (tooltip NET) | `clé valeur` |
 | `power-rails.sh` | chemins des rails Apple | `SystemMetrics` | au démarrage | `total/ac <TAB> chemin` |
-| `alerts.sh` | unités en échec, zombies | `SystemMetrics` | 60 s | lignes tabulées |
+| `brightness-paths.sh` | chemins des rétroéclairages | `SystemMetrics` | une fois | `screen/keyboard <TAB> brightness <TAB> max` |
+| `alerts.sh` | unités en échec, zombies (âge fourni par l'appelant) | `SystemMetrics` | 60 s | lignes tabulées |
 | `wan-lookup.sh` | adresse publique | `SystemMetrics` | opt-in, cache 5 min | JSON ipinfo |
 | `system-age.sh` | dates installation/maj | `SystemMetrics` | une fois | 4 lignes |
 | `deps.sh` | dépendances absentes | `SystemMetrics` | une fois | `type<TAB>outil<TAB>usage` |
@@ -89,7 +91,7 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | `alerts-log.sh` | ajoute une alerte | `BarWidget` | à l'alerte (10 min/type) | — |
 | `settings-export.sh` | écrit le fichier de réglages | `SettingsPanel` | à l'export | — |
 | `settings-import.sh` | lit le fichier de réglages | `SettingsPanel` | à l'import | JSON |
-| `proc-snapshot.sh` | table des processus | `BarWidget` | tooltip CPU | 2 sections |
+| `proc-snapshot.sh` | table des processus | `BarWidget` | tooltip CPU ou LOAD | 2 sections |
 | `disk-io.sh` | E/S par processus | `BarWidget` | tooltip DISK | `pid<TAB>comm<TAB>lire<TAB>écrire` |
 | `list-apps.sh` | applications installées | `SettingsPanel` | ouverture du sélecteur | `id<TAB>nom` |
 | `launch-app.sh` | lance une application | `BarWidget` | clic | — |
@@ -236,9 +238,12 @@ est une réponse normale.
 
 **Rôle** : source unique des alertes (tooltip et rapport).
 
-**Entrée** : `all` (défaut), `units` ou `zombie`.
+**Entrée** : `all` (défaut), `units` ou `zombie` ; un second argument est
+l'âge minimum des zombies, que la barre transmet depuis son réglage
+**Déclencher après**.
 
-**Environnement** : `YASSM_ZOMBIE_MIN_AGE` (secondes, défaut 60).
+**Environnement** : `YASSM_ZOMBIE_MIN_AGE` (secondes, défaut 60) pour un
+lancement manuel qui ne passe pas le second argument.
 
 **Sortie** :
 
@@ -400,7 +405,8 @@ comme une durée.
 
 ### 3.12 `proc-snapshot.sh`
 
-**Rôle** : matière première des colonnes CPU/RAM (temps CPU, RSS, propriétaire).
+**Rôle** : matière première des colonnes CPU/RAM et des listes Top LOAD
+(temps CPU, RSS, propriétaire, par PID).
 
 **Sortie** :
 
@@ -494,6 +500,23 @@ environ une seconde avec un cache chaud. Le processus tourne sur son propre
 timer **horaire**, seulement tant que la source Paquets est cochée : une
 vérification de mises à jour n'a rien à faire sur un tick de 10 s, ni sur une
 boucle de 15 minutes qui martèlerait les miroirs.
+
+### 3.16 `brightness-paths.sh`
+
+**Rôle** : localiser les fichiers sysfs de l'écran et du rétroéclairage
+clavier, pour que QML les lise via des `FileView` sans processus.
+
+**Sortie** :
+
+```text
+screen	/sys/class/backlight/apple-panel-bl/brightness	/sys/class/backlight/apple-panel-bl/max_brightness
+keyboard	/sys/class/leds/kbd_backlight/brightness	/sys/class/leds/kbd_backlight/max_brightness
+```
+
+**Déroulé** : prend le premier rétroéclairage lisible et la première LED dont
+le nom contient `kbd` et `backlight`, vérifie que le maximum est un entier
+positif, et imprime les trois chemins. Un périphérique absent n'imprime rien,
+ce qui est une réponse normale.
 
 ---
 

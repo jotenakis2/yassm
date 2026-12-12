@@ -208,6 +208,9 @@ la machine).
 - Le refresh à 1 Hz est le choix de conception : un moniteur système qui se
   met à jour chaque seconde. Le passer à 2 s ou plus dans Settings réduit le
   surcoût du shell à peu près proportionnellement.
+- Les listes Top CPU/Top RAM de LOAD réutilisent ces snapshots : elles ne
+  tournent que tooltip LOAD ouvert, ou toutes les 5 s pour une bulle LOAD de
+  bureau dont l'interrupteur est actif (≈19 ms par snapshot, comme ci-dessus).
 - Un tooltip ouvert n'est pas gratuit : les tableaux CPU, RAM et E/S disque
   échantillonnent à la cadence de la barre tant qu'ils sont affichés. Mesuré
   sur le processus du shell entier (barre, horloge et tous les plugins — pas

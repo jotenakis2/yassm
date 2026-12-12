@@ -12,7 +12,7 @@ fail() {
 
 omarchy plugin validate .
 
-bash -n check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/packages.sh scripts/proc-snapshot.sh scripts/updates.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
+bash -n check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/brightness-paths.sh scripts/power-state.sh scripts/packages.sh scripts/proc-snapshot.sh scripts/updates.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
 
 # `shellcheck` must be the real ShellCheck: until 2026-11-19 the name was
 # served by shuck's compatibility engine, which omits the optional style rules
@@ -33,7 +33,7 @@ fi
 
 if [[ -n ${shellcheck_bin} ]]; then
 	# Every script must pass all ShellCheck checks, including style ones.
-	"${shellcheck_bin}" --enable=all check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/power-state.sh scripts/packages.sh scripts/proc-snapshot.sh scripts/updates.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh scripts/open-settings.sh scripts/install-open-settings.sh
+	"${shellcheck_bin}" --enable=all check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/brightness-paths.sh scripts/power-state.sh scripts/packages.sh scripts/proc-snapshot.sh scripts/updates.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh scripts/open-settings.sh scripts/install-open-settings.sh
 fi
 
 # The graph geometry and the trend are plain functions: node runs the same
@@ -69,6 +69,7 @@ repo_name=$(basename "${PWD}")
 
 # ------------------------------------------------------- script contracts
 gpu_json=$(./scripts/detect-gpu.sh)
+bash scripts/brightness-paths.sh >/dev/null || fail "brightness-paths.sh failed"
 
 if command -v jq >/dev/null 2>&1; then
 	printf '%s' "${gpu_json}" | jq -e '
