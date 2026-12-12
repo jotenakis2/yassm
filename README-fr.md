@@ -431,7 +431,11 @@ pour les piles de bureau par défaut.
   les débits changent, et les nombres globaux de tâches et de threads (lus
   dans l'instantané des processus, que cet interrupteur réveille à
   l'intervalle lent pendant que la bulle est ouverte ; les threads noyau sont
-  exclus, comme dans la vue par défaut de htop) (désactivées par défaut) ;
+  exclus, comme dans la vue par défaut de htop), puis les cinq processus les
+  plus gourmands en CPU et en RAM, chacun avec le même tableau PID / Processus
+  / CPU (ou RAM) / Utilisateur que les infobulles CPU et RAM — une ligne par
+  PID, colonne PID en petit et en-tête — chaque liste derrière son interrupteur
+  (toutes désactivées par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM/CPU/charge au-delà de leurs seuils, santé de la batterie

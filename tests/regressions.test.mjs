@@ -467,14 +467,14 @@ checkFor("LOAD can list the top RAM processes", bar, 'readonly property bool loa
 checkFor("The desktop LOAD top lists are independent", bar, 'readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true');
 checkFor("The top CPU list is capped at five", tooltip, "(ctx.topCpuPids || []).slice(0, 5)");
 checkFor("The process table reads CPU per core", tooltip, "perCorePercent(entries[i].value).toFixed(1)");
-checkFor("The top CPU rows read per core", tooltip, 'Math.round(perCorePercent(row.value)) + "%"');
+checkFor("The top CPU rows read per core", tooltip, "processTable(topCpuRows, false, 7)");
 checkFor("A process cannot exceed its thread budget", bar, "percent = Math.min(100 * (Number(entry.threads) || 1) / cores, 100 * seconds / elapsed / cores);");
 checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
 checkFor("The top lists are labels, not sections", tooltip, 'boldMark + Yassm.I18n.t("head.top_cpu")');
-checkFor("Each top row carries its pid in a fixed column", tooltip, 'topName(row.name) + "  " + String(row.pid).padStart(7)');
-checkFor("The top values have fixed widths", tooltip, 'formatKib(row.value).padStart(7)');
+checkFor("The top rows use the shared PID field", tooltip, "pidField(row.pid)");
+checkFor("The top RAM list uses the shared table", tooltip, "processTable(topRamRows, true, 10)");
 checkFor("The top lists are per process", bar, "property var processCpuPids: []");
-checkFor("The CPU table is per process", tooltip, "processTable(ctx.processCpuPids, false, 6)");
+checkFor("The CPU table is per process", tooltip, "processTable(ctx.processCpuPids, false, 7)");
 checkFor("The RAM table is per process", tooltip, "processTable(ctx.processMemoryPids, true, 10)");
 checkFor("The per-PID CPU rows carry the owner", bar, "uid: entry.uid");
 checkFor("The per-PID RAM rows carry the owner", bar, "uid: Number(parts[0])");
@@ -515,7 +515,7 @@ checkFor("The bar alerts sliders are wired", panel, 'updateSetting("alertAge", M
 checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loadOtherCpu,");
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
 checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
-checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {");
+checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0 || topCpuTable !== null || topRamTable !== null) {");
 checkFor("The DISK reading carries both directions", tooltip, '"R" + Yassm.Format.formatRateField(metrics.diskReadKib)');
 checkFor("RAM reads before DISK", tooltip, 'value: Math.round(Number(metrics.memoryPercent) || 0) + "%"\n            });\n        }\n\n        if (ctx.loadOtherDisk === true)');
 checkFor("The DISK row keeps fixed rate fields", tooltip, 'Yassm.Format.formatRateField(metrics.diskWriteKib)');

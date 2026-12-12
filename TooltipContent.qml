@@ -1779,31 +1779,15 @@ QtObject {
             });
         }
 
-        // The busiest processes close the Other metrics section. They come
-        // per PID, one row each, so the pid can sit in its own column; the
-        // arrays are empty until a snapshot lands.
+        // The busiest processes close the Other metrics section. They use
+        // the same per-PID table as the CPU and RAM tooltips: PID in small,
+        // then the process, the value and the owner, under the same header.
         const topCpuRows = ctx.loadTopCpu === true ? (ctx.topCpuPids || []).slice(0, 5) : [];
         const topRamRows = ctx.loadTopRam === true ? (ctx.topRamPids || []).slice(0, 5) : [];
-        // Fixed columns: the pid cannot shift when a 4-digit process
-        // replaces a 7-digit one, and a name or a value cannot redraw the
-        // table on its own. 15 cells is the process tables' name field;
-        // 7 covers the Linux pid range.
-        const topName = function (name) {
-            const text = safeText(name);
+        const topCpuTable = topCpuRows.length > 0 ? processTable(topCpuRows, false, 7) : null;
+        const topRamTable = topRamRows.length > 0 ? processTable(topRamRows, true, 10) : null;
 
-            return text.length >= 15 ? text.slice(0, 14) + "…" : text.padEnd(15);
-        };
-        const topCpuValue = function (row) {
-            return (Math.round(perCorePercent(row.value)) + "%").padStart(4);
-        };
-        const topRamValue = function (row) {
-            return Yassm.Format.formatKib(row.value).padStart(7);
-        };
-        const topLabel = function (row) {
-            return topName(row.name) + "  " + String(row.pid).padStart(7);
-        };
-
-        if (otherRows.length > 0 || topCpuRows.length > 0 || topRamRows.length > 0) {
+        if (otherRows.length > 0 || topCpuTable !== null || topRamTable !== null) {
             lines.push("");
             lines.push(centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics"));
 
@@ -1813,35 +1797,31 @@ QtObject {
                 otherFloor = Math.max(otherFloor, otherRows[i].label.length + 3 + otherRows[i].value.length);
             }
 
-            for (let i = 0; i < topCpuRows.length; i++) {
-                otherFloor = Math.max(otherFloor, topLabel(topCpuRows[i]).length + 3 + topCpuValue(topCpuRows[i]).length);
+            if (topCpuTable !== null) {
+                otherFloor = Math.max(otherFloor, topCpuTable.rowWidth);
             }
 
-            for (let i = 0; i < topRamRows.length; i++) {
-                otherFloor = Math.max(otherFloor, topLabel(topRamRows[i]).length + 3 + topRamValue(topRamRows[i]).length);
+            if (topRamTable !== null) {
+                otherFloor = Math.max(otherFloor, topRamTable.rowWidth);
             }
 
             for (let i = 0; i < otherRows.length; i++) {
                 lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
             }
 
-            if (topCpuRows.length > 0) {
+            if (topCpuTable !== null) {
                 lines.push("");
                 // A label, not a section: left-aligned, no icon or rule.
                 lines.push(boldMark + Yassm.I18n.t("head.top_cpu"));
-
-                for (let i = 0; i < topCpuRows.length; i++) {
-                    lines.push(spreadCells(topLabel(topCpuRows[i]), topCpuValue(topCpuRows[i]), otherFloor));
-                }
+                appendTableHeader(lines, topCpuTable, 15, 7, Yassm.I18n.t("title.cpu"), otherFloor);
+                appendTableRows(lines, topCpuTable, 15, 7, otherFloor);
             }
 
-            if (topRamRows.length > 0) {
+            if (topRamTable !== null) {
                 lines.push("");
                 lines.push(boldMark + Yassm.I18n.t("head.top_ram"));
-
-                for (let i = 0; i < topRamRows.length; i++) {
-                    lines.push(spreadCells(topLabel(topRamRows[i]), topRamValue(topRamRows[i]), otherFloor));
-                }
+                appendTableHeader(lines, topRamTable, 15, 10, Yassm.I18n.t("title.ram"), otherFloor);
+                appendTableRows(lines, topRamTable, 15, 10, otherFloor);
             }
         }
 
@@ -2045,7 +2025,7 @@ QtObject {
 
         // The graph opens the tooltip: the usage split reads under it.
         const graphAt = 0;
-        const table = withProcesses ? processTable(ctx.processCpuPids, false, 6) : [];
+        const table = withProcesses ? processTable(ctx.processCpuPids, false, 7) : [];
         const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
 
         if (cores.length > 0) {
@@ -2212,7 +2192,9 @@ QtObject {
         const showKernel = ctx.showExtended;
         const kernelValue = showKernel ? metrics.kernelPercent.toFixed(1) + "%" : "";
         const nameWidth = 15;
-        const valueWidth = 6;
+        // 1200.0% is seven cells on a 12-core machine: the value column must
+        // fit the per-core figure of a process using every core.
+        const valueWidth = 7;
         // Header and rows share one target, so the small PID cannot shift
         // them apart.
         const cpuTableFloor = Math.max(Number(table.rowWidth) || 0, linesFloor(lines), Number(ctx.graphWidthChars) || 0);

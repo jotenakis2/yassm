@@ -395,10 +395,10 @@ stacks by default.
   the rates change, the global task and thread counts (from the process
   snapshot, which that switch wakes on the slow interval while the bubble is
   open; kernel threads are left out like htop's default view), then the **top
-  five processes** by CPU and by RAM, one row
-  per PID with the PID in a fixed column (and fixed name/value columns, so a
-  changing pid or rate cannot shift the table), each list behind its own
-  switch (all off by default);
+  five processes** by CPU and by RAM, each list using the same PID / Process /
+  CPU (or RAM) / User table as the CPU and RAM tooltips — one row per PID, a
+  small PID column and a header — each list behind its own switch (all off by
+  default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM/CPU/load over their thresholds, battery health under its threshold).
