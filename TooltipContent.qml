@@ -1744,6 +1744,14 @@ QtObject {
             });
         }
 
+        if (ctx.loadOtherSwap === true) {
+            // No swap space reads as unavailable, not as 0 %.
+            otherRows.push({
+                label: Yassm.I18n.t("title.swap"),
+                value: metrics.hasSwap ? Math.round(Number(metrics.swapPercent) || 0) + "%" : dimMark + "--" + dimEndMark
+            });
+        }
+
         if (ctx.loadOtherDisk === true) {
             // Fixed-width rate fields, the same ones the process rows
             // use: the row keeps its length while the rates move, so the

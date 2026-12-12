@@ -426,8 +426,9 @@ pour les piles de bureau par défaut.
   Réglages → Infobulles de barre / Widgets de bureau → **Autres mesures dans
   CHARGE** ajoute des mesures instantanées indépendantes à une section
   **Autres mesures** au bas du widget :
-  utilisation CPU et GPU, pourcentage de RAM utilisée, débit lecture/écriture
-  disque dans des champs à largeur fixe, pour que la ligne ne bouge pas quand
+  utilisation CPU et GPU, pourcentage de RAM utilisée, pourcentage de swap
+  utilisé (un tiret sans swap), débit lecture/écriture disque dans des champs
+  à largeur fixe, pour que la ligne ne bouge pas quand
   les débits changent, et les nombres globaux de tâches et de threads (lus
   dans l'instantané des processus, que cet interrupteur réveille à
   l'intervalle lent pendant que la bulle est ouverte ; les threads noyau sont

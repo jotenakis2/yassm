@@ -390,8 +390,9 @@ stacks by default.
   edge and the three windows stay one block centred over the widget. Settings →
   Bar tooltips / Desktop widgets → **Other metrics in LOAD** adds independent
   readings to an **Other metrics** section at the end of the widget: CPU and
-  GPU utilisation, the RAM used percentage, DISK read/write and NET
-  download/upload throughput in fixed-width fields, so the rows never move as
+  GPU utilisation, the RAM used percentage, the swap used percentage (a dash
+  without swap), DISK read/write and NET download/upload throughput in
+  fixed-width fields, so the rows never move as
   the rates change, the global task and thread counts (from the process
   snapshot, which that switch wakes on the slow interval while the bubble is
   open; kernel threads are left out like htop's default view), then the **top

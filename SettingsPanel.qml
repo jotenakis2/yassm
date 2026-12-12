@@ -5829,6 +5829,21 @@ PanelWindow {
                         CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.swap")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.loadOtherSwap : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("loadOtherSwap", !checked);
+                                }
+                            }
+                        }
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
                             label: Yassm.I18n.t("title.net")
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
@@ -7368,6 +7383,21 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("desktopLoadOtherRam", !checked);
+                                }
+                            }
+                        }
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.swap")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.desktopLoadOtherSwap : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("desktopLoadOtherSwap", !checked);
                                 }
                             }
                         }

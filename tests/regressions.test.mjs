@@ -225,8 +225,8 @@ checkFor("The import applies any setting key", panel, "host.updateSetting(key, p
 const recentExports = [
     "swapInRam", "desktopSwapInRam",
     "diskPlot", "desktopDiskPlot", "netPlot", "desktopNetPlot",
-    "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherNet", "loadOtherTasks",
-    "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherNet", "desktopLoadOtherTasks",
+    "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherSwap", "loadOtherNet", "loadOtherTasks",
+    "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
@@ -448,11 +448,15 @@ checkFor("LOAD can show the instant CPU", bar, 'readonly property bool loadOther
 checkFor("LOAD can show the instant GPU", bar, 'readonly property bool loadOtherGpu: setting("loadOtherGpu", false) === true');
 checkFor("LOAD can show the instant DISK rate", bar, 'readonly property bool loadOtherDisk: setting("loadOtherDisk", false) === true');
 checkFor("LOAD can show the used RAM", bar, 'readonly property bool loadOtherRam: setting("loadOtherRam", false) === true');
+checkFor("LOAD can show the used swap", bar, 'readonly property bool loadOtherSwap: setting("loadOtherSwap", false) === true');
+checkFor("The SWAP row sits under RAM", tooltip, 'otherRows.push({\n                label: Yassm.I18n.t("title.swap"),');
 checkFor("The four LOAD readings are independent on the desktop", bar, 'readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true');
 checkFor("LOAD can show the instant NET rates", bar, 'readonly property bool loadOtherNet: setting("loadOtherNet", false) === true');
 checkFor("The desktop LOAD NET switch exists", bar, 'readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true');
 checkFor("The NET row carries both directions", tooltip, '"↓" + Yassm.Format.formatRateField(metrics.networkRxKib)');
 checkFor("The bar LOAD NET switch is wired", panel, 'updateSetting("loadOtherNet", !checked)');
+checkFor("The bar LOAD swap switch is wired", panel, 'updateSetting("loadOtherSwap", !checked)');
+checkFor("The desktop LOAD swap switch is wired", panel, 'updateSetting("desktopLoadOtherSwap", !checked)');
 checkFor("LOAD can show the global task and thread counts", bar, 'readonly property bool loadOtherTasks: setting("loadOtherTasks", false) === true');
 checkFor("The tasks switch wakes the process snapshot", bar, '(root.loadTopCpu || root.loadOtherTasks)');
 checkFor("The counters sum every userland thread", bar, 'threads += entry.threads;');
@@ -519,7 +523,8 @@ checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root
 checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
 checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0 || topCpuTable !== null || topRamTable !== null) {");
 checkFor("The DISK reading carries both directions", tooltip, '"R" + Yassm.Format.formatRateField(metrics.diskReadKib)');
-checkFor("RAM reads before DISK", tooltip, 'value: Math.round(Number(metrics.memoryPercent) || 0) + "%"\n            });\n        }\n\n        if (ctx.loadOtherDisk === true)');
+checkFor("RAM reads before SWAP", tooltip, 'value: Math.round(Number(metrics.memoryPercent) || 0) + "%"\n            });\n        }\n\n        if (ctx.loadOtherSwap === true) {');
+checkFor("SWAP reads before DISK", tooltip, 'metrics.hasSwap ? Math.round(Number(metrics.swapPercent) || 0) + "%" : dimMark + "--" + dimEndMark\n            });\n        }\n\n        if (ctx.loadOtherDisk === true) {');
 checkFor("The DISK row keeps fixed rate fields", tooltip, 'Yassm.Format.formatRateField(metrics.diskWriteKib)');
 checkFor("The bar LOAD switches are wired", panel, 'updateSetting("loadOtherRam", !checked)');
 checkFor("The desktop LOAD switches are wired", panel, 'updateSetting("desktopLoadOtherRam", !checked)');

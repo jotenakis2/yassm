@@ -340,6 +340,7 @@ BarWidget {
         loadOtherGpu: root.loadOtherGpu,
         loadOtherDisk: root.loadOtherDisk,
         loadOtherRam: root.loadOtherRam,
+        loadOtherSwap: root.loadOtherSwap,
         loadOtherNet: root.loadOtherNet,
         loadOtherTasks: root.loadOtherTasks,
         taskCount: root.taskCount,
@@ -472,6 +473,7 @@ BarWidget {
         loadOtherGpu: root.desktopLoadOtherGpu,
         loadOtherDisk: root.desktopLoadOtherDisk,
         loadOtherRam: root.desktopLoadOtherRam,
+        loadOtherSwap: root.desktopLoadOtherSwap,
         loadOtherNet: root.desktopLoadOtherNet,
         loadOtherTasks: root.desktopLoadOtherTasks,
         taskCount: root.desktopLoadOtherTasks ? root.taskCount : 0,
@@ -706,6 +708,7 @@ BarWidget {
     readonly property bool loadOtherGpu: setting("loadOtherGpu", false) === true
     readonly property bool loadOtherDisk: setting("loadOtherDisk", false) === true
     readonly property bool loadOtherRam: setting("loadOtherRam", false) === true
+    readonly property bool loadOtherSwap: setting("loadOtherSwap", false) === true
     readonly property bool loadOtherNet: setting("loadOtherNet", false) === true
     // The global task and thread counts read the process snapshot; the switch
     // is what makes the LOAD bubble ask for it.
@@ -722,6 +725,7 @@ BarWidget {
     readonly property bool desktopLoadOtherGpu: setting("desktopLoadOtherGpu", false) === true
     readonly property bool desktopLoadOtherDisk: setting("desktopLoadOtherDisk", false) === true
     readonly property bool desktopLoadOtherRam: setting("desktopLoadOtherRam", false) === true
+    readonly property bool desktopLoadOtherSwap: setting("desktopLoadOtherSwap", false) === true
     readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true
     readonly property bool desktopLoadOtherTasks: setting("desktopLoadOtherTasks", false) === true
     readonly property bool desktopLoadTopCpu: setting("desktopLoadTopCpu", false) === true
@@ -2645,6 +2649,7 @@ BarWidget {
         entry.loadOtherGpu = root.loadOtherGpu;
         entry.loadOtherDisk = root.loadOtherDisk;
         entry.loadOtherRam = root.loadOtherRam;
+        entry.loadOtherSwap = root.loadOtherSwap;
         entry.loadOtherNet = root.loadOtherNet;
         entry.loadOtherTasks = root.loadOtherTasks;
         entry.loadTopCpu = root.loadTopCpu;
@@ -2653,6 +2658,7 @@ BarWidget {
         entry.desktopLoadOtherGpu = root.desktopLoadOtherGpu;
         entry.desktopLoadOtherDisk = root.desktopLoadOtherDisk;
         entry.desktopLoadOtherRam = root.desktopLoadOtherRam;
+        entry.desktopLoadOtherSwap = root.desktopLoadOtherSwap;
         entry.desktopLoadOtherNet = root.desktopLoadOtherNet;
         entry.desktopLoadOtherTasks = root.desktopLoadOtherTasks;
         entry.desktopLoadTopCpu = root.desktopLoadTopCpu;
