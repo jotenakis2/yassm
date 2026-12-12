@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.2.3
+Version 2.2.4
 
 **English** | [Français](README-fr.md)
 

@@ -211,36 +211,50 @@ PanelWindow {
         return String(key) !== "__proto__" && String(key) !== "constructor" && String(key) !== "prototype";
     }
 
-    // The command consent dialog names what it is about to store: a count
-    // alone let a file hide a target behind "three commands". Each line is
-    // flattened and capped, and the dialogs pass --no-markup, so a command
-    // cannot grow the dialog or inject Pango markup.
-    function commandListText(commands, limit) {
-        const ids = Object.keys(commands || {});
-        const shown = [];
-        const count = Math.min(ids.length, Math.max(1, Number(limit) || 8));
+    // A command the consent dialog can show in full: one line, at most 160
+    // characters and no control characters. Anything else is refused at
+    // import instead of being stored behind a summary the user cannot read.
+    function importCommandAllowed(command) {
+        const text = String(command || "");
 
-        for (let i = 0; i < count; i += 1) {
-            const id = ids[i];
-            const target = String(commands[id] || "");
-            const command = target.slice(Yassm.Format.commandPrefix(target).length);
-            const flat = command.replace(/\s+/g, " ").trim();
-            const text = flat.length > 96 ? flat.slice(0, 95) + "…" : flat;
-
-            shown.push("• " + id + " : " + text);
+        if (text.length === 0 || text.length > 160) {
+            return false;
         }
 
-        if (ids.length > count) {
-            shown.push("… +" + String(ids.length - count));
+        for (let i = 0; i < text.length; i += 1) {
+            const code = text.charCodeAt(i);
+
+            if (code < 32 || code === 127) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // The command consent dialog names every command it would store, in full.
+    // The import bounds the set to what this list can show (twelve commands,
+    // one line, 160 characters), so no line is abbreviated and no target is
+    // hidden behind "and N more". The dialogs pass --no-markup, so a command
+    // cannot inject Pango markup either.
+    function commandListText(commands) {
+        const ids = Object.keys(commands || {});
+        const shown = [];
+
+        for (let i = 0; i < ids.length; i += 1) {
+            const id = ids[i];
+            const target = String(commands[id] || "");
+
+            shown.push("• " + id + " : " + target.slice(Yassm.Format.commandPrefix(target).length));
         }
 
         return shown.join("\n");
     }
 
-    // The consent question, with the commands it would store under it.
+    // The consent question, with every command it would store under it.
     function commandQuestionText(commands) {
         return Yassm.I18n.tf("settings.import_commands_question", [Object.keys(commands || {}).length])
-            + "\n\n" + root.commandListText(commands, 8);
+            + "\n\n" + root.commandListText(commands);
     }
 
     function importGuardText(stats) {
@@ -263,6 +277,10 @@ PanelWindow {
 
         if (stats.dropped > 0) {
             lines.push(plural("import_dropped", stats.dropped));
+        }
+
+        if (stats.commandsDropped > 0) {
+            lines.push(Yassm.I18n.tf("settings.import_commands_dropped", [stats.commandsDropped]));
         }
 
         if (stats.unknown > 0) {
@@ -599,7 +617,8 @@ PanelWindow {
             adjusted: 0,
             ignored: 0,
             dropped: 0,
-            unknown: 0
+            unknown: 0,
+            commandsDropped: 0
         };
         let keys = 0;
 
@@ -645,7 +664,17 @@ PanelWindow {
                     if (typeof value[id] !== "string") {
                         stats.dropped += 1;
                     } else if (Yassm.Format.isCommandTarget(value[id])) {
-                        commands[id] = value[id].slice(0, 4096);
+                        const prefix = Yassm.Format.commandPrefix(value[id]);
+                        const command = value[id].slice(prefix.length);
+
+                        // Only what the consent dialog shows in full is
+                        // stored: twelve commands at most, one line each.
+                        if (Object.keys(commands).length >= 12 || !root.importCommandAllowed(command)) {
+                            stats.commandsDropped += 1;
+                            continue;
+                        }
+
+                        commands[id] = value[id];
                         clickCount += 1;
                     } else {
                         safe[id] = value[id].slice(0, 4096);
@@ -708,7 +737,7 @@ PanelWindow {
         }
 
         if (commandCount > 0) {
-            text += "\n\n" + Yassm.I18n.tf("settings.import_commands_warning", [commandCount]) + "\n" + root.commandListText(commands, 8);
+            text += "\n\n" + Yassm.I18n.tf("settings.import_commands_warning", [commandCount]) + "\n" + root.commandListText(commands);
         }
 
         root.confirmText = text;

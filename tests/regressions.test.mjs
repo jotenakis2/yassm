@@ -238,8 +238,12 @@ for (const key of recentExports) {
 checkFor("Settings import uses the guarded script", panel, 'resolvedUrl("scripts/settings-import.sh")');
 checkFor("Imported click commands are separated", panel, "Yassm.Format.isCommandTarget(value[id])");
 checkFor("Both click command prefixes are commands", format, 'return text.startsWith("cmd:") || text.startsWith("cmd2:");');
-checkFor("The command dialog lists the commands", panel, "root.commandListText(commands, 8)");
-checkFor("The import warning lists the commands", panel, '+ "\\n" + root.commandListText(commands, 8)');
+checkFor("The command dialog lists the commands", panel, "root.commandListText(commands)");
+checkFor("Import keeps only commands it can show in full", panel, "!root.importCommandAllowed(command)");
+checkFor("At most twelve commands are imported", panel, "Object.keys(commands).length >= 12");
+checkFor("The guard report names the dropped commands", panel, '"settings.import_commands_dropped"');
+checkNotFor("The command list never abbreviates a command", panel, "flat.slice(0, 95)");
+checkFor("The import warning lists the commands", panel, '+ "\\n" + root.commandListText(commands)');
 checkFor("The command dialog disables zenity markup", panel, '"--no-markup"');
 checkFor("Imported commands need a second confirmation", panel, "root.commandQuestionText(");
 checkNotFor("Import never executes the file", panel, "execDetached");

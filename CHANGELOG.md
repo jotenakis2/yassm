@@ -3,6 +3,16 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.2.4
+
+- **Only click commands the dialog can show in full are imported.** The import
+  kept up to 256 commands and stored each one up to 4096 characters, while the
+  consent dialog printed eight abbreviated lines: a payload could sit past the
+  cut or in a command the user never saw. The import now keeps at most twelve
+  single-line commands of 160 characters, refuses the rest (and reports them in
+  the guard summary), and both the import summary and the consent dialog print
+  every kept command in full, with no abbreviation and no "and N more".
+
 ## 2.2.3
 
 - **The settings import gates every click command.** Execution knows two
