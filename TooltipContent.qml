@@ -627,6 +627,16 @@ QtObject {
         return out;
     }
 
+    // The process snapshots store each process as a share of the whole
+    // machine (100 % = every core). The process table and the LOAD top list
+    // read them per core instead, the way top does: one thread that saturates
+    // a core reads 100 %, not 100 / cores.
+    function perCorePercent(value) {
+        const cores = Math.max(1, Number(Yassm.SystemMetrics.nproc) || 1);
+
+        return Number(value || 0) * cores;
+    }
+
     function processTable(entries, memory, valueColumn) {
         const nameColumn = 15;
         // The owner column is fixed: the process list changes with what runs,
@@ -639,7 +649,7 @@ QtObject {
 
         for (let i = 0; i < entries.length; i++) {
             const name = safeText(entries[i].name);
-            const value = memory ? Yassm.Format.formatKib(entries[i].value) : entries[i].value.toFixed(1) + "%";
+            const value = memory ? Yassm.Format.formatKib(entries[i].value) : perCorePercent(entries[i].value).toFixed(1) + "%";
             const owner = entries[i].uid === undefined ? "" : safeText(Yassm.SystemMetrics.userName(entries[i].uid));
 
             valueWidth = Math.max(valueWidth, value.length);
@@ -1649,7 +1659,7 @@ QtObject {
                 return text.length >= 15 ? text.slice(0, 14) + "…" : text.padEnd(15);
             };
             const topCpuValue = function (row) {
-                return (Math.round(Number(row.value) || 0) + "%").padStart(4);
+                return (Math.round(perCorePercent(row.value)) + "%").padStart(4);
             };
             const topRamValue = function (row) {
                 return Yassm.Format.formatKib(row.value).padStart(7);
