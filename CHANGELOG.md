@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **Every graph scale reads from the block's margins.** The scale starts at
+  the block's left edge and the window's peak, marked `max`, ends at its right
+  edge — either can run over the plot when the label is long. The text is laid
+  out at the width the bubble already has, so no table moves.
+
 - **The graph axis carries a tick at both ends.** The ruler now has one tick
   per minute, ends included. When the bubble leaves at least six cells around
   the plot, the `-5m` and `0` labels move to the block's edges, in that margin;

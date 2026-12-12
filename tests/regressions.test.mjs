@@ -504,6 +504,8 @@ checkFor("The mirror axis is the time ruler", tooltip, "centeredMark + rulerMark
 checkFor("The mirror ruler sits between the halves", tooltip, "Math.floor(graph.length / 2), 0, centeredMark + rulerMark");
 checkFor("The mirror ruler ends at zero", tooltip, 'const mirrorRuler = graphTicks(visibleWidth);');
 checkFor("The ruler labels move to the block margins", tooltip, "if (width - graphWidth >= 6) {");
+checkFor("The scale and peak start at the block edges", tooltip, 'const at = axisText.lastIndexOf("max");');
+checkFor("A long caption may run over the plot", tooltip, "scale.padEnd(Math.max(scale.length + 1, width - peak.length)) + peak");
 checkFor("A block without margin keeps the old ruler", tooltip, 'return head + "\\u00A0".repeat(indent) + graphRuler(graphWidth)');
 checkFor("The ruler ticks cover the plot's ends", tooltip, "const mirrorRuler = graphTicks(visibleWidth);");
 checkFor("The upper mirror caption is signed", tooltip, 'captionFor("+", graph.upPeak');

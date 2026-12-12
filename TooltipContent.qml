@@ -973,6 +973,28 @@ QtObject {
                     return head + "\u00A0".repeat(indent) + graphRuler(graphWidth) + "\u00A0".repeat(Math.max(0, width - indent - graphWidth)) + axisEndMark;
                 }
 
+                // The scale and the window peak are anchored to the block's
+                // margins, not to the plot: the scale starts at the left edge,
+                // `max …` ends at the right one, and either may run over the
+                // graph when the labels are long. The block width is unchanged.
+                if (body.indexOf(axisMark) >= 0) {
+                    const axisText = body.replace(axisMark, "").replace(axisEndMark, "");
+                    const at = axisText.lastIndexOf("max");
+
+                    if (at > 0) {
+                        const scale = axisText.slice(0, at).replace(/\s+$/, "");
+                        const peak = axisText.slice(at);
+
+                        if (scale !== "" && width >= scale.length + 1 + peak.length) {
+                            return prefix + axisMark + scale.padEnd(Math.max(scale.length + 1, width - peak.length)) + peak + axisEndMark;
+                        }
+                    }
+
+                    if (axisText !== "" && width >= axisText.length) {
+                        return prefix + axisMark + axisText.padEnd(width) + axisEndMark;
+                    }
+                }
+
                 if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();
                     const rule = width - visible - 2;

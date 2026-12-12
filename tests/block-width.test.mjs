@@ -60,6 +60,7 @@ function build(blockWidthChars, ruleStyle) {
         plotMark: "\u001B",
         rulerMark: "\u000D",
         axisMark: "\u0015",
+        axisEndMark: "\u0016",
         normalMark: "\u0013",
         normalEndMark: "\u0014",
         Yassm: { ThemePalette: { smallRatio: 0.78 } }
@@ -111,12 +112,15 @@ console.log("rules disabled");
 
 console.log("minute ruler");
 {
-    const ruler = `${centeredMark}\u0015-5m 0m\u0016`;
-    const lines = build(40)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
+    const ticks = "╵" + " ".repeat(33) + "╵";
+    const ruler = `${centeredMark}\u0015${ticks}\u0016`;
+    const lines = build(41)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
 
     check("no rule on the axis", plain(lines[2]).indexOf("╌"), -1);
-    check("axis stays centred", plain(lines[2]).indexOf("\u0015"), 17);
-    check("axis keeps its own type", lines[2].includes("\u0015-5m 0m\u0016"), true);
+    check("scale label starts in the margin", plain(lines[2]).indexOf("-5m"), 1);
+    check("zero label ends in the margin", plain(lines[2]).endsWith("0"), true);
+    check("ticks stay on the plot", (plain(lines[2]).match(/╵/g) || []).length, 2);
+    check("axis keeps its own type", lines[2].includes("\u0015") && lines[2].includes("\u0016"), true);
 }
 
 console.log("plain lines");

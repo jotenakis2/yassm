@@ -380,8 +380,9 @@ MemAvailable (like the `free` CLI tool).
 Nine tooltips open on a five-minute braille history: one sample per fast tick,
 300 of them at the default interval. Every graph has the same width (250 px at
 the default font, 35 characters), centred in its tooltip, so the same five
-minutes look the same everywhere. The top of the scale sits in the graph's
-left margin and the window's peak, marked `max`, in its right margin; a ruler
+minutes look the same everywhere. The scale sits at the block's left edge and
+the window's peak, marked `max`, ends at its right edge; either may run over
+the plot when the label is long; a ruler
 under each graph
 marks the minutes with one tick each, ends included, when the bubble leaves at
 least six spare cells around the plot; the `-5m` and `0` labels then sit at the

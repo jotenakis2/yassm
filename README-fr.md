@@ -413,9 +413,10 @@ MemAvailable du noyau : MemTotal - MemAvailable (comme l'outil cli free).
 Neuf infobulles s'ouvrent sur cinq minutes d'historique en braille : un
 échantillon par tick rapide, 300 au rythme par défaut. Tous les graphes font la
 même largeur (250 px avec la police par défaut, 35 caractères), centrés dans
-leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. Le haut
-de l'échelle occupe la marge gauche du graphe et le pic de la fenêtre, précédé
-de `max`, sa marge droite ; une règle sous chaque graphe marque les minutes d'un tick chacune, extrémités
+leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. L'échelle
+commence au bord gauche du bloc et le pic de la fenêtre, précédé de `max`, se
+termine au bord droit ; l'un comme l'autre peut déborder sur le tracé si le
+libellé est long ; une règle sous chaque graphe marque les minutes d'un tick chacune, extrémités
 comprises, quand la bulle laisse au moins six cellules libres autour du tracé ;
 les libellés `-5m` et `0` vont alors aux bords du bloc, dans cette marge. Un
 graphe avec moins de place garde la règle historique, libellés aux extrémités,
