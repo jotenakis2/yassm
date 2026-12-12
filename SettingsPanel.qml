@@ -232,11 +232,41 @@ PanelWindow {
         return true;
     }
 
+    // The click map only carries real click modules: the key from an imported
+    // file is never rendered as free text. The label comes from the module
+    // list, so the consent dialog always names a known module, never anything
+    // the file chose to write. The legacy "battery" key maps to "power", like
+    // the widget's own click map does.
+    function clickModuleKey(key) {
+        const wanted = String(key || "") === "battery" ? "power" : String(key || "");
+
+        for (let i = 0; i < root.clickModules.length; i += 1) {
+            if (root.clickModules[i].key === wanted) {
+                return wanted;
+            }
+        }
+
+        return "";
+    }
+
+    function clickModuleLabel(key) {
+        const wanted = root.clickModuleKey(key);
+
+        for (let i = 0; i < root.clickModules.length; i += 1) {
+            if (root.clickModules[i].key === wanted) {
+                return root.clickModules[i].label;
+            }
+        }
+
+        return "";
+    }
+
     // The command consent dialog names every command it would store, in full.
     // The import bounds the set to what this list can show (twelve commands,
     // one line, 160 characters), so no line is abbreviated and no target is
-    // hidden behind "and N more". The dialogs pass --no-markup, so a command
-    // cannot inject Pango markup either.
+    // hidden behind "and N more". The module label is the fixed, translated
+    // one, not the key from the file. The dialogs pass --no-markup, so a
+    // command cannot inject Pango markup either.
     function commandListText(commands) {
         const ids = Object.keys(commands || {});
         const shown = [];
@@ -245,7 +275,7 @@ PanelWindow {
             const id = ids[i];
             const target = String(commands[id] || "");
 
-            shown.push("• " + id + " : " + target.slice(Yassm.Format.commandPrefix(target).length));
+            shown.push("• " + root.clickModuleLabel(id) + " : " + target.slice(Yassm.Format.commandPrefix(target).length));
         }
 
         return shown.join("\n");
@@ -651,7 +681,12 @@ PanelWindow {
                 let clickCount = 0;
 
                 for (const id in value) {
-                    if (!root.importSafeKey(id)) {
+                    const key = root.clickModuleKey(id);
+
+                    // Only the modules the click editor offers, under their
+                    // own key: an unknown key would be stored for nothing and,
+                    // in the command list, could pass as a free-form label.
+                    if (key === "" || !root.importSafeKey(key)) {
                         stats.dropped += 1;
                         continue;
                     }
@@ -674,10 +709,10 @@ PanelWindow {
                             continue;
                         }
 
-                        commands[id] = value[id];
+                        commands[key] = value[id];
                         clickCount += 1;
                     } else {
-                        safe[id] = value[id].slice(0, 4096);
+                        safe[key] = value[id].slice(0, 4096);
                         clickCount += 1;
                     }
                 }

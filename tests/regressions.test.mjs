@@ -239,6 +239,9 @@ checkFor("Settings import uses the guarded script", panel, 'resolvedUrl("scripts
 checkFor("Imported click commands are separated", panel, "Yassm.Format.isCommandTarget(value[id])");
 checkFor("Both click command prefixes are commands", format, 'return text.startsWith("cmd:") || text.startsWith("cmd2:");');
 checkFor("The command dialog lists the commands", panel, "root.commandListText(commands)");
+checkFor("The import only keeps real click modules", panel, "const key = root.clickModuleKey(id);");
+checkFor("The command dialog names the fixed module label", panel, '"• " + root.clickModuleLabel(id)');
+checkFor("The legacy battery click key maps to power", panel, '"battery" ? "power"');
 checkFor("Import keeps only commands it can show in full", panel, "!root.importCommandAllowed(command)");
 checkFor("At most twelve commands are imported", panel, "Object.keys(commands).length >= 12");
 checkFor("The guard report names the dropped commands", panel, '"settings.import_commands_dropped"');

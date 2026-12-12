@@ -3,6 +3,16 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.2.5
+
+- **The click map import only keeps real click modules.** The command consent
+  dialog printed the key from the imported file verbatim, so an unknown key
+  with line breaks or a long label could distort the list and push a real
+  command out of view. The import now accepts `clickApps` entries only for the
+  twelve modules the click editor offers (and maps the legacy `battery` key to
+  `power`), refuses the rest, and the dialog names each command with the fixed,
+  translated module label instead of the file's key.
+
 ## 2.2.4
 
 - **Only click commands the dialog can show in full are imported.** The import
