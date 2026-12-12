@@ -142,7 +142,8 @@ console.log("longer windows");
 
     check("10 min starts at -10m", ten.startsWith("-10m"), true);
     check("10 min ends at 0m", ten.endsWith("0m"), true);
-    check("10 min keeps nine interior ticks", (ten.match(/╵/g) || []).length, 9);
+    check("10 min leaves a blank after the label", ten[4], " ");
+    check("10 min keeps the ticks that fit", (ten.match(/╵/g) || []).length, 8);
 
     const fifteen = graphRuler(35, 15);
 

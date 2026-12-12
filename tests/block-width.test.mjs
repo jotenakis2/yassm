@@ -45,7 +45,7 @@ const smallEndMark = "\u0007";
 const plain = (line) => line.replace(/[\u0001-\u0012\u0013\u0014\u0016-\u001F]/g, "");
 const visible = (line) => plain(line).length;
 
-function build(blockWidthChars, ruleStyle) {
+function build(blockWidthChars, ruleStyle, historySeconds) {
     const context = vm.createContext({
         ctx: { sectionRuleStyle: ruleStyle || "dashed" },
         model: { blockWidthChars: blockWidthChars },
@@ -63,7 +63,7 @@ function build(blockWidthChars, ruleStyle) {
         axisEndMark: "\u0016",
         normalMark: "\u0013",
         normalEndMark: "\u0014",
-        Yassm: { ThemePalette: { smallRatio: 0.78 } }
+        Yassm: { ThemePalette: { smallRatio: 0.78 }, SystemMetrics: { historySeconds: historySeconds || 300 } }
     });
 
     vm.runInContext(`${functions}\nthis.api = { tooltipBlock };`, context);
@@ -121,6 +121,21 @@ console.log("minute ruler");
     check("zero label ends in the margin", plain(lines[2]).endsWith("0"), true);
     check("ticks stay on the plot", (plain(lines[2]).match(/╵/g) || []).length, 2);
     check("axis keeps its own type", lines[2].includes("\u0015") && lines[2].includes("\u0016"), true);
+}
+
+console.log("longer window label");
+{
+    // The plot's edge tick lands one cell past a five-minute label; a
+    // ten-minute label is one cell longer, so that tick must be dropped or
+    // the "m" would touch it.
+    const ticks = "\u258F" + "  " + "\u2575" + " ".repeat(30) + "\u2595";
+    const ruler = `${centeredMark}\u0015${ticks}\u0016`;
+    const lines = build(43, undefined, 600)("GPU", `${centeredMark}\uF0A1 tendance \u2198\n${ruler}`).split("\n");
+    const text = plain(lines[2]);
+
+    check("ten-minute label starts at the block edge", text.indexOf("-10m"), 1);
+    check("ten-minute label leaves a blank cell", text[5], " ");
+    check("the first tick that fits is kept", text[8], "\u2575");
 }
 
 console.log("plain lines");

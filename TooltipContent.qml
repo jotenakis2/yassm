@@ -976,8 +976,13 @@ QtObject {
                         ruler[width - 1] = "0";
 
                         for (let i = 0; i < axisText.length; i++) {
-                            if (axisText[i] !== " ") {
-                                ruler[offset + i] = axisText[i];
+                            const column = offset + i;
+
+                            // Keep one blank cell after the label: a longer
+                            // "-10m" would otherwise touch the plot's edge
+                            // tick, and the label can never overwrite "0".
+                            if (axisText[i] !== " " && column > leftLabel.length && column < width - 1) {
+                                ruler[column] = axisText[i];
                             }
                         }
 
