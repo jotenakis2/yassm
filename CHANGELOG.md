@@ -3,6 +3,22 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.2.2
+
+- **The process CPU percentages read per core.** The CPU tooltip's process
+  table and the LOAD top list now show each process the way `top` does: one
+  saturated thread reads 100 %, not 100 divided by the core count, and a
+  multithreaded process can climb above 100 %. The machine totals — the bar
+  segment, the LOAD CPU row and the you / root / others split — stay shares of
+  the whole machine.
+
+- **A process never reads more than its threads.** The sampling window is
+  measured between two read completions, and a read that took a few
+  milliseconds longer than the previous one could push a single-threaded
+  process just past 100 % of a core. The thread count from
+  `/proc/<pid>/stat` now caps it, so `yes` reads at most 100 % while a process
+  with eight threads can still reach 800 %.
+
 ## 2.2.1
 
 - **The LOAD top CPU list samples a fresh window.** Its percentages came from
