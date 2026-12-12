@@ -1983,7 +1983,7 @@ QtObject {
         }
 
         if (withProcesses && showKernel) {
-            lines.push(pidField(0) + "  " + boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+            lines.push(boldMark + pidField(0) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
         }
 
         if (withProcesses && ctx.processMemoryPids.length > 0) {
@@ -2211,7 +2211,7 @@ QtObject {
             appendTableHeader(lines, table, nameWidth, valueWidth, Yassm.I18n.t("title.cpu"), cpuTableFloor);
 
             if (showKernel) {
-                lines.push(pidField(0) + "  " + boldMark + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+                lines.push(boldMark + pidField(0) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
             }
 
             if (ctx.processCpuPids.length > 0) {

@@ -482,6 +482,7 @@ checkFor("The PID column is small", tooltip, "smallMark + text.padStart(7) + sma
 checkFor("The process table has a header", tooltip, "appendTableHeader(lines, table, nameWidth, valueWidth");
 checkFor("The PID column is reserved in the table width", tooltip, "pidCells + 2 + nameColumn + 2");
 checkFor("The owner column is eight cells", tooltip, "const ownerColumn = 8;");
+checkFor("The kernel row keeps its style at the line start", tooltip, 'lines.push(boldMark + pidField(0) + "  " + Yassm.I18n.t("row.kernel")');
 checkFor("A small table rounds the block width", tooltip, "width = Math.ceil(width);");
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');
