@@ -18,6 +18,43 @@ disque, réseau, capteurs, puissance (batterie et rails machine), uptime,
 paquets et alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
 YASSM 2.0.
 
+## Nouveautés de la 2.2
+
+- **Un modèle d'apparence unifié.** La barre, ses infobulles et les widgets de
+  bureau partagent les mêmes rôles de thème — titres, en-têtes, libellés,
+  chiffres, unités, braille, axe, surfaces — avec des surcharges par surface :
+  régler l'une ne déplace jamais l'autre.
+- **Un thème réglable.** Réglages → THÈME liste chaque rôle de chaque surface
+  avec un jeton de couleur (affiché avec sa pastille) et un curseur d'opacité
+  absolu.
+- **Paquets, une nouvelle source de données et ses widgets.** comptes pacman,
+  flatpak et mise, mises à jour en attente et date de la dernière mise à jour,
+  dans la barre, l'infobulle et les bulles de bureau.
+- **Graphes miroir pour NET et DISK.** L'empilé reste le défaut ; le miroir
+  place l'upload/les écritures au-dessus de la ligne zéro et le download/les
+  lectures en dessous, chaque moitié avec son échelle et son pic.
+- **Cœurs CPU en pulse.** La section des cœurs peut dessiner un pulse codé en
+  hauteur (avec les fréquences en étendu) au lieu de la grille de texte.
+- **Un graphe plus propre.** Un tick par minute, extrémités comprises, `-5m` et
+  `0` dans les marges, l'échelle et `max` aux bords du bloc, et des colonnes
+  fixes pour que rien ne bouge.
+- **Réglages des alertes.** Seuils disque, RAM, batterie, CPU et charge avec un
+  délai commun avant qu'une alerte remonte, modifiables dans Widgets de barre.
+- **Métriques supplémentaires dans LOAD.** Lectures CPU, GPU, RAM, DISK et NET,
+  puis les cinq processus les plus gourmands en CPU et en RAM, chacun derrière
+  son interrupteur dans Autres mesures.
+- **SWAP dans RAM.** Une option reprend l'occupation du swap, les
+  périphériques, zram et zswap sous la bulle RAM, sans le graphe.
+- **Sliders éditables à la main.** Double-cliquez une valeur de curseur pour la
+  modifier ; Entrée valide, Échap annule, bornes et pas sont respectés.
+- **Des réglages qui voyagent.** L'export écrit l'entrée du plugin dans un
+  fichier JSON choisi ; l'import vérifie l'enveloppe et chaque valeur (types,
+  bornes, choix, cartes imbriquées, clés de prototype), demande confirmation,
+  indique ce qu'un garde-fou a ajusté, et n'exécute jamais les commandes de clic
+  sans une seconde confirmation.
+
+*La liste complète est dans le [journal des versions](CHANGELOG.md).*
+
 ## Captures
 
 ![YASSM dans la barre Omarchy](docs/screenshots/bar.png)

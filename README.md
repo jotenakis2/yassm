@@ -17,6 +17,42 @@ A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
 sensors, power (battery and machine rails), uptime, package counts and alerts,
 each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
+## What's new in 2.2
+
+- **One appearance model.** The bar, its tooltips and the desktop widgets share
+  one set of theme roles — titles, headings, labels, numbers, units, braille,
+  axis, surfaces — with per-surface overrides, so tuning one never moves
+  another.
+- **A theme you can tune.** Settings → THEME lists every role for each surface
+  with a colour-token dropdown (each token shown with its swatch) and an
+  absolute opacity slider.
+- **Packages, a new data source and its widgets.** pacman, flatpak and mise
+  counts, pending upgrades and the last update date, in the bar, the tooltip
+  and the desktop bubbles.
+- **Mirror graphs for NET and DISK.** Stacked stays the default; mirror puts
+  upload/writes above the zero line and download/reads below, each half with
+  its own scale and its own peak.
+- **Pulse cores for the CPU.** The core section can draw a height-coded pulse
+  (with frequencies when extended) instead of the text grid.
+- **A cleaner graph.** One tick per minute including the ends, `-5m` and `0`
+  in the margins, the scale and `max` on the block edges, and fixed columns so
+  nothing shifts.
+- **Alert settings.** Disk, RAM, battery, CPU and load thresholds with a shared
+  delay before an alert surfaces, all editable in Bar widgets.
+- **Extra metrics in LOAD.** CPU, GPU, RAM, DISK and NET readings, then the top
+  five processes by CPU and by RAM, each behind its own switch under Other
+  metrics.
+- **SWAP in RAM.** An option repeats the swap usage, devices, zram and zswap
+  rows under the RAM bubble, without the graph.
+- **Sliders you can type into.** Double-click a slider value to edit it; Enter
+  commits, Escape cancels, and the bounds and steps are enforced.
+- **Settings you can move.** Export writes the plugin entry to a JSON file you
+  pick; import checks the envelope and every value (types, bounds, choices,
+  nested maps, prototype keys), asks before applying, reports what a guardrail
+  adjusted, and never runs click commands without a second confirmation.
+
+*The full list is in the [changelog](CHANGELOG.md).*
+
 ## Screenshots
 
 ![YASSM in the Omarchy bar](docs/screenshots/bar.png)
