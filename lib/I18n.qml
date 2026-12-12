@@ -523,7 +523,7 @@ QtObject {
             "row.kernel": "noyau",
             "row.pid": "PID",
             "row.process": "Processus",
-            "row.user": "Utilisateur",
+            "row.user": "Utilis.",
             "group.you": "vous",
             "group.root": "root",
             "group.others": "autres",

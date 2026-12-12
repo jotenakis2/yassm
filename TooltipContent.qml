@@ -648,10 +648,11 @@ QtObject {
 
     function processTable(entries, memory, valueColumn) {
         const nameColumn = 15;
-        // The owner column is fixed: the process list changes with what runs,
-        // and sizing it from the widest user made the whole bubble widen the
-        // moment a long system account (systemd-resolve) appeared.
-        const ownerColumn = 15;
+        // Eight cells: the accounts people run fit (mbanjieu is exactly
+        // eight), and a long system account is clipped with an ellipsis.
+        // Sizing this column from the widest user widened every bubble the
+        // moment systemd-resolve appeared.
+        const ownerColumn = 8;
         const pidColumn = 7;
         const pidCells = Math.ceil(pidColumn * (Number(model.smallRatio) || 0.78));
         let valueWidth = 0;

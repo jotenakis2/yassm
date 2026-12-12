@@ -481,6 +481,7 @@ checkFor("The per-PID RAM rows carry the owner", bar, "uid: Number(parts[0])");
 checkFor("The PID column is small", tooltip, "smallMark + text.padStart(7) + smallEndMark");
 checkFor("The process table has a header", tooltip, "appendTableHeader(lines, table, nameWidth, valueWidth");
 checkFor("The PID column is reserved in the table width", tooltip, "pidCells + 2 + nameColumn + 2");
+checkFor("The owner column is eight cells", tooltip, "const ownerColumn = 8;");
 checkFor("A small table rounds the block width", tooltip, "width = Math.ceil(width);");
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');
@@ -786,7 +787,7 @@ checkFor("The fan grid types its names", tooltip, "typedName ? labelRun(name.pad
 checkFor("Labels keep their digits", tooltip, "function labelRun(text)");
 checkFor("Process names are label runs", tooltip, "labelRun(clip(row.name, nw).padEnd(nw))");
 checkFor("Process owners are label runs", tooltip, "labelRun(clip(row.owner, ow).padStart(ow))");
-checkFor("The process owner column is fixed", tooltip, "const ownerColumn = 15;");
+checkFor("The process owner column is fixed", tooltip, "const ownerColumn = 8;");
 checkFor("The process name column is fixed", tooltip, "const nameColumn = 15;");
 checkFor("Long process columns are clipped", tooltip, "value.slice(0, Math.max(0, width - 1)) + \"…\"");
 checkFor("Processes clamp at thirty", bar, "Math.min(30, value)");
