@@ -574,8 +574,15 @@ place à la réouverture.
 panneau. L'export écrit l'entrée du plugin dans un fichier JSON choisi ;
 l'import le valide et demande confirmation avant de remplacer quoi que ce soit.
 L'import n'exécute jamais une commande de clic : celles du fichier sont
-listées et ignorées sauf confirmation séparée. Les deux chemins sont limités à
-un fichier régulier de 256 Kio, et l'import n'exécute jamais ce qu'il lit.
+listées et ignorées sauf confirmation séparée. Chaque valeur est vérifiée
+contre son réglage : les nombres sont ramenés dans leurs bornes, les choix
+inconnus et les mauvais types sont ignorés, les cartes et listes imbriquées
+sont filtrées, et les clés de prototype n'atteignent jamais les réglages. Une
+clé que cette version ne connaît pas est quand même importée telle quelle,
+pour qu'un export d'une version plus récente garde ses réglages ; la
+confirmation et le dialogue final indiquent combien de valeurs ont été
+ajustées, ignorées ou filtrées. Les deux chemins sont limités à un fichier
+régulier de 256 Kio, et l'import n'exécute jamais ce qu'il lit.
 
 ### Ouvrir les réglages
 

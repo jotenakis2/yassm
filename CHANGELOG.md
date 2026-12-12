@@ -5,6 +5,16 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.2.0
 
+- **The settings import is guarded.** Every value is checked against its
+  setting before it is applied: known numbers are clamped to the bounds the
+  UI uses, choices are checked against their list, nested maps and lists are
+  rebuilt entry by entry (prototype keys never reach the settings), and
+  invalid values are ignored instead of the whole file. A key the running
+  build does not know is still imported as-is for forward compatibility. The
+  confirmation and the final dialog report how many values were adjusted,
+  ignored, filtered or kept as unknown; a file that only contains invalid
+  values says so instead of failing silently.
+
 - **Paired rows share one grid.** The GPU consumption and memory pairs put
   Power above Driver with their values on one column, and the POWER machine
   block puts Screen under Total and Keyboard under Charger instead of

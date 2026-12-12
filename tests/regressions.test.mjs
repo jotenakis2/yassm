@@ -209,6 +209,15 @@ checkFor("A disabled source clears its history", metrics, "if (!metrics.cpuEnabl
 checkFor("An empty snapshot is not written", bar, "Object.keys(snapshot.series).length === 0");
 checkFor("Settings export uses the guarded script", panel, 'resolvedUrl("scripts/settings-export.sh")');
 checkFor("The export starts from the stored settings", bar, "const current = root.settings || {};");
+checkFor("The import clamps known numbers", panel, "const clamped = Math.max(range[0], Math.min(range[1], number));");
+checkFor("The import checks enumerated choices", panel, "if (allowed && allowed.indexOf(value) < 0)");
+checkFor("The import filters prototype keys", panel, 'return String(key) !== "__proto__" && String(key) !== "constructor"');
+checkFor("The import rebuilds role maps", panel, "Yassm.Roles.tokens.indexOf(token) < 0");
+checkFor("The import keeps unknown keys for newer versions", panel, "stats.unknown += 1;");
+checkFor("The import reports clamped values", panel, 'plural("import_adjusted", stats.adjusted)');
+checkFor("The import reports filtered entries", panel, 'plural("import_dropped", stats.dropped)');
+checkFor("The import reports unknown keys", panel, 'plural("import_unknown", stats.unknown)');
+checkFor("The final import dialog repeats the guard report", panel, "done += \"\\n\\n\" + guards;");
 checkFor("The import applies any setting key", panel, "host.updateSetting(key, pending.apply[key]);");
 
 // Every setting added recently must reach the exported entry; the guard is

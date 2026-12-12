@@ -124,6 +124,423 @@ PanelWindow {
         return typeof value === "number" && Number.isFinite(value);
     }
 
+    // ---- import guardrails ------------------------------------------------
+    // The export is the whole entry and the import accepts every key, so a
+    // downloaded file can carry values the UI would never produce. Known
+    // numbers are clamped to their setting's bounds, choices are checked
+    // against their list, and nested maps/lists are rebuilt entry by entry
+    // (prototype keys never reach the settings object). A key the running
+    // version does not know is still imported as-is, so an export from a
+    // newer build keeps its settings for a later upgrade; the dialog says how
+    // many were kept that way.
+    readonly property var importRanges: ({
+        refreshInterval: [1, 5],
+        slowInterval: [5, 30],
+        maxProcesses: [1, 30],
+        graphRows: [2, 10],
+        desktopGraphRows: [2, 10],
+        desktopSensorCount: [0, 10],
+        desktopInset: [0, 64],
+        desktopGap: [0, 64],
+        boxBorder: [1, 4],
+        boxRadius: [0, 12],
+        spacing: [0, 5],
+        iconGap: [0, 3],
+        tempWarm: [0, 120],
+        tempHot: [0, 130],
+        tempCritical: [0, 140],
+        percentGreen: [0, 100],
+        percentOrange: [0, 100],
+        percentRed: [0, 100],
+        diskGreen: [0, 100],
+        diskOrange: [0, 100],
+        diskRed: [0, 100],
+        loadGreen: [0, 200],
+        loadOrange: [0, 200],
+        loadRed: [0, 200],
+        netGreen: [0, 10000],
+        netOrange: [0, 10000],
+        netRed: [0, 10000],
+        batteryGreen: [0, 100],
+        batteryOrange: [0, 100],
+        batteryRed: [0, 100],
+        alertAge: [0, 600],
+        alertDisk: [1, 100],
+        alertMemory: [1, 100],
+        alertBattery: [1, 100],
+        alertCpu: [1, 100],
+        alertLoad: [0, 200]
+    })
+    readonly property var importEnums: ({
+        graphScale: ["absolute", "auto"],
+        desktopGraphScale: ["absolute", "auto"],
+        rateScale: ["log", "linear"],
+        desktopRateScale: ["log", "linear"],
+        coreDisplay: ["text", "pulse"],
+        desktopCoreDisplay: ["text", "pulse"],
+        sectionRuleStyle: ["none", "solid", "dashed", "dots"],
+        desktopSectionRuleStyle: ["none", "solid", "dashed", "dots"],
+        netPlot: ["stacked", "mirror"],
+        desktopNetPlot: ["stacked", "mirror"],
+        diskPlot: ["stacked", "mirror"],
+        desktopDiskPlot: ["stacked", "mirror"],
+        packagesDisplay: ["total", "updates"],
+        desktopPackagesDisplay: ["total", "updates"],
+        desktopDirection: ["vertical", "horizontal"],
+        desktopCorner: ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"]
+    })
+    readonly property var importMaps: ({
+        extendedModules: "bool",
+        desktopExtendedModules: "bool",
+        dataModules: "bool",
+        sensorNames: "string",
+        mounts: "bool",
+        desktopWidgets: "widget",
+        themeRoles: "role",
+        tooltipThemeRoles: "role",
+        desktopThemeRoles: "role",
+        clickApps: "click"
+    })
+    readonly property var importLists: ({
+        moduleOrder: "string",
+        hiddenSensors: "string",
+        desktopWorkspaces: "workspace"
+    })
+
+    function importSafeKey(key) {
+        return String(key) !== "__proto__" && String(key) !== "constructor" && String(key) !== "prototype";
+    }
+
+    function importGuardText(stats) {
+        if (!stats) {
+            return "";
+        }
+
+        const lines = [];
+        const plural = function (key, count) {
+            return Yassm.I18n.tf("settings." + key + "." + (count === 1 ? "one" : "other"), [count]);
+        };
+
+        if (stats.adjusted > 0) {
+            lines.push(plural("import_adjusted", stats.adjusted));
+        }
+
+        if (stats.ignored > 0) {
+            lines.push(Yassm.I18n.tf("settings.import_skipped", [stats.ignored]));
+        }
+
+        if (stats.dropped > 0) {
+            lines.push(plural("import_dropped", stats.dropped));
+        }
+
+        if (stats.unknown > 0) {
+            lines.push(plural("import_unknown", stats.unknown));
+        }
+
+        return lines.join("\n");
+    }
+
+    function sanitizeImportList(key, value, stats) {
+        if (!Array.isArray(value)) {
+            stats.ignored += 1;
+            return undefined;
+        }
+
+        const kind = root.importLists[key] || "string";
+        const limit = key === "hiddenSensors" ? 512 : (key === "moduleOrder" ? 64 : 10);
+        const out = [];
+
+        for (let i = 0; i < value.length; i++) {
+            if (out.length >= limit) {
+                stats.dropped += value.length - i;
+                break;
+            }
+
+            const entry = value[i];
+
+            if (kind === "workspace") {
+                const slot = String(entry === undefined || entry === null ? "" : entry).trim();
+
+                if (slot === "all" || /^([1-9]|10)$/.test(slot)) {
+                    out.push(slot);
+                } else {
+                    stats.dropped += 1;
+                }
+            } else if (typeof entry === "string") {
+                out.push(entry.slice(0, 512));
+            } else {
+                stats.dropped += 1;
+            }
+        }
+
+        return out;
+    }
+
+    function sanitizeImportMap(key, value, stats) {
+        if (value === null || typeof value !== "object" || Array.isArray(value)) {
+            stats.ignored += 1;
+            return undefined;
+        }
+
+        const kind = root.importMaps[key] || "primitive";
+        const out = {};
+        let count = 0;
+
+        for (const entryKey in value) {
+            if (!root.importSafeKey(entryKey)) {
+                stats.dropped += 1;
+                continue;
+            }
+
+            if (count >= 256) {
+                stats.dropped += 1;
+                continue;
+            }
+
+            if (kind === "role" && Yassm.Roles.names.indexOf(entryKey) < 0) {
+                stats.dropped += 1;
+                continue;
+            }
+
+            const entry = value[entryKey];
+            let clean;
+
+            if (kind === "bool") {
+                if (typeof entry !== "boolean") {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                clean = entry;
+            } else if (kind === "string") {
+                if (typeof entry !== "string") {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                clean = entry.slice(0, 512);
+            } else if (kind === "click") {
+                if (typeof entry !== "string") {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                clean = entry.slice(0, 4096);
+            } else if (kind === "widget") {
+                if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                clean = {};
+
+                for (const field in entry) {
+                    if (!root.importSafeKey(field)) {
+                        stats.dropped += 1;
+                        continue;
+                    }
+
+                    const fieldValue = entry[field];
+
+                    if (field === "corner") {
+                        if (typeof fieldValue === "string" && root.importEnums.desktopCorner.indexOf(fieldValue) >= 0) {
+                            clean.corner = fieldValue;
+                        } else {
+                            stats.dropped += 1;
+                        }
+                    } else if (typeof fieldValue === "string" || typeof fieldValue === "boolean" || (typeof fieldValue === "number" && Number.isFinite(fieldValue))) {
+                        clean[field] = fieldValue;
+                    } else {
+                        stats.dropped += 1;
+                    }
+                }
+
+                if (clean.corner === undefined) {
+                    stats.dropped += 1;
+                    continue;
+                }
+            } else if (kind === "role") {
+                if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                const token = String(entry.token === undefined ? "default" : entry.token);
+                const opacity = Number(entry.opacity);
+
+                if (Yassm.Roles.tokens.indexOf(token) < 0 || !Number.isFinite(opacity)) {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                const clamped = Math.max(0, Math.min(100, opacity));
+
+                if (clamped !== opacity) {
+                    stats.adjusted += 1;
+                }
+
+                clean = {
+                    token: token,
+                    opacity: clamped
+                };
+            } else {
+                // An unknown map shape: primitives only, one level.
+                if (entry !== null && typeof entry === "object") {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                clean = entry;
+            }
+
+            out[entryKey] = clean;
+            count += 1;
+        }
+
+        return out;
+    }
+
+    function sanitizeImportValue(key, value, expected, stats) {
+        if (Object.prototype.hasOwnProperty.call(root.importLists, key)) {
+            return root.sanitizeImportList(key, value, stats);
+        }
+
+        if (Object.prototype.hasOwnProperty.call(root.importMaps, key)) {
+            return root.sanitizeImportMap(key, value, stats);
+        }
+
+        if (typeof expected === "boolean") {
+            if (typeof value !== "boolean") {
+                stats.ignored += 1;
+                return undefined;
+            }
+
+            return value;
+        }
+
+        if (typeof expected === "number") {
+            let number = Number(value);
+
+            if (!Number.isFinite(number)) {
+                stats.ignored += 1;
+                return undefined;
+            }
+
+            const range = root.importRanges[key];
+
+            if (range) {
+                const clamped = Math.max(range[0], Math.min(range[1], number));
+
+                if (clamped !== number) {
+                    stats.adjusted += 1;
+                }
+
+                number = clamped;
+            }
+
+            if (key === "graphRows" || key === "desktopGraphRows") {
+                const even = number % 2 === 0 ? number : number - 1;
+
+                if (even !== number) {
+                    stats.adjusted += 1;
+                }
+
+                number = even;
+            }
+
+            return number;
+        }
+
+        if (typeof expected === "string") {
+            if (typeof value !== "string") {
+                stats.ignored += 1;
+                return undefined;
+            }
+
+            const allowed = root.importEnums[key];
+
+            if (allowed && allowed.indexOf(value) < 0) {
+                stats.ignored += 1;
+                return undefined;
+            }
+
+            return value.slice(0, 4096);
+        }
+
+        if (Array.isArray(expected)) {
+            return root.sanitizeImportList(key, value, stats);
+        }
+
+        if (expected !== null && typeof expected === "object") {
+            return root.sanitizeImportMap(key, value, stats);
+        }
+
+        // A key the running build does not know: keep it for forward
+        // compatibility, with a one-level sanity check.
+        stats.unknown += 1;
+
+        if (value === null || typeof value === "boolean" || typeof value === "number") {
+            return typeof value === "number" && !Number.isFinite(value) ? undefined : value;
+        }
+
+        if (typeof value === "string") {
+            return value.slice(0, 4096);
+        }
+
+        if (Array.isArray(value)) {
+            const out = [];
+
+            for (let i = 0; i < value.length; i++) {
+                if (out.length >= 256) {
+                    stats.dropped += value.length - i;
+                    break;
+                }
+
+                const entry = value[i];
+
+                if (typeof entry === "string" || typeof entry === "boolean" || (typeof entry === "number" && Number.isFinite(entry))) {
+                    out.push(entry);
+                } else {
+                    stats.dropped += 1;
+                }
+            }
+
+            return out;
+        }
+
+        if (typeof value === "object") {
+            const out = {};
+            let count = 0;
+
+            for (const entryKey in value) {
+                if (!root.importSafeKey(entryKey)) {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                if (count >= 256) {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                const entry = value[entryKey];
+
+                if (entry === null || typeof entry === "object") {
+                    stats.dropped += 1;
+                    continue;
+                }
+
+                out[entryKey] = entry;
+                count += 1;
+            }
+
+            return out;
+        }
+
+        stats.ignored += 1;
+        return undefined;
+    }
+
     function parseImport(content) {
         if (String(content).trim() === "") {
             return;
@@ -143,20 +560,31 @@ PanelWindow {
             return;
         }
 
+        const current = root.hostWidget ? root.hostWidget.settingsEntry() : {};
         const apply = {};
         const commands = {};
-        let skipped = 0;
+        const stats = {
+            adjusted: 0,
+            ignored: 0,
+            dropped: 0,
+            unknown: 0
+        };
         let keys = 0;
 
         for (const key in data.settings) {
             keys += 1;
 
             if (keys > 512) {
-                skipped += 1;
+                stats.ignored += 1;
                 continue;
             }
 
-            if (key === "id" || key === "settingsEntry" || key === "__proto__" || key === "constructor" || key === "prototype") {
+            if (key === "id" || key === "settingsEntry") {
+                continue;
+            }
+
+            if (!root.importSafeKey(key)) {
+                stats.dropped += 1;
                 continue;
             }
 
@@ -164,19 +592,32 @@ PanelWindow {
 
             if (key === "clickApps") {
                 if (value === null || typeof value !== "object" || Array.isArray(value)) {
-                    skipped += 1;
+                    stats.ignored += 1;
                     continue;
                 }
 
                 const safe = {};
+                let clickCount = 0;
 
                 for (const id in value) {
+                    if (!root.importSafeKey(id)) {
+                        stats.dropped += 1;
+                        continue;
+                    }
+
+                    if (clickCount >= 256) {
+                        stats.dropped += 1;
+                        continue;
+                    }
+
                     if (typeof value[id] !== "string") {
-                        skipped += 1;
+                        stats.dropped += 1;
                     } else if (value[id].indexOf("cmd:") === 0) {
-                        commands[id] = value[id];
+                        commands[id] = value[id].slice(0, 4096);
+                        clickCount += 1;
                     } else {
-                        safe[id] = value[id];
+                        safe[id] = value[id].slice(0, 4096);
+                        clickCount += 1;
                     }
                 }
 
@@ -188,32 +629,36 @@ PanelWindow {
             }
 
             if (!root.settingValueAllowed(value)) {
-                skipped += 1;
+                stats.ignored += 1;
                 continue;
             }
 
-            if (key === "dataModules" || key === "desktopWidgets" || key === "sensorNames" || key === "mounts" || key === "hiddenSensors") {
-                if (value === null || typeof value !== "object") {
-                    skipped += 1;
-                    continue;
-                }
-            }
+            const sanitized = root.sanitizeImportValue(key, value, current[key], stats);
 
-            apply[key] = value;
+            if (sanitized !== undefined) {
+                apply[key] = sanitized;
+            }
         }
 
         const appliedCount = Object.keys(apply).length;
         const commandCount = Object.keys(commands).length;
 
         if (appliedCount === 0 && commandCount === 0) {
-            root.notify(Yassm.I18n.t("settings.import_nothing"));
+            let nothing = Yassm.I18n.t("settings.import_nothing");
+            const guards = root.importGuardText(stats);
+
+            if (guards !== "") {
+                nothing += "\n\n" + guards;
+            }
+
+            root.notify(nothing);
             return;
         }
 
         root.pendingImport = {
             apply: apply,
             commands: commands,
-            skipped: skipped
+            stats: stats
         };
 
         if (appliedCount === 0) {
@@ -224,9 +669,10 @@ PanelWindow {
         }
 
         let text = Yassm.I18n.tf("settings.import_confirm", [appliedCount, root.importPath]);
+        const guards = root.importGuardText(stats);
 
-        if (skipped > 0) {
-            text += "\n\n" + Yassm.I18n.tf("settings.import_skipped", [skipped]);
+        if (guards !== "") {
+            text += "\n\n" + guards;
         }
 
         if (commandCount > 0) {
@@ -273,7 +719,14 @@ PanelWindow {
             count += 1;
         }
 
-        root.notify(Yassm.I18n.tf("settings.import_done", [count]));
+        let done = Yassm.I18n.tf("settings.import_done", [count]);
+        const guards = root.importGuardText(pending.stats);
+
+        if (guards !== "") {
+            done += "\n\n" + guards;
+        }
+
+        root.notify(done);
     }
 
     Process {

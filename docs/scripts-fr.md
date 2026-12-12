@@ -613,6 +613,12 @@ fichier privé, remplacement atomique.
 **Déroulé** : refuse un chemin vide, lié ou non régulier ; refuse un fichier de
 plus de 256 Kio ; lit avec `timeout 5 dd iflag=nofollow bs=65536 count=4`.
 
+**Garanties** : `O_NOFOLLOW`, fichier régulier, taille bornée. QML vérifie
+l'enveloppe et chaque valeur (types, bornes numériques, choix, formes des
+cartes/listes, clés de prototype), n'applique qu'après confirmation, indique
+dans le dialogue ce qu'un garde-fou a changé, et n'exécute jamais les commandes
+importées.
+
 **Garanties** : O_NOFOLLOW, fichier régulier, taille bornée. QML valide le
 schéma, n'applique qu'après confirmation et n'exécute jamais les commandes
 importées.

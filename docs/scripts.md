@@ -599,8 +599,10 @@ private file, atomic replacement.
 **Flow**: refuse empty, linked or non-regular paths; refuse a file over
 256 KiB; read with `timeout 5 dd iflag=nofollow bs=65536 count=4`.
 
-**Guarantees**: O_NOFOLLOW, regular file, bounded size. QML validates the JSON
-schema, applies only after confirmation, and never executes imported commands.
+**Guarantees**: O_NOFOLLOW, regular file, bounded size. QML checks the envelope
+and every value (types, numeric bounds, choices, nested map/list shapes,
+prototype keys), applies only after confirmation, reports in the dialog what a
+guardrail changed, and never executes imported commands.
 
 ---
 

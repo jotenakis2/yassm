@@ -527,8 +527,13 @@ slider with a step other than 1 rounds it to the nearest step.
 Export writes the plugin entry to a JSON file you choose; import validates it
 and asks before replacing anything. The import never runs a click command: the
 file's commands are listed and skipped unless you confirm them separately.
-Both paths are limited to a regular 256 KiB file, and the importer never
-executes what it reads.
+Every value is checked against its setting: numbers are brought back within
+their bounds, unknown choices and wrong types are ignored, nested maps and
+lists are filtered, and prototype keys never reach the settings. A key this
+build does not know is still imported as-is, so an export from a newer version
+keeps its settings; the confirmation and the final dialog say how many values
+were adjusted, ignored or filtered. Both paths are limited to a regular
+256 KiB file, and the importer never executes what it reads.
 
 ### Opening the settings
 
