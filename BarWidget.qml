@@ -668,6 +668,14 @@ BarWidget {
 
         return Math.max(2, Math.min(10, value % 2 === 0 ? value : value - 1));
     }
+    // History window shared by every graph surface, in minutes: 5, 10 or 15.
+    // The samples live in the one SystemMetrics ring, so the bar tooltip and
+    // the desktop widgets always draw the same span.
+    readonly property int historyWindow: {
+        const value = Math.round(Number(root.setting("historyWindow", 5)));
+
+        return value === 10 || value === 15 ? value : 5;
+    }
     // NET and DISK are rates: logarithmic by default, linear on request.
     readonly property string rateScale: setting("rateScale", "log") === "linear" ? "linear" : "log"
     // NET alone can mirror its plot: upload above the zero line, download
@@ -2246,8 +2254,8 @@ BarWidget {
 
     // Every graph is the same width, in pixels of the tooltip font: the
     // content decides the rest, and the graph is centred in it. The character
-    // count is rounded to a multiple of five so the five minutes and the
-    // minute ruler divide evenly.
+    // count is rounded to a multiple of five so the minute ticks stay evenly
+    // spaced.
     readonly property int graphWidthPx: 250
     readonly property int graphWidthChars: Math.min(120, Math.max(10, Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5))
     // One character of the tooltip font, in logical pixels. The desktop
@@ -2259,13 +2267,13 @@ BarWidget {
     // 1 rising, -1 falling, 0 steady. Rates are compared relatively, so a
     // quiet disk and a busy one use the same threshold.
 
-    // Splice the braille graph in at `index`. The five-minute window stays the
-    // same everywhere, and so does the width, so a minute looks the same in
-    // every tooltip.
+    // Splice the braille graph in at `index`. The graph window stays the same
+    // everywhere, and so does the width, so a minute looks the same in every
+    // tooltip.
 
-    // Time ruler under a graph: one tick per minute across the five-minute
-    // window, from -5m to 0m, in both cases. It is exactly as wide as the
-    // graph, so it never widens the tooltip.
+    // Time ruler under a graph: one tick per minute across the chosen window,
+    // from -Nm to 0m, in both cases. It is exactly as wide as the graph, so it
+    // never widens the tooltip.
 
     TextMetrics {
         id: tooltipMetrics
@@ -2556,6 +2564,7 @@ BarWidget {
         entry.spacing = root.moduleSpacing;
         entry.refreshInterval = root.refreshInterval;
         entry.slowInterval = root.slowInterval;
+        entry.historyWindow = root.historyWindow;
         // Older configs still carry the removed Processes interval.
         delete entry.processInterval;
         entry.maxProcesses = root.maxProcesses;
@@ -3180,6 +3189,13 @@ BarWidget {
         target: Yassm.SystemMetrics
         property: "slowIntervalMs"
         value: root.slowInterval * 1000
+        restoreMode: Binding.RestoreNone
+    }
+
+    Binding {
+        target: Yassm.SystemMetrics
+        property: "historySeconds"
+        value: root.historyWindow * 60
         restoreMode: Binding.RestoreNone
     }
 

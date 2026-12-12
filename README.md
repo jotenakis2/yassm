@@ -34,9 +34,9 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
   its own scale and its own peak.
 - **Pulse cores for the CPU.** The core section can draw a height-coded pulse
   (with frequencies when extended) instead of the text grid.
-- **A cleaner graph.** One tick per minute including the ends, `-5m` and `0`
-  in the margins, the scale and `max` on the block edges, and fixed columns so
-  nothing shifts.
+- **A cleaner graph.** One tick per minute including the ends, `-5m` (or
+  `-10m`, `-15m`) and `0` in the margins, the scale and `max` on the block
+  edges, and fixed columns so nothing shifts.
 - **Alert settings.** Disk, RAM, battery, CPU and load thresholds with a shared
   delay before an alert surfaces, all editable in Bar widgets.
 - **Extra metrics in LOAD.** CPU, GPU, RAM, DISK and NET readings, then the top
@@ -214,7 +214,7 @@ Desktop widgets**.
   I/O rate with its direction (`↓` write, `↑` read).
 - A visible stack follows the fast interval. Once a mapped window covers it
   entirely, it pulls its content once a minute; the sampler keeps running, so
-  the five-minute graphs stay complete and the stack is current as soon as it
+  the graphs stay complete and the stack is current as soon as it
   is revealed. A partial overlap keeps the fast interval.
 - A source is sampled while it is checked in Data, even if the bar hides it;
   unchecking it hides its desktop widget too.
@@ -233,7 +233,7 @@ Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below; it is on for the bar tooltip and off for the desktop
 stacks by default.
 
-- **CPU**: a five-minute braille graph, per-core usage in four columns (two
+- **CPU**: a braille graph, per-core usage in four columns (two
   wide columns with frequencies when extended, more only past 20 cores), the
   columns spread across the widget width, cores read `01 → 4%`, the number
   dimmed on the desktop widgets; top
@@ -241,7 +241,7 @@ stacks by default.
   split between you, root and
   other accounts, each row showing its owner; PSI — 10s/60s/300s on one line,
   at the left, centre and right — and per-core frequencies (extended);
-- **RAM**: a five-minute braille graph, total, used, available and cache — two
+- **RAM**: a braille graph, total, used, available and cache — two
   columns, label at the left edge and size at the right, in the bar's default
   view and on the desktop widgets; top userland processes, split between you,
   root and other accounts, each row showing its owner; buffers, shared, the
@@ -250,7 +250,7 @@ stacks by default.
   widget — usage, devices, zram and zswap, with no graph and no
   devices/zram/zswap titles — before the process table; the rows follow the
   Swap module's Extended choice;
-- **Swap**: a five-minute braille graph, per-device usage, zram and zswap
+- **Swap**: a braille graph, per-device usage, zram and zswap
   details (extended; they read *Empty* until something is compressed). In the
   bar tooltip's extended device list the device name stays at the left edge and
   `used / total (%)` is right-aligned on one table width, without a colon; the
@@ -258,7 +258,7 @@ stacks by default.
   `0 GiB`. The default view names the pools in use — `zram`, `zswap` or both —
   in a second column at the right edge, on both surfaces, while the extended
   view lists them the same way the bar tooltip does;
-- **Disk**: a five-minute throughput graph, logarithmic by default (linear on
+- **Disk**: a throughput graph, logarithmic by default (linear on
   request), labelled **trend** — one row is a constant factor on the log
   scale. **Stacked** (the default) keeps the total with reads in the normal
   colour and writes stacked on top in dim, so background traffic stays visible
@@ -279,7 +279,7 @@ stacks by default.
   usage values right-align on one column; the used/total figures (MiB/GiB) and
   the usage percentages are rounded to the nearest ten — the bar segment too,
   while its threshold colour still uses the raw figure;
-- **Network**: a five-minute throughput graph (down + up, logarithmic by
+- **Network**: a throughput graph (down + up, logarithmic by
   default, linear on request; the upload part is stacked on top and dimmed, or —
   with **NET plot → Mirror** — upload above the zero line (dimmed like the
   stacked plot) and download below in the normal ink, with an ↑/↓ arrow at the
@@ -307,7 +307,7 @@ stacks by default.
   default, swaps that row for a ping to `omarchy.org`; the latency line
   keeps the host at
   the left edge and the reading at the right edge, on both surfaces;
-- **Sensors**: a five-minute graph of the **hottest sensor** — absolute
+- **Sensors**: a graph of the **hottest sensor** — absolute
   scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
   the peak of the window — then every sensor kept in the settings and fan
   speed, hottest first (in the bar tooltip the label stays at the left edge and
@@ -320,7 +320,7 @@ stacks by default.
   shows; the Apple Silicon `cpu-pXX-thermal` family is recognised by name, so
   it cannot flicker in when the two interfaces sample a moment apart. The hottest detected sensor still drives the graph when it is
   hidden;
-- **Power**: two blocks, each with its own five-minute graph in watts. The
+- **Power**: two blocks, each with its own graph in watts. The
   **battery** block (only when a battery is detected) plots the pack's flow —
   normal while discharging, dimmed while charging — then state, time
   remaining and the time on battery or AC; the rate smoothed over 15 minutes,
@@ -373,7 +373,7 @@ stacks by default.
   drop the colon, right-align their values and read `Time since install` for
   the age; on the desktop widget the default view puts the time since install
   and the installation date on two lines, each value right-aligned;
-- **GPU**: a five-minute braille graph, utilisation (from `gpu_busy_percent`, or
+- **GPU**: a braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw (extended;
   when the GPU exposes it), and the GPU memory breakdown when the kernel
   exposes `gpu_memory`. In the bar tooltip the consumption section (usage and
@@ -381,7 +381,7 @@ stacks by default.
   line, spanning the graph width. On the desktop widget the usage section is
   omitted when extended data is off, since the title already shows it, and
   objects and driver share one line at the widget edges;
-- **Load**: a five-minute braille graph; the data block uses the pressure
+- **Load**: a braille graph; the data block uses the pressure
   table's centred columns: 1 min, 5 min and 15 min are the headers, with the
   load average and the CPU-normalised percentage underneath. Extended data
   (**Load** in Settings → Bar tooltips / Desktop widgets → Extended data) adds
@@ -413,19 +413,19 @@ MemAvailable (like the `free` CLI tool).
 
 ## Graphs
 
-Nine tooltips open on a five-minute braille history: one sample per fast tick,
-300 of them at the default interval. Every graph has the same width (250 px at
-the default font, 35 characters), centred in its tooltip, so the same five
-minutes look the same everywhere. The scale sits at the block's left edge and
-the window's peak, marked `max`, ends at its right edge; either may run over
-the plot when the label is long; a ruler
-under each graph
-marks the minutes with one tick each, ends included, when the widget leaves at
-least eight spare cells around the plot; the `-5m` and `0` labels then sit at the
-block's edges, in that margin, with a cell before the first tick so the `m`
-never touches it. A graph with less room keeps the historical
-ruler, labels at the ends, so no layout changes. Both are dimmed like the
-secondary text. The histories are stored in
+Nine tooltips open on a braille history of the window set in Data (five
+minutes by default, 10 or 15 in **History window**): one sample per fast tick,
+300 of them at the default interval and window. Every graph has the same width
+(250 px at the default font, 35 characters), centred in its tooltip, so the
+same window looks the same everywhere. The scale sits at the block's left
+edge and the window's peak, marked `max`, ends at its right edge; either may
+run over the plot when the label is long; a ruler under each graph marks the
+minutes with one tick each, ends included, when the widget leaves at least
+eight spare cells around the plot; the `-5m` (or the chosen `-10m`/`-15m`) and
+`0` labels then sit at the block's edges, in that margin, with a cell before
+the first tick so the `m` never touches it. A graph with less room keeps the
+historical ruler, labels at the ends, so no layout changes. Both are dimmed
+like the secondary text. The histories are stored in
 `~/.local/state/yassm/history.json`, so restarting the shell does not empty
 them; the file records the boot it belongs to, so a reboot starts with empty
 graphs instead of drawing minutes the machine was not running. The arrow in
@@ -463,7 +463,7 @@ linear scale, where the height reads as the value.
 | Collection-aware sampling | unchecking a source in Data stops its reads and timers; hiding a bar segment does not |
 | No resident process | every helper is a short-lived script wrapped in `timeout` |
 | Fixed columns in tooltips | values never shift, the widget never jitters |
-| Five-minute graphs, one fixed width | the same window everywhere, and no scrolling inside a tooltip |
+| One history window (5, 10 or 15 min), one fixed width | the same window everywhere, and no scrolling inside a tooltip |
 | Linear scales for percentages, logarithmic for rates | 47 % reads as 47 %, while a 500 KiB/s background stays visible under a burst |
 | Colour only where it means something | thresholds colour the bar; in the graphs, dim marks the secondary direction |
 | Settings stay in `shell.json` | one file the shell owns |
@@ -543,7 +543,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
   unit, so hiding it also covers a device that comes back under a new hwmon
   path), **Mounts** (the
   rows listed in the DISK tooltip; `/` is always on and the only one on by
-  default) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s);
+  default) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s,
+  and the **History window** the graphs keep: 5, 10 or 15 min);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
   + to add; the single NET segment; then boxes, colors, widget background,
   border width, corner radius, spacing and icon gap, and the **Clicks** and **Thresholds**

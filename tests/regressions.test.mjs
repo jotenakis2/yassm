@@ -526,6 +526,10 @@ checkFor("The scale and peak start at the block edges", tooltip, 'const at = axi
 checkFor("A long caption may run over the plot", tooltip, "scale.padEnd(Math.max(scale.length + 1, width - peak.length)) + peak");
 checkFor("A block without margin keeps the old ruler", tooltip, 'return head + "\\u00A0".repeat(indent) + graphRuler(graphWidth)');
 checkFor("The ruler ticks cover the plot's ends", tooltip, "const mirrorRuler = graphTicks(visibleWidth);");
+checkFor("The history window drives the graph ring", bar, 'property: "historySeconds"');
+checkFor("The history window is exported", bar, "entry.historyWindow = root.historyWindow;");
+checkFor("The ruler follows the configured window", tooltip, "Graph.graphTicks(widthChars, Math.round(Yassm.SystemMetrics.historySeconds / 60))");
+checkFor("The history window is a closed list", panel, 'if (key === "historyWindow") {');
 checkFor("The upper mirror caption is signed", tooltip, 'captionFor("+", graph.upPeak');
 checkFor("The lower mirror caption is signed", tooltip, 'captionFor("-", graph.downPeak');
 checkFor("The mirror keeps its own peaks", tooltip, "mirrorOut.upPeak = upPeak;");

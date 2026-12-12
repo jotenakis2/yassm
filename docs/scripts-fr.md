@@ -563,7 +563,7 @@ existant à la destination est remplacé, pas suivi ; le contenu est privé.
    flux.
 
 **Côté QML** : `restoreHistories` ignore un JSON invalide, un fichier d'un
-autre boot, ou un fichier plus vieux que la fenêtre de cinq minutes ; sinon il
+autre boot, ou un fichier plus vieux que la fenêtre d'historique ; sinon il
 décale les séries du temps d'arrêt et garde la plus récente à droite.
 
 ### 4.3 `alerts-log.sh`

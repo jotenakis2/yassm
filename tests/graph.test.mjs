@@ -129,6 +129,27 @@ console.log("ruler");
     check("ticks are evenly spaced", ruler.indexOf("╵", 1), 7);
 }
 
+console.log("longer windows");
+{
+    const ticks = graphTicks(35, 15);
+
+    check("15 min tick row is the plot width", ticks.length, 35);
+    check("15 min keeps all sixteen ticks", (ticks.match(/[╵▏▕]/g) || []).length, 16);
+    check("15 min keeps the left edge tick", ticks.startsWith("▏"), true);
+    check("15 min keeps the right edge tick", ticks.endsWith("▕"), true);
+
+    const ten = graphRuler(35, 10);
+
+    check("10 min starts at -10m", ten.startsWith("-10m"), true);
+    check("10 min ends at 0m", ten.endsWith("0m"), true);
+    check("10 min keeps nine interior ticks", (ten.match(/╵/g) || []).length, 9);
+
+    const fifteen = graphRuler(35, 15);
+
+    check("15 min starts at -15m", fifteen.startsWith("-15m"), true);
+    check("15 min keeps the ticks the labels leave free", (fifteen.match(/╵/g) || []).length, 12);
+}
+
 if (failures > 0) {
     console.error(`\n${failures} failure(s)`);
     process.exit(1);

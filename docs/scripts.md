@@ -57,7 +57,7 @@ Shared state directory:
 
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
-├── history.json      five-minute graph snapshot
+├── history.json      graph snapshot of the chosen window
 ├── net-session       network totals for this session (with boot id)
 ├── power             battery timestamps
 ├── alerts.log        short alert history
@@ -550,7 +550,7 @@ the destination is replaced, not followed; the content stays private.
    stream.
 
 **QML side**: `restoreHistories` ignores invalid JSON, a file from another
-boot, or a file older than the five-minute window; otherwise it shifts the
+boot, or a file older than the chosen window; otherwise it shifts the
 series by the downtime and keeps the newest sample on the right.
 
 ### 4.3 `alerts-log.sh`

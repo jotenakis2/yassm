@@ -1079,10 +1079,10 @@ Singleton {
         }
     }
 
-    // The tooltip graphs keep five minutes of history. The number of samples
-    // follows the fast tick, so the window stays five minutes whatever the
-    // interval (1 s, 5 s, ...).
-    readonly property int historySeconds: 300
+    // The tooltip graphs keep the configured history window (five minutes by
+    // default). The number of samples follows the fast tick, so the window
+    // stays the chosen duration whatever the interval (1 s, 5 s, ...).
+    property int historySeconds: 300
     readonly property int historyLength: Math.max(2, Math.round(historySeconds * 1000 / Math.max(250, fastIntervalMs)))
 
     // Which module histories a graph surface can use: filled by BarWidget from
@@ -1147,7 +1147,8 @@ Singleton {
 
         history.push(Math.max(0, Math.min(100, entry)));
 
-        // Five minutes at the GPU sampling rate, like the other graphs.
+        // The configured window at the GPU sampling rate, like the other
+        // graphs.
         while (history.length > metrics.gpuHistoryLength) {
             history.shift();
         }
@@ -1265,7 +1266,7 @@ Singleton {
     }
 
     // The graph histories, for the file BarWidget writes: a shell restart
-    // should not empty the five-minute window. Samples are shifted by the time
+    // should not empty the chosen window. Samples are shifted by the time
     // the shell was down, so the axis stays honest. The boot id rides along:
     // samples taken before a reboot cannot describe the running machine.
     function historySnapshot() {

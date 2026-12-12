@@ -249,9 +249,9 @@ QtObject {
         return String(Math.round(number)).padStart(3, " ") + " " + unit;
     }
 
-    // Splice the braille graph in at `index`. The five-minute window stays the
-    // same everywhere, and so does the width, so a minute looks the same in
-    // every tooltip.
+    // Splice the braille graph in at `index`. The graph window stays the same
+    // everywhere, and so does the width, so a minute looks the same in every
+    // tooltip.
     function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel, mirror, mirrorMarks, blockWidth) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
@@ -263,13 +263,14 @@ QtObject {
 
         // Section title like the other blocks: a glyph, a label and the trend
         // of the window.
-        // One minute is a fifth of the graph window; deriving the sample count
-        // from the window keeps GPU (Slow) and Fast histories on the same
-        // time basis, and the merged series makes a stacked graph's arrow
-        // agree with the plot.
+        // One minute is a fixed slice of time, whatever the window: the sample
+        // count follows the collected cadence, so the GPU (Slow) and Fast
+        // histories read on the same time basis, and the merged series makes a
+        // stacked graph's arrow agree with the plot.
         // The rate graphs store KiB/s: below 1000 KiB/s the link is idle and
         // the arrow stays steady, whatever the percentage noise says.
-        const trend = historyTrend(history, Math.max(2, Math.round(window / 5)), secondHistory, unit === "rate" ? 1000 : 0);
+        const windowMinutes = Math.max(1, Number(Yassm.SystemMetrics.historySeconds) / 60);
+        const trend = historyTrend(history, Math.max(2, Math.round(window / windowMinutes)), secondHistory, unit === "rate" ? 1000 : 0);
         const arrow = Graph.trendArrow(trend);
 
         lines.splice(index, 0, centeredMark + ctx.iconGraph + " " + (trendLabel || Yassm.I18n.t("head.trend")) + " " + arrow);
@@ -331,7 +332,7 @@ QtObject {
         // upload half and the download half. There is no second ruler at the
         // bottom.
         if (mirror === true && graph.length > 1) {
-            // The mirror axis reads -5m ... 0: the right-hand label is the
+            // The mirror axis reads -Nm ... 0: the right-hand label is the
             // zero value, not the time "0m". The labels and ticks sit below
             // the axis (TooltipView draws the ruler row below the zero edge).
             const mirrorRuler = graphTicks(visibleWidth);
@@ -348,15 +349,15 @@ QtObject {
         }
     }
 
-    // Time ruler under a graph: one tick per minute across the five-minute
-    // window, from -5m to 0m, in both cases. It is exactly as wide as the
+    // Time ruler under a graph: one tick per minute across the configured
+    // window, from -Nm to 0m, in both cases. It is exactly as wide as the
     // graph, so it never widens the tooltip.
     function graphRuler(widthChars) {
-        return Graph.graphRuler(widthChars);
+        return Graph.graphRuler(widthChars, Math.round(Yassm.SystemMetrics.historySeconds / 60));
     }
 
     function graphTicks(widthChars) {
-        return Graph.graphTicks(widthChars);
+        return Graph.graphTicks(widthChars, Math.round(Yassm.SystemMetrics.historySeconds / 60));
     }
 
     function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear, mirror) {
@@ -554,8 +555,8 @@ QtObject {
         }
 
         // One glyph column covers several samples. Take the peak of the bucket
-        // instead of one sample: at five minutes a column is about four
-        // seconds, and picking a single sample made spikes appear, vanish and
+        // instead of one sample: at five minutes a column covers about four
+        // samples, and picking a single one made spikes appear, vanish and
         // come back as the mapping drifted.
         const bucketPeak = function (index) {
             return Graph.bucketPeak(values, other, index, samples, columns, split);
@@ -955,13 +956,18 @@ QtObject {
                     const head = prefix + (mirror ? rulerMark : "") + axisMark;
 
                     // With six spare cells the labels move to the block's
-                    // margins and the ruler keeps six clean ticks, ends
-                    // included. A block with no margin keeps the historical
-                    // ruler (labels at the ends), so the layout never grows.
+                    // margins and the ruler keeps one clean tick per minute,
+                    // ends included. A block with no margin keeps the
+                    // historical ruler (labels at the ends), so the layout
+                    // never grows.
                     if (width - graphWidth >= 8) {
                         const ruler = new Array(width).fill(" ");
                         const offset = Math.floor((width - graphWidth) / 2);
-                        const leftLabel = "-5m";
+                        // The test harness has no sampler: fall back to the
+                        // default five-minute window there.
+                        const sampler = Yassm.SystemMetrics;
+                        const historySeconds = sampler && Number(sampler.historySeconds) > 0 ? Number(sampler.historySeconds) : 300;
+                        const leftLabel = "-" + Math.round(historySeconds / 60) + "m";
 
                         for (let i = 0; i < leftLabel.length; i++) {
                             ruler[i] = leftLabel[i];

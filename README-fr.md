@@ -35,9 +35,9 @@ YASSM 2.0.
   lectures en dessous, chaque moitié avec son échelle et son pic.
 - **Cœurs CPU en pulse.** La section des cœurs peut dessiner un pulse codé en
   hauteur (avec les fréquences en étendu) au lieu de la grille de texte.
-- **Un graphe plus propre.** Un tick par minute, extrémités comprises, `-5m` et
-  `0` dans les marges, l'échelle et `max` aux bords du bloc, et des colonnes
-  fixes pour que rien ne bouge.
+- **Un graphe plus propre.** Un tick par minute, extrémités comprises, `-5m`
+  (ou `-10m`, `-15m`) et `0` dans les marges, l'échelle et `max` aux bords du
+  bloc, et des colonnes fixes pour que rien ne bouge.
 - **Réglages des alertes.** Seuils disque, RAM, batterie, CPU et charge avec un
   délai commun avant qu'une alerte remonte, modifiables dans Widgets de barre.
 - **Métriques supplémentaires dans LOAD.** Lectures CPU, GPU, RAM, DISK et NET,
@@ -226,7 +226,7 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
   débit instantané d'E/S avec sa direction (`↓` écriture, `↑` lecture).
 - Une pile visible suit l'intervalle rapide. Dès qu'une fenêtre la recouvre
   entièrement, elle ne tire son contenu qu'une fois par minute ;
-  l'échantillonneur continue, donc les graphes de cinq minutes restent
+  l'échantillonneur continue, donc les graphes restent
   complets et la pile est à jour dès qu'elle est révélée. Un recouvrement
   partiel la laisse à l'intervalle rapide.
 - Une source est échantillonnée tant qu'elle est cochée dans Données, même si
@@ -447,23 +447,25 @@ MemAvailable du noyau : MemTotal - MemAvailable (comme l'outil cli free).
 
 ## Graphes
 
-Neuf infobulles s'ouvrent sur cinq minutes d'historique en braille : un
-échantillon par tick rapide, 300 au rythme par défaut. Tous les graphes font la
-même largeur (250 px avec la police par défaut, 35 caractères), centrés dans
-leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. L'échelle
-commence au bord gauche du bloc et le pic de la fenêtre, précédé de `max`, se
-termine au bord droit ; l'un comme l'autre peut déborder sur le tracé si le
-libellé est long ; une règle sous chaque graphe marque les minutes d'un tick chacune, extrémités
-comprises, quand le widget laisse au moins huit cellules libres autour du tracé ;
-les libellés `-5m` et `0` vont alors aux bords du bloc, dans cette marge, avec
-une cellule avant le premier tick pour que le `m` ne le touche jamais. Un
-graphe avec moins de place garde la règle historique, libellés aux extrémités,
-donc aucun décalage de mise en page. Les deux sont atténués comme le texte
-secondaire. La flèche du titre de section compare la dernière minute à la minute
-précédente : `→` stable, `↗`/`↘` dès que l'écart atteint 10 % de la plus grande
-moyenne, `↑`/`↓` dès 50 %, les flèches droites marquant un mouvement rapide.
-Les graphes de débit (NET, DISK) restent stables sous 1000 KiB/s : au repos, les
-pourcentages ne suivraient que le bruit.
+Neuf infobulles s'ouvrent sur l'historique en braille de la fenêtre choisie
+dans DONNÉES (cinq minutes par défaut, 10 ou 15 dans **Fenêtre d'historique**) :
+un échantillon par tick rapide, 300 au rythme et à la fenêtre par défaut. Tous
+les graphes font la même largeur (250 px avec la police par défaut, 35
+caractères), centrés dans leur infobulle, donc la même fenêtre se lit pareil
+partout. L'échelle commence au bord gauche du bloc et le pic de la fenêtre,
+précédé de `max`, se termine au bord droit ; l'un comme l'autre peut déborder
+sur le tracé si le libellé est long ; une règle sous chaque graphe marque les
+minutes d'un tick chacune, extrémités comprises, quand le widget laisse au
+moins huit cellules libres autour du tracé ; les libellés `-5m` (ou
+`-10m`/`-15m` selon la fenêtre) et `0` vont alors aux bords du bloc, dans cette
+marge, avec une cellule avant le premier tick pour que le `m` ne le touche
+jamais. Un graphe avec moins de place garde la règle historique, libellés aux
+extrémités, donc aucun décalage de mise en page. Les deux sont atténués comme
+le texte secondaire. La flèche du titre de section compare la dernière minute à
+la minute précédente : `→` stable, `↗`/`↘` dès que l'écart atteint 10 % de la
+plus grande moyenne, `↑`/`↓` dès 50 %, les flèches droites marquant un
+mouvement rapide. Les graphes de débit (NET, DISK) restent stables sous
+1000 KiB/s : au repos, les pourcentages ne suivraient que le bruit.
 
 Les graphes peuvent être désactivés, et leur échelle choisie, dans
 **Réglages → Infobulles de barre** et **Réglages → Widgets de bureau** (une
@@ -503,7 +505,7 @@ linéaire, où la hauteur se lit comme la valeur.
 | Échantillonnage selon la collecte | décocher une source dans Données arrête ses lectures et ses timers ; masquer un segment de barre non |
 | Aucun processus résident | chaque auxiliaire est un script éphémère encadré par `timeout` |
 | Colonnes fixes dans les infobulles | les valeurs ne bougent pas, le widget ne tremble pas |
-| Graphes de cinq minutes, largeur fixe | la même fenêtre partout, et pas de défilement dans un widget |
+| Une fenêtre d'historique (5, 10 ou 15 min), une largeur fixe | la même fenêtre partout, et pas de défilement dans un widget |
 | Échelles linéaires pour les pourcentages, logarithmiques pour les débits | 47 % se lit 47 %, et un fond de 500 Kio/s reste visible sous une rafale |
 | De la couleur seulement là où elle signifie quelque chose | les seuils colorent la barre ; dans les graphes, l'atténué marque la direction secondaire |
 | Les réglages restent dans `shell.json` | un seul fichier que le shell possède |
@@ -587,7 +589,8 @@ quand c'est utile :
   périphérique qui revient sous
   un autre chemin hwmon reste masqué), **Montages** (les lignes listées dans l'infobulle Disque ; `/`
   est toujours actif et le seul coché par défaut) et **Intervalles**
-  (échantillonnage rapide 1–5 s, lent 5–30 s) ;
+  (échantillonnage rapide 1–5 s, lent 5–30 s, et la **Fenêtre d'historique**
+  gardée par les graphes : 5, 10 ou 15 min) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
   l'ordre, croix pour retirer et + pour ajouter ; le segment NET unique ; puis
   cadres, couleurs, fond des widgets, bordure, rayon des coins, espacements et

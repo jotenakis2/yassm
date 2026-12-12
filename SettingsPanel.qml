@@ -136,6 +136,7 @@ PanelWindow {
     readonly property var importRanges: ({
         refreshInterval: [1, 5],
         slowInterval: [5, 30],
+        historyWindow: [5, 15],
         maxProcesses: [1, 30],
         graphRows: [2, 10],
         desktopGraphRows: [2, 10],
@@ -526,6 +527,18 @@ PanelWindow {
                 }
 
                 number = even;
+            }
+
+            // The history window is a closed list, not a free interval: the
+            // ruler and the trend assume one of the three offered spans.
+            if (key === "historyWindow") {
+                const window = number === 10 || number === 15 ? number : 5;
+
+                if (window !== number) {
+                    stats.adjusted += 1;
+                }
+
+                number = window;
             }
 
             return number;
@@ -3346,6 +3359,60 @@ PanelWindow {
                             onReleased: function (value) {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("slowInterval", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: historyWindowHover
+                        }
+
+                        PanelToolTip {
+                            visible: historyWindowHover.hovered
+                            text: Yassm.I18n.t("settings.history_window_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.history_window")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? String(root.hostWidget.historyWindow) : "5"
+                            options: [
+                                { value: "5", label: "5 min" },
+                                { value: "10", label: "10 min" },
+                                { value: "15", label: "15 min" }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && Number(value) !== root.hostWidget.historyWindow) {
+                                    root.hostWidget.updateSetting("historyWindow", Number(value));
                                 }
                             }
                         }

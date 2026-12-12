@@ -3,7 +3,7 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
-# Stores the graph histories so a shell restart does not empty the five-minute
+# Stores the graph histories so a shell restart does not empty the chosen
 # window.
 #
 #   save-history.sh < history.json
