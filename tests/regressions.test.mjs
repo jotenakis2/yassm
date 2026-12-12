@@ -454,6 +454,9 @@ checkFor("The top lists are per process", bar, "property var processCpuPids: []"
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');
 checkFor("A LOAD hover wakes the CPU snapshot", bar, '(root.hoveredSegment === "load" && root.loadTopCpu)');
+checkFor("A LOAD hover restarts the CPU baseline", bar, 'hit.key === "load" && root.loadTopCpu');
+checkFor("A LOAD hover clears the stale CPU rows", bar, "root.processCpuPids = [];");
+checkFor("A stale CPU snapshot is only a baseline", bar, "if (elapsed > 3 * Math.max(5, root.refreshInterval)) {");
 checkFor("The desktop LOAD tops refresh on their own", bar, 'interval: 5000');
 checkFor("The desktop LOAD NET switch is wired", panel, 'updateSetting("desktopLoadOtherNet", !checked)');
 checkFor("The alert age is a bar setting", bar, 'setting("alertAge", 60)');

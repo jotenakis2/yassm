@@ -2150,6 +2150,16 @@ BarWidget {
             return;
         }
 
+        // A snapshot older than three refreshes is not a sampling window: the
+        // timer only runs while a surface reads the list, so a long delay means
+        // it was closed. Averaging the whole gap would dilute the percentages
+        // against the current CPU reading (a busy second in an idle minute
+        // rounds to nothing), so take this read as a fresh baseline instead.
+        if (elapsed > 3 * Math.max(5, root.refreshInterval)) {
+            cpuWarmupTimer.restart();
+            return;
+        }
+
         const byName = Object.create(null);
         const byUid = Object.create(null);
         const perPid = [];
@@ -2387,6 +2397,14 @@ BarWidget {
             // line vanish for a second every time the tooltip came back.
             root.cpuSnapshot = null;
             root.cpuSnapshotTime = 0;
+        } else if (hit.key === "load" && root.loadTopCpu) {
+            // The top list is the point of the LOAD tooltip, and the last
+            // sample may be minutes old: its average would read as a fraction
+            // of the current CPU. Start from a clean baseline and fill the
+            // rows from the fresh sample instead of showing the old average.
+            root.cpuSnapshot = null;
+            root.cpuSnapshotTime = 0;
+            root.processCpuPids = [];
         } else if (hit.key === "memory") {
             root.processMemory = [];
         } else if (hit.key === "disk" && root.showExtended) {
