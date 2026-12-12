@@ -114,7 +114,7 @@ console.log("minute ruler");
 {
     const ticks = "╵" + " ".repeat(33) + "╵";
     const ruler = `${centeredMark}\u0015${ticks}\u0016`;
-    const lines = build(41)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
+    const lines = build(43)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
 
     check("no rule on the axis", plain(lines[2]).indexOf("╌"), -1);
     check("scale label starts in the margin", plain(lines[2]).indexOf("-5m"), 1);

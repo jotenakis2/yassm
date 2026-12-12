@@ -417,8 +417,9 @@ leur infobulle, donc les mêmes cinq minutes se lisent pareil partout. L'échell
 commence au bord gauche du bloc et le pic de la fenêtre, précédé de `max`, se
 termine au bord droit ; l'un comme l'autre peut déborder sur le tracé si le
 libellé est long ; une règle sous chaque graphe marque les minutes d'un tick chacune, extrémités
-comprises, quand la bulle laisse au moins six cellules libres autour du tracé ;
-les libellés `-5m` et `0` vont alors aux bords du bloc, dans cette marge. Un
+comprises, quand la bulle laisse au moins huit cellules libres autour du tracé ;
+les libellés `-5m` et `0` vont alors aux bords du bloc, dans cette marge, avec
+une cellule avant le premier tick pour que le `m` ne le touche jamais. Un
 graphe avec moins de place garde la règle historique, libellés aux extrémités,
 donc aucun décalage de mise en page. Les deux sont atténués comme le texte
 secondaire. La flèche du titre de section compare la dernière minute à la minute

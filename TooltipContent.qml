@@ -948,7 +948,7 @@ QtObject {
                     // margins and the ruler keeps six clean ticks, ends
                     // included. A block with no margin keeps the historical
                     // ruler (labels at the ends), so the layout never grows.
-                    if (width - graphWidth >= 6) {
+                    if (width - graphWidth >= 8) {
                         const ruler = new Array(width).fill(" ");
                         const offset = Math.floor((width - graphWidth) / 2);
                         const leftLabel = "-5m";
@@ -1472,7 +1472,7 @@ QtObject {
             // extra cells move the whole grid together; no other bubble's
             // floor changes.
             const loadGraphWidth = Number(ctx.graphWidthChars) || 0;
-            const loadFloor = loadGraphWidth > 0 && ctx.showGraphs !== false ? loadGraphWidth + 6 : loadGraphWidth;
+            const loadFloor = loadGraphWidth > 0 && ctx.showGraphs !== false ? loadGraphWidth + 8 : loadGraphWidth;
 
             lines.push(centeredMark + ctx.iconLoadHigh + " " + Yassm.I18n.t("head.data"));
 
@@ -2318,7 +2318,7 @@ QtObject {
             // One target for the I/O rows, the latency, the interface table
             // and the graph captions. The six extra cells are the ruler's
             // margin labels: no centred table lives in this bubble.
-            const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 6);
+            const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 8);
 
             if (ctx.desktop === true) {
                 // Two columns on the desktop bubble, extended or not: download

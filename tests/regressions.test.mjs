@@ -152,7 +152,7 @@ checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labe
 checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
 checkFor("Load data uses one table", tooltip, "const loadRow = function (label, values, isHeader)");
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
-checkFor("Bar NET rows share the reserved floor", tooltip, "const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 6);");
+checkFor("Bar NET rows share the reserved floor", tooltip, "const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 8);");
 checkFor("Bar RAM default rows are two columns", tooltip, "spreadCells(labels[i], values[i].padStart(valueWidth), floor)");
 checkFor("Bar SWAP default names its pools", tooltip, "const swapFloor = Math.max(linesFloor(lines), floor);");
 checkFor("Bar power rows reach the reserved width", tooltip, "Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve())");
@@ -503,7 +503,7 @@ checkFor("The ruler keeps one pixel of height", view, "readonly property real ru
 checkFor("The mirror axis is the time ruler", tooltip, "centeredMark + rulerMark + axisMark + mirrorRuler");
 checkFor("The mirror ruler sits between the halves", tooltip, "Math.floor(graph.length / 2), 0, centeredMark + rulerMark");
 checkFor("The mirror ruler ends at zero", tooltip, 'const mirrorRuler = graphTicks(visibleWidth);');
-checkFor("The ruler labels move to the block margins", tooltip, "if (width - graphWidth >= 6) {");
+checkFor("The ruler labels move to the block margins", tooltip, "if (width - graphWidth >= 8) {");
 checkFor("The scale and peak start at the block edges", tooltip, 'const at = axisText.lastIndexOf("max");');
 checkFor("A long caption may run over the plot", tooltip, "scale.padEnd(Math.max(scale.length + 1, width - peak.length)) + peak");
 checkFor("A block without margin keeps the old ruler", tooltip, 'return head + "\\u00A0".repeat(indent) + graphRuler(graphWidth)');
