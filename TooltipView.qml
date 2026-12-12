@@ -46,6 +46,18 @@ Item {
         font.pixelSize: Style.font.body
     }
 
+    FontMetrics {
+        id: smallMetrics
+
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body * 0.78
+    }
+
+    // Runs in the row are top-aligned, so a small run's baseline sits higher
+    // than the body text around it. Drop it by the ascent difference to put
+    // both on one baseline (the PID column, the SSID and the dates).
+    readonly property real smallBaselineOffset: bodyMetrics.ascent - smallMetrics.ascent
+
     // The plot rows are one text line each. A normal line box keeps the font's
     // leading and the descender space empty, so consecutive braille rows leave
     // a light stripe between them and the graph reads as scattered sparkles.
@@ -523,6 +535,7 @@ Item {
 
                             textFormat: Text.PlainText
                             text: runText
+                            y: runSmall ? root.smallBaselineOffset : 0
                             // Each run carries its own type; the most specific
                             // one wins (an alert over a number, a core bar over
                             // a value). The axis is one run by construction.
