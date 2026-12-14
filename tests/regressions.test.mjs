@@ -213,6 +213,7 @@ checkFor("The import clamps known numbers", panel, "const clamped = Math.max(ran
 checkFor("The import checks enumerated choices", panel, "if (allowed && allowed.indexOf(value) < 0)");
 checkFor("The import filters prototype keys", panel, 'return String(key) !== "__proto__" && String(key) !== "constructor"');
 checkFor("The import rebuilds role maps", panel, "Yassm.Roles.tokens.indexOf(token) < 0");
+checkFor("The import accepts the default role token", panel, 'token !== "default" && Yassm.Roles.tokens.indexOf(token) < 0');
 checkFor("The import keeps unknown keys for newer versions", panel, "stats.unknown += 1;");
 checkFor("The import reports clamped values", panel, 'plural("import_adjusted", stats.adjusted)');
 checkFor("The import reports filtered entries", panel, 'plural("import_dropped", stats.dropped)');

@@ -449,7 +449,11 @@ PanelWindow {
                 const token = String(entry.token === undefined ? "default" : entry.token);
                 const opacity = Number(entry.opacity);
 
-                if (Yassm.Roles.tokens.indexOf(token) < 0 || !Number.isFinite(opacity)) {
+                // "default" is a role choice of its own (it follows the
+                // built-in token while keeping the slider opacity), not one
+                // of the theme colour tokens: accepting only the latter
+                // dropped every opacity-only override on import.
+                if ((token !== "default" && Yassm.Roles.tokens.indexOf(token) < 0) || !Number.isFinite(opacity)) {
                     stats.dropped += 1;
                     continue;
                 }
