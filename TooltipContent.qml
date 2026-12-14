@@ -3571,14 +3571,11 @@ QtObject {
             }
         }
 
-        // Absolute mode frames the graph on the thresholds: ten degrees
-        // below warm at the bottom, ten above critical at the top, so the
-        // height reads against the colours the bar already uses.
+        // Absolute mode uses a fixed 0-100 °C scale: the same frame on every
+        // machine, whatever the thresholds. Auto still follows the window peak.
         const tempAuto = ctx.graphScale === "auto";
-        const tempFloor = Math.max(0, ctx.temperatureWarm - 10);
-        const tempTop = Math.min(130, Math.max(tempFloor + 20, ctx.temperatureCritical + 10));
 
-        insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : tempTop, false, undefined, tempAuto ? 0 : tempFloor, undefined, "\u00B0C");
+        insertGraph(lines, 0, Yassm.SystemMetrics.tempHistory, Yassm.I18n.t("title.sensors"), tempAuto ? 0 : 100, false, undefined, undefined, undefined, "\u00B0C");
 
         return tooltipBlock(Yassm.I18n.t("title.sensors"), lines.join("\n"));
     }
