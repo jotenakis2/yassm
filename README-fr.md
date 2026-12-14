@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.2.5
+Version 2.3.0
 
 [English](README.md) | **Français**
 
@@ -18,41 +18,30 @@ disque, réseau, capteurs, puissance (batterie et rails machine), uptime,
 paquets et alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
 YASSM 2.0.
 
-## Nouveautés de la 2.2
+## Nouveautés de la 2.3
 
-- **Un modèle d'apparence unifié.** La barre, ses infobulles et les widgets de
-  bureau partagent les mêmes rôles de thème — titres, en-têtes, libellés,
-  chiffres, unités, braille, axe, surfaces — avec des surcharges par surface :
-  régler l'une ne déplace jamais l'autre.
-- **Un thème réglable.** Réglages → THÈME liste chaque rôle de chaque surface
-  avec un jeton de couleur (affiché avec sa pastille) et un curseur d'opacité
-  absolu.
-- **Paquets, une nouvelle source de données et ses widgets.** comptes pacman,
-  flatpak et mise, mises à jour en attente et date de la dernière mise à jour,
-  dans la barre, l'infobulle et les widgets de bureau.
-- **Graphes miroir pour NET et DISK.** L'empilé reste le défaut ; le miroir
-  place l'upload/les écritures au-dessus de la ligne zéro et le download/les
-  lectures en dessous, chaque moitié avec son échelle et son pic.
-- **Cœurs CPU en pulse.** La section des cœurs peut dessiner un pulse codé en
-  hauteur (avec les fréquences en étendu) au lieu de la grille de texte.
-- **Un graphe plus propre.** Cinq ticks régulièrement espacés, extrémités
-  comprises, `-5m` (ou `-10m`, `-15m`) et `0` dans les marges, l'échelle et
-  `max` aux bords du bloc, et des colonnes fixes pour que rien ne bouge.
-- **Réglages des alertes.** Seuils disque, RAM, batterie, CPU et charge avec un
-  délai commun avant qu'une alerte remonte, modifiables dans Widgets de barre.
-- **Métriques supplémentaires dans LOAD.** Lectures CPU, GPU, RAM, DISK et NET,
-  les nombres globaux de tâches et de threads, puis les cinq processus les
-  plus gourmands en CPU et en RAM, chacun derrière son interrupteur dans
-  Autres mesures.
-- **SWAP dans RAM.** Une option reprend l'occupation du swap, les
-  périphériques, zram et zswap sous le widget RAM, sans le graphe.
-- **Sliders éditables à la main.** Double-cliquez une valeur de curseur pour la
-  modifier ; Entrée valide, Échap annule, bornes et pas sont respectés.
-- **Des réglages qui voyagent.** L'export écrit l'entrée du plugin dans un
-  fichier JSON choisi ; l'import vérifie l'enveloppe et chaque valeur (types,
-  bornes, choix, cartes imbriquées, clés de prototype), demande confirmation,
-  indique ce qu'un garde-fou a ajusté, et n'exécute jamais les commandes de clic
-  sans une seconde confirmation.
+- **Une fenêtre d'historique au choix.** Données → Intervalles règle la
+  fenêtre des graphes sur 5, 10 ou 15 minutes ; les surfaces arrondies, la
+  règle et l'historique enregistré suivent.
+- **Les tableaux de processus, une ligne par PID.** Les infobulles CPU et RAM
+  affichent une petite colonne PID et un en-tête PID / Processus / CPU (ou RAM)
+  / Utilisateur, le nom du propriétaire plafonné à huit cellules ; les cinq
+  premiers de CHARGE réutilisent le même tableau.
+- **Tâches, threads et swap dans CHARGE.** Autres mesures gagne les nombres
+  globaux de tâches et de threads (tâches utilisateur, threads noyau exclus
+  comme dans htop) et la lecture du swap, chacun derrière son interrupteur.
+- **Plugins Omarchy locaux dans Paquets.** Le segment Paquets compte les
+  plugins Omarchy tiers en plus de pacman, flatpak et mise, avec les comptes
+  activés / installés dans l'infobulle.
+- **Une règle de graphe plus propre.** Cinq ticks régulièrement espacés,
+  extrémités comprises dans des marges réservées ; les libellés de 10 et 15
+  minutes élargissent le bloc symétriquement sur les deux surfaces.
+- **Seuils toujours modifiables.** La section Seuils reste visible même quand
+  Couleurs adaptatives est désactivé, et le graphe de température absolu
+  utilise une échelle fixe 0–100 °C.
+- **Un instantané des processus plus stable.** Un processus qui quitte `/proc`
+  pendant la lecture n'ampute plus la liste et ne remet plus tous les
+  pourcentages CPU à zéro.
 
 *La liste complète est dans le [journal des versions](CHANGELOG.md).*
 
@@ -336,9 +325,8 @@ pour les piles de bureau par défaut.
   appartient au widget qui ouvre l'infobulle : une autre instance de barre ou
   de bureau avec la recherche coupée ne lance pas la requête et n'affiche pas
   une adresse WAN partagée ;
-- **Capteurs** : un graphe braille du **capteur le plus chaud** sur les cinq
-  dernières minutes — échelle absolue de « chaud − 10 » à « critique + 10 » °C
-  (30–70 °C avec les seuils par défaut), ou pic de la fenêtre — puis tous les
+- **Capteurs** : un graphe braille du **capteur le plus chaud** — échelle
+  absolue de 0 à 100 °C, ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
   froid (dans l'infobulle de barre, le libellé reste au bord gauche et la
   lecture au bord droit du graphe ; un widget de bureau peut ne garder que les
@@ -495,7 +483,7 @@ le journal des alertes quand deux écrans écrivent en même temps.
 | Infobulle | Séries | Échelle | Couleur |
 | --- | --- | --- | --- |
 | CPU, RAM, swap, charge, GPU | une | absolue 0-100 %, ou pic de la fenêtre | normale |
-| Capteurs | capteur le plus chaud | chaud − 10 à critique + 10 °C, ou le pic | normale |
+| Capteurs | capteur le plus chaud | 0–100 °C, ou le pic | normale |
 | Disque | lectures + écritures | logarithmique de 64 Kio/s à la puissance de deux suivante (défaut), ou linéaire | lectures normales, écritures empilées au-dessus, atténuées |
 | Réseau | descendant + montant | logarithmique (défaut) ou linéaire | descendant normal, montant empilé au-dessus, atténué |
 | Puissance (batterie) | flux en watts | pic de la fenêtre | décharge normale, charge atténuée |
@@ -608,8 +596,8 @@ quand c'est utile :
   cadres, couleurs, fond des widgets, bordure, rayon des coins, espacements et
   écart icône/valeur,
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
-  disque, charge, réseau, la batterie et température ; il est masqué tant que
-  **Couleurs adaptatives** est désactivé) ;
+  disque, charge, réseau, la batterie et température ; il reste visible quel que
+  soit **Couleurs adaptatives**) ;
 - **Infobulles de barre** : données étendues, afficher le graphique avec son
   échelle, le graphe NET (empilé ou miroir) et l'échelle réseau et disque, masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),

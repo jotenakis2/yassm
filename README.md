@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.2.5
+Version 2.3.0
 
 **English** | [Français](README-fr.md)
 
@@ -17,39 +17,27 @@ A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
 sensors, power (battery and machine rails), uptime, package counts and alerts,
 each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
-## What's new in 2.2
+## What's new in 2.3
 
-- **One appearance model.** The bar, its tooltips and the desktop widgets share
-  one set of theme roles — titles, headings, labels, numbers, units, braille,
-  axis, surfaces — with per-surface overrides, so tuning one never moves
-  another.
-- **A theme you can tune.** Settings → THEME lists every role for each surface
-  with a colour-token dropdown (each token shown with its swatch) and an
-  absolute opacity slider.
-- **Packages, a new data source and its widgets.** pacman, flatpak and mise
-  counts, pending upgrades and the last update date, in the bar, the tooltip
-  and the desktop widgets.
-- **Mirror graphs for NET and DISK.** Stacked stays the default; mirror puts
-  upload/writes above the zero line and download/reads below, each half with
-  its own scale and its own peak.
-- **Pulse cores for the CPU.** The core section can draw a height-coded pulse
-  (with frequencies when extended) instead of the text grid.
-- **A cleaner graph.** Five evenly spaced ticks including the ends, `-5m` (or
-  `-10m`, `-15m`) and `0` in the margins, the scale and `max` on the block
-  edges, and fixed columns so nothing shifts.
-- **Alert settings.** Disk, RAM, battery, CPU and load thresholds with a shared
-  delay before an alert surfaces, all editable in Bar widgets.
-- **Extra metrics in LOAD.** CPU, GPU, RAM, DISK and NET readings, the global
-  task and thread counts, then the top five processes by CPU and by RAM, each
-  behind its own switch under Other metrics.
-- **SWAP in RAM.** An option repeats the swap usage, devices, zram and zswap
-  rows under the RAM widget, without the graph.
-- **Sliders you can type into.** Double-click a slider value to edit it; Enter
-  commits, Escape cancels, and the bounds and steps are enforced.
-- **Settings you can move.** Export writes the plugin entry to a JSON file you
-  pick; import checks the envelope and every value (types, bounds, choices,
-  nested maps, prototype keys), asks before applying, reports what a guardrail
-  adjusted, and never runs click commands without a second confirmation.
+- **A history window you choose.** Data → Intervals sets the graph window to
+  5, 10 or 15 minutes; every rounded surface, the ruler and the stored history
+  follow it.
+- **The process tables, one row per PID.** CPU and RAM tooltips show a small
+  PID column and a PID / Process / CPU (or RAM) / User header, with owner names
+  capped at eight cells; LOAD's top five lists reuse the same table.
+- **Tasks, threads and swap in LOAD.** Other metrics gains the global task and
+  thread counts (userland tasks, kernel threads left out like htop) and the
+  swap reading, each behind its own switch.
+- **Local Omarchy plugins in Packages.** The packages segment counts
+  third-party Omarchy plugins alongside pacman, flatpak and mise, with
+  enabled / installed counts in the tooltip.
+- **A cleaner graph ruler.** Five evenly spaced ticks with the ends in reserved
+  margins; 10- and 15-minute labels widen the block evenly on both surfaces.
+- **Thresholds always editable.** The Thresholds section stays visible even
+  with Adaptive colors off, and the absolute temperature graph uses a fixed
+  0–100 °C scale.
+- **A steadier process snapshot.** A process leaving `/proc` while the snapshot
+  is read no longer truncates the list or zeroes every CPU percentage.
 
 *The full list is in the [changelog](CHANGELOG.md).*
 
@@ -308,8 +296,8 @@ stacks by default.
   keeps the host at
   the left edge and the reading at the right edge, on both surfaces;
 - **Sensors**: a graph of the **hottest sensor** — absolute
-  scale from warm − 10 to critical + 10 °C (30–70 °C with the defaults), or
-  the peak of the window — then every sensor kept in the settings and fan
+  scale from 0 to 100 °C, or the peak of the window — then every sensor kept in
+  the settings and fan
   speed, hottest first (in the bar tooltip the label stays at the left edge and
   the reading on the graph's right edge; a desktop widget can keep only the
   hottest X, see Desktop widgets, and pairs the rows two per line with long
@@ -449,7 +437,7 @@ per surface).
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
 | CPU, RAM, swap, load, GPU | one | absolute 0-100 %, or the peak of the window | normal |
-| Sensors | hottest sensor | warm − 10 to critical + 10 °C, or the peak | normal |
+| Sensors | hottest sensor | 0–100 °C, or the peak | normal |
 | Disk | reads + writes | logarithmic from 64 KiB/s to the next power of two (default), or linear | reads normal, writes stacked on top and dimmed |
 | Network | download + upload | logarithmic (default) or linear | download normal, upload stacked on top and dimmed |
 | Power (battery) | flow in watts | peak of the window | discharge normal, charge dimmed |
@@ -556,7 +544,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
   + to add; the single NET segment; then boxes, colors, widget background,
   border width, corner radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
-  temperature, and is hidden while **Adaptive colors** is off);
+  temperature, and stays visible whatever **Adaptive colors** is set to);
 - **Bar tooltips**: extended data, show plot with its scale, the NET plot
   (stacked or mirrored) and network & disk scale, mask addresses (only while the bar has NET), section
   separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),

@@ -3,6 +3,57 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.3.0
+
+- **The graph history window is configurable.** The graphs were hard-coded to
+  five minutes in the history ring, the minute ruler and the trend arrow. One
+  setting in Data → Intervals now selects 5, 10 or 15 minutes, and the bar
+  tooltips and desktop widgets draw the same span; the ruler labels, ticks and
+  stored history follow it, and the trend still compares one minute with the
+  one before at any window.
+
+- **The process tables list one row per PID.** The CPU and RAM tooltips now
+  open with a PID / Process / CPU (or RAM) / User header, with the PID in the
+  small font to keep the column narrow and the owner name capped at eight
+  cells. The two Top 5 lists in LOAD reuse the same table, with a seven-cell
+  CPU value column so a process using every core still fits.
+
+- **The LOAD bubble counts tasks and threads.** Other metrics gains the global
+  task and thread counts, behind their own switch on each surface (off by
+  default). One task is one userland process, kernel threads are left out like
+  htop's default view, and the switch wakes the process snapshot on the slow
+  interval while the bubble is open; with it off, hovering LOAD costs nothing.
+
+- **LOAD's Other metrics adds the swap reading.** The used swap percentage now
+  follows RAM in that section, with a dash on a machine without swap, using
+  the same switch pattern as the other readings.
+
+- **Packages includes the local Omarchy plugins.** The packages segment counts
+  the third-party Omarchy plugins alongside pacman, flatpak and mise, and the
+  tooltip gains an enabled / installed row for them. The plugins shipped with
+  Omarchy do not count, and pending upgrades still cover the three package
+  ecosystems only.
+
+- **The graph ruler uses five even steps.** Every graph draws five evenly
+  spaced ticks with the ends included, in margins every block reserves so the
+  ruler stays the same width; a 10- or 15-minute label widens the block by one
+  cell per side instead of shortening the plot.
+
+- **Thresholds stay visible with Adaptive colors off.** The Thresholds
+  sub-section in Bar widgets no longer disappears when Adaptive colors is
+  unchecked, so the values can be edited before turning the colours on.
+
+- **The absolute temperature graph is fixed at 0–100 °C.** The Sensors graph
+  in Absolute mode no longer frames itself on the warm and critical
+  thresholds; it always covers 0 to 100 °C. Auto still follows the peak of the
+  window.
+
+- **The process snapshot survives races in `/proc`.** A process that exited
+  while `find` walked `/proc` made the snapshot script abort before the
+  process list, leaving the widget with no process reading; the error is now
+  absorbed, and an empty snapshot no longer replaces the previous baseline (a
+  failed read could make every process read 0.0 %).
+
 ## 2.2.5
 
 - **The click map import only keeps real click modules.** The command consent
