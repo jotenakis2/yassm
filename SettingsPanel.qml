@@ -1296,10 +1296,6 @@ PanelWindow {
     // catcher then forwards everything to it instead of eating the keys.
     property bool commandEditing: false
 
-    // Threshold colours are only used when Colors is on, so the whole section
-    // follows that toggle.
-    readonly property bool thresholdsVisible: !root.hostWidget || root.hostWidget.showColors
-
     // Sensor toggles list what the Temperature tooltip shows, keyed exactly as
     // BarWidget stores them (sysfs path + label). Fans share the list.
     readonly property var hiddenSensors: root.hostWidget ? root.hostWidget.hiddenSensors : []
@@ -4448,7 +4444,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.topMargin: Style.space(10)
                     Layout.bottomMargin: Style.space(2)
-                    visible: root.thresholdsVisible && root.openSection === "bar"
+                    visible: root.openSection === "bar"
                     spacing: Style.space(4)
 
                     Text {
@@ -4492,7 +4488,7 @@ PanelWindow {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
-                    visible: root.thresholdsVisible && root.openSection === "bar" && root.openSubsection === "thresholds"
+                    visible: root.openSection === "bar" && root.openSubsection === "thresholds"
                     spacing: Style.space(6)
 
                     // Legend: the three colour dots, once, above the fields.
