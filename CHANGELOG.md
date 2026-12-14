@@ -3,6 +3,14 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.3.1
+
+- **Settings import keeps opacity-only theme roles.** A role whose colour
+  stays on Default is exported as `{ "token": "default", "opacity": N }`.
+  The import accepted only the theme colour tokens and dropped `default`, so
+  importing an exported role opacity (for example bar tooltip Column headers
+  at 50 %) left it at 100 %. `default` is now accepted as a role choice.
+
 ## 2.3.0
 
 - **The graph history window is configurable.** The graphs were hard-coded to
