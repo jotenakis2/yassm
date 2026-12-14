@@ -2194,6 +2194,15 @@ BarWidget {
             threads += entry.threads;
         }
 
+        // A scrape that parsed no process is a failed read, not an empty
+        // machine: keep the previous baseline so the next valid sample is
+        // still compared against real counters instead of an empty map (which
+        // made every process read 0.0 %). The task counts stay as they were
+        // for the same reason.
+        if (Object.keys(current).length === 0) {
+            return;
+        }
+
         root.taskCount = tasks;
         root.threadCount = threads;
 
@@ -2274,9 +2283,8 @@ BarWidget {
             return byName[id];
         });
 
-        // A scrape that parsed no process is a failed read, not an empty
-        // machine: keep the previous rows so the tooltip does not blank for a
-        // second and then fill back in.
+        // Only kernel threads in the snapshot: keep the previous rows so the
+        // tooltip does not blank for a second and then fill back in.
         if (entries.length === 0) {
             return;
         }

@@ -7,7 +7,11 @@ set -euo pipefail
 # a process named "--stats--" or "--uids--" cannot forge the separator that
 # the widget uses to split the two halves.
 printf '%s\n' '--uids--'
-find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n'
+# A process can exit while find walks /proc: find then prints "No such file
+# or directory" and returns 1. Under `set -e` that aborted the script before
+# `--stats--`, leaving the widget with an owner table and no process list.
+# The owners of the entries still present are enough, so absorb the error.
+find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n' 2>/dev/null || true
 printf '%s\n' '--stats--'
 
 for stat in /proc/[0-9]*/stat; do
