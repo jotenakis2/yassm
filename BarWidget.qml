@@ -1044,11 +1044,15 @@ BarWidget {
             }
         }
 
-        if (!valid) {
+        if (!valid || mountAccessProcess.running) {
             return;
         }
 
-        Quickshell.execDetached(["xdg-open", value]);
+        // Check that the directory can actually be entered before opening the
+        // file manager; an inaccessible mountpoint reports the refusal.
+        mountAccessProcess.targetPath = value;
+        mountAccessProcess.command = ["timeout", "2", "test", "-x", value];
+        mountAccessProcess.running = true;
     }
 
     function openPidDialog(pid) {
@@ -4135,6 +4139,37 @@ BarWidget {
                     // ignored.
                 }
             }
+        }
+    }
+
+    // A clicked mountpoint is probed with `test -x` before xdg-open: entering
+    // a directory needs search permission, and a refusal is reported instead
+    // of launching the file manager on a path it cannot open.
+    Process {
+        id: mountAccessProcess
+
+        property string targetPath: ""
+
+        command: ["timeout", "2", "test", "-x", "/"]
+
+        onExited: function (exitCode) {
+            const value = mountAccessProcess.targetPath;
+
+            mountAccessProcess.targetPath = "";
+
+            if (value === "") {
+                return;
+            }
+
+            if (exitCode === 0) {
+                Quickshell.execDetached(["xdg-open", value]);
+                return;
+            }
+
+            Quickshell.execDetached([
+                "omarchy-notification-send", "-u", "normal", "--app-name", "YASSM", "YASSM",
+                Yassm.I18n.tf("disk.mount_denied", [value])
+            ]);
         }
     }
 

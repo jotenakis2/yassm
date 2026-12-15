@@ -232,8 +232,9 @@ bouton reprend le direct. Quand l'infobulle est figée, cliquer sur un PID
 d'une table de processus ouvre une boîte de confirmation qui affiche le PID
 et la ligne de commande complète du processus, avec **TERM** (SIGTERM),
 **KILL** (SIGKILL) et **CANCEL**. Quand l'infobulle est figée, cliquer sur un point de
-montage de l'infobulle DISK ouvre le gestionnaire de fichiers par défaut à cet
-emplacement. Un processus de l'utilisateur reçoit le signal directement. Pour un processus d'un autre utilisateur, y compris root,
+montage de l'infobulle DISK vérifie qu'on peut y entrer puis ouvre le
+gestionnaire de fichiers par défaut à cet emplacement, ou signale que l'accès
+est refusé. Un processus de l'utilisateur reçoit le signal directement. Pour un processus d'un autre utilisateur, y compris root,
 le plugin passe par `pkexec kill -TERM <pid>` ou `pkexec kill -KILL <pid>` :
 polkit demande alors l'authentification et aucun `sudo` n'est utilisé. Si
 `pkexec` est refusé ou échoue, la boîte affiche l'erreur et la commande exacte

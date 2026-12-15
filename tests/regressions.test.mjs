@@ -324,6 +324,9 @@ checkFor("Mountpoint runs are marked for the click handler", tooltip, 'readonly 
 checkFor("Mountpoint cells stay one clickable run", view, "if (state.mount) {");
 checkFor("A paused tooltip enables mountpoint actions", bar, "mountClickEnabled: root.tooltipPaused && root.tooltipPinned");
 checkFor("Clicked mountpoints open the file manager", bar, 'Quickshell.execDetached(["xdg-open", value]);');
+checkFor("Mountpoints are entered only when executable", bar, 'mountAccessProcess.command = ["timeout", "2", "test", "-x", value];');
+checkFor("Denied mountpoint access shows a message", bar, 'Yassm.I18n.tf("disk.mount_denied", [value])');
+checkFor("The mountpoint denial is translated", i18n, "\"disk.mount_denied\": \"Impossible d'entrer dans %1 : accès refusé\"");
 checkFor("Mountpoint clicks are limited to known mounts", bar, 'if (String(known[i].target) === value) {');
 checkFor("The tooltip forwards clicked mountpoints", view, "root.mountClicked(runText.trim());");
 checkFor("Dates are one value run", tooltip, 'typed: "value"');

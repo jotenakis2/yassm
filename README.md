@@ -216,7 +216,8 @@ centred on the title row freezes its display; the same button resumes live
 updates. While frozen, clicking a PID in a process table opens a confirmation
 dialog showing the PID and the process's full command line, with **TERM**
 (SIGTERM), **KILL** (SIGKILL) and **CANCEL**. While frozen, clicking a mountpoint in the DISK
-tooltip opens the default file manager at that mountpoint. A process owned by the current
+tooltip checks that it can be entered and opens the default file manager there,
+or reports that permission is denied. A process owned by the current
 user is signalled directly. For another user's process, including root, the
 plugin runs `pkexec kill -TERM <pid>` or `pkexec kill -KILL <pid>`: polkit
 asks for authorisation and `sudo` is never used. If `pkexec` is refused or
