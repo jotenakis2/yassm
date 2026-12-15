@@ -42,6 +42,8 @@ BarWidget {
     readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/save-history.sh").toString().replace("file://", ""))
     readonly property string historyLoadScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/load-history.sh").toString().replace("file://", ""))
     readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/alerts-log.sh").toString().replace("file://", ""))
+    readonly property string pidActionScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/pid-action.py").toString().replace("file://", ""))
+    readonly property string pidPythonPath: "/usr/bin/python3"
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/yassm"
     // Filled on demand for the click picker in Settings.
     property var clickAppChoices: []
@@ -1058,57 +1060,49 @@ BarWidget {
     function openPidDialog(pid) {
         const value = String(pid === undefined || pid === null ? "" : pid).trim();
 
-        if (!/^[0-9]+$/.test(value) || Number(value) <= 0 || pidInfoProcess.running || pidCommandProcess.running) {
+        if (!/^[0-9]+$/.test(value) || Number(value) <= 0 || pidInspectProcess.running) {
             return;
         }
 
         root.pidDialogPid = value;
         root.pidDialogUid = -1;
         root.pidDialogName = "";
+        root.pidDialogStartTime = "";
         root.pidDialogCommand = "";
         root.pidDialogError = "";
-        pidInfoProcess.targetPid = value;
-        pidInfoProcess.command = ["timeout", "2", "cat", "/proc/" + value + "/status"];
-        pidInfoProcess.running = true;
+        pidInspectProcess.targetPid = value;
+        pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", value];
+        pidInspectProcess.running = true;
     }
 
-    function applyPidStatus(pid, content) {
+    function applyPidInspect(pid, raw) {
         if (pid !== root.pidDialogPid) {
             return;
         }
 
-        let uid = -1;
-        let name = "";
-        const lines = String(content || "").split("\n");
+        let data = null;
 
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i];
-
-            if (line.startsWith("Name:")) {
-                name = line.slice(5).trim();
-            } else if (line.startsWith("Uid:")) {
-                const fields = line.trim().split(/\s+/);
-                const value = Number(fields[1]);
-
-                if (Number.isFinite(value)) {
-                    uid = Math.round(value);
-                }
-            }
+        try {
+            data = JSON.parse(String(raw || ""));
+        } catch (error) {
+            data = null;
         }
 
-        root.pidDialogUid = uid;
-        root.pidDialogName = name;
-        pidCommandProcess.targetPid = pid;
-        pidCommandProcess.command = ["timeout", "2", "cat", "/proc/" + pid + "/cmdline"];
-        pidCommandProcess.running = true;
-    }
-
-    function applyPidCommand(pid, raw) {
-        if (pid !== root.pidDialogPid) {
+        if (!data || !Number.isInteger(data.uid) || data.uid < 0 || !/^[0-9]+$/.test(String(data.starttime || ""))) {
+            root.pidDialogUid = -1;
+            root.pidDialogName = "";
+            root.pidDialogStartTime = "";
+            root.pidDialogCommand = Yassm.I18n.t("pid_dialog.unavailable");
+            root.pidDialogError = Yassm.I18n.t("pid_dialog.gone");
+            root.showPidDialog();
             return;
         }
 
-        let text = String(raw || "").replace(/\u0000/g, " ").replace(/\s+/g, " ").trim();
+        root.pidDialogUid = data.uid;
+        root.pidDialogName = String(data.name || "");
+        root.pidDialogStartTime = String(data.starttime);
+
+        let text = String(data.command || "").trim();
 
         if (text === "" && root.pidDialogName !== "") {
             text = root.pidDialogName;
@@ -1191,15 +1185,23 @@ BarWidget {
             return;
         }
 
+        const startTime = String(root.pidDialogStartTime || "");
+
+        if (!/^[0-9]+$/.test(startTime)) {
+            root.setPidDialogError(Yassm.I18n.t("pid_dialog.gone"));
+            return;
+        }
+
         const elevated = root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid;
 
         root.setPidDialogError("");
         pidSignalProcess.targetPid = value;
+        pidSignalProcess.startTime = startTime;
         pidSignalProcess.signalName = signalName;
         pidSignalProcess.elevated = elevated;
         pidSignalProcess.command = elevated
-            ? ["pkexec", "kill", "-" + signalName, value]
-            : ["timeout", "2", "kill", "-" + signalName, value];
+            ? ["pkexec", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName]
+            : ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName];
         pidSignalProcess.running = true;
     }
 
@@ -1372,6 +1374,7 @@ BarWidget {
     property string pidDialogPid: ""
     property string pidDialogName: ""
     property int pidDialogUid: -1
+    property string pidDialogStartTime: ""
     property string pidDialogCommand: ""
     property string pidDialogError: ""
     property int panelLoadAttempts: 0
@@ -4173,32 +4176,20 @@ BarWidget {
         }
     }
 
-    // A click on a PID in a frozen tooltip reads its owner and full command
-    // line, then opens the confirmation dialog. Both reads use the validated
-    // numeric PID and a shell-free timeout wrapper.
+    // A click on a PID in a frozen tooltip reads its owner, command line and
+    // start time in one process, then opens the confirmation dialog. The
+    // start time identifies the exact process instance, so a reused PID
+    // cannot be signalled later.
     Process {
-        id: pidInfoProcess
+        id: pidInspectProcess
 
         property string targetPid: ""
 
-        command: ["timeout", "2", "cat", "/proc/0/status"]
+        command: ["timeout", "2", "/usr/bin/python3", "-I", "", "inspect", "0"]
         stdout: StdioCollector {
-            id: pidInfoOutput
+            id: pidInspectOutput
             waitForEnd: true
-            onStreamFinished: root.applyPidStatus(pidInfoProcess.targetPid, pidInfoOutput.text)
-        }
-    }
-
-    Process {
-        id: pidCommandProcess
-
-        property string targetPid: ""
-
-        command: ["timeout", "2", "cat", "/proc/0/cmdline"]
-        stdout: StdioCollector {
-            id: pidCommandOutput
-            waitForEnd: true
-            onStreamFinished: root.applyPidCommand(pidCommandProcess.targetPid, pidCommandOutput.text)
+            onStreamFinished: root.applyPidInspect(pidInspectProcess.targetPid, pidInspectOutput.text)
         }
     }
 
@@ -4206,10 +4197,11 @@ BarWidget {
         id: pidSignalProcess
 
         property string targetPid: ""
+        property string startTime: ""
         property string signalName: ""
         property bool elevated: false
 
-        command: ["timeout", "2", "kill", "-TERM", "0"]
+        command: ["timeout", "5", "/usr/bin/python3", "-I", "", "signal", "0", "0", "TERM"]
         stderr: StdioCollector {
             id: pidSignalStderr
             waitForEnd: true
@@ -4221,6 +4213,11 @@ BarWidget {
                 return;
             }
 
+            if (exitCode === 2) {
+                root.setPidDialogError(Yassm.I18n.t("pid_dialog.gone"));
+                return;
+            }
+
             let message = String(pidSignalStderr.text || "").trim();
 
             if (message === "") {
@@ -4228,7 +4225,7 @@ BarWidget {
             }
 
             if (pidSignalProcess.elevated) {
-                message += " — pkexec kill -" + pidSignalProcess.signalName + " " + pidSignalProcess.targetPid;
+                message += " — " + Yassm.I18n.tf("pid_dialog.elevated_failed", [pidSignalProcess.signalName, pidSignalProcess.targetPid]);
             }
 
             root.setPidDialogError(message);

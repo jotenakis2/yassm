@@ -10,6 +10,7 @@ checks=(
 	"required|findmnt|disk module"
 	"required|head|installation date"
 	"required|ps|RAM process list and zombie scan"
+	"required|python3|safe PID actions in frozen tooltips"
 	"required|readlink|temperature sensor names"
 	"required|stat|installation date"
 	"required|systemctl|Alerts module"

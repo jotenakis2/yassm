@@ -234,11 +234,15 @@ et la ligne de commande complète du processus, avec **TERM** (SIGTERM),
 **KILL** (SIGKILL) et **CANCEL**. Quand l'infobulle est figée, cliquer sur un point de
 montage de l'infobulle DISK vérifie qu'on peut y entrer puis ouvre le
 gestionnaire de fichiers par défaut à cet emplacement, ou signale que l'accès
-est refusé. Un processus de l'utilisateur reçoit le signal directement. Pour un processus d'un autre utilisateur, y compris root,
-le plugin passe par `pkexec kill -TERM <pid>` ou `pkexec kill -KILL <pid>` :
-polkit demande alors l'authentification et aucun `sudo` n'est utilisé. Si
-`pkexec` est refusé ou échoue, la boîte affiche l'erreur et la commande exacte
-à relancer.
+est refusé. Chaque boîte de processus relève le PID, la ligne de commande et
+le temps de démarrage dans `/proc/<pid>/stat` ; TERM ou KILL ouvre un pidfd,
+vérifie le temps de démarrage (y compris après une éventuelle demande polkit)
+puis signale via `pidfd_send_signal`, afin qu'un processus dont le PID a été
+réutilisé ne soit jamais signalé par erreur. Un processus de l'utilisateur
+reçoit le signal directement. Pour un processus d'un autre utilisateur, y
+compris root, l'aide passe par `pkexec` : polkit demande alors
+l'authentification et aucun `sudo` n'est utilisé. Si `pkexec` est refusé ou
+échoue, la boîte affiche l'erreur. L'aide nécessite Python 3.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous ; elle est active pour l'infobulle de barre et désactivée
@@ -688,7 +692,7 @@ source dans Données arrête son échantillonnage. Mesures :
 
 ## Prérequis
 
-Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` et `systemd`. En option :
+Omarchy 4.5+, `bash`, `python3`, `awk`, coreutils, `findmnt`, `ps` et `systemd`. En option :
 `btop` ou `htop` (cible du clic gauche), `ip` (adresses réseau), `curl`
 uniquement pour la recherche WAN optionnelle (adresse publique et drapeau),
 `iw` ou `nmcli` (détails Wi-Fi), `ping` (latence NET), `nvidia-smi` (GPU NVIDIA),

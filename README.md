@@ -217,11 +217,14 @@ updates. While frozen, clicking a PID in a process table opens a confirmation
 dialog showing the PID and the process's full command line, with **TERM**
 (SIGTERM), **KILL** (SIGKILL) and **CANCEL**. While frozen, clicking a mountpoint in the DISK
 tooltip checks that it can be entered and opens the default file manager there,
-or reports that permission is denied. A process owned by the current
-user is signalled directly. For another user's process, including root, the
-plugin runs `pkexec kill -TERM <pid>` or `pkexec kill -KILL <pid>`: polkit
-asks for authorisation and `sudo` is never used. If `pkexec` is refused or
-fails, the dialog shows the error and the exact command to retry.
+or reports that permission is denied. Each process dialog records the PID,
+command line and start time from `/proc/<pid>/stat`; TERM or KILL opens a
+pidfd, verifies the start time (including after any polkit prompt) and signals
+through `pidfd_send_signal`, so a process whose PID was reused is never
+signalled by mistake. A process owned by the current user is signalled
+directly. For another user's process, including root, the helper runs through
+`pkexec`: polkit asks for authorisation and `sudo` is never used. If `pkexec`
+is refused or fails, the dialog shows the error. The helper needs Python 3.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below; it is on for the bar tooltip and off for the desktop
@@ -626,7 +629,7 @@ its sampling. Measurements: [performance.md](performance.md).
 
 ## Requirements
 
-Omarchy 4.5+, `bash`, `awk`, coreutils, `findmnt`, `ps` and `systemd`. Optional:
+Omarchy 4.5+, `bash`, `python3`, `awk`, coreutils, `findmnt`, `ps` and `systemd`. Optional:
 `btop` or `htop` (left-click target), `ip` (network addresses), `curl` only for
 the opt-in WAN lookup (public address and country flag),
 `iw` or `nmcli` (Wi-Fi detail), `ping` (NET latency), `nvidia-smi` (NVIDIA GPU),

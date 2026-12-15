@@ -32,6 +32,7 @@ const powerState = readFileSync(new URL("../scripts/power-state.sh", import.meta
 const netSession = readFileSync(new URL("../scripts/net-session.sh", import.meta.url), "utf8");
 const saveHistory = readFileSync(new URL("../scripts/save-history.sh", import.meta.url), "utf8");
 const alertsLog = readFileSync(new URL("../scripts/alerts-log.sh", import.meta.url), "utf8");
+const pidAction = readFileSync(new URL("../scripts/pid-action.py", import.meta.url), "utf8");
 const alertsView = readFileSync(new URL("../scripts/alerts-view.sh", import.meta.url), "utf8");
 const systemAge = readFileSync(new URL("../scripts/system-age.sh", import.meta.url), "utf8");
 const launchApp = readFileSync(new URL("../scripts/launch-app.sh", import.meta.url), "utf8");
@@ -70,7 +71,7 @@ const rootDir = fileURLToPath(new URL("..", import.meta.url));
 for (const qml of ["BarWidget.qml", "lib/SystemMetrics.qml"]) {
     const source = readFileSync(new URL(`../${qml}`, import.meta.url), "utf8");
 
-    for (const match of source.matchAll(/resolvedUrl\("([^"]+\.sh)"\)/g)) {
+    for (const match of source.matchAll(/resolvedUrl\("([^"]+\.(?:sh|py))"\)/g)) {
         const target = resolve(rootDir, dirname(qml), match[1]);
 
         checkTrue(`${qml}: resolved script ${match[1]} does not exist`, existsSync(target));
@@ -305,8 +306,8 @@ checkFor("Paused tooltips enable PID actions", bar, "pidClickEnabled: root.toolt
 checkFor("The tooltip forwards clicked PIDs", view, "root.pidClicked(runText.trim());");
 checkFor("A clicked PID opens the PID dialog", bar, "root.openPidDialog(pid);");
 checkFor("The tooltip hides while the PID modal is open", bar, "// The PID modal is an overlay, but a Wayland popup can still be\n            // stacked above it: hide the tooltip while the dialog is open so\n            // no part of the KILL/TERM card can ever be masked.\n            if (root.pidDialogOpen) {\n                return false;\n            }");
-checkFor("The dialog reads the process status", bar, 'command = ["timeout", "2", "cat", "/proc/" + value + "/status"];');
-checkFor("The dialog reads the process command line", bar, 'command = ["timeout", "2", "cat", "/proc/" + pid + "/cmdline"];');
+checkFor("The dialog inspects the process identity", bar, 'pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", value];');
+checkFor("The dialog keeps the process start time", bar, "root.pidDialogStartTime = String(data.starttime);");
 checkFor("The dialog shows the full command", pidDialog, 'Yassm.I18n.t("pid_dialog.command")');
 checkFor("The dialog has TERM, KILL and CANCEL buttons", pidDialog, 'Yassm.I18n.t("pid_dialog.term")');
 checkTrue("The dialog offers KILL and CANCEL too",
@@ -314,10 +315,16 @@ checkTrue("The dialog offers KILL and CANCEL too",
     && pidDialog.includes('Yassm.I18n.t("pid_dialog.cancel")'));
 checkFor("The dialog sends TERM through the host", pidDialog, 'root.hostWidget.sendPidSignal(root.pid, "TERM");');
 checkFor("The dialog sends KILL through the host", pidDialog, 'root.hostWidget.sendPidSignal(root.pid, "KILL");');
-checkFor("User processes use plain kill", bar, '["timeout", "2", "kill", "-" + signalName, value]');
-checkFor("Other users' processes use pkexec", bar, '["pkexec", "kill", "-" + signalName, value]');
+checkFor("User processes signal through the guarded helper", bar, '["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName]');
+checkFor("Other users' processes use pkexec", bar, '["pkexec", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName]');
+checkFor("The dialog refuses a signal without a start time", bar, 'if (!/^[0-9]+$/.test(startTime)) {\n            root.setPidDialogError(Yassm.I18n.t("pid_dialog.gone"));');
+checkFor("Reused or gone processes report a distinct failure", bar, 'if (exitCode === 2) {\n                root.setPidDialogError(Yassm.I18n.t("pid_dialog.gone"));');
+checkFor("The helper opens a pidfd", pidAction, "pidfd = os.pidfd_open(pid)");
+checkFor("The helper checks the recorded start time", pidAction, "if actual != expected:\n            raise Gone(\"process changed\")");
+checkFor("The helper signals through the pidfd", pidAction, "signal.pidfd_send_signal(pidfd, number)");
 checkFor("The dialog warns when pkexec is needed", pidDialog, 'Yassm.I18n.t("pid_dialog.elevation")');
 checkFor("The dialog reports signal failures", pidDialog, "root.errorText");
+checkFor("The gone-process message is translated", i18n, "\"pid_dialog.gone\": \"Le processus s'est terminé ou son PID a été réutilisé ; aucun signal n'a été envoyé.\"");
 checkFor("PID runs are marked for the click handler", tooltip, 'readonly property string pidMark: "\\uE000"');
 checkFor("PID cells stay one clickable run", view, "if (state.pid) {");
 checkFor("Mountpoint runs are marked for the click handler", tooltip, 'readonly property string mountMark: "\\uE002"');

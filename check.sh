@@ -47,6 +47,7 @@ if command -v node >/dev/null 2>&1; then
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"
 	node tests/settings-panel.test.mjs >/dev/null || fail "settings panel visibility test failed"
 	node tests/i18n.test.mjs >/dev/null || fail "i18n table test failed"
+	node tests/pid-action.test.mjs >/dev/null || fail "PID action tests failed"
 	node tests/regressions.test.mjs >/dev/null || fail "regression guards failed"
 else
 	fail "node missing; graph tests cannot run"
