@@ -10,6 +10,7 @@ const tooltip = readFileSync(new URL("../TooltipContent.qml", import.meta.url), 
 const metrics = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
 const desktop = readFileSync(new URL("../DesktopWindow.qml", import.meta.url), "utf8");
 const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
+const pidDialog = readFileSync(new URL("../PidConfirmDialog.qml", import.meta.url), "utf8");
 const roleTable = readFileSync(new URL("../ThemeRoleTable.qml", import.meta.url), "utf8");
 const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.meta.url), "utf8");
 const compactToggle = readFileSync(new URL("../CompactToggle.qml", import.meta.url), "utf8");
@@ -36,6 +37,7 @@ const launchApp = readFileSync(new URL("../scripts/launch-app.sh", import.meta.u
 const wanLookup = readFileSync(new URL("../scripts/wan-lookup.sh", import.meta.url), "utf8");
 const format = readFileSync(new URL("../lib/Format.qml", import.meta.url), "utf8");
 const i18n = readFileSync(new URL("../lib/I18n.qml", import.meta.url), "utf8");
+const uptimeBody = tooltip.slice(tooltip.indexOf("function uptimeTooltip"), tooltip.indexOf("function packagesTooltip"));
 let failures = 0;
 
 function checkFor(label, source, needle) {
@@ -97,10 +99,12 @@ checkFor("Desktop ignores a bubble still measuring", desktop, "root.sharedWidth 
 checkFor("Desktop title uses the desktop value", desktop, "root.host.desktopModuleValue(bubble.modelData)");
 checkFor("Desktop network title keeps its direction", bar, '? "↓" : "↑"');
 checkFor("Desktop sensor count reaches the bubble", bar, "sensorLimit: root.desktopSensorCount");
-checkFor("Desktop trims its sensor rows", tooltip, "Number(ctx.sensorLimit) || 0");
-checkFor("Desktop keeps the hottest sensor rows", tooltip, "tempRows.length = sensorLimit;");
+checkFor("Bar sensor count reaches the tooltip", bar, "sensorLimit: root.sensorCount");
+checkFor("Both surfaces trim their sensor rows", tooltip, "Number(ctx.sensorLimit) || 0");
+checkFor("The tooltip keeps the hottest sensor rows", tooltip, "tempRows.length = sensorLimit;");
 checkFor("Temperatures arrive hottest first", metrics, "return right.celsius - left.celsius;");
 checkFor("Desktop sensor slider writes its setting", panel, 'updateSetting("desktopSensorCount"');
+checkFor("Bar sensor slider writes its setting", panel, 'updateSetting("sensorCount"');
 checkFor("Desktop network title keeps its unit", bar, 'arrow + " " + value + "/s"');
 checkFor("Desktop disk title reads as an oriented I/O rate", bar, 'arrow + " " + Yassm.Format.formatRate(Math.max(read, write)).trim() + "/s"');
 checkFor("Battery temperature comes from the pack sysfs", metrics, '"/sys/class/power_supply/" + batteryDetailDevice.nativePath + "/temp"');
@@ -121,8 +125,16 @@ checkFor("The battery block shows its full energy", tooltip, 'Yassm.I18n.t("batt
 const batteryRemainingAt = tooltip.indexOf('Yassm.I18n.t("battery.remaining_time")');
 const batteryExtendedAt = tooltip.indexOf("if (ctx.showExtended) {", batteryRemainingAt);
 checkFor("The desktop battery line carries the runtime", tooltip, 'Yassm.I18n.t("battery.runtime")');
-checkFor("The uptime date is not behind extended", tooltip, "label: dateLabel,");
-checkFor("The bar uptime rows right-align their values", tooltip, "spreadCells(rows[i].label, typedValue(rows[i], String(rows[i].value)), width)");
+checkFor("Uptime always shows Time since install", uptimeBody, 'label: Yassm.I18n.t("uptime.age"),');
+checkFor("Uptime always shows Install date", uptimeBody, "label: dateLabel,");
+checkFor("Uptime always shows Last update", uptimeBody, 'label: Yassm.I18n.t("uptime.update"),');
+checkTrue("Uptime rows are ordered age, date, update",
+    uptimeBody.indexOf('Yassm.I18n.t("uptime.age")') < uptimeBody.indexOf("label: dateLabel,")
+    && uptimeBody.indexOf("label: dateLabel,") < uptimeBody.indexOf('Yassm.I18n.t("uptime.update")'));
+checkNotFor("Uptime does not repeat Time since boot", uptimeBody, "uptime.boot");
+checkNotFor("Uptime has no extended branch", uptimeBody, "showExtended");
+checkNotFor("Uptime has no desktop-specific branch", uptimeBody, "ctx.desktop");
+checkFor("Uptime rows right-align their values", uptimeBody, "spreadCells(rows[i].label, typedValue(rows[i], String(rows[i].value)), width)");
 checkFor("The desktop stacks can be limited to several workspaces", desktop, "DesktopGeometry.workspaceVisible");
 checkFor("The workspace filter follows the bar's slot numbers", desktop, "workspaceSlot");
 checkFor("The workspace list is the new setting", bar, 'setting("desktopWorkspaces", null)');
@@ -142,21 +154,23 @@ checkFor("The address mask waits for a NET bubble", panel, "visible: root.barNet
 checkFor("The desktop title can show the module logo", bar, "desktopTitleLogo");
 checkFor("The desktop power title uses the bolt", bar, "iconElectric");
 checkFor("The desktop title composes text and logo", desktop, "desktopTitleIcon");
-checkFor("The CPU core columns fill the width", tooltip, "const coreTarget = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth)");
+checkFor("The CPU core columns fill the width", tooltip, "const coreTarget = Math.max(Number(blockWidthChars) || 0, linesFloor(lines), cpuMinWidth, graphBlockWidth());");
 checkNotFor("Re-entering CPU keeps its rows", bar, "root.processCpu = [];");
 checkFor("A failed scrape keeps the CPU rows", bar, "if (entries.length === 0) {");
 checkFor("The bar NET flag precedes the address", tooltip, '(wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp)');
 checkFor("The bar NET widths count displayed cells", tooltip, "const padStartCells = function (text, width) {");
 checkFor("Bar sensor rows are two columns", tooltip, "const text = spreadCells(labelRun(tempRows[i].name), right, floor);");
 checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labelRun(fanRows[i].name), right, floor);");
-checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), Number(ctx.graphWidthChars) || 0);");
+checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), graphBlockWidth());");
+checkFor("Graph block width includes the ruler margins", tooltip, "return width > 0 && ctx.showGraphs !== false ? width + rulerMarginChars() : width;");
 checkFor("Load data uses one table", tooltip, "const loadRow = function (label, values, isHeader)");
 checkFor("Bar NET reserves its widest row", tooltip, "ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0");
-checkFor("Bar NET rows share the reserved floor", tooltip, "const netBlock = Math.max(netFloor(), (Number(ctx.graphWidthChars) || 0) + 8);");
+checkFor("Bar NET rows share the reserved floor", tooltip, "const netBlock = Math.max(netFloor(), graphBlockWidth());");
 checkFor("Bar RAM default rows are two columns", tooltip, "spreadCells(labels[i], values[i].padStart(valueWidth), floor)");
 checkFor("Bar SWAP default names its pools", tooltip, "const swapFloor = Math.max(linesFloor(lines), floor);");
-checkFor("Bar power rows reach the reserved width", tooltip, "Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve())");
-checkFor("Bar machine pair reaches the reserved width", tooltip, "Math.max(linesFloor(lines), powerReserve())");
+checkFor("Swap rows reserve the ruler margins", tooltip, "const floor = Math.max(Number(floorWidth) || 0, Number(blockWidthChars) || 0, graphBlockWidth());");
+checkFor("Bar power rows reach the reserved width", tooltip, "Math.max(valueWidth, linesFloor(lines), machinePairWidth, powerReserve(), graphBlockWidth())");
+checkFor("Bar machine pair reaches the reserved width", tooltip, "Math.max(linesFloor(lines), powerReserve(), graphBlockWidth())");
 checkNotFor("Sensor temperatures take one space", tooltip, '" " + "°C".padStart');
 checkNotFor("Sensor fan speeds take one space", tooltip, '" " + "rpm".padStart');
 checkFor("Graph titles use the five-level trend", tooltip, "const arrow = Graph.trendArrow(trend);");
@@ -229,6 +243,7 @@ const recentExports = [
     "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherSwap", "loadOtherNet", "loadOtherTasks",
     "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
+    "loadStats", "desktopLoadStats", "sensorCount",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
 ];
@@ -254,6 +269,30 @@ checkNotFor("Import never executes the file", panel, "execDetached");
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
 checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor)");
 checkFor("The SSID is one value run", tooltip, 'return row.typed === "value" ? valueMark + text + valueEndMark : text;');
+checkFor("The interface name is one value run", tooltip, "value: metrics.networkInterface,\n                // The interface name is one text value: its digits (wlan0,");
+checkFor("A pinned tooltip can freeze its content", bar, "if (root.tooltipPaused && root.tooltipFrozen !== null) {");
+checkFor("Pinning owns the pause toggle", bar, "function toggleTooltipPause() {");
+checkFor("A pause button sits centred on the title row", bar, "anchors.horizontalCenter: parent.horizontalCenter");
+checkFor("The pause button only shows on a pinned bubble", bar, "visible: root.tooltipPinned && root.tooltipContent.title !== \"\"");
+checkFor("The pause button toggles the freeze", bar, "onClicked: root.toggleTooltipPause()");
+checkFor("Paused tooltips enable PID actions", bar, "pidClickEnabled: root.tooltipPaused && root.tooltipPinned");
+checkFor("The tooltip forwards clicked PIDs", view, "root.pidClicked(runText.trim());");
+checkFor("A clicked PID opens the PID dialog", bar, "root.openPidDialog(pid);");
+checkFor("The dialog reads the process status", bar, 'command = ["timeout", "2", "cat", "/proc/" + value + "/status"];');
+checkFor("The dialog reads the process command line", bar, 'command = ["timeout", "2", "cat", "/proc/" + pid + "/cmdline"];');
+checkFor("The dialog shows the full command", pidDialog, 'Yassm.I18n.t("pid_dialog.command")');
+checkFor("The dialog has TERM, KILL and CANCEL buttons", pidDialog, 'Yassm.I18n.t("pid_dialog.term")');
+checkTrue("The dialog offers KILL and CANCEL too",
+    pidDialog.includes('Yassm.I18n.t("pid_dialog.kill")')
+    && pidDialog.includes('Yassm.I18n.t("pid_dialog.cancel")'));
+checkFor("The dialog sends TERM through the host", pidDialog, 'root.hostWidget.sendPidSignal(root.pid, "TERM");');
+checkFor("The dialog sends KILL through the host", pidDialog, 'root.hostWidget.sendPidSignal(root.pid, "KILL");');
+checkFor("User processes use plain kill", bar, '["timeout", "2", "kill", "-" + signalName, value]');
+checkFor("Other users' processes use pkexec", bar, '["pkexec", "kill", "-" + signalName, value]');
+checkFor("The dialog warns when pkexec is needed", pidDialog, 'Yassm.I18n.t("pid_dialog.elevation")');
+checkFor("The dialog reports signal failures", pidDialog, "root.errorText");
+checkFor("PID runs are marked for the click handler", tooltip, 'readonly property string pidMark: "\\uE000"');
+checkFor("PID cells stay one clickable run", view, "if (state.pid) {");
 checkFor("Dates are one value run", tooltip, 'typed: "value"');
 checkFor("The renderer keeps a marked value whole", view, "if (state.valueText) {");
 checkFor("Desktop disk rows share one width", tooltip, "spreadCells(labelRun(rows[i].target), mountValueGroup(rows[i]), diskFloor)");
@@ -292,7 +331,7 @@ checkFor("Power state waits for the battery", metrics, "!metrics.bootIdLoaded ||
 checkFor("Power state ignores early signals", metrics, "if (!metrics.powerStateLoaded) {");
 checkFor("Discharging wins over UPower's first reading", metrics, 'const pluggedNow = metrics.batteryStatus === "Discharging" ? false : metrics.batteryPlugged;');
 checkFor("The desktop address mask waits for a NET bubble", panel, "visible: root.desktopNetBubble");
-checkFor("The desktop uptime line puts the date on its own line", tooltip, 'spreadCells(dateLabel, valueMark + dateText + valueEndMark)');
+checkFor("Uptime is not in the extended module menu", panel, '["cpu", "load", "memory", "swap", "gpu", "disk", "net", "power", "packages"]');
 checkFor("The desktop battery line spans both edges", tooltip, "spreadCells(left, right)");
 checkTrue("The smoothed rate and runtime are extended data",
     batteryExtendedAt > batteryRemainingAt
@@ -320,9 +359,14 @@ checkFor("Cache is part of the default RAM rows", tooltip, 'Yassm.I18n.t("row.av
 checkFor("Desktop RAM lays its rows out in two columns", tooltip, "spreadCells(left, gridCell(i + 1))");
 checkFor("Desktop load uses the shared data table", tooltip, "lines.push(loadRow(Yassm.I18n.t(\"module.load\"), loadValues.slice(0, count)));");
 checkFor("Load always shows the 15-minute column", tooltip, "const count = loads.length;");
-checkFor("Load data shares the pressure column grid", tooltip, 'const header = headerMark + " ".repeat(columnStart)');
-checkFor("The LOAD data keeps the CPU values", tooltip, 'loadRow("", cpuValues.slice(0, count))');
+checkFor("Load data shares the pressure column grid", tooltip, 'const header = " ".repeat(columnStart) + windows.map(function (value) {');
+checkFor("The pressure column headers wear the header type", tooltip, "return headerMark + value.padStart(valueWidth) + headerEndMark;");
+checkFor("The CPU pressure intervals wear the header type", tooltip, "return headerMark + label.padStart(4) + headerEndMark");
+checkFor("The RAM and disk pressure headers wear the header type", tooltip, "return headerMark + label.padStart(valueWidth) + headerEndMark;");
+checkFor("The LOAD data pairs load and CPU percentage", tooltip, 'return absolute + " →" + relative;');
+checkFor("The LOAD data keeps one value row", tooltip, 'lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));');
 checkNotFor("The LOAD data has no CPU label", tooltip, 'loadRow(Yassm.I18n.t("module.cpu")');
+checkNotFor("The LOAD data has no separate CPU row", tooltip, 'loadRow("", cpuValues.slice(0, count))');
 checkFor("Graph height is a bar setting", bar, 'setting("graphRows", 4)');
 checkFor("Graph height is a desktop setting", bar, 'setting("desktopGraphRows", 4)');
 checkFor("Graph height uses even values", bar, "value % 2 === 0");
@@ -359,6 +403,9 @@ checkFor("The installer installs the desktop entry", installOpeners, "yassm-sett
 checkFor("The installer links the CLI", installOpeners, "open-settings.sh");
 checkFor("Swap default reports an active compression pool", tooltip, "lines.push(spreadCells(usage, badges, swapFloor));");
 checkFor("Compression badges wear the small type", tooltip, 'const badges = smallMark + cells.join("  ") + smallEndMark;');
+checkFor("Swap pool badges carry their RAM size", tooltip, 'return value > 0 ? label + " (" + Yassm.Format.formatKib(value) + ")" : label;');
+checkFor("zram badge sums its devices' RAM cost", tooltip, "zramRamKb += Number(stats.memKb) || 0;");
+checkFor("zswap badge reads its compressed RAM pool", tooltip, "poolBadge(Yassm.I18n.t(\"head.zswap\"), metrics.zswapCompressedKb)");
 checkFor("Swap column belongs to the default view", tooltip, "Only the default view takes the column: with extended data");
 checkFor("Desktop network pairs the two directions", tooltip, 'ioCell("↓", metrics.networkRxKib');
 checkFor("The desktop keeps the NET IO pair when extended", tooltip, "// Two columns on the desktop bubble, extended or not: download");
@@ -412,6 +459,12 @@ checkFor("The packages icon follows the upgrade state", bar, "function packageIc
 checkFor("The resting package icon carries no arrow", bar, "iconPackage: String.fromCodePoint(0xF03D3)");
 checkFor("Opening the packages bubble refreshes the check", bar, "Yassm.SystemMetrics.refreshUpdates(60000)");
 checkFor("The upgrade check throttles itself", metrics, "function refreshUpdates(throttleMs) {");
+checkFor("Pacman transactions refresh the upgrade picture", metrics, 'path: "/var/log/pacman.log"');
+checkFor("Pacman log changes are watched", metrics, "watchChanges: true");
+checkFor("Pacman log changes are debounced", metrics, "id: pacmanLogDebounce");
+checkFor("A pacman transaction refreshes updates", metrics, "metrics.refreshUpdates(0)");
+checkFor("A pacman transaction refreshes the update date", metrics, "installDateProcess.running = true");
+checkFor("A forced refresh queues behind a running check", metrics, "updatesRefreshPending = true");
 checkFor("The backlight script names the screen light", brightnessPaths, "emit screen");
 checkFor("The backlight script names the keyboard light", brightnessPaths, "emit keyboard");
 checkFor("The backlight paths are discovered once", metrics, "metrics.refreshBrightnessPaths();");
@@ -489,6 +542,8 @@ checkFor("The RAM table is per process", tooltip, "processTable(ctx.processMemor
 checkFor("The per-PID CPU rows carry the owner", bar, "uid: entry.uid");
 checkFor("The per-PID RAM rows carry the owner", bar, "uid: Number(parts[0])");
 checkFor("The PID column is small", tooltip, "smallMark + text.padStart(7) + smallEndMark");
+checkFor("The PID header is a small column header", tooltip, 'smallMark + headerMark + Yassm.I18n.t("row.pid").padStart(7) + headerEndMark + smallEndMark');
+checkTrue("The header role outranks the small type", view.indexOf(": runHeader ? Yassm.Roles.color(\"header\"") < view.indexOf(": runSmall ? Yassm.Roles.color(\"small\""));
 checkFor("The process table has a header", tooltip, "appendTableHeader(lines, table, nameWidth, valueWidth");
 checkFor("The PID column is reserved in the table width", tooltip, "pidCells + 2 + nameColumn + 2");
 checkFor("The owner column is eight cells", tooltip, "const ownerColumn = 8;");
@@ -528,12 +583,41 @@ checkFor("The LOAD readings reach the bar context", bar, "loadOtherCpu: root.loa
 checkFor("The LOAD readings reach the desktop context", bar, "loadOtherCpu: root.desktopLoadOtherCpu,");
 checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.other_metrics")');
 checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0 || topCpuTable !== null || topRamTable !== null) {");
+checkTrue("LOAD stats close the bubble", tooltip.slice(tooltip.indexOf("function loadTooltip"), tooltip.indexOf("function memoryTooltip")).lastIndexOf("for (let i = 0; i < statsLines.length; i++) {") > tooltip.slice(tooltip.indexOf("function loadTooltip"), tooltip.indexOf("function memoryTooltip")).indexOf('Yassm.I18n.t("head.other_metrics")'));
 checkFor("The DISK reading carries both directions", tooltip, '"R" + Yassm.Format.formatRateField(metrics.diskReadKib)');
 checkFor("RAM reads before SWAP", tooltip, 'value: Math.round(Number(metrics.memoryPercent) || 0) + "%"\n            });\n        }\n\n        if (ctx.loadOtherSwap === true) {');
 checkFor("SWAP reads before DISK", tooltip, 'metrics.hasSwap ? Math.round(Number(metrics.swapPercent) || 0) + "%" : dimMark + "--" + dimEndMark\n            });\n        }\n\n        if (ctx.loadOtherDisk === true) {');
 checkFor("The DISK row keeps fixed rate fields", tooltip, 'Yassm.Format.formatRateField(metrics.diskWriteKib)');
 checkFor("The bar LOAD switches are wired", panel, 'updateSetting("loadOtherRam", !checked)');
 checkFor("The desktop LOAD switches are wired", panel, 'updateSetting("desktopLoadOtherRam", !checked)');
+checkFor("LOAD can show per-minute stats", bar, 'readonly property bool loadStats: setting("loadStats", false) === true');
+checkFor("The desktop has its own LOAD stats switch", bar, 'readonly property bool desktopLoadStats: setting("desktopLoadStats", false) === true');
+checkFor("LOAD stats only lists kept collected modules", bar, 'cpu: root.historyScope.cpu === true && root.collects("cpu"),');
+checkFor("LOAD stats requires a temp sensor", bar, "temp: root.historyScope.temp === true && root.collects(\"temp\") && Yassm.SystemMetrics.hasTemperature,");
+checkFor("LOAD stats requires a detected GPU", bar, 'gpu: root.historyScope.gpu === true && root.collects("gpu") && Yassm.SystemMetrics.gpuKind !== "none",');
+checkFor("LOAD stats requires a power source", bar, "power: root.historyScope.power === true && root.collects(\"power\") && (Yassm.SystemMetrics.hasBattery || Yassm.SystemMetrics.hasPowerRail)");
+checkFor("LOAD stats availability needs one module", bar, "readonly property bool loadStatsAvailable:");
+checkFor("LOAD stats table uses the shared helper", tooltip, 'import "lib/Stats.js" as Stats');
+checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
+checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");
+checkFor("LOAD stats only lists present RAM", tooltip, "if (present.memory === true) {");
+checkFor("LOAD stats only lists present TEMP", tooltip, "if (present.temp === true) {");
+checkFor("LOAD stats only lists present GPU", tooltip, "if (present.gpu === true) {");
+checkFor("LOAD stats only lists present LOAD", tooltip, "if (present.load === true) {");
+checkFor("LOAD stats only lists present POWER", tooltip, "if (present.power === true) {");
+checkFor("LOAD stats follows the GPU cadence", tooltip, "Stats.minuteAverages(metrics.gpuHistory, gpuFast, minutes)");
+checkFor("LOAD stats sums the battery directions", tooltip, "Stats.minuteAverages(metrics.powerOutHistory, fast, minutes, metrics.powerInHistory)");
+checkFor("LOAD stats reach the bar context", bar, "loadStats: root.loadStats === true && root.loadStatsAvailable,");
+checkFor("LOAD stats reach the desktop context", bar, "loadStats: root.desktopLoadStats === true && root.loadStatsAvailable,");
+checkFor("Bar widgets can add every missing module", panel, "function addAllBarWidgets() {");
+checkFor("Add all reads the missing menu entries", panel, "const missing = root.barAddOptions.slice(1);");
+checkFor("The bar add menu offers Add all", panel, 'Yassm.I18n.t("settings.bar_add_all")');
+checkFor("The Add all entry calls the bulk add", panel, "root.addAllBarWidgets();");
+checkFor("The bar LOAD stats switch is wired", panel, 'updateSetting("loadStats", !checked)');
+checkFor("The desktop LOAD stats switch is wired", panel, 'updateSetting("desktopLoadStats", !checked)');
+checkFor("LOAD stats switch waits for a kept module", panel, "enabled: root.hostWidget ? root.hostWidget.loadStatsAvailable : false");
+checkFor("The compact toggle supports disabled rows", compactToggle, "opacity: root.enabled ? 1 : 0.45");
+checkFor("The power snapshot keeps a rail without a battery", metrics, "metrics.batteryEnabled && (metrics.hasBattery || metrics.hasPowerRail)");
 checkFor("The bar total spans the three ecosystems", metrics, "readonly property int packagesInstalled: {");
 checkFor("The bar can show NET as one segment", bar, 'setting("netSingle", false)');
 checkFor("The single NET segment follows the busier direction", bar, "const busier = down >= up ? down : up;");
@@ -560,7 +644,8 @@ checkFor("The ruler ticks cover the plot's ends", tooltip, "const mirrorRuler = 
 checkFor("The history window drives the graph ring", bar, 'property: "historySeconds"');
 checkFor("The history window is exported", bar, "entry.historyWindow = root.historyWindow;");
 checkFor("The ruler keeps five even steps", tooltip, "return Graph.graphTicks(widthChars);");
-checkFor("Every graph block reserves the ruler margins", tooltip, "width = Math.max(width, graphWidth + Math.max(8, 2 * (labelWidth + 1)));");
+checkFor("Every graph block reserves the ruler margins", tooltip, "width = Math.max(width, graphWidth + rulerMargin);");
+checkFor("The ruler margin grows with the window label", tooltip, 'return Math.max(8, 2 * (labelWidth + 1));');
 checkFor("The graph width leaves five equal ruler intervals", bar, "Math.round(graphWidthPx / Math.max(1, tooltipMetrics.advanceWidth) / 5) * 5 + 1");
 checkFor("The history window is a closed list", panel, 'if (key === "historyWindow") {');
 checkFor("The upper mirror caption is signed", tooltip, 'captionFor("+", graph.upPeak');
@@ -633,8 +718,6 @@ checkFor("The bar cum cell is right-aligned", tooltip, "formatSessionCell");
 checkFor("Cum cells keep no spare cell", format, 'padStart(name.length + 11, " ")');
 checkFor("Wi-Fi band reads in GHz", format, 'return "2 GHz";');
 checkFor("Load averages keep one decimal", format, "(Number.isFinite(number) ? number : 0).toFixed(1).padStart(6, \" \");");
-checkFor("Desktop uptime names the time since boot", tooltip, 'const bootLabel = Yassm.I18n.t("uptime.boot");');
-checkFor("Desktop non-extended uptime reads the time since install", tooltip, 'spreadCells(Yassm.I18n.t("uptime.age"), valueMark + ageText + valueEndMark)');
 checkFor("Large mounts read in TiB", tooltip, "1099511627776");
 checkFor("A tiny TiB share stays in GiB", tooltip, "usedBytes >= 0.05 * 1099511627776");
 checkFor("Desktop mount names cap at nine cells", tooltip, "const nameCap = 9;");
@@ -644,14 +727,15 @@ checkFor("NET labels drop the IP prefix", tooltip, 'Yassm.I18n.t("net.lan")');
 checkFor("Desktop NET I/O tightens its gap", tooltip, 'ioCell(dimMark + "↑" + dimEndMark, metrics.networkTxKib, metrics.networkTxSessionKb), 0, 1)');
 checkFor("The NET upload arrow takes the plot's dim run", tooltip, 'dimMark + "↑" + dimEndMark + " "');
 checkFor("The bar tooltip can repeat the title value", bar, 'setting("tooltipTitleValue", false)');
-checkFor("The bar tooltip passes its title value", bar, 'titleValue: root.tooltipTitleValue ? root.titleValueFor(root.hoveredSegment) : ""');
+checkFor("The bar tooltip passes its title value", bar, 'titleValue: root.tooltipTitleValue ? (root.tooltipPaused ? root.tooltipFrozenTitleValue : root.titleValueFor(root.hoveredSegment)) : ""');
+checkFor("Pausing freezes the title value and icon", bar, "root.tooltipFrozenTitleValue = root.titleValueFor(root.hoveredSegment);");
 checkFor("NET segments map to the net module value", bar, 'key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key');
 checkFor("The title value is exported", bar, "entry.tooltipTitleValue = root.tooltipTitleValue;");
 checkFor("The title value is in bar tooltips", panel, 'updateSetting("tooltipTitleValue", !checked)');
 checkFor("The title value leaves room for the pin", view, "anchors.rightMargin: root.titleValueMargin");
 checkFor("The bar tooltip reserves the pin in the title row", bar, "titleValueMargin: root.tooltipTitleValue ? Style.space(10) : 0");
 checkFor("The bar tooltip can wear the title icon", bar, 'setting("tooltipTitleIcon", false)');
-checkFor("The bar tooltip passes its title icon", bar, 'titleIcon: root.tooltipTitleIcon ? root.titleIconFor(root.hoveredSegment) : ""');
+checkFor("The bar tooltip passes its title icon", bar, 'titleIcon: root.tooltipTitleIcon ? (root.tooltipPaused ? root.tooltipFrozenTitleIcon : root.titleIconFor(root.hoveredSegment)) : ""');
 checkFor("The title icon follows the module", bar, "return root.desktopTitleIcon(module);");
 checkFor("The title icon is exported", bar, "entry.tooltipTitleIcon = root.tooltipTitleIcon;");
 checkFor("The title icon is in bar tooltips", panel, 'updateSetting("tooltipTitleIcon", !checked)');
@@ -706,7 +790,7 @@ checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdo
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
 checkFor("The theme opacity value is editable", roleTable, "slider: opacitySlider");
 checkFor("The theme opacity commits a typed value", roleTable, "root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);");
-checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 16);
+checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 17);
 checkFor("A slider value opens on double-click", editableValue, "onDoubleClicked: root.beginEdit()");
 checkFor("The value field commits on Enter", editableValue, "onAccepted: root.commit()");
 checkFor("Escape cancels the value edit", editableValue, "Keys.onEscapePressed");
@@ -792,7 +876,7 @@ checkNotFor("The peak has no type of its own", tooltip, "maxItemMark");
 checkFor("The minute ruler is not a section rule", tooltip, "body.startsWith(axisMark)");
 checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
 checkFor("Section rules use the normal weight", tooltip, "normalMark + before + body + after + normalEndMark");
-checkFor("Pressure interval labels are label runs", tooltip, "labelRun(label.padStart");
+checkFor("Pressure interval labels are header runs", tooltip, "headerMark + label.padStart");
 checkFor("Pending counts sit in the total column", tooltip, "count(value).padStart(countWidth) + \" \" + \"\".padEnd(rightUnitWidth)");
 checkFor("Fan names are label runs", tooltip, "labelRun(fanRows[i].name)");
 checkFor("The fan grid types its names", tooltip, "typedName ? labelRun(name.padEnd(field))");
@@ -811,7 +895,7 @@ checkFor("Missing-tool lines are label runs", tooltip, "labelRun(dep.name +");
 checkFor("The renderer keeps label runs whole", view, "if (state.labelText)");
 checkFor("The renderer honours the normal rule runs", view, "!runNormal");
 checkFor("The axis is never split", view, "if (state.axis) {");
-checkFor("Table headers are typed", tooltip, "const header = headerMark +");
+checkFor("Table headers are typed", tooltip, "return headerMark + value.padStart(valueWidth) + headerEndMark;");
 checkFor("Core readings are typed", tooltip, "coreValueMark + String(percent)");
 checkFor("Core bars are typed", tooltip, "coreBarMark + topBars + coreBarEndMark");
 checkFor("The panel header sits on its own strip", panel, "anchors.topMargin: root.panelHeaderHeight");

@@ -343,6 +343,8 @@ BarWidget {
         loadOtherSwap: root.loadOtherSwap,
         loadOtherNet: root.loadOtherNet,
         loadOtherTasks: root.loadOtherTasks,
+        loadStats: root.loadStats === true && root.loadStatsAvailable,
+        loadStatsModules: root.loadStatsModules,
         taskCount: root.taskCount,
         threadCount: root.threadCount,
         loadTopCpu: root.loadTopCpu,
@@ -359,6 +361,7 @@ BarWidget {
         maskAddresses: root.maskAddresses,
         hiddenSensors: root.hiddenSensors,
         sensorNames: root.sensorNames,
+        sensorLimit: root.sensorCount,
         temperatureWarm: root.temperatureWarm,
         temperatureCritical: root.temperatureCritical,
         hasPing: root.hasPing,
@@ -436,9 +439,15 @@ BarWidget {
     // their own scale, without touching the bar tooltip.
     readonly property bool desktopShowGraphs: root.setting("desktopShowGraphs", true) === true
     // How many of the hottest selected sensors a desktop Capteurs bubble
-    // lists: 0 keeps them all. The bar tooltip lists every selected sensor.
+    // lists: 0 keeps them all.
     readonly property int desktopSensorCount: {
         const stored = Number(root.setting("desktopSensorCount", 0));
+
+        return Number.isFinite(stored) ? Math.max(0, Math.min(10, Math.round(stored))) : 0;
+    }
+    // The bar tooltip has its own cap, same 0-10 range and 0 for all.
+    readonly property int sensorCount: {
+        const stored = Number(root.setting("sensorCount", 0));
 
         return Number.isFinite(stored) ? Math.max(0, Math.min(10, Math.round(stored))) : 0;
     }
@@ -476,6 +485,8 @@ BarWidget {
         loadOtherSwap: root.desktopLoadOtherSwap,
         loadOtherNet: root.desktopLoadOtherNet,
         loadOtherTasks: root.desktopLoadOtherTasks,
+        loadStats: root.desktopLoadStats === true && root.loadStatsAvailable,
+        loadStatsModules: root.loadStatsModules,
         taskCount: root.desktopLoadOtherTasks ? root.taskCount : 0,
         threadCount: root.desktopLoadOtherTasks ? root.threadCount : 0,
         loadTopCpu: root.desktopLoadTopCpu,
@@ -556,6 +567,12 @@ BarWidget {
     }
 
     readonly property var tooltipContent: {
+        // A paused pinned tooltip keeps the exact content it froze, even while
+        // the sampler and the settings context keep moving underneath.
+        if (root.tooltipPaused && root.tooltipFrozen !== null) {
+            return root.tooltipFrozen;
+        }
+
         // Read the context so a pinned tooltip follows a settings change
         // (Compact, extended data, graph choices) instead of keeping the
         // content it built when it opened.
@@ -713,6 +730,20 @@ BarWidget {
     // The global task and thread counts read the process snapshot; the switch
     // is what makes the LOAD bubble ask for it.
     readonly property bool loadOtherTasks: setting("loadOtherTasks", false) === true
+    // Per-minute averages of the kept histories in the LOAD bubble. The
+    // switch only activates when at least one of the six modules exists with
+    // its history kept, and the table only lists those modules.
+    readonly property bool loadStats: setting("loadStats", false) === true
+    readonly property bool desktopLoadStats: setting("desktopLoadStats", false) === true
+    readonly property var loadStatsModules: ({
+        cpu: root.historyScope.cpu === true && root.collects("cpu"),
+        memory: root.historyScope.memory === true && root.collects("memory"),
+        temp: root.historyScope.temp === true && root.collects("temp") && Yassm.SystemMetrics.hasTemperature,
+        gpu: root.historyScope.gpu === true && root.collects("gpu") && Yassm.SystemMetrics.gpuKind !== "none",
+        load: root.historyScope.load === true && root.collects("load"),
+        power: root.historyScope.power === true && root.collects("power") && (Yassm.SystemMetrics.hasBattery || Yassm.SystemMetrics.hasPowerRail)
+    })
+    readonly property bool loadStatsAvailable: root.loadStatsModules.cpu === true || root.loadStatsModules.memory === true || root.loadStatsModules.temp === true || root.loadStatsModules.gpu === true || root.loadStatsModules.load === true || root.loadStatsModules.power === true
     // A bubble that only shows the counts needs no fast snapshot: the numbers
     // follow the slow tick, and the fast one comes back with a top list.
     readonly property bool barLoadCountsOnly: root.hoveredSegment === "load" && root.loadOtherTasks && !root.loadTopCpu && !root.loadTopRam
@@ -931,11 +962,186 @@ BarWidget {
         return selected;
     }
 
+    function resetTooltipPause() {
+        root.tooltipPaused = false;
+        root.tooltipFrozen = null;
+        root.tooltipFrozenTitleValue = "";
+        root.tooltipFrozenTitleIcon = "";
+    }
+
+    function toggleTooltipPause() {
+        if (!root.tooltipPinned || root.hoveredSegment === "") {
+            return;
+        }
+
+        if (root.tooltipPaused) {
+            root.resetTooltipPause();
+            return;
+        }
+
+        root.tooltipFrozen = root.tooltipContent;
+        root.tooltipFrozenTitleValue = root.titleValueFor(root.hoveredSegment);
+        root.tooltipFrozenTitleIcon = root.titleIconFor(root.hoveredSegment);
+        root.tooltipPaused = true;
+    }
+
+    function openPidDialog(pid) {
+        const value = String(pid === undefined || pid === null ? "" : pid).trim();
+
+        if (!/^[0-9]+$/.test(value) || Number(value) <= 0 || pidInfoProcess.running || pidCommandProcess.running) {
+            return;
+        }
+
+        root.pidDialogPid = value;
+        root.pidDialogUid = -1;
+        root.pidDialogName = "";
+        root.pidDialogCommand = "";
+        root.pidDialogError = "";
+        pidInfoProcess.targetPid = value;
+        pidInfoProcess.command = ["timeout", "2", "cat", "/proc/" + value + "/status"];
+        pidInfoProcess.running = true;
+    }
+
+    function applyPidStatus(pid, content) {
+        if (pid !== root.pidDialogPid) {
+            return;
+        }
+
+        let uid = -1;
+        let name = "";
+        const lines = String(content || "").split("\n");
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+
+            if (line.startsWith("Name:")) {
+                name = line.slice(5).trim();
+            } else if (line.startsWith("Uid:")) {
+                const fields = line.trim().split(/\s+/);
+                const value = Number(fields[1]);
+
+                if (Number.isFinite(value)) {
+                    uid = Math.round(value);
+                }
+            }
+        }
+
+        root.pidDialogUid = uid;
+        root.pidDialogName = name;
+        pidCommandProcess.targetPid = pid;
+        pidCommandProcess.command = ["timeout", "2", "cat", "/proc/" + pid + "/cmdline"];
+        pidCommandProcess.running = true;
+    }
+
+    function applyPidCommand(pid, raw) {
+        if (pid !== root.pidDialogPid) {
+            return;
+        }
+
+        let text = String(raw || "").replace(/\u0000/g, " ").replace(/\s+/g, " ").trim();
+
+        if (text === "" && root.pidDialogName !== "") {
+            text = root.pidDialogName;
+        }
+
+        if (text === "") {
+            text = Yassm.I18n.t("pid_dialog.unavailable");
+        }
+
+        root.pidDialogCommand = text.slice(0, 8192);
+        root.pidDialogError = "";
+        root.showPidDialog();
+    }
+
+    function presentPidDialog() {
+        const dialog = pidDialogLoader.item;
+
+        if (!dialog || !root.pidDialogOpen) {
+            return;
+        }
+
+        dialog.hostWidget = root;
+        const win = root.QsWindow.window;
+
+        if (win && win.screen) {
+            dialog.screen = win.screen;
+        }
+
+        dialog.pid = root.pidDialogPid;
+        dialog.command = root.pidDialogCommand;
+        dialog.errorText = root.pidDialogError;
+        dialog.needsElevation = root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid;
+        dialog.visible = true;
+    }
+
+    function showPidDialog() {
+        root.pidDialogOpen = true;
+
+        if (pidDialogLoader.item) {
+            root.presentPidDialog();
+            return;
+        }
+
+        pidDialogLoader.active = true;
+        pidDialogOpenTimer.restart();
+    }
+
+    function closePidDialog() {
+        root.pidDialogOpen = false;
+        pidDialogOpenTimer.stop();
+        const dialog = pidDialogLoader.item;
+
+        if (dialog) {
+            dialog.visible = false;
+        }
+
+        Qt.callLater(function () {
+            if (!root.pidDialogOpen && pidDialogLoader.item && !pidDialogLoader.item.visible) {
+                pidDialogLoader.active = false;
+            }
+        });
+    }
+
+    function setPidDialogError(message) {
+        root.pidDialogError = message;
+
+        if (pidDialogLoader.item) {
+            pidDialogLoader.item.errorText = message;
+        }
+    }
+
+    function sendPidSignal(pid, signalName) {
+        if (signalName !== "TERM" && signalName !== "KILL") {
+            return;
+        }
+
+        const value = String(pid === undefined || pid === null ? "" : pid).trim();
+
+        if (!/^[0-9]+$/.test(value) || Number(value) <= 0 || pidSignalProcess.running) {
+            return;
+        }
+
+        const elevated = root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid;
+
+        root.setPidDialogError("");
+        pidSignalProcess.targetPid = value;
+        pidSignalProcess.signalName = signalName;
+        pidSignalProcess.elevated = elevated;
+        pidSignalProcess.command = elevated
+            ? ["pkexec", "kill", "-" + signalName, value]
+            : ["timeout", "2", "kill", "-" + signalName, value];
+        pidSignalProcess.running = true;
+    }
+
     function togglePin() {
         root.tooltipPinned = !root.tooltipPinned;
 
-        if (!root.tooltipPinned && !root.barHovered) {
-            root.clearTooltip();
+        if (!root.tooltipPinned) {
+            root.resetTooltipPause();
+
+            if (!root.barHovered) {
+                root.clearTooltip();
+            }
         }
     }
     // Left press held while the double-click window runs.
@@ -1056,8 +1262,18 @@ BarWidget {
     readonly property int batteryRed: thresholdValue("batteryRed", 10, 0, batteryOrange - 1)
 
     // A pinned tooltip stays open when the pointer leaves, until the pin is
-    // clicked again.
+    // clicked again. Its pause button freezes the displayed content.
     property bool tooltipPinned: false
+    property bool tooltipPaused: false
+    property var tooltipFrozen: null
+    property string tooltipFrozenTitleValue: ""
+    property string tooltipFrozenTitleIcon: ""
+    property bool pidDialogOpen: false
+    property string pidDialogPid: ""
+    property string pidDialogName: ""
+    property int pidDialogUid: -1
+    property string pidDialogCommand: ""
+    property string pidDialogError: ""
     property int panelLoadAttempts: 0
     readonly property bool barHovered: tooltipTracker ? tooltipTracker.containsMouse : false
 
@@ -2464,6 +2680,7 @@ BarWidget {
             return;
         }
 
+        root.resetTooltipPause();
         root.hoveredSegment = hit.key;
 
         if (hit.key === "cpu") {
@@ -2534,6 +2751,8 @@ BarWidget {
         if (root.tooltipPinned) {
             root.tooltipPinned = false;
         }
+
+        root.resetTooltipPause();
 
         if (root.hoveredSegment === "cpu") {
             root.cpuSnapshot = null;
@@ -2627,6 +2846,7 @@ BarWidget {
         // Older configs still carry the removed Processes interval.
         delete entry.processInterval;
         entry.maxProcesses = root.maxProcesses;
+        entry.sensorCount = root.sensorCount;
         entry.moduleOrder = root.moduleOrder;
         entry.tempWarm = root.temperatureWarm;
         entry.tempHot = root.temperatureHot;
@@ -2660,6 +2880,8 @@ BarWidget {
         entry.loadOtherSwap = root.loadOtherSwap;
         entry.loadOtherNet = root.loadOtherNet;
         entry.loadOtherTasks = root.loadOtherTasks;
+        entry.loadStats = root.loadStats;
+        entry.desktopLoadStats = root.desktopLoadStats;
         entry.loadTopCpu = root.loadTopCpu;
         entry.loadTopRam = root.loadTopRam;
         entry.desktopLoadOtherCpu = root.desktopLoadOtherCpu;
@@ -2923,6 +3145,7 @@ BarWidget {
         }
 
         root.tooltipPinned = false;
+        root.resetTooltipPause();
         root.clearTooltip();
         settingsLoader.active = true;
 
@@ -3476,7 +3699,6 @@ BarWidget {
         color: "transparent"
         implicitWidth: tooltipBubble.implicitWidth
         implicitHeight: tooltipBubble.implicitHeight
-
         anchor {
             id: widgetTooltipAnchor
 
@@ -3542,6 +3764,29 @@ BarWidget {
             }
             radius: Style.cornerRadius
 
+            // Pause toggle, centred on the title row: the button only exists
+            // while the tooltip is pinned. Pausing keeps the content frozen.
+            Text {
+                id: pauseIcon
+
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.topMargin: Style.space(4)
+                text: root.tooltipPaused ? String.fromCodePoint(0xF040A) : String.fromCodePoint(0xF03E4)
+                visible: root.tooltipPinned && root.tooltipContent.title !== ""
+                color: root.tooltipPaused ? Commons.Color.accent : Qt.darker(Commons.Color.tooltip.text, 1.7)
+                font.family: button.fontFamily
+                font.pixelSize: Style.font.title
+                z: 2
+
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -Style.space(6)
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggleTooltipPause()
+                }
+            }
+
             // Pin toggle, top right: a dimmed pin while the tooltip follows
             // the pointer, the accent one while it stays.
             Text {
@@ -3577,9 +3822,13 @@ BarWidget {
                 accentFigures: root.accentFigures
                 fontFamily: button.fontFamily
                 alignTitleLeft: root.tooltipTitleValue
-                titleValue: root.tooltipTitleValue ? root.titleValueFor(root.hoveredSegment) : ""
+                titleValue: root.tooltipTitleValue ? (root.tooltipPaused ? root.tooltipFrozenTitleValue : root.titleValueFor(root.hoveredSegment)) : ""
                 titleValueMargin: root.tooltipTitleValue ? Style.space(10) : 0
-                titleIcon: root.tooltipTitleIcon ? root.titleIconFor(root.hoveredSegment) : ""
+                titleIcon: root.tooltipTitleIcon ? (root.tooltipPaused ? root.tooltipFrozenTitleIcon : root.titleIconFor(root.hoveredSegment)) : ""
+                pidClickEnabled: root.tooltipPaused && root.tooltipPinned
+                onPidClicked: function (pid) {
+                    root.openPidDialog(pid);
+                }
             }
         }
     }
@@ -3615,6 +3864,33 @@ BarWidget {
         source: Qt.resolvedUrl("SettingsPanel.qml").toString()
     }
 
+    LazyLoader {
+        id: pidDialogLoader
+
+        active: false
+        source: Qt.resolvedUrl("PidConfirmDialog.qml").toString()
+    }
+
+    Timer {
+        id: pidDialogOpenTimer
+
+        interval: 20
+        repeat: true
+        running: false
+
+        onTriggered: {
+            if (!root.pidDialogOpen) {
+                stop();
+                return;
+            }
+
+            if (pidDialogLoader.item) {
+                stop();
+                root.presentPidDialog();
+            }
+        }
+    }
+
     // The graph histories survive a shell restart: a timer stores them, and
     // the file is read back at startup (restoreHistories shifts the samples by
     // the time the shell was down, and ignores a file from another boot).
@@ -3640,6 +3916,68 @@ BarWidget {
                     // ignored.
                 }
             }
+        }
+    }
+
+    // A click on a PID in a frozen tooltip reads its owner and full command
+    // line, then opens the confirmation dialog. Both reads use the validated
+    // numeric PID and a shell-free timeout wrapper.
+    Process {
+        id: pidInfoProcess
+
+        property string targetPid: ""
+
+        command: ["timeout", "2", "cat", "/proc/0/status"]
+        stdout: StdioCollector {
+            id: pidInfoOutput
+            waitForEnd: true
+            onStreamFinished: root.applyPidStatus(pidInfoProcess.targetPid, pidInfoOutput.text)
+        }
+    }
+
+    Process {
+        id: pidCommandProcess
+
+        property string targetPid: ""
+
+        command: ["timeout", "2", "cat", "/proc/0/cmdline"]
+        stdout: StdioCollector {
+            id: pidCommandOutput
+            waitForEnd: true
+            onStreamFinished: root.applyPidCommand(pidCommandProcess.targetPid, pidCommandOutput.text)
+        }
+    }
+
+    Process {
+        id: pidSignalProcess
+
+        property string targetPid: ""
+        property string signalName: ""
+        property bool elevated: false
+
+        command: ["timeout", "2", "kill", "-TERM", "0"]
+        stderr: StdioCollector {
+            id: pidSignalStderr
+            waitForEnd: true
+        }
+
+        onExited: function (exitCode) {
+            if (exitCode === 0) {
+                root.closePidDialog();
+                return;
+            }
+
+            let message = String(pidSignalStderr.text || "").trim();
+
+            if (message === "") {
+                message = Yassm.I18n.t("pid_dialog.failed");
+            }
+
+            if (pidSignalProcess.elevated) {
+                message += " — pkexec kill -" + pidSignalProcess.signalName + " " + pidSignalProcess.targetPid;
+            }
+
+            root.setPidDialogError(message);
         }
     }
 

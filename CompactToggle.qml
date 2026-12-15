@@ -22,10 +22,23 @@ Item {
     signal clicked()
     signal hovered(bool isHovered)
 
-    activeFocusOnTab: true
-    Keys.onReturnPressed: root.clicked()
-    Keys.onEnterPressed: root.clicked()
-    Keys.onSpacePressed: root.clicked()
+    opacity: root.enabled ? 1 : 0.45
+    activeFocusOnTab: root.enabled
+    Keys.onReturnPressed: {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    Keys.onEnterPressed: {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    Keys.onSpacePressed: {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
 
     implicitHeight: Style.space(28)
     implicitWidth: Style.space(200)
@@ -44,7 +57,7 @@ Item {
         ? (accentLuminance > 0.45 ? Commons.Color.popups.background : foreground)
         : Qt.darker(foreground, 1.25)
 
-    readonly property bool hot: mouse.containsMouse || activeFocus
+    readonly property bool hot: root.enabled && (mouse.containsMouse || activeFocus)
 
     // The wash reaches a little past the label so the row reads as one
     // control, without moving the label off the column the other rows use.
@@ -129,9 +142,14 @@ Item {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        enabled: root.enabled
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: {
+            if (!root.enabled) {
+                return;
+            }
+
             root.forceActiveFocus();
             root.clicked();
         }

@@ -56,6 +56,8 @@ function build(blockWidthChars, ruleStyle, historySeconds) {
         dimEndMark: dimEndMark,
         smallMark: smallMark,
         smallEndMark: smallEndMark,
+        pidMark: "\uE000",
+        pidEndMark: "\uE001",
         rightMark: "\u000E",
         plotMark: "\u001B",
         rulerMark: "\u000D",

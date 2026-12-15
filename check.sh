@@ -41,6 +41,7 @@ fi
 if command -v node >/dev/null 2>&1; then
 	node tests/graph.test.mjs >/dev/null || fail "graph tests failed"
 	node tests/history.test.mjs >/dev/null || fail "history restore tests failed"
+	node tests/stats.test.mjs >/dev/null || fail "stats tests failed"
 	node tests/block-width.test.mjs >/dev/null || fail "block width tests failed"
 	node tests/sensors.test.mjs >/dev/null || fail "sensor rule tests failed"
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"

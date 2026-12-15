@@ -1,0 +1,211 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "lib" as Yassm
+
+// Modal card for a PID clicked in a frozen tooltip: shows the PID and the
+// process's full command line, then lets the user send SIGTERM, SIGKILL or
+// cancel. Mouse-only on purpose: the tooltip already has the pointer, and a
+// modal layer surface does not need to steal keyboard focus from the session.
+PanelWindow {
+    id: root
+
+    property var hostWidget: null
+    property string pid: ""
+    property string command: ""
+    property string errorText: ""
+    property bool needsElevation: false
+
+    visible: false
+    color: "transparent"
+    WlrLayershell.namespace: "io.github.jotenakis2.yassm-pid-dialog"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        color: Qt.rgba(0, 0, 0, 0.45)
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                if (root.hostWidget) {
+                    root.hostWidget.closePidDialog();
+                }
+            }
+        }
+    }
+
+    BorderSurface {
+        id: card
+
+        anchors.centerIn: parent
+        width: Math.min(parent.width - Style.space(48), Style.space(580))
+        height: content.implicitHeight + Style.space(32)
+        color: Commons.Color.popups.background
+        borderSpec: Border.surfaceSpec("popups", "border", Commons.Color.popups.border, 1)
+        radius: Style.cornerRadius
+
+        // Keep clicks on the card from reaching the dismiss backdrop.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
+
+        Column {
+            id: content
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Style.space(16)
+            spacing: Style.space(10)
+
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: Yassm.I18n.t("pid_dialog.title")
+                color: Commons.Color.popups.text
+                font.family: Style.font.family
+                font.pixelSize: Style.font.subtitle
+                font.bold: true
+            }
+
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: Yassm.I18n.t("pid_dialog.pid") + "  " + root.pid
+                color: Commons.Color.accent
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                font.bold: true
+            }
+
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                text: Yassm.I18n.t("pid_dialog.command")
+                color: Commons.Color.muted
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+            }
+
+            Rectangle {
+                width: parent.width
+                height: Math.min(commandText.implicitHeight + Style.space(14), Style.space(180))
+                color: Commons.Color.popups.background
+                border.width: 1
+                border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.18)
+                radius: Math.max(0, Style.cornerRadius - Style.space(2))
+
+                Flickable {
+                    anchors.fill: parent
+                    anchors.margins: Style.space(7)
+                    contentWidth: width
+                    contentHeight: commandText.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Text {
+                        id: commandText
+
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        text: root.command
+                        color: Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                        wrapMode: Text.WrapAnywhere
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                visible: root.needsElevation
+                textFormat: Text.PlainText
+                text: Yassm.I18n.t("pid_dialog.elevation")
+                color: Commons.Color.warning
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                width: parent.width
+                visible: root.errorText !== ""
+                textFormat: Text.PlainText
+                text: root.errorText
+                color: Commons.Color.urgent
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+            }
+
+            Item {
+                width: parent.width
+                height: buttons.implicitHeight
+
+                Row {
+                    id: buttons
+
+                    anchors.right: parent.right
+                    spacing: Style.space(8)
+
+                    PillButton {
+                        text: Yassm.I18n.t("pid_dialog.term")
+                        accent: Commons.Color.warning
+                        foreground: Commons.Color.popups.text
+                        fontSize: Style.font.body
+                        implicitHeight: Style.space(28)
+                        onClicked: {
+                            if (root.hostWidget) {
+                                root.hostWidget.sendPidSignal(root.pid, "TERM");
+                            }
+                        }
+                    }
+
+                    PillButton {
+                        text: Yassm.I18n.t("pid_dialog.kill")
+                        accent: Commons.Color.urgent
+                        foreground: Commons.Color.popups.text
+                        fontSize: Style.font.body
+                        implicitHeight: Style.space(28)
+                        onClicked: {
+                            if (root.hostWidget) {
+                                root.hostWidget.sendPidSignal(root.pid, "KILL");
+                            }
+                        }
+                    }
+
+                    PillButton {
+                        text: Yassm.I18n.t("pid_dialog.cancel")
+                        accent: Commons.Color.muted
+                        foreground: Commons.Color.popups.text
+                        fontSize: Style.font.body
+                        implicitHeight: Style.space(28)
+                        onClicked: {
+                            if (root.hostWidget) {
+                                root.hostWidget.closePidDialog();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

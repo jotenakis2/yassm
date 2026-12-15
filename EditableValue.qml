@@ -18,7 +18,7 @@ Item {
     property string settingKey: ""
     // Text after the figure, e.g. " s" or " px"; empty for a bare number.
     property string unit: ""
-    // Displayed instead of 0 when set (the desktop sensor count reads "all").
+    // Displayed instead of 0 when set (a sensor count reads "all").
     property string zeroLabel: ""
 
     property color foreground: Commons.Color.popups.text

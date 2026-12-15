@@ -198,9 +198,9 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 - **Titre texte** et **Titre logo** choisissent si le titre d'un widget montre
   le nom du module, l'icône du segment de barre (un éclair pour Puissance), ou
   les deux.
-- Un curseur limite un widget **Capteurs** aux X capteurs sélectionnés les
-  plus chauds (0 = tous, plafonné au nombre sélectionné) ; l'infobulle de
-  barre, elle, liste toujours tous les capteurs sélectionnés.
+- Un curseur limite une infobulle ou un widget **Capteurs** aux X capteurs
+  sélectionnés les plus chauds (0 = tous, plafonné au nombre sélectionné) ;
+  l'infobulle de barre et le widget de bureau ont chacun leur limite.
 
 ### Comportement
 
@@ -231,7 +231,17 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 
 Le bouton d'épinglage (clic du milieu par défaut, réglable dans **Clics**)
 épingle l'infobulle d'un module — l'épingle en haut à droite du widget
-indique l'état, une seconde pression la libère.
+indique l'état, une seconde pression la libère. Sur une infobulle épinglée,
+un bouton pause au milieu de la ligne de titre fige son affichage ; le même
+bouton reprend le direct. Quand l'infobulle est figée, cliquer sur un PID
+d'une table de processus ouvre une boîte de confirmation qui affiche le PID
+et la ligne de commande complète du processus, avec **TERM** (SIGTERM),
+**KILL** (SIGKILL) et **CANCEL**. Un processus de l'utilisateur reçoit le
+signal directement. Pour un processus d'un autre utilisateur, y compris root,
+le plugin passe par `pkexec kill -TERM <pid>` ou `pkexec kill -KILL <pid>` :
+polkit demande alors l'authentification et aucun `sudo` n'est utilisé. Si
+`pkexec` est refusé ou échoue, la boîte affiche l'erreur et la commande exacte
+à relancer.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous ; elle est active pour l'infobulle de barre et désactivée
@@ -385,17 +395,18 @@ pour les piles de bureau par défaut.
   les mises à jour en attente des trois écosystèmes — atténuées
   quand il n'y a rien à faire, un tiret quand la vérification n'a pas abouti —
   et la date de la dernière mise à jour que le widget Démarrage connaît déjà.
-  Cette vérification a sa propre cadence horaire. Le segment de barre peut
+  Cette vérification a sa propre cadence horaire, et une transaction pacman
+  déclenche aussi une nouvelle vérification et la mise à jour de la date dès
+  que `pacman.log` se stabilise, au lieu d'attendre l'heure suivante. Le segment de barre peut
   attendre la première mise à jour en attente (**Seulement si une mise à jour
   attend** dans Réglages → Widgets de barre) : il reste masqué tant que les
   trois écosystèmes sont à jour. Un outil absent affiche un tiret ; le clic ne
   fait rien.
-- **Uptime** : temps depuis le démarrage et date d'installation ; âge
-  d'installation et date de la dernière mise à jour des paquets (étendu).
-  Dans l'infobulle de barre, les lignes n'ont plus de deux-points et les
-  valeurs sont alignées à droite. Sur
-  le widget de bureau, la vue par défaut place le temps depuis l'installation et
-  la date d'installation sur deux lignes, chaque valeur alignée à droite ;
+- **Uptime** : l'infobulle liste l'ancienneté de l'installation, la date
+  d'installation et la date de la dernière mise à jour des paquets, à
+  l'identique dans l'infobulle de barre et sur le widget de bureau ; le temps
+  depuis le démarrage est déjà affiché comme valeur du module. Les lignes
+  n'ont plus de deux-points et les valeurs sont alignées à droite ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
   puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU
@@ -407,8 +418,8 @@ pour les piles de bureau par défaut.
   pilote partagent une seule ligne ;
 - **Charge** : un graphe braille des cinq dernières minutes ; le bloc de
   données utilise les colonnes centrées du tableau de pression : 1 min, 5 min
-  et 15 min en en-têtes, puis la moyenne de charge et le pourcentage normalisé
-  CPU. Les données étendues (**Charge** dans Réglages → Infobulles de barre /
+  et 15 min en en-têtes, puis chaque moyenne de charge et son pourcentage
+  normalisé CPU sur une même ligne (`0.2 → 2%`). Les données étendues (**Charge** dans Réglages → Infobulles de barre /
   Widgets de bureau → Données étendues) ajoutent sous le graphe les moyennes
   PSI « some » (partiel) CPU, RAM et disque, puis les moyennes « full »
   (complet) RAM et disque — le CPU n'a pas de ligne `full` ; les libellés
@@ -426,7 +437,14 @@ pour les piles de bureau par défaut.
   plus gourmands en CPU et en RAM, chacun avec le même tableau PID / Processus
   / CPU (ou RAM) / Utilisateur que les infobulles CPU et RAM — une ligne par
   PID, colonne PID en petit et en-tête — chaque liste derrière son interrupteur
-  (toutes désactivées par défaut) ;
+  (toutes désactivées par défaut). **Stats dans CHARGE** ajoute un tableau de
+  moyennes glissantes par minute — chaque tranche est une fenêtre glissante de
+  60 s se terminant à l'instant présent, donc chaque nouvel échantillon décale
+  les tranches d'un cran — pour les modules dont l'historique est gardé : CPU,
+  RAM, TEMP, GPU, CHARGE et PUISSANCE. Les lignes vont de `-1m` à
+  `-5m`/`-10m`/`-15m` selon la fenêtre d'historique ; l'interrupteur n'est
+  activable que si au moins un de ces modules existe et le tableau ne liste que
+  ceux-là (désactivé par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM/CPU/charge au-delà de leurs seuils, santé de la batterie
@@ -435,9 +453,8 @@ pour les piles de bureau par défaut.
 Données étendues ajoute les fréquences et PSI CPU,
 les E/S disque et par processus, les détails swap/zram/zswap, la puissance et
 la bande Wi-Fi, les IP Gateway et WAN (avec leur drapeau), le ping de
-latence NET, la puissance et le pilote GPU, les dates d'installation et de
-dernière mise à jour, et la puissance du pack, sa température, ses cycles et sa
-santé.
+latence NET, la puissance et le pilote GPU, et la puissance du pack, sa
+température, ses cycles et sa santé.
 
 La petite valeur « htop » de l'infobulle RAM applique la définition d'htop
 pour estimer la mémoire utilisée (MemTotal - MemFree - Buffers - Cache +
@@ -592,7 +609,8 @@ quand c'est utile :
   (échantillonnage rapide 1–5 s, lent 5–30 s, et la **Fenêtre d'historique**
   gardée par les graphes : 5, 10 ou 15 min) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
-  l'ordre, croix pour retirer et + pour ajouter ; le segment NET unique ; puis
+  l'ordre, croix pour retirer et + pour ajouter (dont **Tout ajouter** pour
+  ajouter tous les modules manquants) ; le segment NET unique ; puis
   cadres, couleurs, fond des widgets, bordure, rayon des coins, espacements et
   écart icône/valeur,
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
@@ -602,12 +620,13 @@ quand c'est utile :
   échelle, le graphe NET (empilé ou miroir) et l'échelle réseau et disque, masquer les adresses (seulement tant que la barre
   a NET), séparateurs de sections (aucun, plein, pointillés ou points),
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, l'icône du module et la valeur dans le
-  titre, opacité, opacité du texte secondaire et processus affichés ;
+  titre, opacité, opacité du texte secondaire, processus affichés et capteurs
+  affichés ;
 - **Widgets de bureau** : données étendues, afficher le graphique avec son
   échelle, le graphe NET (empilé ou miroir) et l'échelle réseau et disque, écran, empilement, les widgets avec leur poignée de
   glissement et leur coin, puis marge, espacement, masquage des adresses,
   affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
-  opacité du texte secondaire et nombre de capteurs affichés.
+  opacité du texte secondaire et capteurs affichés.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Double-cliquez
 sur la valeur d'un curseur pour la saisir : Entrée (ou la sortie du champ) valide,

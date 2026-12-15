@@ -759,6 +759,7 @@ Singleton {
     // and it keeps the mirrors and the registries out of a 15-minute loop.
     readonly property int updatesIntervalMs: 60 * 60 * 1000
     property real updatesCheckedAt: 0
+    property bool updatesRefreshPending: false
 
     readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []
@@ -1294,7 +1295,7 @@ Singleton {
         take("temp", "temp", metrics.temperatureEnabled && metrics.hasTemperature, metrics.tempHistory);
         take("power", "powerOut", metrics.batteryEnabled && metrics.hasBattery, metrics.powerOutHistory);
         take("power", "powerIn", metrics.batteryEnabled && metrics.hasBattery, metrics.powerInHistory);
-        take("power", "systemPower", metrics.batteryEnabled && metrics.hasBattery, metrics.systemPowerHistory);
+        take("power", "systemPower", metrics.batteryEnabled && (metrics.hasBattery || metrics.hasPowerRail), metrics.systemPowerHistory);
 
         const snapshot = {
             savedAt: Date.now(),
@@ -2747,17 +2748,42 @@ Singleton {
     }
 
     // Ask for a fresh upgrade picture. `throttleMs` keeps a repeated request
-    // (every hover of the packages segment) away from the mirrors.
+    // (every hover of the packages segment) away from the mirrors. A forced
+    // request (throttle 0) queues behind a check that is already running.
     function refreshUpdates(throttleMs) {
+        const wait = Math.max(0, Number(throttleMs) || 0);
+
         if (updatesProcess.running) {
+            if (wait === 0) {
+                metrics.updatesRefreshPending = true;
+            }
+
             return;
         }
 
-        if (Date.now() - metrics.updatesCheckedAt < Math.max(0, Number(throttleMs) || 0)) {
+        if (wait > 0 && Date.now() - metrics.updatesCheckedAt < wait) {
             return;
         }
 
+        metrics.updatesRefreshPending = false;
         updatesProcess.running = true;
+    }
+
+    // pacman writes its transaction to pacman.log: once the writes settle,
+    // refresh the pending counts, the installed package counts and the
+    // installation/update dates instead of waiting for the hourly check.
+    function refreshAfterPackageTransaction() {
+        if (metrics.packagesEnabled) {
+            if (!packagesProcess.running) {
+                packagesProcess.running = true;
+            }
+
+            metrics.refreshUpdates(0);
+        }
+
+        if (!installDateProcess.running) {
+            installDateProcess.running = true;
+        }
     }
 
     function setPackagesUser(widget, enabled) {
@@ -3502,6 +3528,15 @@ Singleton {
             waitForEnd: true
             onStreamFinished: metrics.applyUpdates(updatesOutput.text)
         }
+
+        onExited: function (exitCode, exitStatus) {
+            if (metrics.updatesRefreshPending) {
+                metrics.updatesRefreshPending = false;
+                Qt.callLater(function () {
+                    updatesProcess.running = true;
+                });
+            }
+        }
     }
 
     Timer {
@@ -3514,6 +3549,31 @@ Singleton {
             if (!updatesProcess.running) {
                 updatesProcess.running = true;
             }
+        }
+    }
+
+    // A pacman transaction rewrites pacman.log. Debounce the burst of writes
+    // from the transaction and refresh once it settles; the hourly timer
+    // remains the fallback for flatpak and mise and for mirrors that change
+    // without a local pacman transaction.
+    FileView {
+        id: pacmanLogFile
+
+        path: "/var/log/pacman.log"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: pacmanLogDebounce.restart()
+    }
+
+    Timer {
+        id: pacmanLogDebounce
+
+        interval: 4000
+        repeat: false
+
+        onTriggered: {
+            pacmanLogFile.reload();
+            metrics.refreshAfterPackageTransaction();
         }
     }
 

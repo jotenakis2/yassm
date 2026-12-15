@@ -38,6 +38,10 @@ Item {
     // from the delegates alone opened the popup narrow and clipped the right
     // edge on the first frame.
     property int widthChars: 0
+    // Clicking a PID run opens the PID dialog; only a frozen pinned bubble
+    // turns this on.
+    property bool pidClickEnabled: false
+    signal pidClicked(string pid)
 
     FontMetrics {
         id: bodyMetrics
@@ -107,6 +111,8 @@ Item {
     readonly property string coreValueEndMark: "\u001D"
     readonly property string coreBarMark: "\u001E"
     readonly property string coreBarEndMark: "\u001F"
+    readonly property string pidMark: "\uE000"
+    readonly property string pidEndMark: "\uE001"
 
     readonly property string titleText: {
         const text = String(root.title);
@@ -153,7 +159,8 @@ Item {
             coreValue: false,
             coreBar: false,
             valueText: false,
-            packageText: false
+            packageText: false,
+            pid: false
         };
         let buffer = "";
 
@@ -171,6 +178,7 @@ Item {
                 coreValue: state.coreValue,
                 coreBar: state.coreBar,
                 package: state.packageText,
+                pid: state.pid,
                 value: isValue === true,
                 unit: isUnit === true
             });
@@ -181,6 +189,13 @@ Item {
         // text (an SSID) stays one run: its digits are not separate readings.
         const emit = function (chunk) {
             if (chunk === "") {
+                return;
+            }
+
+            // A PID cell stays one run (padding included) so the whole column
+            // is a comfortable click target when the tooltip is frozen.
+            if (state.pid) {
+                push(chunk, true, false);
                 return;
             }
 
@@ -259,6 +274,8 @@ Item {
         toggle[root.labelEndMark] = ["labelText", false];
         toggle[root.packageMark] = ["packageText", true];
         toggle[root.packageEndMark] = ["packageText", false];
+        toggle[root.pidMark] = ["pid", true];
+        toggle[root.pidEndMark] = ["pid", false];
         toggle[root.axisMark] = ["axis", true];
         toggle[root.axisEndMark] = ["axis", false];
         toggle[root.coreValueMark] = ["coreValue", true];
@@ -295,7 +312,7 @@ Item {
             return true;
         }
 
-        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.coreValueMark, root.coreBarMark];
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.coreValueMark, root.coreBarMark, root.pidMark];
 
         for (let i = 0; i < markers.length; i++) {
             if (source.indexOf(markers[i]) >= 0) {
@@ -471,7 +488,8 @@ Item {
                                 runCoreValue: false,
                                 runCoreBar: false,
                                 runUnit: false,
-                                runPackage: false
+                                runPackage: false,
+                                runPid: false
                             });
                         }
 
@@ -488,6 +506,7 @@ Item {
                         runModel.setProperty(i, "runCoreBar", next[i].coreBar === true);
                         runModel.setProperty(i, "runUnit", next[i].unit === true);
                         runModel.setProperty(i, "runPackage", next[i].package === true);
+                        runModel.setProperty(i, "runPid", next[i].pid === true);
                     }
                 }
 
@@ -532,6 +551,7 @@ Item {
                             required property bool runCoreBar
                             required property bool runUnit
                             required property bool runPackage
+                            required property bool runPid
 
                             textFormat: Text.PlainText
                             text: runText
@@ -540,8 +560,8 @@ Item {
                             // one wins (an alert over a number, a core bar over
                             // a value). The axis is one run by construction.
                             color: runCritical ? Yassm.Roles.color("critical", root.surface)
-                                : runSmall ? Yassm.Roles.color("small", root.surface)
                                 : runHeader ? Yassm.Roles.color("header", root.surface)
+                                : runSmall ? Yassm.Roles.color("small", root.surface)
                                 : runAxis ? Yassm.Roles.color("axis", root.surface)
                                 : runCoreBar ? Yassm.Roles.color("coreBar", root.surface)
                                 : runCoreValue ? Yassm.Roles.color("coreValue", root.surface)
@@ -555,7 +575,25 @@ Item {
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot && !runNormal ? Font.Bold : Font.Normal
+                            font.underline: pidClickArea.enabled && pidClickArea.containsMouse
                             renderType: Text.NativeRendering
+
+                            MouseArea {
+                                id: pidClickArea
+
+                                anchors.fill: parent
+                                anchors.topMargin: -Style.space(2)
+                                anchors.bottomMargin: -Style.space(2)
+                                enabled: root.pidClickEnabled && runPid && runText.trim() !== ""
+                                hoverEnabled: enabled
+                                acceptedButtons: Qt.LeftButton
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+
+                                onClicked: function (mouse) {
+                                    root.pidClicked(runText.trim());
+                                    mouse.accepted = true;
+                                }
+                            }
                         }
                     }
                 }

@@ -185,9 +185,9 @@ Desktop widgets**.
   separators and secondary-text opacity.
 - **Text title** and **Logo title** choose whether a widget's title shows the
   module name, the bar segment's icon (a bolt for Power), or both.
-- A slider keeps only the X hottest selected sensors in a **Sensors** widget
-  (0 = all, capped by how many are selected); the bar tooltip always lists
-  every selected sensor.
+- A slider keeps only the X hottest selected sensors in a **Sensors** tooltip
+  or desktop widget (0 = all, capped by how many are selected); the bar
+  tooltip and the desktop widget each have their own limit.
 
 ### Behaviour
 
@@ -215,7 +215,15 @@ Desktop widgets**.
 
 The pin button (middle by default, configurable in **Clicks**) pins a
 module's tooltip open — the pin at the top right of the widget shows the
-state, and a second press releases it.
+state, and a second press releases it. On a pinned tooltip, a pause button
+centred on the title row freezes its display; the same button resumes live
+updates. While frozen, clicking a PID in a process table opens a confirmation
+dialog showing the PID and the process's full command line, with **TERM**
+(SIGTERM), **KILL** (SIGKILL) and **CANCEL**. A process owned by the current
+user is signalled directly. For another user's process, including root, the
+plugin runs `pkexec kill -TERM <pid>` or `pkexec kill -KILL <pid>`: polkit
+asks for authorisation and `sudo` is never used. If `pkexec` is refused or
+fails, the dialog shows the error and the exact command to retry.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below; it is on for the bar tooltip and off for the desktop
@@ -353,16 +361,17 @@ stacks by default.
   then the pending
   upgrades of the three ecosystems — dimmed when there is nothing to do, a dash
   when the check could not answer — and the date of the last package update the
-  Uptime widget already knows. The upgrade check has its own hourly cadence.
+  Uptime widget already knows. The upgrade check has its own hourly cadence,
+  and a pacman transaction also triggers a fresh check and update date once
+  `pacman.log` settles, instead of waiting for the next hour.
   The bar segment can wait for the first pending upgrade (**Only when updates
   are pending** in Settings → Bar widgets), so it stays hidden while every
   ecosystem is up to date. A missing tool shows a dash. The click is inert:
   nothing to open.
-- **Uptime**: time since boot and the installation date; installation age and
-  the date of the last package update (extended). In the bar tooltip the rows
-  drop the colon, right-align their values and read `Time since install` for
-  the age; on the desktop widget the default view puts the time since install
-  and the installation date on two lines, each value right-aligned;
+- **Uptime**: the tooltip lists the time since install, the installation date
+  and the date of the last package update, identically in the bar tooltip and
+  on the desktop widget; the time since boot is already shown as the module's
+  value. The rows drop the colon and right-align their values;
 - **GPU**: a braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw (extended;
   when the GPU exposes it), and the GPU memory breakdown when the kernel
@@ -372,8 +381,9 @@ stacks by default.
   omitted when extended data is off, since the title already shows it, and
   objects and driver share one line at the widget edges;
 - **Load**: a braille graph; the data block uses the pressure
-  table's centred columns: 1 min, 5 min and 15 min are the headers, with the
-  load average and the CPU-normalised percentage underneath. Extended data
+  table's centred columns: 1 min, 5 min and 15 min are the headers, with each
+  load average and its CPU-normalised percentage on the same row
+  (`0.2 → 2%`). Extended data
   (**Load** in Settings → Bar tooltips / Desktop widgets → Extended data) adds
   the CPU, RAM and disk PSI `some` averages under the graph, then the RAM and
   disk `full` averages (the CPU has no `full` line); the labels sit at the left
@@ -389,7 +399,12 @@ stacks by default.
   five processes** by CPU and by RAM, each list using the same PID / Process /
   CPU (or RAM) / User table as the CPU and RAM tooltips — one row per PID, a
   small PID column and a header — each list behind its own switch (all off by
-  default);
+  default). **Stats in LOAD** adds a per-minute sliding-average table — each
+  bucket is a rolling 60 s window ending now, so every new sample shifts the
+  slices by one — for the modules whose history is kept: CPU, RAM, TEMP, GPU,
+  LOAD and POWER. Rows run from `-1m` to `-5m`/`-10m`/`-15m` according to the
+  history window; the switch only activates when at least one of those modules
+  exists and the table only lists those (off by default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM/CPU/load over their thresholds, battery health under its threshold).
@@ -397,8 +412,7 @@ stacks by default.
 Extended data adds per-core frequencies and PSI,
 disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and band,
 the gateway and WAN IPs (with their country flag), the NET latency ping, GPU
-power and driver, the installation and last update dates, and the pack power,
-temperature, cycles and health.
+power and driver, and the pack power, temperature, cycles and health.
 
 The small "htop" value in the RAM tooltip applies htop's definition of used
 memory (MemTotal - MemFree - Buffers - Cache + Shmem). The first column of
@@ -541,19 +555,20 @@ groups, one open at a time, with collapsible sub-sections where useful:
   default) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s,
   and the **History window** the graphs keep: 5, 10 or 15 min);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
-  + to add; the single NET segment; then boxes, colors, widget background,
+  + to add (including **Add all** to append every missing module); the single NET segment; then boxes, colors, widget background,
   border width, corner radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and stays visible whatever **Adaptive colors** is set to);
 - **Bar tooltips**: extended data, show plot with its scale, the NET plot
   (stacked or mirrored) and network & disk scale, mask addresses (only while the bar has NET), section
   separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
-  the module icon and the value in the title, opacity, secondary text opacity and processes shown;
+  the module icon and the value in the title, opacity, secondary text opacity,
+  processes shown and sensors shown;
 - **Desktop widgets**: extended data, show plot with its scale, the NET plot
   (stacked or mirrored) and network & disk scale, screen, stacking, the widgets with their drag handle
   and corner, then margin, spacing, address mask, core display (Text or
-  Pulse), section separators, opacity, secondary text opacity and how many
-  sensors the Capteurs widget lists.
+  Pulse), section separators, opacity, secondary text opacity and sensors
+  shown.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.

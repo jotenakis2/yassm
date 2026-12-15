@@ -138,6 +138,7 @@ PanelWindow {
         slowInterval: [5, 30],
         historyWindow: [5, 15],
         maxProcesses: [1, 30],
+        sensorCount: [0, 10],
         graphRows: [2, 10],
         desktopGraphRows: [2, 10],
         desktopSensorCount: [0, 10],
@@ -1316,9 +1317,9 @@ PanelWindow {
     }
 
     // Modules whose content grows with extended data, in the order the theme
-    // submenu lists them. Sensors, load and alerts have no extended block of
-    // their own (pressure and sensors each have their own switch).
-    readonly property var extendedModuleKeys: ["cpu", "load", "memory", "swap", "gpu", "disk", "net", "power", "packages", "uptime"]
+    // submenu lists them. Sensors, uptime and alerts have no extended block of
+    // their own.
+    readonly property var extendedModuleKeys: ["cpu", "load", "memory", "swap", "gpu", "disk", "net", "power", "packages"]
 
     function extendedModuleLabel(module) {
         switch (String(module)) {
@@ -1340,8 +1341,6 @@ PanelWindow {
             return Yassm.I18n.t("title.power");
         case "packages":
             return Yassm.I18n.t("title.packages");
-        case "uptime":
-            return Yassm.I18n.t("title.uptime");
         }
         return String(module);
     }
@@ -2087,6 +2086,44 @@ PanelWindow {
         }
 
         order.push(module);
+        root.hostWidget.updateSetting("moduleOrder", order);
+    }
+
+    function addAllBarWidgets() {
+        if (!root.hostWidget) {
+            return;
+        }
+
+        const missing = root.barAddOptions.slice(1);
+
+        if (missing.length === 0) {
+            return;
+        }
+
+        // Freeze the desktop order before moduleOrder moves, then append every
+        // missing module after the current bar order.
+        root.hostWidget.updateSetting("desktopOrder", root.hostWidget.desktopOrder.slice());
+        const order = root.hostWidget.moduleOrder.slice();
+
+        for (let i = 0; i < missing.length; i++) {
+            const module = missing[i].value;
+            const entry = root.barModuleEntry(module);
+
+            if (!entry) {
+                continue;
+            }
+
+            root.hostWidget.updateSetting(entry.key, true);
+
+            const at = order.indexOf(module);
+
+            if (at >= 0) {
+                order.splice(at, 1);
+            }
+
+            order.push(module);
+        }
+
         root.hostWidget.updateSetting("moduleOrder", order);
     }
 
@@ -3654,6 +3691,15 @@ PanelWindow {
 
                                 contentItem: Column {
                                     spacing: Style.spacing.labelGap
+
+                                    PopupMenuRow {
+                                        text: Yassm.I18n.t("settings.bar_add_all")
+
+                                        onTriggered: {
+                                            root.addAllBarWidgets();
+                                            barAddMenu.close();
+                                        }
+                                    }
 
                                     Repeater {
                                         model: root.barAddOptions.slice(1)
@@ -5295,6 +5341,71 @@ PanelWindow {
 
                     RowLayout {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: barSensorsHover
+                        }
+
+                        PanelToolTip {
+                            visible: barSensorsHover.hovered
+                            text: Yassm.I18n.t("settings.bar_sensors_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.bar_sensors")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: barSensorsSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "sensorCount"
+                            zeroLabel: Yassm.I18n.t("settings.bar_sensors_all")
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: barSensorsSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 10
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.sensorCount : 0
+
+                            onReleased: function (value) {
+                                if (root.hostWidget && Number.isFinite(Number(value))) {
+                                    root.hostWidget.updateSetting("sensorCount", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
                         Layout.preferredHeight: root.toggleRowHeight
                         spacing: Style.space(4)
 
@@ -5868,6 +5979,37 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("loadOtherTasks", !checked);
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            spacing: Style.space(6)
+
+                            HoverHandler {
+                                id: loadStatsHover
+                            }
+
+                            PanelToolTip {
+                                visible: loadStatsHover.hovered
+                                text: Yassm.I18n.t("settings.load_stats_tip")
+                            }
+
+                            CompactToggle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: root.toggleRowHeight
+                                label: Yassm.I18n.t("settings.load_stats")
+                                fontFamily: Style.font.family
+                                titleSize: Style.font.body
+                                foreground: Commons.Color.popups.text
+                                enabled: root.hostWidget ? root.hostWidget.loadStatsAvailable : false
+                                checked: root.hostWidget ? root.hostWidget.loadStats : false
+
+                                onClicked: {
+                                    if (root.hostWidget && root.hostWidget.loadStatsAvailable) {
+                                        root.hostWidget.updateSetting("loadStats", !checked);
+                                    }
                                 }
                             }
                         }
@@ -7428,6 +7570,37 @@ PanelWindow {
                             onClicked: {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("desktopLoadOtherTasks", !checked);
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            spacing: Style.space(6)
+
+                            HoverHandler {
+                                id: desktopLoadStatsHover
+                            }
+
+                            PanelToolTip {
+                                visible: desktopLoadStatsHover.hovered
+                                text: Yassm.I18n.t("settings.load_stats_tip")
+                            }
+
+                            CompactToggle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: root.toggleRowHeight
+                                label: Yassm.I18n.t("settings.load_stats")
+                                fontFamily: Style.font.family
+                                titleSize: Style.font.body
+                                foreground: Commons.Color.popups.text
+                                enabled: root.hostWidget ? root.hostWidget.loadStatsAvailable : false
+                                checked: root.hostWidget ? root.hostWidget.desktopLoadStats : false
+
+                                onClicked: {
+                                    if (root.hostWidget && root.hostWidget.loadStatsAvailable) {
+                                        root.hostWidget.updateSetting("desktopLoadStats", !checked);
+                                    }
                                 }
                             }
                         }
