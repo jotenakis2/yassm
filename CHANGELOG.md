@@ -3,6 +3,16 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.4.2
+
+- **PID signals are guarded against PID reuse.** The confirmation now reads
+  the process owner, command line and start time from `/proc/<pid>/stat` in
+  one inspect step. TERM and KILL open a pidfd, verify that the start time
+  still matches (including after a polkit prompt for another user's process)
+  and signal through `pidfd_send_signal`. If the original process exited or
+  its PID was reused, nothing is signalled and the dialog reports that the
+  process is gone. The bundled helper requires Python 3.
+
 ## 2.4.1
 
 - **DISK mountpoints check access before opening.** Clicking a mountpoint in a
