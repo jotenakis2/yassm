@@ -3,6 +3,48 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.4.0
+
+- **Pinned tooltips freeze and act.** A pause button on a pinned tooltip
+  freezes its content; the same button resumes live updates. While frozen,
+  clicking a PID in a process table opens a confirmation dialog with the full
+  command line and TERM / KILL / CANCEL, signalling the user's own processes
+  directly and using `pkexec` for other users. The tooltip hides while the
+  dialog is open so no part of the modal can be masked, and clicking a
+  mountpoint in the frozen DISK tooltip opens the default file manager there.
+  A pinned tooltip follows bar hover after a short dwell, a frozen one never
+  switches, and the pin button can be assigned a double-click.
+
+- **CPU accounting.** Data → CPU accounting lets Global CPU choose Per machine
+  (default) or Per core, and Process CPU choose Per core (default) or Per
+  machine. Threshold colours stay on the per-machine figure; the bar CPU field
+  reserves a fourth digit past nine cores in per-core mode.
+
+- **The LOAD graph has a sticky frame.** Its scale starts at 0–100 %, steps to
+  120 % once the load reaches 100 %, then to 150 % once it reaches 120 %, and
+  never steps down or past 150 %. **Stats in LOAD** adds a per-minute sliding
+  average table for the kept history modules, and the LOAD data table pairs
+  each load average with its CPU-normalised percentage on one row.
+
+- **Bar settings widget.** A bar-only Settings glyph is installed by default
+  and opens the panel on click; hovering it shows the YASSM version from the
+  manifest. **No box for settings widget** hides its box while Boxes stays on,
+  keeping the glyph aligned and dropping the extra horizontal box padding.
+  The bar Capteurs bubble gains a shown-sensors limit, and **Add all** is
+  available in Bar widgets.
+
+- **DISK process I/O uses the CPU/RAM grid.** `proc (user)` now shows the same
+  PID / Process / value / User table, one row per PID with its effective UID
+  from `disk-io.sh` and a fixed `R … W …` value field. A width feedback loop
+  that counted internal PID/mount markers as cells was fixed, with regression
+  guards covering every private-use run marker.
+
+- **Graph legends and ruler labels.** The `-10m` / `0` ruler labels sit one
+  space from the first and last tick instead of at the block margins, ticks
+  stay aligned with the plot, and the scale label is flush with the bubble
+  edge. A new **Graph legend** theme role covers scales, peaks and mirror
+  captions, leaving ticks and `-Nm` / `0` on **Graph axis**.
+
 ## 2.3.1
 
 - **Settings import keeps opacity-only theme roles.** A role whose colour

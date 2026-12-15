@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.3.1
+Version 2.4.0
 
 **English** | [Français](README-fr.md)
 
@@ -17,27 +17,23 @@ A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
 sensors, power (battery and machine rails), uptime, package counts and alerts,
 each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
-## What's new in 2.3
+## What's new in 2.4
 
-- **A history window you choose.** Data → Intervals sets the graph window to
-  5, 10 or 15 minutes; every rounded surface, the ruler and the stored history
-  follow it.
-- **The process tables, one row per PID.** CPU and RAM tooltips show a small
-  PID column and a PID / Process / CPU (or RAM) / User header, with owner names
-  capped at eight cells; LOAD's top five lists reuse the same table.
-- **Tasks, threads and swap in LOAD.** Other metrics gains the global task and
-  thread counts (userland tasks, kernel threads left out like htop) and the
-  swap reading, each behind its own switch.
-- **Local Omarchy plugins in Packages.** The packages segment counts
-  third-party Omarchy plugins alongside pacman, flatpak and mise, with
-  enabled / installed counts in the tooltip.
-- **A cleaner graph ruler.** Five evenly spaced ticks with the ends in reserved
-  margins; 10- and 15-minute labels widen the block evenly on both surfaces.
-- **Thresholds always editable.** The Thresholds section stays visible even
-  with Adaptive colors off, and the absolute temperature graph uses a fixed
-  0–100 °C scale.
-- **A steadier process snapshot.** A process leaving `/proc` while the snapshot
-  is read no longer truncates the list or zeroes every CPU percentage.
+- **Frozen tooltip actions.** Pin a tooltip and pause it to freeze its display;
+  click a PID to send TERM or KILL through a confirmation dialog, or click a
+  mountpoint in DISK to open the file manager there.
+- **CPU accounting.** Choose Per machine or Per core independently for Global
+  CPU and Process CPU in Settings → Data.
+- **LOAD evolution.** A sticky 100 → 120 → 150 % graph frame, a per-minute
+  sliding-average Stats table, and the bar sensor display limit.
+- **A settings widget on the bar.** The Settings glyph is installed by default,
+  opens the panel on click, shows the YASSM version on hover and can drop its
+  box independently.
+- **DISK per-process table.** `proc (user)` now uses the same
+  PID / Process / I/O / User grid as CPU and RAM, one row per PID.
+- **Graph polish.** Ruler labels hug the first and last ticks, scales sit on
+  the bubble edge, and the new Graph legend theme role separates scales and
+  peaks from the axis ticks.
 
 *The full list is in the [changelog](CHANGELOG.md).*
 

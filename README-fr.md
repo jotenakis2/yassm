@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.3.1
+Version 2.4.0
 
 [English](README.md) | **Français**
 
@@ -18,30 +18,25 @@ disque, réseau, capteurs, puissance (batterie et rails machine), uptime,
 paquets et alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
 YASSM 2.0.
 
-## Nouveautés de la 2.3
+## Nouveautés de la 2.4
 
-- **Une fenêtre d'historique au choix.** Données → Intervalles règle la
-  fenêtre des graphes sur 5, 10 ou 15 minutes ; les surfaces arrondies, la
-  règle et l'historique enregistré suivent.
-- **Les tableaux de processus, une ligne par PID.** Les infobulles CPU et RAM
-  affichent une petite colonne PID et un en-tête PID / Processus / CPU (ou RAM)
-  / Utilisateur, le nom du propriétaire plafonné à huit cellules ; les cinq
-  premiers de CHARGE réutilisent le même tableau.
-- **Tâches, threads et swap dans CHARGE.** Autres mesures gagne les nombres
-  globaux de tâches et de threads (tâches utilisateur, threads noyau exclus
-  comme dans htop) et la lecture du swap, chacun derrière son interrupteur.
-- **Plugins Omarchy locaux dans Paquets.** Le segment Paquets compte les
-  plugins Omarchy tiers en plus de pacman, flatpak et mise, avec les comptes
-  activés / installés dans l'infobulle.
-- **Une règle de graphe plus propre.** Cinq ticks régulièrement espacés,
-  extrémités comprises dans des marges réservées ; les libellés de 10 et 15
-  minutes élargissent le bloc symétriquement sur les deux surfaces.
-- **Seuils toujours modifiables.** La section Seuils reste visible même quand
-  Couleurs adaptatives est désactivé, et le graphe de température absolu
-  utilise une échelle fixe 0–100 °C.
-- **Un instantané des processus plus stable.** Un processus qui quitte `/proc`
-  pendant la lecture n'ampute plus la liste et ne remet plus tous les
-  pourcentages CPU à zéro.
+- **Actions dans les infobulles figées.** Épinglez une infobulle puis mettez-la
+  en pause pour figer son affichage ; cliquez un PID pour envoyer TERM ou KILL
+  via une boîte de confirmation, ou un point de montage dans DISK pour ouvrir
+  le gestionnaire de fichiers.
+- **Décompte CPU.** Choisissez Par machine ou Par cœur séparément pour le CPU
+  global et le CPU des processus dans Réglages → Données.
+- **Évolutions de CHARGE.** Échelle collante 100 → 120 → 150 %, tableau Stats
+  de moyennes glissantes par minute, et limite de capteurs affichés dans la
+  barre.
+- **Un widget Réglages dans la barre.** Le glyphe Réglages est installé par
+  défaut, ouvre le panneau au clic, affiche la version de YASSM au survol et
+  peut masquer son cadre indépendamment.
+- **Tableau par processus dans DISK.** `processus (user)` reprend la grille
+  PID / Processus / E/S / Utilisateur de CPU et RAM, une ligne par PID.
+- **Finitions des graphes.** Les libellés de la règle restent à un espace des
+  premier et dernier ticks, les échelles sont collées au bord de la bulle, et
+  le nouveau rôle Graph legend sépare échelles et pics des ticks de l'axe.
 
 *La liste complète est dans le [journal des versions](CHANGELOG.md).*
 
