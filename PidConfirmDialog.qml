@@ -20,7 +20,8 @@ PanelWindow {
     property string pid: ""
     property string command: ""
     property string errorText: ""
-    property bool needsElevation: false
+    property bool otherUser: false
+    property bool canSignal: true
 
     visible: false
     color: "transparent"
@@ -136,9 +137,9 @@ PanelWindow {
 
             Text {
                 width: parent.width
-                visible: root.needsElevation
+                visible: root.otherUser
                 textFormat: Text.PlainText
-                text: Yassm.I18n.t("pid_dialog.elevation")
+                text: Yassm.I18n.t("pid_dialog.other_user")
                 color: Commons.Color.warning
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
@@ -167,6 +168,7 @@ PanelWindow {
                     spacing: Style.space(8)
 
                     PillButton {
+                        visible: root.canSignal
                         text: Yassm.I18n.t("pid_dialog.term")
                         accent: Commons.Color.warning
                         foreground: Commons.Color.popups.text
@@ -180,6 +182,7 @@ PanelWindow {
                     }
 
                     PillButton {
+                        visible: root.canSignal
                         text: Yassm.I18n.t("pid_dialog.kill")
                         accent: Commons.Color.urgent
                         foreground: Commons.Color.popups.text

@@ -236,13 +236,13 @@ montage de l'infobulle DISK vérifie qu'on peut y entrer puis ouvre le
 gestionnaire de fichiers par défaut à cet emplacement, ou signale que l'accès
 est refusé. Chaque boîte de processus relève le PID, la ligne de commande et
 le temps de démarrage dans `/proc/<pid>/stat` ; TERM ou KILL ouvre un pidfd,
-vérifie le temps de démarrage (y compris après une éventuelle demande polkit)
-puis signale via `pidfd_send_signal`, afin qu'un processus dont le PID a été
-réutilisé ne soit jamais signalé par erreur. Un processus de l'utilisateur
-reçoit le signal directement. Pour un processus d'un autre utilisateur, y
-compris root, l'aide passe par `pkexec` : polkit demande alors
-l'authentification et aucun `sudo` n'est utilisé. Si `pkexec` est refusé ou
-échoue, la boîte affiche l'erreur. L'aide nécessite Python 3.
+vérifie le temps de démarrage puis signale via `pidfd_send_signal`, afin
+qu'un processus dont le PID a été
+réutilisé ne soit jamais signalé par erreur. Seuls les processus de
+l'utilisateur courant peuvent être signalés : pour un processus d'un autre
+utilisateur, y compris root, la boîte affiche un avertissement et les boutons
+TERM et KILL restent masqués. Aucune élévation de privilèges n'est demandée.
+L'aide nécessite Python 3.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous ; elle est active pour l'infobulle de barre et désactivée

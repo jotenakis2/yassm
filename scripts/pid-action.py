@@ -157,6 +157,9 @@ def send_signal(pid, expected, signal_name):
         if actual != expected:
             raise Gone("process changed")
 
+        if read_uid(pid) != os.geteuid():
+            raise PermissionError("process belongs to another user")
+
         try:
             signal.pidfd_send_signal(pidfd, number)
         except ProcessLookupError:

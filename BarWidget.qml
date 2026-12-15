@@ -1131,10 +1131,13 @@ BarWidget {
             dialog.screen = win.screen;
         }
 
+        const otherUser = root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid;
+
         dialog.pid = root.pidDialogPid;
         dialog.command = root.pidDialogCommand;
         dialog.errorText = root.pidDialogError;
-        dialog.needsElevation = root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid;
+        dialog.otherUser = otherUser;
+        dialog.canSignal = !otherUser && /^[0-9]+$/.test(root.pidDialogStartTime);
         dialog.visible = true;
     }
 
@@ -1192,16 +1195,15 @@ BarWidget {
             return;
         }
 
-        const elevated = root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid;
+        if (root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid) {
+            root.setPidDialogError(Yassm.I18n.t("pid_dialog.other_user"));
+            return;
+        }
 
         root.setPidDialogError("");
         pidSignalProcess.targetPid = value;
-        pidSignalProcess.startTime = startTime;
         pidSignalProcess.signalName = signalName;
-        pidSignalProcess.elevated = elevated;
-        pidSignalProcess.command = elevated
-            ? ["pkexec", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName]
-            : ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName];
+        pidSignalProcess.command = ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName];
         pidSignalProcess.running = true;
     }
 
@@ -4197,9 +4199,7 @@ BarWidget {
         id: pidSignalProcess
 
         property string targetPid: ""
-        property string startTime: ""
         property string signalName: ""
-        property bool elevated: false
 
         command: ["timeout", "5", "/usr/bin/python3", "-I", "", "signal", "0", "0", "TERM"]
         stderr: StdioCollector {
@@ -4222,10 +4222,6 @@ BarWidget {
 
             if (message === "") {
                 message = Yassm.I18n.t("pid_dialog.failed");
-            }
-
-            if (pidSignalProcess.elevated) {
-                message += " — " + Yassm.I18n.tf("pid_dialog.elevated_failed", [pidSignalProcess.signalName, pidSignalProcess.targetPid]);
             }
 
             root.setPidDialogError(message);

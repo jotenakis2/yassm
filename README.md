@@ -219,12 +219,12 @@ dialog showing the PID and the process's full command line, with **TERM**
 tooltip checks that it can be entered and opens the default file manager there,
 or reports that permission is denied. Each process dialog records the PID,
 command line and start time from `/proc/<pid>/stat`; TERM or KILL opens a
-pidfd, verifies the start time (including after any polkit prompt) and signals
-through `pidfd_send_signal`, so a process whose PID was reused is never
-signalled by mistake. A process owned by the current user is signalled
-directly. For another user's process, including root, the helper runs through
-`pkexec`: polkit asks for authorisation and `sudo` is never used. If `pkexec`
-is refused or fails, the dialog shows the error. The helper needs Python 3.
+pidfd, verifies the start time and signals through `pidfd_send_signal`, so a
+process whose PID was reused is never
+signalled by mistake. Only processes owned by the current user can be
+signalled: another user's process, including root, shows a notice and the
+TERM and KILL buttons stay hidden. No administrative elevation is requested.
+The helper needs Python 3.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below; it is on for the bar tooltip and off for the desktop
