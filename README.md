@@ -222,9 +222,10 @@ command line and start time from `/proc/<pid>/stat`; TERM or KILL opens a
 pidfd, verifies the start time and signals through `pidfd_send_signal`, so a
 process whose PID was reused is never
 signalled by mistake. Only processes owned by the current user can be
-signalled: another user's process, including root, shows a notice and the
-TERM and KILL buttons stay hidden. No administrative elevation is requested.
-The helper needs Python 3.
+signalled: another user's process, including root, shows a notice, hides TERM
+and KILL and offers **COPY PID**, **COPY TERM** (`kill -TERM <pid>`) and
+**COPY KILL** (`kill -KILL <pid>`) so it can be acted on manually. No
+administrative elevation is requested. The helper needs Python 3.
 
 Hover a module for its details. **Extended data** in Settings adds the extra
 rows marked below; it is on for the bar tooltip and off for the desktop

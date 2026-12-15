@@ -22,6 +22,51 @@ PanelWindow {
     property string errorText: ""
     property bool otherUser: false
     property bool canSignal: true
+    property string copied: ""
+
+    function copyText(kind, value) {
+        const text = String(value || "");
+
+        if (text === "") {
+            return;
+        }
+
+        Quickshell.clipboardText = text;
+        root.copied = kind;
+        copiedReset.restart();
+    }
+
+    function copyPid() {
+        const value = String(root.pid || "").trim();
+
+        if (!/^[0-9]+$/.test(value)) {
+            return;
+        }
+
+        copyText("pid", value);
+    }
+
+    function copyKill(signalName) {
+        const value = String(root.pid || "").trim();
+
+        if (!/^[0-9]+$/.test(value) || (signalName !== "TERM" && signalName !== "KILL")) {
+            return;
+        }
+
+        copyText(signalName === "TERM" ? "term" : "kill", "kill -" + signalName + " " + value);
+    }
+
+    onPidChanged: {
+        root.copied = "";
+        copiedReset.stop();
+    }
+
+    Timer {
+        id: copiedReset
+
+        interval: 1500
+        onTriggered: root.copied = ""
+    }
 
     visible: false
     color: "transparent"
@@ -166,6 +211,36 @@ PanelWindow {
 
                     anchors.right: parent.right
                     spacing: Style.space(8)
+
+                    PillButton {
+                        visible: root.otherUser
+                        text: root.copied === "pid" ? Yassm.I18n.t("pid_dialog.copied") : Yassm.I18n.t("pid_dialog.copy_pid")
+                        accent: Commons.Color.accent
+                        foreground: Commons.Color.popups.text
+                        fontSize: Style.font.body
+                        implicitHeight: Style.space(28)
+                        onClicked: root.copyPid()
+                    }
+
+                    PillButton {
+                        visible: root.otherUser
+                        text: root.copied === "term" ? Yassm.I18n.t("pid_dialog.copied") : Yassm.I18n.t("pid_dialog.copy_term")
+                        accent: Commons.Color.warning
+                        foreground: Commons.Color.popups.text
+                        fontSize: Style.font.body
+                        implicitHeight: Style.space(28)
+                        onClicked: root.copyKill("TERM")
+                    }
+
+                    PillButton {
+                        visible: root.otherUser
+                        text: root.copied === "kill" ? Yassm.I18n.t("pid_dialog.copied") : Yassm.I18n.t("pid_dialog.copy_kill")
+                        accent: Commons.Color.urgent
+                        foreground: Commons.Color.popups.text
+                        fontSize: Style.font.body
+                        implicitHeight: Style.space(28)
+                        onClicked: root.copyKill("KILL")
+                    }
 
                     PillButton {
                         visible: root.canSignal

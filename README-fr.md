@@ -240,9 +240,10 @@ vérifie le temps de démarrage puis signale via `pidfd_send_signal`, afin
 qu'un processus dont le PID a été
 réutilisé ne soit jamais signalé par erreur. Seuls les processus de
 l'utilisateur courant peuvent être signalés : pour un processus d'un autre
-utilisateur, y compris root, la boîte affiche un avertissement et les boutons
-TERM et KILL restent masqués. Aucune élévation de privilèges n'est demandée.
-L'aide nécessite Python 3.
+utilisateur, y compris root, la boîte affiche un avertissement, masque TERM
+et KILL et propose **COPIER LE PID**, **COPIER TERM** (`kill -TERM <pid>`) et
+**COPIER KILL** (`kill -KILL <pid>`) pour agir manuellement. Aucune élévation
+de privilèges n'est demandée. L'aide nécessite Python 3.
 
 Survolez un module pour ses détails. **Données étendues** ajoute les lignes
 marquées ci-dessous ; elle est active pour l'infobulle de barre et désactivée
