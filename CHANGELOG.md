@@ -3,15 +3,22 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.4.3
+
+- **Elevated signalling removed.** The process dialog no longer runs a helper
+  from the user-writable plugin checkout with administrative privileges. Only
+  processes owned by the current user are signalled (through the pidfd
+  start-time check); another user's process shows a notice and hides TERM and
+  KILL. No elevation is requested.
+
 ## 2.4.2
 
 - **PID signals are guarded against PID reuse.** The confirmation now reads
   the process owner, command line and start time from `/proc/<pid>/stat` in
   one inspect step. TERM and KILL open a pidfd, verify that the start time
-  still matches (including after a polkit prompt for another user's process)
-  and signal through `pidfd_send_signal`. If the original process exited or
-  its PID was reused, nothing is signalled and the dialog reports that the
-  process is gone. The bundled helper requires Python 3.
+  still matches and signal through `pidfd_send_signal`. If the original
+  process exited or its PID was reused, nothing is signalled and the dialog
+  reports that the process is gone. The bundled helper requires Python 3.
 
 ## 2.4.1
 
@@ -25,7 +32,8 @@ the current HEAD; pick a tag to stay on a version.
   freezes its content; the same button resumes live updates. While frozen,
   clicking a PID in a process table opens a confirmation dialog with the full
   command line and TERM / KILL / CANCEL, signalling the user's own processes
-  directly and using `pkexec` for other users. The tooltip hides while the
+  directly (the elevated path for other users was removed in 2.4.3). The
+  tooltip hides while the
   dialog is open so no part of the modal can be masked, and clicking a
   mountpoint in the frozen DISK tooltip opens the default file manager there.
   A pinned tooltip follows bar hover after a short dwell, a frozen one never
