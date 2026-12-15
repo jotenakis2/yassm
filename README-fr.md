@@ -127,7 +127,7 @@ son ordre ; la section Données choisit les sources échantillonnées.
 
 Le bouton qui ouvre les **Réglages** se choisit dans **Clics** (clic droit
 par défaut, clic gauche, ou double-clic gauche), tout comme le bouton
-d'épinglage de l'infobulle (clic du milieu par défaut, ou droit/gauche) ; le
+d'épinglage de l'infobulle (clic du milieu par défaut, ou droit/gauche/double-clic) ; le
 bouton des Réglages est prioritaire si les deux utilisent le même clic. Le
 bouton restant déclenche l'action du module. **Clics** ne liste que les modules
 présents dans la barre : en masquer un laisse sa cible en place, et la ligne
@@ -236,8 +236,9 @@ un bouton pause au milieu de la ligne de titre fige son affichage ; le même
 bouton reprend le direct. Quand l'infobulle est figée, cliquer sur un PID
 d'une table de processus ouvre une boîte de confirmation qui affiche le PID
 et la ligne de commande complète du processus, avec **TERM** (SIGTERM),
-**KILL** (SIGKILL) et **CANCEL**. Un processus de l'utilisateur reçoit le
-signal directement. Pour un processus d'un autre utilisateur, y compris root,
+**KILL** (SIGKILL) et **CANCEL**. Quand l'infobulle est figée, cliquer sur un point de
+montage de l'infobulle DISK ouvre le gestionnaire de fichiers par défaut à cet
+emplacement. Un processus de l'utilisateur reçoit le signal directement. Pour un processus d'un autre utilisateur, y compris root,
 le plugin passe par `pkexec kill -TERM <pid>` ou `pkexec kill -KILL <pid>` :
 polkit demande alors l'authentification et aucun `sudo` n'est utilisé. Si
 `pkexec` est refusé ou échoue, la boîte affiche l'erreur et la commande exacte
@@ -416,7 +417,9 @@ pour les piles de bureau par défaut.
   graphe. Sur le widget de bureau, la section utilisation est masquée quand les
   données étendues sont coupées, puisque le titre l'affiche déjà, et objets et
   pilote partagent une seule ligne ;
-- **Charge** : un graphe braille des cinq dernières minutes ; le bloc de
+- **Charge** : un graphe braille des cinq dernières minutes dont l'échelle part
+  de 0-100 %, passe à 120 % quand la charge atteint 100 %, puis à 150 % quand
+  elle atteint 120 %, sans jamais redescendre ni dépasser 150 % ; le bloc de
   données utilise les colonnes centrées du tableau de pression : 1 min, 5 min
   et 15 min en en-têtes, puis chaque moyenne de charge et son pourcentage
   normalisé CPU sur une même ligne (`0.2 → 2%`). Les données étendues (**Charge** dans Réglages → Infobulles de barre /
@@ -499,7 +502,8 @@ le journal des alertes quand deux écrans écrivent en même temps.
 
 | Infobulle | Séries | Échelle | Couleur |
 | --- | --- | --- | --- |
-| CPU, RAM, swap, charge, GPU | une | absolue 0-100 %, ou pic de la fenêtre | normale |
+| CPU, RAM, swap, GPU | une | absolue 0-100 %, ou pic de la fenêtre | normale |
+| Charge | une | paliers collants 100 %, puis 120 %, puis 150 % quand la charge atteint le plafond courant (ne redescend jamais) | normale |
 | Capteurs | capteur le plus chaud | 0–100 °C, ou le pic | normale |
 | Disque | lectures + écritures | logarithmique de 64 Kio/s à la puissance de deux suivante (défaut), ou linéaire | lectures normales, écritures empilées au-dessus, atténuées |
 | Réseau | descendant + montant | logarithmique (défaut) ou linéaire | descendant normal, montant empilé au-dessus, atténué |
@@ -605,12 +609,15 @@ quand c'est utile :
   boîtes ont la même largeur ; c'est le libellé qui compte, donc un
   périphérique qui revient sous
   un autre chemin hwmon reste masqué), **Montages** (les lignes listées dans l'infobulle Disque ; `/`
-  est toujours actif et le seul coché par défaut) et **Intervalles**
+  est toujours actif et le seul coché par défaut), **Intervalles**
   (échantillonnage rapide 1–5 s, lent 5–30 s, et la **Fenêtre d'historique**
-  gardée par les graphes : 5, 10 ou 15 min) ;
+  gardée par les graphes : 5, 10 ou 15 min) et **Décompte CPU** (CPU global
+  et CPU des processus choisissent chacun **Par machine** ou **Par cœur** ;
+  le CPU global est Par machine par défaut, le CPU des processus Par cœur) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
   l'ordre, croix pour retirer et + pour ajouter (dont **Tout ajouter** pour
-  ajouter tous les modules manquants) ; le segment NET unique ; puis
+  ajouter tous les modules manquants, et un glyphe **Réglages** réservé à la
+  barre, installé par défaut, dont le clic ouvre ce panneau, avec sa case **Pas de cadre pour le widget Réglages** quand Cadres est actif) ; le segment NET unique ; puis
   cadres, couleurs, fond des widgets, bordure, rayon des coins, espacements et
   écart icône/valeur,
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,

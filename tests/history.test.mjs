@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
+const graphSource = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
+    .replace(/^\.pragma library\s*/, "");
 const start = source.indexOf("    function restoreSeries(values, length, gap) {");
 const end = source.indexOf("    function applyCpuTimes(content) {");
 
@@ -43,6 +45,7 @@ function freshMetrics(bootId) {
         cpuHistory: [],
         memoryHistory: [],
         loadHistory: [],
+        loadGraphScale: 100,
         diskReadHistory: [],
         diskWriteHistory: [],
         netRxHistory: [],
@@ -65,7 +68,7 @@ function load(metrics) {
         gpuHistoryLength: metrics.gpuHistoryLength
     });
 
-    vm.runInContext(`${functions}\nthis.api = { restoreSeries, restoreHistories, applyPendingHistory };`, context);
+    vm.runInContext(`${graphSource}\nvar Graph = { loadScaleCeiling };\n${functions}\nthis.api = { restoreSeries, restoreHistories, applyPendingHistory };`, context);
 
     // The QML singleton calls its own functions through `metrics`, so the stub
     // needs them too.
@@ -88,6 +91,17 @@ console.log("same boot");
     check("series restored", metrics.cpuHistory.length, 300);
     check("newest sample on the right", metrics.cpuHistory[299], 42);
     check("history consumed", metrics.pendingHistory, null);
+}
+
+console.log("sticky load frame");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", series: { load: [120] } });
+    check("a restored 120 % peak sets the 150 % frame", metrics.loadGraphScale, 150);
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", series: { load: [20] } });
+    check("a later quiet restore keeps the frame", metrics.loadGraphScale, 150);
 }
 
 console.log("outage");

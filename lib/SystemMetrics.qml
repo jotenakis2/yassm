@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Networking
+import "Graph.js" as Graph
 
 // One sampler for the whole shell. Every bar widget instance reads this
 // singleton, so multi-monitor setups don't duplicate /proc reads or findmnt
@@ -116,6 +117,9 @@ Singleton {
     property real load5: 0
     property real load15: 0
     readonly property real loadPercent: Math.max(0, 100 * load1 / nproc)
+    // Sticky 100 / 120 / 150 % frame of the LOAD graph. It only steps up,
+    // once the live load reaches the current ceiling (150 % is the last step).
+    property int loadGraphScale: 100
 
     property real diskPercent: 0
     property var mounts: []
@@ -350,6 +354,7 @@ Singleton {
 
         if (!metrics.loadEnabled) {
             metrics.loadHistory = [];
+            metrics.loadGraphScale = 100;
         }
     }
 
@@ -1099,16 +1104,27 @@ Singleton {
         metrics.historyModules = modules || {};
     }
 
-    function pushHistory(name, value) {
+    // CPU percentages in the two accounting modes: "machine" is a share of
+    // every core (0-100 %), "core" counts 100 % per core. The stored metric
+    // stays per machine; callers convert only the displayed value.
+    function accountCpuPercent(value, mode) {
+        const number = Number(value) || 0;
+        const cores = Math.max(1, Number(metrics.nproc) || 1);
+
+        return mode === "core" ? number * cores : number;
+    }
+
+    function pushHistory(name, value, cap) {
         const entry = Number(value);
 
         if (!Number.isFinite(entry)) {
             return;
         }
 
+        const limit = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Number(cap) : 100;
         const history = (metrics[name] || []).slice();
 
-        history.push(Math.max(0, Math.min(100, entry)));
+        history.push(Math.max(0, Math.min(limit, entry)));
 
         while (history.length > metrics.historyLength) {
             history.shift();
@@ -1399,6 +1415,20 @@ Singleton {
 
             metrics[pairs[i][1]] = metrics.restoreSeries(values, historyLength, gap);
         }
+
+        // A kept LOAD history can carry peaks above 100 %: start the sticky
+        // frame at the highest one it reaches, not at the default 100 %.
+        let loadPeak = 0;
+
+        for (let i = 0; i < metrics.loadHistory.length; i++) {
+            const value = Number(metrics.loadHistory[i]);
+
+            if (Number.isFinite(value) && value > loadPeak) {
+                loadPeak = value;
+            }
+        }
+
+        metrics.loadGraphScale = Graph.loadScaleCeiling(loadPeak, metrics.loadGraphScale);
     }
 
     // Called once the boot id is known, so a history file read during startup
@@ -1712,9 +1742,13 @@ Singleton {
         metrics.load1 = Number(fields[0]) || 0;
         metrics.load5 = Number(fields[1]) || 0;
         metrics.load15 = Number(fields[2]) || 0;
-        // The graph plots the live one-minute value, capped at the machine's
-        // capacity so it reads like the other percentage graphs.
-        metrics.pushHistory("loadHistory", Math.min(100, metrics.loadPercent));
+        // The graph plots the live one-minute value on its sticky 100 / 120 /
+        // 150 % frame; the sample keeps the extra headroom up to 150 %, and
+        // the frame steps up once the load reaches its current ceiling.
+        const sample = Math.min(150, metrics.loadPercent);
+
+        metrics.loadGraphScale = Graph.loadScaleCeiling(sample, metrics.loadGraphScale);
+        metrics.pushHistory("loadHistory", sample, 150);
         metrics.updateAlertStates();
     }
 

@@ -42,6 +42,9 @@ Item {
     // turns this on.
     property bool pidClickEnabled: false
     signal pidClicked(string pid)
+    // Clicking a mountpoint in a frozen DISK tooltip opens the file manager.
+    property bool mountClickEnabled: false
+    signal mountClicked(string mount)
 
     FontMetrics {
         id: bodyMetrics
@@ -113,6 +116,10 @@ Item {
     readonly property string coreBarEndMark: "\u001F"
     readonly property string pidMark: "\uE000"
     readonly property string pidEndMark: "\uE001"
+    readonly property string mountMark: "\uE002"
+    readonly property string mountEndMark: "\uE003"
+    readonly property string legendMark: "\uE004"
+    readonly property string legendEndMark: "\uE005"
 
     readonly property string titleText: {
         const text = String(root.title);
@@ -160,7 +167,9 @@ Item {
             coreBar: false,
             valueText: false,
             packageText: false,
-            pid: false
+            pid: false,
+            mount: false,
+            legend: false
         };
         let buffer = "";
 
@@ -179,6 +188,8 @@ Item {
                 coreBar: state.coreBar,
                 package: state.packageText,
                 pid: state.pid,
+                mount: state.mount,
+                legend: state.legend,
                 value: isValue === true,
                 unit: isUnit === true
             });
@@ -199,6 +210,12 @@ Item {
                 return;
             }
 
+            // A mountpoint stays one label run, clickable when frozen.
+            if (state.mount) {
+                push(chunk, false, false);
+                return;
+            }
+
             if (state.valueText) {
                 push(chunk, true, false);
                 return;
@@ -207,6 +224,12 @@ Item {
             // The axis is one string: its numbers are part of the scale, not
             // readings to tint, so it is never split into value and unit runs.
             if (state.axis) {
+                push(chunk, false, false);
+                return;
+            }
+
+            // The graph legend (scale and peak captions) is one run too.
+            if (state.legend) {
                 push(chunk, false, false);
                 return;
             }
@@ -276,8 +299,12 @@ Item {
         toggle[root.packageEndMark] = ["packageText", false];
         toggle[root.pidMark] = ["pid", true];
         toggle[root.pidEndMark] = ["pid", false];
+        toggle[root.mountMark] = ["mount", true];
+        toggle[root.mountEndMark] = ["mount", false];
         toggle[root.axisMark] = ["axis", true];
         toggle[root.axisEndMark] = ["axis", false];
+        toggle[root.legendMark] = ["legend", true];
+        toggle[root.legendEndMark] = ["legend", false];
         toggle[root.coreValueMark] = ["coreValue", true];
         toggle[root.coreValueEndMark] = ["coreValue", false];
         toggle[root.coreBarMark] = ["coreBar", true];
@@ -312,7 +339,7 @@ Item {
             return true;
         }
 
-        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.coreValueMark, root.coreBarMark, root.pidMark];
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.legendMark, root.coreValueMark, root.coreBarMark, root.pidMark, root.mountMark];
 
         for (let i = 0; i < markers.length; i++) {
             if (source.indexOf(markers[i]) >= 0) {
@@ -489,7 +516,9 @@ Item {
                                 runCoreBar: false,
                                 runUnit: false,
                                 runPackage: false,
-                                runPid: false
+                                runPid: false,
+                                runMount: false,
+                                runLegend: false
                             });
                         }
 
@@ -507,6 +536,8 @@ Item {
                         runModel.setProperty(i, "runUnit", next[i].unit === true);
                         runModel.setProperty(i, "runPackage", next[i].package === true);
                         runModel.setProperty(i, "runPid", next[i].pid === true);
+                        runModel.setProperty(i, "runMount", next[i].mount === true);
+                        runModel.setProperty(i, "runLegend", next[i].legend === true);
                     }
                 }
 
@@ -552,6 +583,8 @@ Item {
                             required property bool runUnit
                             required property bool runPackage
                             required property bool runPid
+                            required property bool runMount
+                            required property bool runLegend
 
                             textFormat: Text.PlainText
                             text: runText
@@ -562,6 +595,7 @@ Item {
                             color: runCritical ? Yassm.Roles.color("critical", root.surface)
                                 : runHeader ? Yassm.Roles.color("header", root.surface)
                                 : runSmall ? Yassm.Roles.color("small", root.surface)
+                                : runLegend ? Yassm.Roles.color("legend", root.surface)
                                 : runAxis ? Yassm.Roles.color("axis", root.surface)
                                 : runCoreBar ? Yassm.Roles.color("coreBar", root.surface)
                                 : runCoreValue ? Yassm.Roles.color("coreValue", root.surface)
@@ -584,13 +618,18 @@ Item {
                                 anchors.fill: parent
                                 anchors.topMargin: -Style.space(2)
                                 anchors.bottomMargin: -Style.space(2)
-                                enabled: root.pidClickEnabled && runPid && runText.trim() !== ""
+                                enabled: ((root.pidClickEnabled && runPid) || (root.mountClickEnabled && runMount)) && runText.trim() !== ""
                                 hoverEnabled: enabled
                                 acceptedButtons: Qt.LeftButton
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
 
                                 onClicked: function (mouse) {
-                                    root.pidClicked(runText.trim());
+                                    if (runPid) {
+                                        root.pidClicked(runText.trim());
+                                    } else if (runMount) {
+                                        root.mountClicked(runText.trim());
+                                    }
+
                                     mouse.accepted = true;
                                 }
                             }

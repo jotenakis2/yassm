@@ -63,8 +63,12 @@ QtObject {
     readonly property string packageEndMark: "\u001A"
     // Everything in a graph that is not the braille plot: the scale, the peak
     // and the minute ruler. One marker for the whole line, one theme role.
+    // Time ruler ticks and their -Nm / 0 labels stay the axis type.
     readonly property string axisMark: "\u0015"
     readonly property string axisEndMark: "\u0016"
+    // Scale and peak captions in the graph corners have their own type.
+    readonly property string legendMark: "\uE004"
+    readonly property string legendEndMark: "\uE005"
     // A graph row: centred like a section title but typed as the plot.
     readonly property string plotMark: "\u001B"
     // Marks the time ruler that stands in for the zero axis in a mirrored
@@ -78,6 +82,10 @@ QtObject {
     // Private-use markers keep the control-character space untouched.
     readonly property string pidMark: "\uE000"
     readonly property string pidEndMark: "\uE001"
+    // A mountpoint run: clickable in a frozen DISK tooltip to open the
+    // default file manager at that path.
+    readonly property string mountMark: "\uE002"
+    readonly property string mountEndMark: "\uE003"
 
     function content(segment, withProcesses) {
         if (!segment) {
@@ -171,7 +179,7 @@ QtObject {
                 continue;
             }
 
-            if (character < " " || character === pidMark || character === pidEndMark) {
+            if (character < " " || (character >= "\uE000" && character <= "\uE005")) {
                 continue;
             }
 
@@ -212,6 +220,9 @@ QtObject {
     function labelRun(text) {
         return labelMark + text + labelEndMark;
     }
+    function mountRun(text) {
+        return mountMark + labelRun(text) + mountEndMark;
+    }
     function packageRun(text) {
         return packageMark + text + packageEndMark;
     }
@@ -233,7 +244,7 @@ QtObject {
         const totalRamKb = Number(Yassm.SystemMetrics.memoryTotalKb);
         const format = function (value) {
             if (!memory) {
-                return value.toFixed(1) + "%";
+                return globalCpuPercent(value).toFixed(1) + "%";
             }
 
             return (totalRamKb > 0 ? 100 * value / totalRamKb : 0).toFixed(1) + "%";
@@ -321,7 +332,9 @@ QtObject {
             }
 
             const peakText = peakValueText !== "" ? Yassm.I18n.t("graph.max") + " " + peakValueText : "";
-            const scaleLabel = sign + (scaleLabelText === undefined ? scaleText : scaleLabelText);
+            // The scale sits on the bubble's left edge: drop the column
+            // padding graphScaleText keeps for aligned numeric fields.
+            const scaleLabel = sign + String(scaleLabelText === undefined ? scaleText : scaleLabelText).replace(/^\s+/, "");
             const mark = suffix === undefined ? "" : suffix;
 
             return peakText !== ""
@@ -339,7 +352,7 @@ QtObject {
                 ? captionFor("+", graph.upPeak === undefined ? graph.peakValue : graph.upPeak, upScaleText, " " + topMark)
                 : captionFor("", graph.peakValue);
 
-            lines.splice(index + offset, 0, centeredMark + axisMark + topCaption + axisEndMark);
+            lines.splice(index + offset, 0, centeredMark + legendMark + topCaption + legendEndMark);
             offset += 1;
         }
 
@@ -364,7 +377,7 @@ QtObject {
             // The lower half gets its own signed caption and download peak.
             const bottomCaption = captionFor("-", graph.downPeak === undefined ? graph.peakValue : graph.downPeak, downScaleText, " " + bottomMark);
 
-            lines.splice(index + offset + graph.length + 1, 0, centeredMark + axisMark + bottomCaption + axisEndMark);
+            lines.splice(index + offset + graph.length + 1, 0, centeredMark + legendMark + bottomCaption + legendEndMark);
             lines.splice(index + offset + graph.length + 2, 0, "");
         } else {
             lines.splice(index + offset + graph.length, 0, centeredMark + axisMark + graphTicks(visibleWidth) + axisEndMark);
@@ -651,14 +664,20 @@ QtObject {
         return out;
     }
 
-    // The process snapshots store each process as a share of the whole
-    // machine (100 % = every core). The process table and the LOAD top list
-    // read them per core instead, the way top does: one thread that saturates
-    // a core reads 100 %, not 100 / cores.
-    function perCorePercent(value) {
-        const cores = Math.max(1, Number(Yassm.SystemMetrics.nproc) || 1);
+    // CPU accounting: per machine values are shares of every core (0-100 %);
+    // per core values give 100 % to one core, so a busy multi-threaded process
+    // or a whole machine at full tilt can pass 100 %. The stored snapshots
+    // stay per machine; only the displayed percentages are converted.
+    function globalCpuPercent(value) {
+        const mode = ctx.globalCpuAccounting === "core" ? "core" : "machine";
 
-        return Number(value || 0) * cores;
+        return Yassm.SystemMetrics.accountCpuPercent(value, mode);
+    }
+
+    function processCpuPercent(value) {
+        const mode = ctx.processCpuAccounting === "machine" ? "machine" : "core";
+
+        return Yassm.SystemMetrics.accountCpuPercent(value, mode);
     }
 
     // The PID cell is seven characters in the small font: the column is the
@@ -673,7 +692,7 @@ QtObject {
         return pidMark + smallMark + text.padStart(7) + smallEndMark + pidEndMark;
     }
 
-    function processTable(entries, memory, valueColumn) {
+    function processTable(entries, memory, valueColumn, valueBuilder, forceOwner) {
         const nameColumn = 15;
         // Eight cells: the accounts people run fit (mbanjieu is exactly
         // eight), and a long system account is clipped with an ellipsis.
@@ -683,12 +702,12 @@ QtObject {
         const pidColumn = 7;
         const pidCells = Math.ceil(pidColumn * (Number(model.smallRatio) || 0.78));
         let valueWidth = 0;
-        let hasOwner = false;
+        let hasOwner = forceOwner === true;
         const rows = [];
 
         for (let i = 0; i < entries.length; i++) {
             const name = safeText(entries[i].name);
-            const value = memory ? Yassm.Format.formatKib(entries[i].value) : perCorePercent(entries[i].value).toFixed(1) + "%";
+            const value = valueBuilder ? valueBuilder(entries[i]) : (memory ? Yassm.Format.formatKib(entries[i].value) : processCpuPercent(entries[i].value).toFixed(1) + "%");
             const owner = entries[i].uid === undefined ? "" : safeText(Yassm.SystemMetrics.userName(entries[i].uid));
 
             valueWidth = Math.max(valueWidth, value.length);
@@ -712,6 +731,18 @@ QtObject {
             // pidCells rather than pidColumn.
             rowWidth: pidCells + 2 + nameColumn + 2 + (Number(valueColumn) || 10) + (hasOwner ? 2 + ownerColumn : 0)
         };
+    }
+
+    // The DISK table uses the same PID / Process / value / User grid as CPU
+    // and RAM; its value cell carries the fixed-width read and write rates.
+    function diskProcessTable(entries) {
+        const valueWidth = 28;
+        const table = processTable(entries || [], false, valueWidth, function (entry) {
+            return "R" + Yassm.Format.formatRateField(entry.read / 1024) + "  W" + Yassm.Format.formatRateField(entry.write / 1024);
+        }, true);
+
+        table.valueWidth = Math.max(table.valueWidth, valueWidth);
+        return table;
     }
 
     function appendTableRows(lines, table, nameWidth, valueWidth, floorWidth) {
@@ -778,7 +809,10 @@ QtObject {
                     }
                 }
 
-                if (code < 0x0020 || code === 0xE000 || code === 0xE001) {
+                // Skip control markers and the private-use run markers (PID
+                // E000/E001, mountpoint E002/E003, graph legend E004/E005):
+                // none is a visible cell.
+                if (code < 0x0020 || (code >= 0xE000 && code <= 0xE005)) {
                     continue;
                 }
 
@@ -1030,7 +1064,7 @@ QtObject {
                 // Section titles become a dim rule across the bubble, like the
                 // alerts report's sections. The graph rows (braille) and its
                 // axis stay centred: they are the plot, not a title.
-                const plotted = line.startsWith(plotMark) || body.indexOf(rulerMark) >= 0 || body.startsWith(axisMark) || /^[\u2800-\u28FF]/.test(body);
+                const plotted = line.startsWith(plotMark) || body.indexOf(rulerMark) >= 0 || body.startsWith(axisMark) || body.startsWith(legendMark) || /^[\u2800-\u28FF]/.test(body);
 
                 if (body.indexOf(rulerMark) >= 0 || body.indexOf("╵") >= 0) {
                     const mirror = body.indexOf(rulerMark) >= 0;
@@ -1051,21 +1085,27 @@ QtObject {
                         const historySeconds = sampler && Number(sampler.historySeconds) > 0 ? Number(sampler.historySeconds) : 300;
                         const leftLabel = "-" + Math.round(historySeconds / 60) + "m";
 
-                        for (let i = 0; i < leftLabel.length; i++) {
-                            ruler[i] = leftLabel[i];
+                        // Ticks stay aligned with the plot columns above. The
+                        // time labels sit beside the first and last tick with
+                        // exactly one space, instead of at the block margins.
+                        for (let i = 0; i < axisText.length; i++) {
+                            if (axisText[i] !== " " && offset + i < width) {
+                                ruler[offset + i] = axisText[i];
+                            }
                         }
 
-                        ruler[width - 1] = "0";
+                        const leftStart = offset - 1 - leftLabel.length;
 
-                        for (let i = 0; i < axisText.length; i++) {
-                            const column = offset + i;
-
-                            // Keep one blank cell after the label: a longer
-                            // "-10m" would otherwise touch the plot's edge
-                            // tick, and the label can never overwrite "0".
-                            if (axisText[i] !== " " && column > leftLabel.length && column < width - 1) {
-                                ruler[column] = axisText[i];
+                        if (leftStart >= 0) {
+                            for (let i = 0; i < leftLabel.length; i++) {
+                                ruler[leftStart + i] = leftLabel[i];
                             }
+                        }
+
+                        const rightStart = offset + graphWidth + 1;
+
+                        if (rightStart < width) {
+                            ruler[rightStart] = "0";
                         }
 
                         return head + ruler.join("") + axisEndMark;
@@ -1080,8 +1120,11 @@ QtObject {
                 // margins, not to the plot: the scale starts at the left edge,
                 // `max …` ends at the right one, and either may run over the
                 // graph when the labels are long. The block width is unchanged.
-                if (body.indexOf(axisMark) >= 0) {
-                    const axisText = body.replace(axisMark, "").replace(axisEndMark, "");
+                if (body.indexOf(axisMark) >= 0 || body.indexOf(legendMark) >= 0) {
+                    const legend = body.indexOf(legendMark) >= 0;
+                    const mark = legend ? legendMark : axisMark;
+                    const endMark = legend ? legendEndMark : axisEndMark;
+                    const axisText = body.replace(axisMark, "").replace(axisEndMark, "").replace(legendMark, "").replace(legendEndMark, "");
                     const at = axisText.lastIndexOf("max");
 
                     if (at > 0) {
@@ -1089,12 +1132,12 @@ QtObject {
                         const peak = axisText.slice(at);
 
                         if (scale !== "" && width >= scale.length + 1 + peak.length) {
-                            return prefix + axisMark + scale.padEnd(Math.max(scale.length + 1, width - peak.length)) + peak + axisEndMark;
+                            return prefix + mark + scale.padEnd(Math.max(scale.length + 1, width - peak.length)) + peak + endMark;
                         }
                     }
 
                     if (axisText !== "" && width >= axisText.length) {
-                        return prefix + axisMark + axisText.padEnd(width) + axisEndMark;
+                        return prefix + mark + axisText.padEnd(width) + endMark;
                     }
                 }
 
@@ -1186,10 +1229,10 @@ QtObject {
         const usage = [centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.usage")];
         // The process rows are the widest part of the extended bar tooltip: the
         // IO and usage values right-align on that width (and on the graph,
-        // whichever is wider), so no row stops short of the block edge.
-        const nameWidth = 15;
-        const rateWidth = 12;
-        const processWidth = nameWidth + rateWidth * 2 + 6;
+        // whichever is wider), so no row stops short of the block edge. DISK
+        // uses the same PID / Process / value / User grid as CPU and RAM.
+        const diskTable = withProcesses ? diskProcessTable(ctx.diskProcesses || []) : null;
+        const processWidth = diskTable ? diskTable.rowWidth : 0;
         const usageNatural = targetWidth + 2 + usedWidth + 3 + totalWidth + 1 + percentWidth;
         const usageFloor = Math.max(usageNatural, graphBlockWidth(), ctx.showExtended && withProcesses ? processWidth : 0, Number(ctx.mountsWidth) || 0);
         // One target for the IO row, the mount rows and the pressure table:
@@ -1255,9 +1298,10 @@ QtObject {
             }
         } else {
             // Bar tooltip: the mount at the left edge, the group on the same
-            // column as the IO rates and the pressure table.
+            // column as the IO rates and the pressure table. The mountpoint
+            // is a clickable run in a frozen tooltip.
             for (let i = 0; i < rows.length; i++) {
-                usage.push(spreadCells(labelRun(rows[i].target), mountValueGroup(rows[i]), diskFloor));
+                usage.push(spreadCells(mountRun(rows[i].target), mountValueGroup(rows[i]), diskFloor));
             }
         }
 
@@ -1286,31 +1330,24 @@ QtObject {
             }
 
             if (withProcesses) {
+                const diskTableFloor = Math.max(diskFloor, diskTable.rowWidth, linesFloor(lines));
+
                 lines.push("");
                 lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc_user"));
+                appendTableHeader(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, Yassm.I18n.t("row.io"), diskTableFloor);
 
-                // Same fixed 12-character rate field as the NET tooltip, so the
-                // unit stays put when a process crosses a unit or gains a digit.
-                // name + "  R" + rate + "  W" + rate. The widths are defined
-                // with the usage rows, which align on the same column.
-
-                if (ctx.diskProcesses.length === 0) {
+                if (diskTable.rows.length === 0) {
                     // Keep the row width so the bubble does not shrink when the
                     // last active process goes idle. Non-breaking spaces are not
                     // trimmed from the end of the line. Dimmed like the kernel
                     // row: there is nothing to report right now.
-                    lines.push(smallMark + Yassm.I18n.t("common.no_io").padEnd(processWidth + 1, "\u00A0") + smallEndMark);
-                } else {
-                    for (let i = 0; i < ctx.diskProcesses.length; i++) {
-                        const entry = ctx.diskProcesses[i];
-                        const safeName = safeText(entry.name);
-                        const name = safeName.length > nameWidth ? safeName.slice(0, nameWidth - 1) + "…" : safeName;
+                    const empty = Yassm.I18n.t("common.no_io");
+                    const blank = "\u00A0";
 
-                        // Trailing NBSP: Qt drops trailing spaces when measuring a
-                        // line, so without it a short rate narrowed the whole bubble
-                        // once real data replaced the "No I/O" placeholder.
-                        lines.push(name.padEnd(nameWidth) + "  R" + Yassm.Format.formatRateField(entry.read / 1024) + "  W" + Yassm.Format.formatRateField(entry.write / 1024) + "\u00A0");
-                    }
+                    lines.push(pidField(0) + "  " + smallMark + empty + blank.repeat(Math.max(0, diskTable.nameWidth - empty.length)) + smallEndMark
+                        + "  " + blank.repeat(diskTable.valueWidth) + "  " + blank.repeat(diskTable.ownerWidth));
+                } else {
+                    appendTableRows(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, diskTableFloor);
                 }
             }
         }
@@ -1325,7 +1362,7 @@ QtObject {
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
         const visible = function (text) {
-            return text.replace(/[\u0001-\u001F]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "_").length;
+            return visibleCells(text);
         };
         let width = visible(Yassm.I18n.t("title.disk"));
 
@@ -1630,6 +1667,13 @@ QtObject {
             return tempTooltip(withProcesses, ctx);
         }
 
+        if (key === "settings") {
+            const version = String(ctx.pluginVersion || "").trim();
+            const line = version !== "" ? Yassm.I18n.t("settings.version") + " " + version : Yassm.I18n.t("common.unknown");
+
+            return tooltipBlock("YASSM", line);
+        }
+
         return "";
     }
 
@@ -1662,7 +1706,9 @@ QtObject {
             columns.push({
                 label: Yassm.I18n.t("title.cpu"),
                 format: percent,
-                values: Stats.minuteAverages(metrics.cpuHistory, fast, minutes)
+                values: Stats.minuteAverages(metrics.cpuHistory, fast, minutes).map(function (value) {
+                    return value === null ? null : globalCpuPercent(value);
+                })
             });
         }
 
@@ -1940,7 +1986,7 @@ QtObject {
         if (ctx.loadOtherCpu === true) {
             otherRows.push({
                 label: Yassm.I18n.t("title.cpu"),
-                value: Math.round(Number(metrics.cpuPercent) || 0) + "%"
+                value: Math.round(Number(globalCpuPercent(metrics.cpuPercent)) || 0) + "%"
             });
         }
 
@@ -2052,7 +2098,7 @@ QtObject {
             lines.push(statsLines[i]);
         }
 
-        insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), 0, false, undefined, undefined, undefined, "%", undefined, undefined, Math.max(loadFloor, Number(blockWidthChars) || 0));
+        insertGraph(lines, loadGraphAt, Yassm.SystemMetrics.loadHistory, Yassm.I18n.t("title.load"), Yassm.SystemMetrics.loadGraphScale, false, undefined, undefined, undefined, "%", undefined, undefined, Math.max(loadFloor, Number(blockWidthChars) || 0));
 
         return tooltipBlock(Yassm.I18n.t("title.load"), lines.join("\n"));
     }
@@ -2417,7 +2463,7 @@ QtObject {
         }
 
         const showKernel = ctx.showExtended;
-        const kernelValue = showKernel ? metrics.kernelPercent.toFixed(1) + "%" : "";
+        const kernelValue = showKernel ? globalCpuPercent(metrics.kernelPercent).toFixed(1) + "%" : "";
         const nameWidth = 15;
         // 1200.0% is seven cells on a 12-core machine: the value column must
         // fit the per-core figure of a process using every core.
@@ -2445,7 +2491,16 @@ QtObject {
             }
         }
 
-        insertGraph(lines, graphAt, Yassm.SystemMetrics.cpuHistory, Yassm.I18n.t("title.cpu"), 0, false, undefined, undefined, undefined, "%");
+        const cpuHistory = ctx.globalCpuAccounting === "core"
+            ? (metrics.cpuHistory || []).map(function (value) {
+                return globalCpuPercent(value);
+            })
+            : metrics.cpuHistory;
+        const cpuFixedScale = ctx.globalCpuAccounting === "core" && ctx.graphScale !== "auto"
+            ? Math.max(1, Number(metrics.nproc) || 1) * 100
+            : 0;
+
+        insertGraph(lines, graphAt, cpuHistory, Yassm.I18n.t("title.cpu"), cpuFixedScale, false, undefined, undefined, undefined, "%");
 
         return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), cpuMinWidth);
     }
@@ -3277,7 +3332,7 @@ QtObject {
                 icon: ctx.iconCpu,
                 title: Yassm.I18n.t("head.cpu"),
                 label: Yassm.I18n.t("alerts.cpu_label"),
-                value: Math.round(metrics.cpuPercent) + "%"
+                value: Math.round(globalCpuPercent(metrics.cpuPercent)) + "%"
             });
         }
 

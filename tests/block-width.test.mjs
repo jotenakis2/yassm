@@ -42,7 +42,7 @@ const dimMark = "\u0004";
 const dimEndMark = "\u0005";
 const smallMark = "\u0006";
 const smallEndMark = "\u0007";
-const plain = (line) => line.replace(/[\u0001-\u0012\u0013\u0014\u0016-\u001F]/g, "");
+const plain = (line) => line.replace(/[\u0001-\u0012\u0013\u0014\u0016-\u001F\uE004\uE005]/g, "");
 const visible = (line) => plain(line).length;
 
 function build(blockWidthChars, ruleStyle, historySeconds) {
@@ -58,25 +58,46 @@ function build(blockWidthChars, ruleStyle, historySeconds) {
         smallEndMark: smallEndMark,
         pidMark: "\uE000",
         pidEndMark: "\uE001",
+        mountMark: "\uE002",
+        mountEndMark: "\uE003",
         rightMark: "\u000E",
         plotMark: "\u001B",
         rulerMark: "\u000D",
         axisMark: "\u0015",
         axisEndMark: "\u0016",
+        legendMark: "\uE004",
+        legendEndMark: "\uE005",
         normalMark: "\u0013",
         normalEndMark: "\u0014",
         Yassm: { ThemePalette: { smallRatio: 0.78 }, SystemMetrics: { historySeconds: historySeconds || 300 } }
     });
 
-    vm.runInContext(`${functions}\nthis.api = { tooltipBlock };`, context);
+    vm.runInContext(`${functions}\nthis.api = { tooltipBlock, visibleCells };`, context);
 
-    return context.api.tooltipBlock;
+    const tooltipBlock = context.api.tooltipBlock;
+    tooltipBlock.visibleCells = context.api.visibleCells;
+
+    return tooltipBlock;
 }
 
 // A narrow block as the GPU bubble builds it on the desktop: a graph section
 // title (not a braille glyph, or the line reads as the plot) over the plot.
 const graphLine = "⣿".repeat(30);
 const narrowBody = `${centeredMark}\uF0A1 tendance ↘\n${graphLine}`;
+
+console.log("marker width");
+{
+    // The private-use PID markers are layout metadata, not visible cells: a
+    // width probe that counts them feeds the extra cells back into the next
+    // measurement and grows the DISK tooltip forever.
+    const measure = build(0).visibleCells;
+    const pidLine = `\uE000  12345\uE001`;
+
+    check("visibleCells ignores the PID markers", measure(pidLine), 7);
+    check("visibleCells ignores the mountpoint markers", measure("\uE002/boot\uE003"), 5);
+    check("visibleCells ignores the full private-use run range", measure("\uE005/boot\uE000"), 5);
+    check("visibleCells keeps control markers invisible", measure("\u0004abc\u0005"), 3);
+}
 
 console.log("natural width");
 {
@@ -117,26 +138,44 @@ console.log("minute ruler");
     const ticks = "╵" + " ".repeat(34) + "╵";
     const ruler = `${centeredMark}\u0015${ticks}\u0016`;
     const lines = build(44)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
+    const text = plain(lines[2]);
 
-    check("no rule on the axis", plain(lines[2]).indexOf("╌"), -1);
-    check("scale label starts in the margin", plain(lines[2]).indexOf("-5m"), 1);
-    check("zero label ends in the margin", plain(lines[2]).endsWith("0"), true);
-    check("ticks stay on the plot", (plain(lines[2]).match(/╵/g) || []).length, 2);
+    check("no rule on the axis", text.indexOf("╌"), -1);
+    check("scale label sits beside the first tick", text.indexOf("-5m"), 1);
+    check("one space between the label and first tick", text[5], "╵");
+    check("one space between the last tick and zero", text.lastIndexOf("0"), 42);
+    check("the last tick is one cell before zero", text[40], "╵");
+    check("ticks stay on the plot", (text.match(/╵/g) || []).length, 2);
     check("axis keeps its own type", lines[2].includes("\u0015") && lines[2].includes("\u0016"), true);
 }
 
 console.log("narrow graph block");
 {
-    // The bar CPU bubble is only as wide as its content; the ruler still
-    // keeps its labels in the margins, like the desktop bubble.
     const ticks = "╵" + " ".repeat(34) + "╵";
     const ruler = `${centeredMark}\u0015${ticks}\u0016`;
     const lines = build(36)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
     const text = plain(lines[2]);
 
-    check("the block reserves the ruler margins", text.lastIndexOf("0"), 44);
-    check("the label sits in the margin", text.indexOf("-5m"), 1);
+    check("the block reserves the ruler margins", text.lastIndexOf("0"), 42);
+    check("the label sits beside the first tick", text.indexOf("-5m"), 1);
     check("the plot keeps its width", (text.match(/╵/g) || []).length, 2);
+}
+
+console.log("wide block ruler");
+{
+    // A wider bubble (tables, process rows) must not leave the time labels
+    // stranded at the block margins: they follow the plot ticks, one space
+    // from each end tick.
+    const ticks = "╵" + " ".repeat(34) + "╵";
+    const ruler = `${centeredMark}\u0015${ticks}\u0016`;
+    const lines = build(80)("GPU", `${centeredMark}\uF0A1 tendance ↘\n${ruler}`).split("\n");
+    const text = plain(lines[2]);
+    const label = text.indexOf("-5m");
+    const firstTick = text.indexOf("╵");
+
+    check("label does not stick to the block margin", label > 1, true);
+    check("still exactly one space from the first tick", firstTick - (label + 3), 1);
+    check("zero is exactly one space from the last tick", text.lastIndexOf("0") - text.lastIndexOf("╵"), 2);
 }
 
 console.log("longer window label");
@@ -148,11 +187,22 @@ console.log("longer window label");
     const lines = build(44, undefined, 600)("GPU", `${centeredMark}\uF0A1 tendance \u2198\n${ruler}`).split("\n");
     const text = plain(lines[2]);
 
-    check("ten-minute label starts at the block edge", text.indexOf("-10m"), 1);
-    check("ten-minute label leaves a blank cell", text[5], " ");
+    check("ten-minute label sits beside the first tick", text.indexOf("-10m"), 1);
+    check("ten-minute label leaves one blank cell", text[5], " ");
     check("the first tick is kept", text[6], "\u2575");
     check("the next tick keeps the five-minute rhythm", text[9], "\u2575");
-    check("the block grows by two cells for the longer label", text.lastIndexOf("0"), 46);
+    check("zero follows the last tick by one space", text.lastIndexOf("0"), 43);
+    check("the block grows by two cells for the longer label", text.length, 47);
+}
+
+console.log("graph legend caption");
+{
+    const caption = `${centeredMark}\uE00435 W${" ".repeat(22)}max 33 W\uE005`;
+    const lines = build(40)("POWER", caption).split("\n");
+    const text = plain(lines[1]);
+
+    check("the scale starts at the block edge", text.indexOf("35 W"), 0);
+    check("the legend line reaches the block width", visible(lines[1]), 40);
 }
 
 console.log("plain lines");

@@ -1,0 +1,30 @@
+# Instructions agents — YASSM
+
+## Pièges connus
+
+### Largeur d'infobulle auto-référente (incident DISK)
+
+Ne jamais mesurer une ligne d'infobulle avec une fonction ad hoc qui compte
+les marqueurs internes (`\u0001-\u001F`, `\uE000`/`\uE001` pour les PID,
+`\uE002`/`\uE003` pour les points de montage, `\uE004`/`\uE005` pour la
+légende du graphe) comme des cellules visibles. Dans `mountsTooltip`, la largeur calculée est réinjectée
+dans `ctx.mountsWidth`, qui élargit le bloc au rebuild suivant : chaque marqueur
+compté en trop fait grossir l'infobulle à chaque évaluation (l'infobulle DISK
+est devenue démesurément large).
+
+Règles à garder :
+
+- mesurer avec `visibleCells()` (ou une fonction qui l'appelle) partout où une
+  largeur de ligne est comparée ou renvoyée vers `mountsWidth`/`powerWidth` ;
+- ne jamais réinjecter une largeur dans le calcul de cette même largeur si la
+  mesure dépend d'une représentation différente de ce qui est affiché ; vérifier
+  que `largeur(mesure(ligne)) == largeur(visibleCells(ligne))` au rebuild ;
+- les marqueurs de mise en page (contrôle C0, PID `\uE000`/`\uE001`, points de
+  montage `\uE002`/`\uE003`, légende `\uE004`/`\uE005`) doivent être ignorés
+  par **toute** mesure de largeur (`visibleCells`, `linesFloor`, etc.) ; tout
+  nouveau marqueur private-use doit être ajouté à ces deux fonctions et aux
+  tests ;
+- garder les gardes de régression : `tests/block-width.test.mjs` vérifie que
+  `visibleCells` ignore les marqueurs PID/contrôle, et
+  `tests/regressions.test.mjs` vérifie que `mountsTooltip` utilise
+  `visibleCells(text)` pour mesurer sa largeur.

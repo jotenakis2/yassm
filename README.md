@@ -122,8 +122,8 @@ the Data checklist chooses which sources are sampled.
 
 The button that opens **Settings** is configurable in **Clicks** (right by
 default, left, or a left double-click), and so is the tooltip pin button
-(middle by default, or right/left); the Settings button wins if both use the
-same click. The remaining button triggers the module action. **Clicks** lists
+(middle by default, or right/left/double-click); the Settings button wins if
+both use the same click. The remaining button triggers the module action. **Clicks** lists
 only the modules on the bar: hiding one leaves its target in place and the row
 returns with the module. Every target can be changed per module in **Clicks**
 (preset, installed app, custom command that
@@ -219,7 +219,8 @@ state, and a second press releases it. On a pinned tooltip, a pause button
 centred on the title row freezes its display; the same button resumes live
 updates. While frozen, clicking a PID in a process table opens a confirmation
 dialog showing the PID and the process's full command line, with **TERM**
-(SIGTERM), **KILL** (SIGKILL) and **CANCEL**. A process owned by the current
+(SIGTERM), **KILL** (SIGKILL) and **CANCEL**. While frozen, clicking a mountpoint in the DISK
+tooltip opens the default file manager at that mountpoint. A process owned by the current
 user is signalled directly. For another user's process, including root, the
 plugin runs `pkexec kill -TERM <pid>` or `pkexec kill -KILL <pid>`: polkit
 asks for authorisation and `sudo` is never used. If `pkexec` is refused or
@@ -380,7 +381,9 @@ stacks by default.
   line, spanning the graph width. On the desktop widget the usage section is
   omitted when extended data is off, since the title already shows it, and
   objects and driver share one line at the widget edges;
-- **Load**: a braille graph; the data block uses the pressure
+- **Load**: a braille graph whose frame starts at 0-100 %, steps up to 120 %
+  once the load reaches 100 %, then to 150 % once it reaches 120 %, and never
+  steps back down or past 150 %; the data block uses the pressure
   table's centred columns: 1 min, 5 min and 15 min are the headers, with each
   load average and its CPU-normalised percentage on the same row
   (`0.2 → 2%`). Extended data
@@ -450,7 +453,8 @@ per surface).
 
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
-| CPU, RAM, swap, load, GPU | one | absolute 0-100 %, or the peak of the window | normal |
+| CPU, RAM, swap, GPU | one | absolute 0-100 %, or the peak of the window | normal |
+| Load | one | sticky 100 %, then 120 %, then 150 % when the load reaches the current ceiling (never steps down) | normal |
 | Sensors | hottest sensor | 0–100 °C, or the peak | normal |
 | Disk | reads + writes | logarithmic from 64 KiB/s to the next power of two (default), or linear | reads normal, writes stacked on top and dimmed |
 | Network | download + upload | logarithmic (default) or linear | download normal, upload stacked on top and dimmed |
@@ -552,10 +556,13 @@ groups, one open at a time, with collapsible sub-sections where useful:
   unit, so hiding it also covers a device that comes back under a new hwmon
   path), **Mounts** (the
   rows listed in the DISK tooltip; `/` is always on and the only one on by
-  default) and **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s,
-  and the **History window** the graphs keep: 5, 10 or 15 min);
+  default), **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s,
+  and the **History window** the graphs keep: 5, 10 or 15 min) and **CPU
+  accounting** (Global CPU and Process CPU each choose **Per machine** or
+  **Per core**; Global CPU defaults to Per machine, Process CPU to Per core);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
-  + to add (including **Add all** to append every missing module); the single NET segment; then boxes, colors, widget background,
+  + to add (including **Add all** to append every missing module, and a
+  bar-only **Settings** glyph, installed by default, whose click opens this panel, with its own **No box for settings widget** option when Boxes is on); the single NET segment; then boxes, colors, widget background,
   border width, corner radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and stays visible whatever **Adaptive colors** is set to);

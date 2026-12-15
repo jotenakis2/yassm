@@ -13,11 +13,11 @@ const source = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
 const context = vm.createContext({});
 
 vm.runInContext(
-    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks };`,
+    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks };`,
     context,
 );
 
-const { historyTrend, trendArrow, rateCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks } = context.api;
+const { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks } = context.api;
 
 let failures = 0;
 
@@ -75,6 +75,17 @@ check("on a power of two", rateCeiling(1024), 1024);
 check("just above a power of two", rateCeiling(1025), 2048);
 check("between two powers", rateCeiling(900), 1024);
 check("a small burst", rateCeiling(300), 512);
+
+console.log("load ceiling");
+check("stays at 100 under the capacity", loadScaleCeiling(99.9, 100), 100);
+check("steps to 120 at 100 %", loadScaleCeiling(100, 100), 120);
+check("steps to 120 above 100 %", loadScaleCeiling(119.9, 100), 120);
+check("steps to 150 at 120 %", loadScaleCeiling(120, 100), 150);
+check("steps straight to 150 past 120 %", loadScaleCeiling(140, 120), 150);
+check("stays at 120 between 100 and 120", loadScaleCeiling(110, 120), 120);
+check("never falls back from 120", loadScaleCeiling(0, 120), 120);
+check("never falls back from 150", loadScaleCeiling(0, 150), 150);
+check("never passes 150", loadScaleCeiling(999, 150), 150);
 
 console.log("bucket");
 {

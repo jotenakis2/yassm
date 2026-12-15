@@ -14,6 +14,24 @@ BarWidget {
 
     moduleName: "io.github.jotenakis2.yassm"
 
+    // The manifest stays the single source of truth for the version shown on
+    // the settings widget hover.
+    property string pluginVersion: ""
+
+    FileView {
+        id: manifestFile
+
+        path: decodeURIComponent(Qt.resolvedUrl("manifest.json").toString().replace("file://", ""))
+        printErrors: false
+        onLoaded: {
+            try {
+                root.pluginVersion = String(JSON.parse(text()).version || "");
+            } catch (error) {
+                root.pluginVersion = "";
+            }
+        }
+    }
+
     readonly property string procSnapshotPath: decodeURIComponent(Qt.resolvedUrl("scripts/proc-snapshot.sh").toString().replace("file://", ""))
     readonly property string diskIoScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/disk-io.sh").toString().replace("file://", ""))
     readonly property string alertsViewScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/alerts-view.sh").toString().replace("file://", ""))
@@ -47,6 +65,8 @@ BarWidget {
     property int threadCount: 0
 
     property string hoveredSegment: ""
+    // Segment waiting behind the short pinned-hover delay.
+    property string pinnedHoverKey: ""
 
     // Desktop widget: a module's tooltip kept on the wallpaper, below the
     // windows. Off by default, chosen in Settings → Modules.
@@ -354,6 +374,9 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.coreDisplay,
+        globalCpuAccounting: root.globalCpuAccounting,
+        processCpuAccounting: root.processCpuAccounting,
+        pluginVersion: root.pluginVersion,
         accentFigures: root.accentFigures,
         sectionRuleStyle: root.sectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
@@ -496,6 +519,9 @@ BarWidget {
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
+        globalCpuAccounting: root.globalCpuAccounting,
+        processCpuAccounting: root.processCpuAccounting,
+        pluginVersion: root.pluginVersion,
         accentFigures: root.desktopAccentFigures,
         sectionRuleStyle: root.desktopSectionRuleStyle,
         graphWidthChars: root.graphWidthChars,
@@ -614,6 +640,9 @@ BarWidget {
     property bool showGpu: setting("showGpu", true)
     property bool showPower: setting("showPower", setting("showBattery", true))
     property bool showAlerts: setting("showAlerts", true)
+    // A bar-only settings glyph: no tooltip, no sampled data, clicking it
+    // opens the settings panel. Installed by default.
+    property bool showSettings: setting("showSettings", true)
     // Metric alert thresholds (percent) and the persistence they share, in
     // seconds. The sampler owns the clocks and the flags; these only push its
     // configuration, so the tooltip and the bar read one evaluation.
@@ -690,6 +719,18 @@ BarWidget {
     property bool showDisk: setting("showDisk", true)
     property bool showColors: setting("showColors", true)
     property bool showBoxes: setting("showBoxes", true)
+    // Keep the settings glyph frameless even while Boxes stays on for the
+    // other bar widgets.
+    property bool settingsNoBox: setting("settingsNoBox", false)
+    // CPU accounting: global readings are per machine by default (a share of
+    // every core, 0-100 %); process readings are per core by default (the top
+    // convention, 100 % per core, so a process can exceed 100 %).
+    readonly property string globalCpuAccounting: setting("globalCpuAccounting", "machine") === "core" ? "core" : "machine"
+    readonly property string processCpuAccounting: setting("processCpuAccounting", "core") === "machine" ? "machine" : "core"
+    // In per-core mode the global CPU can reach cores * 100 %: a machine with
+    // more than nine cores can show 1000 %, so the bar field needs four digits
+    // there instead of the usual three.
+    readonly property int cpuValueWidth: root.globalCpuAccounting === "core" && Math.max(1, Number(Yassm.SystemMetrics.nproc) || 1) > 9 ? 4 : 3
     // Tooltip graphs: the braille history in the CPU, RAM, swap and GPU
     // tooltips, on an absolute 0-100 % scale or one that follows the minute.
     property bool showGraphs: setting("showGraphs", true)
@@ -946,7 +987,7 @@ BarWidget {
     // are assigned the same click.
     readonly property string pinButton: {
         const value = String(setting("pinButton", "middle"));
-        const selected = value === "left" || value === "right" ? value : "middle";
+        const selected = value === "left" || value === "right" || value === "double" ? value : "middle";
 
         // A pin on the click that opens Settings (or on the left click in
         // double-click mode) could never fire; keep it reachable by treating
@@ -956,6 +997,10 @@ BarWidget {
         }
 
         if (selected === "right" && root.settingsButton === "right") {
+            return "middle";
+        }
+
+        if (selected === "double" && root.settingsButton === "double") {
             return "middle";
         }
 
@@ -983,6 +1028,27 @@ BarWidget {
         root.tooltipFrozenTitleValue = root.titleValueFor(root.hoveredSegment);
         root.tooltipFrozenTitleIcon = root.titleIconFor(root.hoveredSegment);
         root.tooltipPaused = true;
+    }
+
+    function openMount(path) {
+        const value = String(path === undefined || path === null ? "" : path).trim();
+        const known = (Yassm.SystemMetrics.mounts || []).concat(Yassm.SystemMetrics.networkMounts || []);
+        let valid = false;
+
+        if (value !== "" && value.length <= 4096 && value.charAt(0) === "/" && !/[\u0000-\u001F\u007F]/.test(value)) {
+            for (let i = 0; i < known.length; i++) {
+                if (String(known[i].target) === value) {
+                    valid = true;
+                    break;
+                }
+            }
+        }
+
+        if (!valid) {
+            return;
+        }
+
+        Quickshell.execDetached(["xdg-open", value]);
     }
 
     function openPidDialog(pid) {
@@ -1135,12 +1201,18 @@ BarWidget {
 
     function togglePin() {
         root.tooltipPinned = !root.tooltipPinned;
+        pinnedHoverTimer.stop();
+        root.pinnedHoverKey = "";
 
         if (!root.tooltipPinned) {
             root.resetTooltipPause();
 
             if (!root.barHovered) {
                 root.clearTooltip();
+            } else {
+                // The pointer may be on another bar module when the pin is
+                // released: refresh at once instead of waiting for a move.
+                root.updateTooltip();
             }
         }
     }
@@ -1181,6 +1253,30 @@ BarWidget {
             }
         } else if ((root.settingsButton === "right" && isRight) || (root.settingsButton === "left" && isLeft)) {
             root.togglePanel();
+            return;
+        }
+
+        if (isLeft) {
+            const settingsHit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY, true);
+
+            if (settingsHit && settingsHit.key === "settings") {
+                root.togglePanel();
+                return;
+            }
+        }
+
+        if (root.pinButton === "double" && isLeft) {
+            if (settingsClickTimer.running) {
+                settingsClickTimer.stop();
+                root.pendingClickKey = "";
+                root.togglePin();
+                return;
+            }
+
+            const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY, true);
+
+            root.pendingClickKey = hit ? hit.key : "";
+            settingsClickTimer.restart();
             return;
         }
 
@@ -1319,6 +1415,7 @@ BarWidget {
     readonly property string iconLoadHigh: String.fromCodePoint(0xF04C5)
     readonly property string iconDisk: String.fromCodePoint(0xF02CA)
     readonly property string iconAlert: String.fromCodePoint(0xF071)
+    readonly property string iconSettings: String.fromCodePoint(0xF0493)
     readonly property string iconUptime: String.fromCodePoint(0xF017)
     // Material "package": a closed carton with its label. Its "package-up"
     // variant draws the same carton with an up arrow, so the two states share
@@ -1424,7 +1521,9 @@ BarWidget {
         }
 
         if (showCpu && collected["cpu"] !== false) {
-            segments.push(makeSegment("cpu", iconCpu, Math.round(metrics.cpuPercent), "%", "percent"));
+            const cpuValue = Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting);
+
+            segments.push(makeSegment("cpu", iconCpu, Math.round(cpuValue), "%", "percent", root.cpuValueWidth));
         }
 
         if (showLoad && collected["load"] !== false) {
@@ -1526,13 +1625,24 @@ BarWidget {
             segments.push(makeSegment("temp", iconTemp, metrics.hasTemperature ? Math.round(metrics.temperatureC) : null, "°C", "temp"));
         }
 
+        if (showSettings) {
+            segments.push({
+                key: "settings",
+                icon: iconSettings,
+                valueText: "",
+                text: iconSettings,
+                value: null,
+                kind: "settings"
+            });
+        }
+
         return segments;
     }
 
     // User-visible module order (Settings, drag & drop). "net" expands to the
     // three network segment keys; unknown or missing keys are repaired here so
     // an old config, a removed module or a future addition never breaks the bar.
-    readonly property var defaultModuleOrder: ["uptime", "packages", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"]
+    readonly property var defaultModuleOrder: ["uptime", "packages", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts", "settings"]
     readonly property var moduleOrder: {
         // Values loaded from shell.json arrive as a QVariantList, for which
         // Array.isArray() is false even though it behaves like an array;
@@ -1682,8 +1792,8 @@ BarWidget {
         }
 
         const metrics = Yassm.SystemMetrics;
-        const pad = function (value, suffix) {
-            return String(Yassm.Format.pad(value) + suffix).trim();
+        const pad = function (value, suffix, width) {
+            return String(Yassm.Format.pad(value, width) + suffix).trim();
         };
 
         switch (key) {
@@ -1697,7 +1807,7 @@ BarWidget {
             return packageValue >= 0 ? String(packageValue) : "--";
         }
         case "cpu":
-            return pad(Math.round(metrics.cpuPercent), "%");
+            return pad(Math.round(Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting)), "%", root.cpuValueWidth);
         case "load":
             return pad(Math.round(metrics.loadPercent), "%");
         case "gpu":
@@ -1781,6 +1891,10 @@ BarWidget {
 
     function segmentVisible(key) {
         return segmentMap[key] !== undefined;
+    }
+
+    function segmentBoxVisible(key) {
+        return root.showBoxes && !(String(key) === "settings" && root.settingsNoBox);
     }
 
     // The host bar's ink. On an opaque or glassy bar it is the theme
@@ -1901,6 +2015,12 @@ BarWidget {
 
         if (segment.kind === "temp") {
             return temperatureColor(segment.value);
+        }
+
+        if (key === "cpu") {
+            // Thresholds stay on the per-machine figure (0-100 %): the
+            // displayed value can be per core when CPU accounting asks for it.
+            return percentColor(metrics.cpuPercent);
         }
 
         return percentColor(segment.value);
@@ -2226,7 +2346,7 @@ BarWidget {
         const now = Date.now();
         const previous = root.diskIoSnapshot;
         const current = Object.create(null);
-        const byName = Object.create(null);
+        const byPid = Object.create(null);
         const lines = String(content || "").split("\n");
 
         for (let i = 0; i < lines.length; i++) {
@@ -2236,16 +2356,18 @@ BarWidget {
 
             const parts = lines[i].split("\t");
 
-            if (parts.length < 4) {
+            if (parts.length < 5) {
                 continue;
             }
 
             const key = parts[0];
+            const pid = Number(key);
             const name = parts[1];
             const read = Number(parts[2]);
             const write = Number(parts[3]);
+            const uid = Number(parts[4]);
 
-            if (!Number.isFinite(read) || !Number.isFinite(write)) {
+            if (!Number.isFinite(pid) || pid <= 0 || !Number.isFinite(read) || !Number.isFinite(write) || !Number.isFinite(uid)) {
                 continue;
             }
 
@@ -2266,15 +2388,17 @@ BarWidget {
                 continue;
             }
 
-            const entry = byName[name] || {
+            const entry = byPid[key] || {
+                pid: pid,
                 name: name,
                 read: 0,
-                write: 0
+                write: 0,
+                uid: uid
             };
 
             entry.read += readDelta / elapsed;
             entry.write += writeDelta / elapsed;
-            byName[name] = entry;
+            byPid[key] = entry;
         }
 
         root.diskIoSnapshot = {
@@ -2289,8 +2413,8 @@ BarWidget {
             return;
         }
 
-        const entries = Object.keys(byName).map(function (name) {
-            return byName[name];
+        const entries = Object.keys(byPid).map(function (pid) {
+            return byPid[pid];
         });
 
         entries.sort(function (left, right) {
@@ -2658,25 +2782,8 @@ BarWidget {
         }
     }
 
-    function updateTooltip() {
-        if (root.opened) {
-            root.hideSegmentTooltip();
-            return;
-        }
-
-        if (!root.bar || !tooltipTracker.containsMouse) {
-            root.hideSegmentTooltip();
-            return;
-        }
-
-        const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
-
-        if (!hit) {
-            root.hideSegmentTooltip();
-            return;
-        }
-
-        if (root.hoveredSegment === hit.key) {
+    function applyTooltipHit(hit) {
+        if (!hit || root.hoveredSegment === hit.key) {
             return;
         }
 
@@ -2725,6 +2832,48 @@ BarWidget {
         }
     }
 
+    function updateTooltip() {
+        if (root.opened) {
+            root.hideSegmentTooltip();
+            return;
+        }
+
+        if (!root.bar || !tooltipTracker.containsMouse) {
+            root.hideSegmentTooltip();
+            return;
+        }
+
+        const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+
+        if (!hit) {
+            root.hideSegmentTooltip();
+            return;
+        }
+
+        if (root.tooltipPinned) {
+            // A pinned bubble stays on its module while the pointer crosses
+            // the bar (e.g. on the way to the pause button), but holding on
+            // another module still switches after a short delay. A frozen
+            // tooltip never switches.
+            if (root.tooltipPaused || hit.key === root.hoveredSegment) {
+                pinnedHoverTimer.stop();
+                root.pinnedHoverKey = "";
+                return;
+            }
+
+            if (root.pinnedHoverKey !== hit.key) {
+                root.pinnedHoverKey = hit.key;
+                pinnedHoverTimer.restart();
+            }
+
+            return;
+        }
+
+        pinnedHoverTimer.stop();
+        root.pinnedHoverKey = "";
+        root.applyTooltipHit(hit);
+    }
+
     function refreshTooltip() {
         // A pinned bubble belongs to its module until it is unpinned: entering
         // the bar again must not hide it through the empty-gap path.
@@ -2744,6 +2893,9 @@ BarWidget {
     }
 
     function clearTooltip() {
+        pinnedHoverTimer.stop();
+        root.pinnedHoverKey = "";
+
         if (root.tooltipPinned && root.segmentVisible(root.hoveredSegment)) {
             return;
         }
@@ -2810,6 +2962,7 @@ BarWidget {
         // The module used to be called Battery: read once, then stop writing it.
         delete entry.showBattery;
         entry.showAlerts = root.showAlerts;
+        entry.showSettings = root.showSettings;
         entry.alertAge = root.alertAge;
         entry.alertDisk = root.alertDisk;
         entry.alertMemory = root.alertMemory;
@@ -2838,6 +2991,7 @@ BarWidget {
         entry.showDisk = root.showDisk;
         entry.showColors = root.showColors;
         entry.showBoxes = root.showBoxes;
+        entry.settingsNoBox = root.settingsNoBox;
         entry.iconGap = root.iconGap;
         entry.spacing = root.moduleSpacing;
         entry.refreshInterval = root.refreshInterval;
@@ -2869,6 +3023,8 @@ BarWidget {
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
         entry.graphRows = root.graphRows;
+        entry.globalCpuAccounting = root.globalCpuAccounting;
+        entry.processCpuAccounting = root.processCpuAccounting;
         entry.netPlot = root.netPlot;
         entry.desktopNetPlot = root.desktopNetPlot;
         entry.diskPlot = root.diskPlot;
@@ -2977,6 +3133,11 @@ BarWidget {
     // Left click follows the module under the cursor; a gap resolves to the
     // nearest module in segmentHitAt, and outside the row there is no target.
     function activateSegment(key) {
+        if (String(key) === "settings") {
+            root.togglePanel();
+            return;
+        }
+
         const target = root.clickTarget(key);
 
         // "Nothing": the module keeps its tooltip but the click is inert.
@@ -3487,6 +3648,31 @@ BarWidget {
         restoreMode: Binding.RestoreNone
     }
 
+    // Short dwell before a pinned tooltip follows the bar pointer to another
+    // module: crossing modules quickly on the way to the popup must not switch.
+    Timer {
+        id: pinnedHoverTimer
+
+        interval: 180
+        repeat: false
+
+        onTriggered: {
+            root.pinnedHoverKey = "";
+
+            if (!root.tooltipPinned || root.tooltipPaused || !tooltipTracker.containsMouse) {
+                return;
+            }
+
+            const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
+
+            if (!hit || hit.key === root.hoveredSegment) {
+                return;
+            }
+
+            root.applyTooltipHit(hit);
+        }
+    }
+
     // Double-click mode delays the single-click action by one double-click
     // window; a second press opens the settings instead.
     Timer {
@@ -3540,19 +3726,36 @@ BarWidget {
             }
 
             onDoubleClicked: function (mouse) {
-                if (mouse.button !== Qt.LeftButton || root.settingsButton !== "double") {
+                if (mouse.button !== Qt.LeftButton) {
                     return;
                 }
 
-                settingsClickTimer.stop();
-                root.pendingClickKey = "";
-                root.lastPressHandledAt = Date.now();
+                if (root.settingsButton === "double") {
+                    settingsClickTimer.stop();
+                    root.pendingClickKey = "";
+                    root.lastPressHandledAt = Date.now();
 
-                if (!root.opened) {
-                    root.togglePanel();
+                    if (!root.opened) {
+                        root.togglePanel();
+                    }
+
+                    mouse.accepted = true;
+                    return;
                 }
 
-                mouse.accepted = true;
+                if (root.pinButton === "double") {
+                    const handled = Date.now() - root.lastPressHandledAt <= 50;
+
+                    settingsClickTimer.stop();
+                    root.pendingClickKey = "";
+
+                    if (!handled) {
+                        root.togglePin();
+                    }
+
+                    root.lastPressHandledAt = Date.now();
+                    mouse.accepted = true;
+                }
             }
         }
 
@@ -3591,16 +3794,21 @@ BarWidget {
                     required property string modelData
 
                     readonly property string metricKey: modelData
-                    readonly property int paddingX: metricKey === "alerts" ? (root.showBoxes ? Style.space(8) : Style.space(4)) : (root.showBoxes ? Style.space(4) : 0)
+                    readonly property bool boxed: root.segmentBoxVisible(metricKey)
+                    // Keep the boxed vertical padding when only the frame is
+                    // hidden so the glyph stays on the same baseline, but drop
+                    // the horizontal box padding: without a box it only adds
+                    // empty space between the glyph and its neighbours.
+                    readonly property int paddingX: metricKey === "settings" && !boxed ? 0 : (metricKey === "alerts" || metricKey === "settings" ? (root.showBoxes ? Style.space(8) : Style.space(4)) : (root.showBoxes ? Style.space(4) : 0))
                     readonly property int paddingY: root.showBoxes ? Style.space(2) : 0
 
                     visible: root.segmentVisible(metricKey)
                     implicitWidth: segmentContent.implicitWidth + paddingX * 2
                     implicitHeight: segmentContent.implicitHeight + paddingY * 2
-                    radius: root.showBoxes ? Style.space(root.boxRadius) : 0
-                    color: root.showBoxes ? root.barRoleColor("box") : "transparent"
-                    border.width: root.showBoxes ? root.boxBorder : 0
-                    border.color: root.showBoxes ? Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b, 0.20 * Yassm.Roles.opacity("border")) : "transparent"
+                    radius: boxed ? Style.space(root.boxRadius) : 0
+                    color: boxed ? root.barRoleColor("box") : "transparent"
+                    border.width: boxed ? root.boxBorder : 0
+                    border.color: boxed ? Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b, 0.20 * Yassm.Roles.opacity("border")) : "transparent"
 
                     Row {
                         id: segmentContent
@@ -3686,6 +3894,13 @@ BarWidget {
         // expression here left it mapped as a tiny bubble holding only the pin.
         // The explicit comparisons keep this a bool from the first evaluation.
         visible: {
+            // The PID modal is an overlay, but a Wayland popup can still be
+            // stacked above it: hide the tooltip while the dialog is open so
+            // no part of the KILL/TERM card can ever be masked.
+            if (root.pidDialogOpen) {
+                return false;
+            }
+
             if (root.hoveredSegment === "" && root.tooltipPinned !== true) {
                 return false;
             }
@@ -3826,8 +4041,12 @@ BarWidget {
                 titleValueMargin: root.tooltipTitleValue ? Style.space(10) : 0
                 titleIcon: root.tooltipTitleIcon ? (root.tooltipPaused ? root.tooltipFrozenTitleIcon : root.titleIconFor(root.hoveredSegment)) : ""
                 pidClickEnabled: root.tooltipPaused && root.tooltipPinned
+                mountClickEnabled: root.tooltipPaused && root.tooltipPinned
                 onPidClicked: function (pid) {
                     root.openPidDialog(pid);
+                }
+                onMountClicked: function (mount) {
+                    root.openMount(mount);
                 }
             }
         }
@@ -4071,7 +4290,7 @@ BarWidget {
             disk: "disk " + String(Math.round(metrics.diskPercent)) + "%",
             memory: "memory " + String(Math.round(metrics.memoryPercent)) + "%",
             battery: "battery health " + String(Math.round(metrics.batteryHealth)) + "%",
-            cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%",
+            cpu: "cpu " + String(Math.round(Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting))) + "%",
             load: "load " + String(Math.round(metrics.loadPercent)) + "%"
         };
     }

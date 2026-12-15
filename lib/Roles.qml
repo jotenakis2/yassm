@@ -34,6 +34,7 @@ Singleton {
         unit: { token: "muted", opacity: 100 },
         braille: { token: "muted", opacity: 100 },
         axis: { token: "muted", opacity: 45 },
+        legend: { token: "muted", opacity: 45 },
         coreValue: { token: "accent", opacity: 100 },
         coreBar: { token: "muted", opacity: 100 },
         icon: { token: "foreground", opacity: 100 },

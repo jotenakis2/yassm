@@ -180,6 +180,8 @@ PanelWindow {
         desktopRateScale: ["log", "linear"],
         coreDisplay: ["text", "pulse"],
         desktopCoreDisplay: ["text", "pulse"],
+        globalCpuAccounting: ["machine", "core"],
+        processCpuAccounting: ["machine", "core"],
         sectionRuleStyle: ["none", "solid", "dashed", "dots"],
         desktopSectionRuleStyle: ["none", "solid", "dashed", "dots"],
         netPlot: ["stacked", "mirror"],
@@ -1225,6 +1227,17 @@ PanelWindow {
             tooltip: Yassm.I18n.t("settings.alerts_tip")
         }
     ]
+    // Bar-only widgets: no data source, no desktop bubble. The settings gear
+    // is just a glyph whose click opens this panel.
+    readonly property var barOnlyModuleSettings: [
+        {
+            key: "showSettings",
+            icon: 0xF0493,
+            label: Yassm.I18n.t("module.settings"),
+            addLabel: Yassm.I18n.t("settings.bar_add_settings"),
+            defaultValue: true
+        }
+    ]
 
     property int dragFrom: -1
     property int dragTo: -1
@@ -1783,9 +1796,10 @@ PanelWindow {
 
     readonly property var orderedModules: {
         const meta = {};
+        const entries = root.moduleSettings.concat(root.barOnlyModuleSettings);
 
-        for (let i = 0; i < root.moduleSettings.length; i++) {
-            const entry = root.moduleSettings[i];
+        for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
             meta[root.orderKey(entry.key)] = entry;
         }
 
@@ -2048,7 +2062,7 @@ PanelWindow {
             if (root.hostWidget && collected[key] !== false && !root.hostWidget.setting(entry.key, entry.defaultValue !== false)) {
                 options.push({
                     value: key,
-                    label: entry.label
+                    label: entry.addLabel || entry.label
                 });
             }
         }
@@ -3099,8 +3113,8 @@ PanelWindow {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.leftMargin: Style.space(18)
-                    Layout.topMargin: Style.space(6)
-                    Layout.preferredHeight: root.toggleRowHeight
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
                     visible: root.openSection === "data"
                     spacing: Style.space(4)
 
@@ -3450,6 +3464,187 @@ PanelWindow {
                             onChanged: function (value) {
                                 if (root.hostWidget && Number(value) !== root.hostWidget.historyWindow) {
                                     root.hostWidget.updateSetting("historyWindow", Number(value));
+                                }
+                            }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.leftMargin: Style.space(18)
+                    Layout.fillWidth: true
+                    visible: root.openSection === "data"
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: cpuAccountingChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "cpuAccounting" ? 0xF0140 : 0xF0142)
+                        color: cpuAccountingChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: cpuAccountingChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("cpuAccounting")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.cpu_accounting")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("cpuAccounting")
+                        }
+
+                        HoverHandler {
+                            id: cpuAccountingHeaderHover
+                        }
+
+                        PanelToolTip {
+                            visible: cpuAccountingHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.cpu_accounting_tip")
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    objectName: "settingsSubmenu"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "data" && root.openSubsection === "cpuAccounting"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: globalCpuAccountingHover
+                        }
+
+                        PanelToolTip {
+                            visible: globalCpuAccountingHover.hovered
+                            text: Yassm.I18n.t("settings.cpu_accounting_global_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.cpu_accounting_global")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.globalCpuAccounting : "machine"
+                            options: [
+                                {
+                                    value: "machine",
+                                    label: Yassm.I18n.t("settings.cpu_accounting_machine")
+                                },
+                                {
+                                    value: "core",
+                                    label: Yassm.I18n.t("settings.cpu_accounting_core")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.globalCpuAccounting) {
+                                    root.hostWidget.updateSetting("globalCpuAccounting", value);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: processCpuAccountingHover
+                        }
+
+                        PanelToolTip {
+                            visible: processCpuAccountingHover.hovered
+                            text: Yassm.I18n.t("settings.cpu_accounting_process_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.cpu_accounting_process")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.processCpuAccounting : "core"
+                            options: [
+                                {
+                                    value: "machine",
+                                    label: Yassm.I18n.t("settings.cpu_accounting_machine")
+                                },
+                                {
+                                    value: "core",
+                                    label: Yassm.I18n.t("settings.cpu_accounting_core")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.processCpuAccounting) {
+                                    root.hostWidget.updateSetting("processCpuAccounting", value);
                                 }
                             }
                         }
@@ -3880,6 +4075,38 @@ PanelWindow {
                     }
 
                     RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+                        visible: root.hostWidget ? root.hostWidget.setting("showBoxes", true) && root.hostWidget.showSettings : false
+
+                        HoverHandler {
+                            id: settingsNoBoxHover
+                        }
+
+                        PanelToolTip {
+                            visible: settingsNoBoxHover.hovered
+                            text: Yassm.I18n.t("settings.no_box_settings_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.no_box_settings")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.settingsNoBox : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("settingsNoBox", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
                         visible: root.hostWidget ? root.hostWidget.setting("showBoxes", true) : false
 
                         Layout.fillWidth: true
@@ -4281,7 +4508,8 @@ PanelWindow {
                                 const all = [
                                     { value: "middle", label: Yassm.I18n.t("click.button_middle") },
                                     { value: "right", label: Yassm.I18n.t("click.button_right") },
-                                    { value: "left", label: Yassm.I18n.t("click.button_left") }
+                                    { value: "left", label: Yassm.I18n.t("click.button_left") },
+                                    { value: "double", label: Yassm.I18n.t("click.button_double") }
                                 ];
 
                                 return all.filter(function (option) {
@@ -4290,6 +4518,10 @@ PanelWindow {
                                     }
 
                                     if (option.value === "right" && settingsButton === "right") {
+                                        return false;
+                                    }
+
+                                    if (option.value === "double" && settingsButton === "double") {
                                         return false;
                                     }
 

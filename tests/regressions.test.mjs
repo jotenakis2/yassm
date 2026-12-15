@@ -16,6 +16,7 @@ const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.m
 const compactToggle = readFileSync(new URL("../CompactToggle.qml", import.meta.url), "utf8");
 const pillButton = readFileSync(new URL("../PillButton.qml", import.meta.url), "utf8");
 const editableValue = readFileSync(new URL("../EditableValue.qml", import.meta.url), "utf8");
+const diskIo = readFileSync(new URL("../scripts/disk-io.sh", import.meta.url), "utf8");
 const openSettings = readFileSync(new URL("../scripts/open-settings.sh", import.meta.url), "utf8");
 const settingsDesktop = readFileSync(new URL("../scripts/yassm-settings.desktop", import.meta.url), "utf8");
 const installOpeners = readFileSync(new URL("../scripts/install-open-settings.sh", import.meta.url), "utf8");
@@ -38,6 +39,7 @@ const wanLookup = readFileSync(new URL("../scripts/wan-lookup.sh", import.meta.u
 const format = readFileSync(new URL("../lib/Format.qml", import.meta.url), "utf8");
 const i18n = readFileSync(new URL("../lib/I18n.qml", import.meta.url), "utf8");
 const uptimeBody = tooltip.slice(tooltip.indexOf("function uptimeTooltip"), tooltip.indexOf("function packagesTooltip"));
+const diskBody = tooltip.slice(tooltip.indexOf("function mountsTooltip"), tooltip.indexOf("function gpuSectionTitle"));
 let failures = 0;
 
 function checkFor(label, source, needle) {
@@ -244,6 +246,7 @@ const recentExports = [
     "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
     "loadStats", "desktopLoadStats", "sensorCount",
+    "globalCpuAccounting", "processCpuAccounting", "showSettings", "settingsNoBox",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
 ];
@@ -270,14 +273,38 @@ checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows
 checkFor("Desktop NET values reach the right edge", tooltip, "spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor)");
 checkFor("The SSID is one value run", tooltip, 'return row.typed === "value" ? valueMark + text + valueEndMark : text;');
 checkFor("The interface name is one value run", tooltip, "value: metrics.networkInterface,\n                // The interface name is one text value: its digits (wlan0,");
+checkFor("The settings widget is installed by default", bar, 'property bool showSettings: setting("showSettings", true)');
+checkFor("The settings widget row defaults to installed", panel, 'addLabel: Yassm.I18n.t("settings.bar_add_settings"),\n            defaultValue: true');
+checkFor("The settings widget is a glyph-only segment", bar, 'key: "settings",\n                icon: iconSettings,\n                valueText: "",');
+checkFor("The settings widget segment opens the panel", bar, 'if (settingsHit && settingsHit.key === "settings") {\n                root.togglePanel();');
+checkFor("The settings widget action opens the panel", bar, 'if (String(key) === "settings") {\n            root.togglePanel();');
+checkFor("The settings widget is in the bar module order", bar, '"power", "alerts", "settings"]');
+checkFor("The settings widget is bar-only in Settings", panel, 'readonly property var barOnlyModuleSettings: [');
+checkFor("The bar add menu lists the settings widget", panel, 'addLabel: Yassm.I18n.t("settings.bar_add_settings")');
+checkFor("The bar add menu uses the add label", panel, "label: entry.addLabel || entry.label");
 checkFor("A pinned tooltip can freeze its content", bar, "if (root.tooltipPaused && root.tooltipFrozen !== null) {");
+checkFor("A pinned tooltip dwells before following bar hover", bar, "if (root.tooltipPinned) {\n            // A pinned bubble stays on its module while the pointer crosses");
+checkFor("Pinned hover uses a short dwell timer", bar, "interval: 180");
+checkFor("A frozen tooltip never switches modules", bar, "if (root.tooltipPaused || hit.key === root.hoveredSegment) {");
+checkFor("Unpinning refreshes the hovered module at once", bar, "root.updateTooltip();\n            }\n        }\n    }");
+checkFor("LOAD uses its sticky graph frame", tooltip, "Yassm.SystemMetrics.loadGraphScale, false, undefined, undefined, undefined, \"%\"");
+checkFor("LOAD keeps samples above 100 % for its frame", metrics, 'metrics.pushHistory("loadHistory", sample, 150);');
 checkFor("Pinning owns the pause toggle", bar, "function toggleTooltipPause() {");
+checkFor("Pin accepts the double-click choice", bar, 'const selected = value === "left" || value === "right" || value === "double" ? value : "middle";');
+checkFor("Double-click mode pins the tooltip", bar, 'if (root.pinButton === "double" && isLeft) {');
+checkFor("The bar overlay catches the pin double-click", bar, 'if (root.pinButton === "double") {\n                    const handled = Date.now() - root.lastPressHandledAt <= 50;');
+checkFor("The Pin dropdown offers double-click", panel, '{ value: "double", label: Yassm.I18n.t("click.button_double") }');
+checkFor("Double-click pin stays out when Settings uses it", panel, 'if (option.value === "double" && settingsButton === "double") {');
 checkFor("A pause button sits centred on the title row", bar, "anchors.horizontalCenter: parent.horizontalCenter");
 checkFor("The pause button only shows on a pinned bubble", bar, "visible: root.tooltipPinned && root.tooltipContent.title !== \"\"");
 checkFor("The pause button toggles the freeze", bar, "onClicked: root.toggleTooltipPause()");
+checkFor("The settings widget reads its version from the manifest", bar, 'root.pluginVersion = String(JSON.parse(text()).version || "");');
+checkFor("The settings tooltip shows the YASSM version", tooltip, 'if (key === "settings") {\n            const version = String(ctx.pluginVersion || "").trim();');
+checkFor("The version reaches the tooltip context", bar, "pluginVersion: root.pluginVersion,");
 checkFor("Paused tooltips enable PID actions", bar, "pidClickEnabled: root.tooltipPaused && root.tooltipPinned");
 checkFor("The tooltip forwards clicked PIDs", view, "root.pidClicked(runText.trim());");
 checkFor("A clicked PID opens the PID dialog", bar, "root.openPidDialog(pid);");
+checkFor("The tooltip hides while the PID modal is open", bar, "// The PID modal is an overlay, but a Wayland popup can still be\n            // stacked above it: hide the tooltip while the dialog is open so\n            // no part of the KILL/TERM card can ever be masked.\n            if (root.pidDialogOpen) {\n                return false;\n            }");
 checkFor("The dialog reads the process status", bar, 'command = ["timeout", "2", "cat", "/proc/" + value + "/status"];');
 checkFor("The dialog reads the process command line", bar, 'command = ["timeout", "2", "cat", "/proc/" + pid + "/cmdline"];');
 checkFor("The dialog shows the full command", pidDialog, 'Yassm.I18n.t("pid_dialog.command")');
@@ -293,9 +320,15 @@ checkFor("The dialog warns when pkexec is needed", pidDialog, 'Yassm.I18n.t("pid
 checkFor("The dialog reports signal failures", pidDialog, "root.errorText");
 checkFor("PID runs are marked for the click handler", tooltip, 'readonly property string pidMark: "\\uE000"');
 checkFor("PID cells stay one clickable run", view, "if (state.pid) {");
+checkFor("Mountpoint runs are marked for the click handler", tooltip, 'readonly property string mountMark: "\\uE002"');
+checkFor("Mountpoint cells stay one clickable run", view, "if (state.mount) {");
+checkFor("A paused tooltip enables mountpoint actions", bar, "mountClickEnabled: root.tooltipPaused && root.tooltipPinned");
+checkFor("Clicked mountpoints open the file manager", bar, 'Quickshell.execDetached(["xdg-open", value]);');
+checkFor("Mountpoint clicks are limited to known mounts", bar, 'if (String(known[i].target) === value) {');
+checkFor("The tooltip forwards clicked mountpoints", view, "root.mountClicked(runText.trim());");
 checkFor("Dates are one value run", tooltip, 'typed: "value"');
 checkFor("The renderer keeps a marked value whole", view, "if (state.valueText) {");
-checkFor("Desktop disk rows share one width", tooltip, "spreadCells(labelRun(rows[i].target), mountValueGroup(rows[i]), diskFloor)");
+checkFor("Desktop disk rows share one width", tooltip, "spreadCells(mountRun(rows[i].target), mountValueGroup(rows[i]), diskFloor)");
 checkFor("The desktop keeps the paired mount rows when extended", tooltip, "if (ctx.desktop === true) {\n            // Two columns on the desktop bubble");
 checkFor("Desktop sensors keep the four-column grid", tooltip, "const desktopGrid = ctx.desktop === true;");
 checkFor("Desktop power rows reach the right edge", tooltip, "const text = spreadCells(rows[i].label, rows[i].value, barFloor);");
@@ -500,6 +533,15 @@ checkFor("The desktop DISK plot has its own choice", bar, 'readonly property str
 checkFor("The DISK plot reaches the bar context", bar, "diskPlot: root.diskPlot,");
 checkFor("The DISK plot reaches the desktop context", bar, "diskPlot: root.desktopDiskPlot,");
 checkFor("The DISK graph honours the mirror choice", tooltip, '"rate", undefined, ctx.diskPlot === "mirror", ["W", "R"], Math.max(diskFloor');
+checkFor("DISK process table reuses the processTable grid", tooltip, "function diskProcessTable(entries) {");
+checkFor("DISK process table shows the owner", tooltip, 'processTable(entries || [], false, valueWidth, function (entry) {');
+checkFor("DISK process table uses the I/O header", tooltip, 'Yassm.I18n.t("row.io"), diskTableFloor');
+checkFor("DISK width measurement ignores PID markers", tooltip, 'let width = visible(Yassm.I18n.t("title.disk"));');
+checkFor("DISK width uses the shared visibleCells measure", diskBody, "return visibleCells(text);");
+checkNotFor("DISK width never counts markers with an ad-hoc replace", diskBody, 'return text.replace(/[\\u0001-\\u001F]/g, "")');
+checkFor("linesFloor ignores every private-use run marker", tooltip, "if (code < 0x0020 || (code >= 0xE000 && code <= 0xE005)) {");
+checkFor("DISK process rows carry their PID and owner", bar, "pid: pid,\n                name: name,\n                read: 0,\n                write: 0,\n                uid: uid");
+checkFor("The disk-io script prints the effective UID", diskIo, "${pid##*/}\" \"${name}\" \"${r}\" \"${w}\" \"${uid}\"");
 checkFor("The DISK mirror labels writes and reads", tooltip, '["W", "R"]');
 checkFor("The bar DISK plot dropdown is wired", panel, 'updateSetting("diskPlot", value)');
 checkFor("The desktop DISK plot dropdown is wired", panel, 'updateSetting("desktopDiskPlot", value)');
@@ -529,7 +571,23 @@ checkFor("LOAD can list the top CPU processes", bar, 'readonly property bool loa
 checkFor("LOAD can list the top RAM processes", bar, 'readonly property bool loadTopRam: setting("loadTopRam", false) === true');
 checkFor("The desktop LOAD top lists are independent", bar, 'readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true');
 checkFor("The top CPU list is capped at five", tooltip, "(ctx.topCpuPids || []).slice(0, 5)");
-checkFor("The process table reads CPU per core", tooltip, "perCorePercent(entries[i].value).toFixed(1)");
+checkFor("The process table follows Process CPU accounting", tooltip, "processCpuPercent(entries[i].value).toFixed(1)");
+checkFor("Global CPU accounting defaults to per machine", bar, 'setting("globalCpuAccounting", "machine") === "core" ? "core" : "machine"');
+checkFor("Process CPU accounting defaults to per core", bar, 'setting("processCpuAccounting", "core") === "machine" ? "machine" : "core"');
+checkTrue("CPU accounting reaches both tooltip contexts",
+    bar.split("globalCpuAccounting: root.globalCpuAccounting,").length === 3
+    && bar.split("processCpuAccounting: root.processCpuAccounting,").length === 3);
+checkFor("The CPU accounting helper scales per core", metrics, 'return mode === "core" ? number * cores : number;');
+checkFor("Global CPU values use Global CPU accounting", tooltip, "function globalCpuPercent(value) {");
+checkFor("The bar CPU segment uses Global CPU accounting", bar, 'Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting)');
+checkFor("Per-core CPU reserves four digits past nine cores", bar, 'root.globalCpuAccounting === "core" && Math.max(1, Number(Yassm.SystemMetrics.nproc) || 1) > 9 ? 4 : 3');
+checkFor("The CPU bar segment uses its value width", bar, 'makeSegment("cpu", iconCpu, Math.round(cpuValue), "%", "percent", root.cpuValueWidth)');
+checkFor("The CPU desktop value uses its value width", bar, 'return pad(Math.round(Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting)), "%", root.cpuValueWidth);');
+checkFor("CPU thresholds stay on the per-machine figure", bar, "return percentColor(metrics.cpuPercent);");
+checkFor("CPU accounting has its settings submenu", panel, 'Yassm.I18n.t("settings.cpu_accounting")');
+checkFor("The Global CPU dropdown updates its setting", panel, 'root.hostWidget.updateSetting("globalCpuAccounting", value)');
+checkFor("The Process CPU dropdown updates its setting", panel, 'root.hostWidget.updateSetting("processCpuAccounting", value)');
+checkFor("The import accepts the CPU accounting modes", panel, 'globalCpuAccounting: ["machine", "core"],\n        processCpuAccounting: ["machine", "core"],');
 checkFor("The top CPU rows read per core", tooltip, "processTable(topCpuRows, false, 7)");
 checkFor("A process cannot exceed its thread budget", bar, "percent = Math.min(100 * (Number(entry.threads) || 1) / cores, 100 * seconds / elapsed / cores);");
 checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
@@ -566,7 +624,7 @@ checkFor("The CPU alert exists", metrics, "property bool cpuAlert: false");
 checkFor("A CPU condition starts its own clock", metrics, 'since: "cpuAlertSince"');
 checkFor("The alerts bubble names the CPU alert", tooltip, 'label: Yassm.I18n.t("alerts.cpu_label")');
 checkFor("The alert count includes the CPU", bar, "+ (metrics.cpuAlert ? 1 : 0)");
-checkFor("The alert log carries the CPU", bar, 'cpu: "cpu " + String(Math.round(metrics.cpuPercent)) + "%"');
+checkFor("The alert log carries the CPU", bar, 'cpu: "cpu " + String(Math.round(Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting))) + "%"');
 checkFor("The alert rows right-align their values", tooltip, "lines.push(criticalMark + spreadCells(row.label, row.value, alertFloor) + criticalEndMark);");
 checkFor("The alert settings carry their units", panel, 'settingKey: "alertAge"\n                            unit: " s"');
 checkFor("An alert repeats its Raise after delay", tooltip, 'spreadCells(raiseLabel, raiseValue, alertFloor)');
@@ -636,7 +694,8 @@ checkFor("Small runs sit on the body baseline", view, "y: runSmall ? root.smallB
 checkFor("The mirror axis is the time ruler", tooltip, "centeredMark + rulerMark + axisMark + mirrorRuler");
 checkFor("The mirror ruler sits between the halves", tooltip, "Math.floor(graph.length / 2), 0, centeredMark + rulerMark");
 checkFor("The mirror ruler ends at zero", tooltip, 'const mirrorRuler = graphTicks(visibleWidth);');
-checkFor("The ruler labels move to the block margins", tooltip, "if (width - graphWidth >= 8) {");
+checkFor("The ruler labels follow the first and last ticks", tooltip, "const leftStart = offset - 1 - leftLabel.length;");
+checkFor("The zero label follows the last tick", tooltip, "const rightStart = offset + graphWidth + 1;");
 checkFor("The scale and peak start at the block edges", tooltip, 'const at = axisText.lastIndexOf("max");');
 checkFor("A long caption may run over the plot", tooltip, "scale.padEnd(Math.max(scale.length + 1, width - peak.length)) + peak");
 checkFor("A block without margin keeps the old ruler", tooltip, 'return head + "\\u00A0".repeat(indent) + graphRuler(graphWidth)');
@@ -711,7 +770,7 @@ checkFor("The RAM and DISK labels sit at the left edge", tooltip, "const columnS
 checkFor("The RAM and DISK columns stay one centred group", tooltip, "return label.padEnd(columnStart) + values.map(function (value) {");
 checkFor("Process owners are right-aligned", tooltip, "clip(row.owner, ow).padStart(ow)");
 checkFor("Process owners sit on the block edge", tooltip, "spreadCells(left, owner, floor)");
-checkFor("The bar disk rows right-align their values", tooltip, "spreadCells(labelRun(rows[i].target), mountValueGroup(rows[i]), diskFloor)");
+checkFor("The bar disk rows right-align their values", tooltip, "spreadCells(mountRun(rows[i].target), mountValueGroup(rows[i]), diskFloor)");
 checkFor("The disk segment rounds its usage", bar, "roundToTen(metrics.diskPercent)");
 checkFor("The disk colour keeps the raw usage", bar, "diskColor(metrics.diskPercent)");
 checkFor("The bar cum cell is right-aligned", tooltip, "formatSessionCell");
@@ -760,6 +819,7 @@ checkFor("Run model follows the runs binding", view, "onRunsChanged: syncRuns()"
 checkFor("The theme token list is closed", rolesFile, "readonly property var tokens:");
 checkFor("The braille plot is a theme role", rolesFile, "braille: { token:");
 checkFor("The graph axis is a theme role", rolesFile, "axis: { token:");
+checkFor("The graph legend is a theme role", rolesFile, "legend: { token:");
 checkNotFor("No axis slice keeps its own role", rolesFile, "axisX:");
 checkFor("The colour comes from a droplist", roleTable, "root.writeRole(roleRow.modelData, value,");
 checkFor("The opacity slider keeps the chosen token", roleTable, "root.tokenChoice(roleRow.modelData)");
@@ -769,9 +829,9 @@ checkFor("The default choice keeps its opacity", rolesFile, "opacity: stored.opa
 checkFor("The role table names its surface", roleTable, "property string surface: \"bar\"");
 checkFor("The bar role table lists only bar types", roleTable, 'return ["icon", "value", "box", "border"];');
 checkFor("The tooltip title is named after the tooltip", roleTable, 'Yassm.I18n.t("theme.role.tooltip_title")');
-checkFor("The tooltip table drops the border row", roleTable, 'return ["title", "titleValue", "heading", "rule", "label", "package", "header", "small", "critical", "value", "unit", "braille", "axis", "coreValue", "coreBar", "surface"];');
+checkFor("The tooltip table drops the border row", roleTable, 'return ["title", "titleValue", "heading", "rule", "label", "package", "header", "small", "critical", "value", "unit", "braille", "axis", "legend", "coreValue", "coreBar", "surface"];');
 checkFor("The bar accent role uses the accent-figures label", roleTable, 'Yassm.I18n.t("settings.accent_figures")');
-checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "coreValue", "coreBar", "surface"]');
+checkFor("The bubble role table lists content types", roleTable, '"braille", "axis", "legend", "coreValue", "coreBar", "surface"]');
 checkNotFor("No bubble keeps a border row", roleTable, '"surface", "border"]');
 checkFor("The desktop title is named after the desktop", roleTable, 'Yassm.I18n.t("theme.role.desktop_title")');
 checkFor("The desktop surface is named after the desktop", roleTable, 'Yassm.I18n.t("theme.role.desktop_surface")');
@@ -782,7 +842,13 @@ checkFor("The bar ink is the host bar's foreground", bar, "readonly property col
 checkFor("A Default bar role follows the ink when the thresholds are off", bar, "return Qt.rgba(ink.r, ink.g, ink.b, ink.a * Yassm.Roles.opacity(name, \"bar\"));");
 checkFor("A Default bar role keeps its opacity slider", bar, "ink.a * Yassm.Roles.opacity(name, \"bar\")");
 checkFor("The bar icons read the bar ink", bar, 'return root.barRoleColor("icon");');
-checkFor("The bar boxes read the bar ink", bar, 'root.showBoxes ? root.barRoleColor("box") : "transparent"');
+checkFor("The bar boxes read the bar ink", bar, 'boxed ? root.barRoleColor("box") : "transparent"');
+checkFor("The settings widget can drop its box", bar, 'return root.showBoxes && !(String(key) === "settings" && root.settingsNoBox);');
+checkFor("The boxless settings glyph keeps the boxed baseline padding", bar, 'readonly property int paddingY: root.showBoxes ? Style.space(2) : 0');
+checkFor("The boxless settings glyph drops the horizontal box padding", bar, 'metricKey === "settings" && !boxed ? 0 :');
+checkFor("The boxless settings option is in Bar widgets", panel, 'label: Yassm.I18n.t("settings.no_box_settings")');
+checkFor("The boxless settings option needs Boxes and the widget", panel, 'visible: root.hostWidget ? root.hostWidget.setting("showBoxes", true) && root.hostWidget.showSettings : false');
+checkFor("The boxless settings toggle updates its setting", panel, 'root.hostWidget.updateSetting("settingsNoBox", !checked)');
 checkFor("The role table knows a Default role", rolesFile, "function isDefault(name, surface)");
 checkFor("Text is the bar ink on the bar surface", rolesFile, 'if (String(surface) === "bar" && barInk !== undefined && barInk !== null) {');
 checkFor("The bar Default swatch shows the ink", roleTable, 'return Yassm.Roles.swatchColor("foreground", "bar", root.barInk);');
@@ -871,7 +937,11 @@ checkFor("The colour popup uses the clamped x", colorDropdown, "x: root.popupX")
 checkFor("The token labels are translated", i18n, '"theme.token.accent"');
 checkFor("Graph rows carry the plot type", tooltip, "const plot = line.startsWith(plotMark);");
 checkFor("The renderer paints the braille type", view, 'linePlot ? Yassm.Roles.color("braille", root.surface)');
-checkFor("The scale and peak ride one axis run", tooltip, "centeredMark + axisMark + topCaption + axisEndMark");
+checkFor("The legend scale drops its leading column pad", tooltip, 'const scaleLabel = sign + String(scaleLabelText === undefined ? scaleText : scaleLabelText).replace(/^\\s+/, "");');
+checkFor("The scale and peak ride one legend run", tooltip, "centeredMark + legendMark + topCaption + legendEndMark");
+checkFor("The mirror bottom caption uses the legend run", tooltip, "centeredMark + legendMark + bottomCaption + legendEndMark");
+checkFor("The legend markers stay whole in the renderer", view, "if (state.legend) {");
+checkFor("The graph legend paints with its own role", view, 'runLegend ? Yassm.Roles.color("legend", root.surface)');
 checkNotFor("The peak has no type of its own", tooltip, "maxItemMark");
 checkFor("The minute ruler is not a section rule", tooltip, "body.startsWith(axisMark)");
 checkFor("Dotted rules use the body advance", tooltip, 'return ".";');
