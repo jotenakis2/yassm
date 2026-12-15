@@ -3,6 +3,13 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.4.4
+
+- **Copy actions for another user's PID.** The PID dialog for a process owned
+  by another user now offers COPY PID, COPY TERM (`kill -TERM <pid>`) and
+  COPY KILL (`kill -KILL <pid>`), with brief copied feedback, so the command
+  can be acted on manually. No elevation path is added.
+
 ## 2.4.3
 
 - **Elevated signalling removed.** The process dialog no longer runs a helper
