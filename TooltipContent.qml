@@ -912,7 +912,20 @@ QtObject {
         let floor = 0;
 
         for (let i = 0; i < lines.length; i++) {
-            const text = String(lines[i]);
+            const rawText = String(lines[i]);
+
+            // A structured chart line carries JSON after its control marker:
+            // its visible width is the reserved cell count before the colon,
+            // never the payload characters.
+            if (rawText.startsWith(chartMark)) {
+                const separator = rawText.indexOf(":", chartMark.length);
+                const chartWidth = separator > 0 ? Number(rawText.slice(chartMark.length, separator)) : 0;
+
+                floor = Math.max(floor, Number.isFinite(chartWidth) ? Math.max(0, chartWidth) : 0);
+                continue;
+            }
+
+            const text = rawText;
             let cells = 0;
             let skipAction = false;
 

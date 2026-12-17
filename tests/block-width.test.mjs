@@ -108,6 +108,16 @@ console.log("marker width");
     check("visibleCells reads the reserved chart width, not its payload", measure(`\uE00B${42}:${JSON.stringify({ rows: [{ label: "CPU", values: [1, 2, 3] }] })}`), 42);
 }
 
+console.log("structured chart width");
+{
+    const chartLine = `\uE00B48:${JSON.stringify({ rows: [{ label: "CPU", values: [1, 2, 3, 4] }], minutes: 5 })}`;
+    const block = build(0);
+    const lines = block("Load", `chart\n${chartLine}`).split("\n");
+
+    check("the chart payload does not widen the bubble", block.visibleCells(lines[2]), 48);
+    check("the chart line stays intact", lines[2].startsWith("\uE00B48:"), true);
+}
+
 console.log("natural width");
 {
     const lines = build(0)("GPU", narrowBody).split("\n");
