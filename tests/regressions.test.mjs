@@ -272,6 +272,8 @@ checkFor("GPU runtime PM follows the OmaStats gate", metrics, "function gpuGate(
 checkFor("GPU timers pass through the runtime gate", metrics, "gpuCardDelegate.requestRead(true, false)");
 checkFor("Network per-process collector exists", metrics, "function applyNetworkProcs(content) {");
 checkFor("NET tooltip reuses the proc heading", tooltip, 'lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));');
+checkFor("Tiny process traffic reads <1 KiB/s", tooltip, 'return "<1 KiB/s";');
+checkFor("Zero process traffic reads --", tooltip, 'if (!Number.isFinite(value) || value <= 0) {\n                return "--";');
 checkFor("GPU per-process collector exists", metrics, "function applyGpuProcesses(content) {");
 checkFor("GPU tooltip lists per-process rows", tooltip, "function appendGpuProcs(lines, card, ctx) {");
 checkFor("Multi-GPU detection is parsed", metrics, "function applyGpuDetection(detected) {");

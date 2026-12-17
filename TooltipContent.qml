@@ -3047,6 +3047,19 @@ QtObject {
         );
         const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
         const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
+        const netRateText = function (kib) {
+            const value = Number(kib);
+
+            if (!Number.isFinite(value) || value <= 0) {
+                return "--";
+            }
+
+            if (value < 1) {
+                return "<1 KiB/s";
+            }
+
+            return Yassm.Format.formatRateField(value);
+        };
         const netProcRows = ctx.showExtended ? (Yassm.SystemMetrics.networkProcRows || []) : [];
         let netProcNameWidth = Yassm.I18n.t("row.process").length;
 
@@ -3212,8 +3225,8 @@ QtObject {
 
             for (let i = 0; i < netProcRows.length; i++) {
                 lines.push(labelRun(clipNetName(netProcRows[i].name).padEnd(netProcNameWidth)) + "  "
-                    + Yassm.Format.formatRateField(netProcRows[i].rxKib).padStart(12) + "  "
-                    + Yassm.Format.formatRateField(netProcRows[i].txKib).padStart(12));
+                    + netRateText(netProcRows[i].rxKib).padStart(12) + "  "
+                    + netRateText(netProcRows[i].txKib).padStart(12));
             }
         }
 
