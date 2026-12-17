@@ -841,6 +841,8 @@ checkFor("LOAD stats chart follows accent figures", view, "accentFigures: root.a
 checkFor("LOAD stats rows share one equal cell height", statsChart, "height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0");
 checkFor("LOAD stats payload carries each box min and max", tooltip, "minText: columns[i].format(minValue),");
 checkFor("LOAD stats chart prints tiny min/max at the left", statsChart, "text: String(rowItem.rowData.maxText || \"\")");
+checkFor("LOAD stats value column has a fixed minimum width", statsChart, "return Math.max(7, width);");
+checkFor("LOAD stats min/max column has a fixed minimum width", statsChart, "return width > 0 ? Math.max(6, width) : 0;");
 checkFor("LOAD stats min/max labels use the legend role", statsChart, 'readonly property color legendColor: Yassm.Roles.color("legend", root.surface)');
 checkFor("LOAD stats chart leaves room under the section title", statsChart, "implicitHeight: topGap + rowCount * rowHeight + axisHeight");
 checkFor("LOAD stats graph is titled trends", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends")');

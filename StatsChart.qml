@@ -62,7 +62,8 @@ Item {
             width = Math.max(width, String(root.rows[i].valueText || "").length);
         }
 
-        return width;
+        // Fixed minimum so a reading crossing 9 -> 10 does not narrow the plot.
+        return Math.max(7, width);
     }
     readonly property int rangeChars: {
         let width = 0;
@@ -71,7 +72,8 @@ Item {
             width = Math.max(width, String(root.rows[i].minText || "").length, String(root.rows[i].maxText || "").length);
         }
 
-        return width;
+        // Fixed minimum so 9.0 W -> 10.0 W does not resize the columns.
+        return width > 0 ? Math.max(6, width) : 0;
     }
     readonly property real tinyCellWidth: tinyMetrics.averageCharacterWidth > 0
         ? tinyMetrics.averageCharacterWidth
