@@ -601,40 +601,61 @@ Item {
                             });
                         }
 
-                        runModel.setProperty(i, "runText", next[i].text);
-                        runModel.setProperty(i, "runDim", next[i].dim);
-                        runModel.setProperty(i, "runSmall", next[i].small);
-                        runModel.setProperty(i, "runFaint", next[i].faint);
-                        runModel.setProperty(i, "runValue", next[i].value === true);
-                        runModel.setProperty(i, "runCritical", next[i].critical === true);
-                        runModel.setProperty(i, "runHeader", next[i].header === true);
-                        runModel.setProperty(i, "runNormal", next[i].normal === true);
-                        runModel.setProperty(i, "runAxis", next[i].axis === true);
-                        runModel.setProperty(i, "runCoreValue", next[i].coreValue === true);
-                        runModel.setProperty(i, "runCoreBar", next[i].coreBar === true);
-                        runModel.setProperty(i, "runUnit", next[i].unit === true);
-                        runModel.setProperty(i, "runPackage", next[i].package === true);
-                        runModel.setProperty(i, "runPid", next[i].pid === true);
-                        runModel.setProperty(i, "runAction", next[i].action || "");
-                        runModel.setProperty(i, "runLink", next[i].link === true);
-                        runModel.setProperty(i, "runMount", next[i].mount === true);
-                        runModel.setProperty(i, "runLegend", next[i].legend === true);
+                        const current = runModel.get(i);
+                        const values = {
+                            runText: next[i].text,
+                            runDim: next[i].dim === true,
+                            runSmall: next[i].small === true,
+                            runFaint: next[i].faint === true,
+                            runValue: next[i].value === true,
+                            runCritical: next[i].critical === true,
+                            runHeader: next[i].header === true,
+                            runNormal: next[i].normal === true,
+                            runAxis: next[i].axis === true,
+                            runCoreValue: next[i].coreValue === true,
+                            runCoreBar: next[i].coreBar === true,
+                            runUnit: next[i].unit === true,
+                            runPackage: next[i].package === true,
+                            runPid: next[i].pid === true,
+                            runAction: next[i].action || "",
+                            runLink: next[i].link === true,
+                            runMount: next[i].mount === true,
+                            runLegend: next[i].legend === true
+                        };
+
+                        for (const key in values) {
+                            if (current[key] !== values[key]) {
+                                runModel.setProperty(i, key, values[key]);
+                            }
+                        }
                     }
                 }
 
                 onRunsChanged: syncRuns()
                 Component.onCompleted: syncRuns()
 
-                StatsChart {
+                // Instantiate the chart only for structured chart rows: the
+                // Repeater also renders every plain text, rule and plot row.
+                Loader {
                     id: chartItem
 
-                    visible: tooltipLine.isChart
+                    active: tooltipLine.isChart
                     width: tooltipLine.width
-                    height: implicitHeight
-                    chart: tooltipLine.chartData
-                    fontFamily: root.fontFamily
-                    surface: root.surface
-                    accentFigures: root.accentFigures
+                    height: item ? item.implicitHeight : 0
+                    sourceComponent: statsChartComponent
+
+                    Component {
+                        id: statsChartComponent
+
+                        StatsChart {
+                            width: tooltipLine.width
+                            height: implicitHeight
+                            chart: tooltipLine.chartData
+                            fontFamily: root.fontFamily
+                            surface: root.surface
+                            accentFigures: root.accentFigures
+                        }
+                    }
                 }
 
                 Text {

@@ -1002,7 +1002,8 @@ checkFor("The packages role has a default", rolesFile, 'package: { token: "muted
 checkFor("The packages role is in the theme table", roleTable, '"label", "package"');
 checkFor("The renderer paints the package type", view, 'runPackage ? Yassm.Roles.color("package"');
 checkFor("Every run role is initialised", view, "runPackage: false");
-checkFor("Every run role is updated", view, 'runModel.setProperty(i, "runPackage", next[i].package === true);');
+checkFor("Every run role is updated", view, 'runPackage: next[i].package === true');
+checkFor("Run updates skip unchanged properties", view, 'if (current[key] !== values[key]) {');
 checkFor("The counts script answers -1 for a missing tool", packagesScript, "printf 'mise_user\\t-1\\n'");
 checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
 checkFor("The updates section uses the standard section style", tooltip, 'centeredMark + ctx.iconPackageUpdate + " " + updatesLabel');
