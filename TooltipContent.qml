@@ -3071,7 +3071,9 @@ QtObject {
         const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
         const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
         const netProcRows = ctx.showExtended ? (Yassm.SystemMetrics.networkProcRows || []) : [];
-        const netProcTable = netProcRows.length > 0 ? netProcessTable(netProcRows) : null;
+        // Reserve the table grid even before the first rows land (two samples
+        // are needed): the bubble must not widen when processes appear.
+        const netProcTable = ctx.showExtended ? netProcessTable(netProcRows) : null;
         const netProcWidth = netProcTable ? netProcTable.rowWidth : 0;
         // The widest line wins the bubble; laying every bar row out on
         // this floor keeps the I/O rows, the latency and the interface
@@ -3216,7 +3218,7 @@ QtObject {
             }
         }
 
-        if (netProcTable) {
+        if (netProcTable && netProcRows.length > 0) {
             const netProcFloor = Math.max(netBlock, netProcTable.rowWidth, linesFloor(lines));
 
             lines.push("");
