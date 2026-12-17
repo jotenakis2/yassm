@@ -7,12 +7,12 @@ the current HEAD; pick a tag to stay on a version.
 
 - **2.5 beta snapshot.** Pre-release marker to identify the development build
   on the 2.5beta branch.
-- **Per-disk I/O and busy.** Extended DISK tooltips add a Disks section,
-  one row per whole disk with read/write rates and `% busy` derived from
-  `/proc/diskstats` `io_ticks`. The aggregate I/O row and graph are unchanged.
-  Fake/ignored block devices (udev `UDISKS_IGNORE=1`, `SYSTEMD_READY=0`, or
-  sysfs `hidden=1`; for example Apple's auxiliary NVMe namespaces) are probed
-  once and left out.
+- **Per-disk I/O and busy.** Extended DISK tooltips replace the bare I/O
+  line with a Disks table (Disk / R / W / Busy header, one row per whole disk,
+  and a Total row). `% busy` comes from `/proc/diskstats` `io_ticks`. The
+  aggregate graph is unchanged. Fake/ignored block devices (udev
+  `UDISKS_IGNORE=1`, `SYSTEMD_READY=0`, or sysfs `hidden=1`; for example
+  Apple's auxiliary NVMe namespaces) are probed once and left out.
 - **Mount deduplication.** Mounts pointing to the same filesystem
   (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
   one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked

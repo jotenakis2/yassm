@@ -1317,34 +1317,37 @@ QtObject {
         const usageNatural = targetWidth + 2 + usedWidth + 3 + totalWidth + 1 + percentWidth;
         const usageFloor = Math.max(usageNatural, graphBlockWidth(), ctx.showExtended && withProcesses ? processWidth : 0, Number(ctx.mountsWidth) || 0);
         const diskDeviceRows = [];
+        const diskLabelWidth = Math.max(Yassm.I18n.t("row.disk").length, Yassm.I18n.t("row.total").length);
+        const diskBusyWidth = Math.max(4, Yassm.I18n.t("row.busy").length);
+        let diskNameWidth = diskLabelWidth;
         let diskDeviceWidth = 0;
+        const diskRateWidth = 12;
 
         if (ctx.showExtended) {
             const devices = metrics.diskIoDevices || [];
 
             for (let i = 0; i < devices.length; i++) {
                 const name = safeText(devices[i].name);
-                const readText = "R" + Yassm.Format.formatRateField(devices[i].readKib);
-                const writeText = "W" + Yassm.Format.formatRateField(devices[i].writeKib);
-                const busyText = String(Math.max(0, Math.min(100, Math.round(Number(devices[i].busyPercent) || 0)))).padStart(3, " ") + "%";
-                const value = readText + "  " + writeText + "  " + busyText;
 
-                diskDeviceWidth = Math.max(diskDeviceWidth, name.length + 3 + value.length);
+                diskNameWidth = Math.max(diskNameWidth, name.length);
                 diskDeviceRows.push({
                     name: name,
-                    value: value
+                    read: Yassm.Format.formatRateField(devices[i].readKib),
+                    write: Yassm.Format.formatRateField(devices[i].writeKib),
+                    busy: String(Math.max(0, Math.min(100, Math.round(Number(devices[i].busyPercent) || 0)))).padStart(3, " ") + "%"
                 });
             }
+
+            diskDeviceWidth = diskNameWidth + 2 + diskRateWidth + 2 + diskRateWidth + 2 + diskBusyWidth;
         }
 
-        // One target for the IO row, the disk rows, the mount rows and the
-        // pressure table: the bubble's shared width, or the widest row when
-        // it is larger.
+        // One target for the disk table, the mount rows and the pressure
+        // table: the bubble's shared width, or the widest row when it is
+        // larger.
         const diskFloor = Math.max(
             usageFloor,
             Number(blockWidthChars) || 0,
-            diskDeviceWidth,
-            ctx.showExtended ? ("R" + Yassm.Format.formatRateField(metrics.diskReadKib)).length + 3 + ("W" + Yassm.Format.formatRateField(metrics.diskWriteKib)).length : 0
+            diskDeviceWidth
         );
         const mountValueGroup = function (row) {
             const used = row.usedValue + " " + row.unit;
@@ -1414,18 +1417,27 @@ QtObject {
         const lines = [];
 
         if (ctx.showExtended) {
-            lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io"));
-            lines.push(spreadCells("R" + Yassm.Format.formatRateField(metrics.diskReadKib), dimMark + "W" + dimEndMark + Yassm.Format.formatRateField(metrics.diskWriteKib), diskFloor));
+            const diskLine = function (name, read, write, busy) {
+                return labelRun(String(name).padEnd(diskNameWidth)) + "  "
+                    + String(read).padStart(diskRateWidth) + "  "
+                    + String(write).padStart(diskRateWidth) + "  "
+                    + String(busy).padStart(diskBusyWidth);
+            };
+            const diskHeader = headerMark
+                + Yassm.I18n.t("row.disk").padEnd(diskNameWidth) + "  "
+                + "R".padStart(diskRateWidth) + "  "
+                + "W".padStart(diskRateWidth) + "  "
+                + Yassm.I18n.t("row.busy").padStart(diskBusyWidth)
+                + headerEndMark;
 
-            if (diskDeviceRows.length > 0) {
-                lines.push("");
-                lines.push(centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.disks"));
+            lines.push(centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.disks"));
+            lines.push(diskHeader);
 
-                for (let i = 0; i < diskDeviceRows.length; i++) {
-                    lines.push(spreadCells(labelRun(diskDeviceRows[i].name), diskDeviceRows[i].value, diskFloor));
-                }
+            for (let i = 0; i < diskDeviceRows.length; i++) {
+                lines.push(diskLine(diskDeviceRows[i].name, diskDeviceRows[i].read, diskDeviceRows[i].write, diskDeviceRows[i].busy));
             }
 
+            lines.push(diskLine(Yassm.I18n.t("row.total"), Yassm.Format.formatRateField(metrics.diskReadKib), Yassm.Format.formatRateField(metrics.diskWriteKib), ""));
             lines.push("");
         }
 
