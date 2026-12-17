@@ -4479,32 +4479,27 @@ BarWidget {
     implicitHeight: root.barVertical ? Math.ceil(labelRow.height) : button.implicitHeight
 
     Process {
-        id: btopCheck
+        id: toolCheck
 
-        command: ["bash", "-c", "command -v btop >/dev/null 2>&1"]
+        command: ["bash", "-c", "for tool in btop htop ping; do if command -v \"$tool\" >/dev/null 2>&1; then printf '%s\\n' \"$tool\"; fi; done"]
 
-        onExited: function (exitCode, exitStatus) {
-            root.hasBtop = exitCode === 0;
+        stdout: StdioCollector {
+            id: toolCheckOutput
+            waitForEnd: true
+            onStreamFinished: {
+                const found = String(toolCheckOutput.text || "").split("\n");
+                root.hasBtop = found.indexOf("btop") >= 0;
+                root.hasHtop = found.indexOf("htop") >= 0;
+                root.hasPing = found.indexOf("ping") >= 0;
+            }
         }
-    }
-
-    Process {
-        id: htopCheck
-
-        command: ["bash", "-c", "command -v htop >/dev/null 2>&1"]
 
         onExited: function (exitCode, exitStatus) {
-            root.hasHtop = exitCode === 0;
-        }
-    }
-
-    Process {
-        id: pingCheck
-
-        command: ["bash", "-c", "command -v ping >/dev/null 2>&1"]
-
-        onExited: function (exitCode, exitStatus) {
-            root.hasPing = exitCode === 0;
+            if (exitCode !== 0) {
+                root.hasBtop = false;
+                root.hasHtop = false;
+                root.hasPing = false;
+            }
         }
     }
 
@@ -5634,9 +5629,7 @@ BarWidget {
             root.startRecordingSession();
         }
 
-        btopCheck.running = true;
-        htopCheck.running = true;
-        pingCheck.running = true;
+        toolCheck.running = true;
     }
     Component.onDestruction: {
         if (settingsLoader.item) {
