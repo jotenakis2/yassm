@@ -4325,6 +4325,23 @@ BarWidget {
     }
 
     readonly property bool opened: settingsLoader.item !== null && settingsLoader.item.visible === true
+    property string pendingSettingsNotice: ""
+
+    // Rebuild the settings panel from the current settings after a reset or
+    // an import: controls that had been touched hold imperative values and
+    // would otherwise display stale values until the panel is reopened.
+    function reloadSettingsPanel(notice) {
+        root.pendingSettingsNotice = String(notice || "");
+
+        if (!settingsLoader.item) {
+            return;
+        }
+
+        root.close();
+        Qt.callLater(function () {
+            root.open();
+        });
+    }
 
     function open() {
         if (root.opened || root.paletteMissing) {
@@ -4396,6 +4413,16 @@ BarWidget {
         }
 
         panel.visible = true;
+
+        if (root.pendingSettingsNotice !== "") {
+            const notice = root.pendingSettingsNotice;
+            root.pendingSettingsNotice = "";
+            Qt.callLater(function () {
+                if (settingsLoader.item === panel) {
+                    panel.notify(notice);
+                }
+            });
+        }
         // qmllint enable missing-property
     }
 

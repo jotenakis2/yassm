@@ -999,7 +999,11 @@ PanelWindow {
             done += "\n\n" + guards;
         }
 
-        root.notify(done);
+        if (typeof host.reloadSettingsPanel === "function") {
+            host.reloadSettingsPanel(done);
+        } else {
+            root.notify(done);
+        }
     }
 
     Timer {
@@ -2694,9 +2698,10 @@ PanelWindow {
                     root.askQuestion(Yassm.I18n.t("settings.reset_all_title"), Yassm.I18n.t("settings.reset_all_confirm"), function () {
                         if (root.hostWidget) {
                             root.hostWidget.resetAllSettings();
+                            root.hostWidget.reloadSettingsPanel(Yassm.I18n.t("settings.reset_all_done"));
+                        } else {
+                            root.notify(Yassm.I18n.t("settings.reset_all_done"));
                         }
-
-                        root.notify(Yassm.I18n.t("settings.reset_all_done"));
                     });
                 }
             }
