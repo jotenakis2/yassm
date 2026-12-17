@@ -252,6 +252,16 @@ checkFor("The RAM process sweep is bounded", bar, "text.length > 2 * 1024 * 1024
 checkFor("The RAM process sweep rejects malformed rows", bar, "if (parts.length < 5) {\n                return null;");
 checkFor("A failed RAM process sweep keeps the previous rows", bar, "if (!perPid || perPid.length === 0) {\n            return;\n        }");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");
+checkFor("GPU detection returns a cards array", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), '"cards":[%s]');
+checkFor("GPU discovery caps the card list", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "readonly max_cards=4");
+checkFor("GPU hwmon matching uses PCI_SLOT_NAME", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "hwmon_for_slot");
+checkFor("GPU names come from pci.ids", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "pci_device_name");
+checkFor("Multi-GPU detection is parsed", metrics, "function applyGpuDetection(detected) {");
+checkFor("GPU cards get one reader set each", metrics, "id: gpuCardInstantiator");
+checkFor("GPU cards update by id", metrics, "function applyGpuBusy(id, content) {");
+checkFor("Multi-GPU tooltip lists each card", tooltip, "function multiGpuTooltip(ctx, cards) {");
+checkFor("GPU temperature is translated", i18n, '"gpu.temperature": "Température"');
+checkFor("GPU VRAM is translated", i18n, '"gpu.vram": "VRAM"');
 checkFor("The snapshot skips an unused GPU", metrics, 'metrics.gpuKind !== "none"');
 checkFor("A disabled source clears its history", metrics, "if (!metrics.cpuEnabled) {");
 checkFor("An empty snapshot is not written", bar, "Object.keys(snapshot.series).length === 0");

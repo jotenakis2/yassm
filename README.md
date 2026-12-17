@@ -381,7 +381,10 @@ stacks by default.
   power, extended) and the memory section (objects and driver) each share one
   line, spanning the graph width. On the desktop widget the usage section is
   omitted when extended data is off, since the title already shows it, and
-  objects and driver share one line at the widget edges;
+  objects and driver share one line at the widget edges. With several GPUs,
+  each card gets its own name (from `pci.ids`) and its usage, temperature,
+  power and VRAM rows, while the bar, graph and alerts keep the card with the
+  largest VRAM;
 - **Load**: a braille graph whose frame starts at 0-100 %, steps up to 120 %
   once the load reaches 100 %, then to 150 % once it reaches 120 %, and never
   steps back down or past 150 %; the data block uses the pressure

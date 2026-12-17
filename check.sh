@@ -44,6 +44,8 @@ if command -v node >/dev/null 2>&1; then
 	node tests/stats.test.mjs >/dev/null || fail "stats tests failed"
 	node tests/process-mode.test.mjs >/dev/null || fail "process mode tests failed"
 	node tests/hardening.test.mjs >/dev/null || fail "hardening tests failed"
+	node tests/gpu-detect.test.mjs >/dev/null || fail "gpu detect tests failed"
+	node tests/gpu-multi.test.mjs >/dev/null || fail "gpu multi tests failed"
 	node tests/block-width.test.mjs >/dev/null || fail "block width tests failed"
 	node tests/sensors.test.mjs >/dev/null || fail "sensor rule tests failed"
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"

@@ -417,7 +417,10 @@ pour les piles de bureau par défaut.
   (objets et pilote) tiennent chacune sur une ligne, calées sur la largeur du
   graphe. Sur le widget de bureau, la section utilisation est masquée quand les
   données étendues sont coupées, puisque le titre l'affiche déjà, et objets et
-  pilote partagent une seule ligne ;
+  pilote partagent une seule ligne. Avec plusieurs GPU, chaque carte reçoit
+  son nom (depuis `pci.ids`) et ses lignes utilisation, température, puissance
+  et VRAM, tandis que la barre, le graphe et les alertes gardent la carte à la
+  plus grande VRAM ;
 - **Charge** : un graphe braille des cinq dernières minutes dont l'échelle part
   de 0-100 %, passe à 120 % quand la charge atteint 100 %, puis à 150 % quand
   elle atteint 120 %, sans jamais redescendre ni dépasser 150 % ; le bloc de

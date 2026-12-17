@@ -7,6 +7,13 @@ the current HEAD; pick a tag to stay on a version.
 
 - **2.5 beta snapshot.** Pre-release marker to identify the development build
   on the 2.5beta branch.
+- **Multi-GPU discovery and readings.** `detect-gpu.sh` reports every DRM
+  card (up to 4) with its driver, PCI slot, `pci.ids` name, matching hwmon
+  found by `PCI_SLOT_NAME`, VRAM used/total, temperature, board power and busy
+  source (sysfs, AGX or `nvidia-smi`). The primary card is chosen by largest
+  VRAM; the GPU tooltip lists each card independently while the bar, graph and
+  alerts keep the primary. Fixture tests cover the discovery and per-card state
+  without requiring multi-GPU hardware.
 - **Hardened collectors.** `/proc` and pseudo-file snapshots are bounded in
   memory (bytes, lines and field lengths) and rejected whole when truncated or
   malformed, keeping the previous values and baselines. The process sweep now

@@ -151,6 +151,18 @@ Singleton {
     readonly property bool gpuEnabled: gpuUsers.length > 0
     readonly property bool gpuActive: gpuActiveUsers.length > 0
     readonly property bool gpuMemoryEnabled: gpuMemoryUsers.length > 0
+    // Static descriptors from detect-gpu.sh and their live readings. The
+    // primary card (largest VRAM, else first usable card) mirrors the legacy
+    // single-card properties below for the bar, graph and alerts.
+    property var gpuDescriptors: []
+    property var gpuState: ({})
+    property var gpuCards: []
+    property string gpuPrimaryId: "gpu"
+    property int gpuDetailNonce: 0
+    property real gpuTemperatureC: 0
+    property real gpuVramUsedKb: 0
+    property real gpuVramTotalKb: 0
+    property real gpuPowerW: 0
     property string gpuKind: "none"
     property string gpuPath: ""
     property string gpuCommand: ""
@@ -1181,9 +1193,239 @@ Singleton {
         metrics.gpuHistory = history;
     }
 
+    function commitGpuState(id, patch) {
+        const next = Object.assign({}, metrics.gpuState || {});
+        const current = next[id] || {};
+
+        next[id] = Object.assign({}, current, patch);
+        metrics.gpuState = next;
+        metrics.syncGpuCards();
+    }
+
+    function syncGpuCards() {
+        const descriptors = metrics.gpuDescriptors || [];
+        const state = metrics.gpuState || {};
+        const cards = [];
+
+        for (let i = 0; i < descriptors.length; i++) {
+            const descriptor = descriptors[i];
+            const entry = state[descriptor.id] || {};
+            const storedTotal = Number(entry.vramTotalKb);
+
+            cards.push({
+                id: descriptor.id,
+                card: descriptor.card,
+                driver: descriptor.driver,
+                slot: descriptor.slot,
+                name: descriptor.name,
+                kind: descriptor.kind,
+                path: descriptor.path,
+                command: descriptor.command,
+                memory: descriptor.memory,
+                vramUsedPath: descriptor.vramUsed,
+                vramTotalPath: descriptor.vramTotal,
+                tempPath: descriptor.temperature,
+                powerPath: descriptor.power,
+                busy: entry.busy === undefined ? null : entry.busy,
+                memUserKb: Number(entry.memUserKb) || 0,
+                memKernelKb: Number(entry.memKernelKb) || 0,
+                vramUsedKb: Number(entry.vramUsedKb) || 0,
+                vramTotalKb: Number.isFinite(storedTotal) && storedTotal > 0 ? storedTotal : (Number(descriptor.vramTotalKb) || 0),
+                tempC: Number(entry.tempC) || 0,
+                powerW: Number(entry.powerW) || 0,
+                agxBusyNs: entry.agxBusyNs === undefined ? -1 : Number(entry.agxBusyNs),
+                agxBusyAt: Number(entry.agxBusyAt) || 0
+            });
+        }
+
+        metrics.gpuCards = cards;
+
+        let primary = null;
+
+        for (let i = 0; i < cards.length; i++) {
+            if (cards[i].id === metrics.gpuPrimaryId) {
+                primary = cards[i];
+                break;
+            }
+        }
+
+        if (!primary && cards.length > 0) {
+            primary = cards[0];
+        }
+
+        if (!primary) {
+            metrics.gpuKind = "none";
+            metrics.gpuPath = "";
+            metrics.gpuCommand = "";
+            metrics.gpuMemoryPath = "";
+            metrics.gpu = null;
+            metrics.gpuMemUserKb = 0;
+            metrics.gpuMemKernelKb = 0;
+            metrics.gpuVramUsedKb = 0;
+            metrics.gpuVramTotalKb = 0;
+            metrics.gpuTemperatureC = 0;
+            metrics.gpuPowerW = 0;
+            metrics.gpuPowerMw = 0;
+            metrics.gpuBusyNs = -1;
+            metrics.gpuBusyAt = 0;
+            return;
+        }
+
+        metrics.gpuKind = primary.kind;
+        metrics.gpuPath = primary.path;
+        metrics.gpuCommand = primary.command;
+        metrics.gpuMemoryPath = primary.memory;
+        metrics.gpu = primary.busy;
+        metrics.gpuMemUserKb = primary.memUserKb;
+        metrics.gpuMemKernelKb = primary.memKernelKb;
+        metrics.gpuVramUsedKb = primary.vramUsedKb;
+        metrics.gpuVramTotalKb = primary.vramTotalKb;
+        metrics.gpuTemperatureC = primary.tempC;
+        metrics.gpuPowerW = primary.powerW;
+        metrics.gpuPowerMw = primary.kind === "agx" ? primary.powerW * 1000 : 0;
+        metrics.gpuBusyNs = primary.agxBusyNs;
+        metrics.gpuBusyAt = primary.agxBusyAt;
+    }
+
+    function applyGpuDetection(detected) {
+        if (!detected || typeof detected !== "object") {
+            return;
+        }
+
+        let raw = Array.isArray(detected.cards) ? detected.cards.slice(0, 4) : [];
+
+        if (raw.length === 0) {
+            raw = [{
+                id: "gpu",
+                kind: detected.kind || "none",
+                path: detected.path || "",
+                command: detected.command || "",
+                memory: detected.memory || ""
+            }];
+        }
+
+        const descriptors = [];
+        const seen = Object.create(null);
+
+        for (let i = 0; i < raw.length; i++) {
+            const card = raw[i];
+
+            if (!card || typeof card !== "object") {
+                continue;
+            }
+
+            let id = String(card.id || "");
+            let suffix = i + 1;
+
+            if (!/^gpu[0-9]*$/.test(id) || seen[id]) {
+                do {
+                    id = suffix === 1 ? "gpu" : "gpu" + String(suffix);
+                    suffix += 1;
+                } while (seen[id]);
+            }
+
+            seen[id] = true;
+
+            const kind = card.kind === "sysfs" || card.kind === "agx" || card.kind === "nvidia" ? card.kind : "none";
+            const totalBytes = Number(card.vramTotalBytes);
+
+            descriptors.push({
+                id: id,
+                card: String(card.card || ""),
+                driver: String(card.driver || ""),
+                slot: String(card.slot || ""),
+                name: String(card.name || card.driver || id || "GPU").slice(0, 64),
+                kind: kind,
+                path: String(card.path || ""),
+                command: String(card.command || ""),
+                memory: String(card.memory || ""),
+                vramUsed: String(card.vramUsed || ""),
+                vramTotal: String(card.vramTotal || ""),
+                vramTotalKb: Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes / 1024 : 0,
+                temperature: String(card.temperature || ""),
+                power: String(card.power || "")
+            });
+        }
+
+        if (descriptors.length === 0) {
+            return;
+        }
+
+        let primary = null;
+
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i].id === String(detected.primary || "")) {
+                primary = descriptors[i];
+                break;
+            }
+        }
+
+        if (!primary) {
+            let best = 0;
+
+            for (let i = 0; i < descriptors.length; i++) {
+                if (descriptors[i].vramTotalKb > best) {
+                    best = descriptors[i].vramTotalKb;
+                    primary = descriptors[i];
+                }
+            }
+        }
+
+        if (!primary) {
+            for (let i = 0; i < descriptors.length; i++) {
+                if (descriptors[i].kind !== "none" || descriptors[i].memory !== "") {
+                    primary = descriptors[i];
+                    break;
+                }
+            }
+        }
+
+        if (!primary) {
+            primary = descriptors[0];
+        }
+
+        metrics.gpuDescriptors = descriptors;
+        metrics.gpuState = ({});
+        metrics.gpuPrimaryId = primary.id;
+        metrics.gpu = null;
+        metrics.gpuBusyNs = -1;
+        metrics.gpuBusyAt = 0;
+        metrics.gpuPowerMw = 0;
+        metrics.gpuMemUserKb = 0;
+        metrics.gpuMemKernelKb = 0;
+        metrics.gpuVramUsedKb = 0;
+        metrics.gpuVramTotalKb = primary.vramTotalKb;
+        metrics.gpuTemperatureC = 0;
+        metrics.gpuPowerW = 0;
+        metrics.gpuMemoryPath = primary.memory;
+        metrics.gpuKind = primary.kind;
+        metrics.gpuPath = primary.path;
+        metrics.gpuCommand = primary.command;
+        metrics.syncGpuCards();
+
+        if (metrics.gpuMemoryEnabled) {
+            Qt.callLater(function () {
+                metrics.refreshGpuMemory();
+            });
+        }
+    }
+
+    function applyGpuBusy(id, content) {
+        const raw = String(content || "").trim();
+        const value = raw === "" ? NaN : Number(raw);
+        const busy = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
+
+        metrics.commitGpuState(id, { busy: busy });
+
+        if (id === metrics.gpuPrimaryId) {
+            metrics.gpu = busy;
+            metrics.noteGpuSample(busy);
+        }
+    }
+
     // gpu_memory is "key value" lines in bytes:
     // user_committed, user_resident, kernel_resident, limit, client_limit.
-    function applyGpuMemory(content) {
+    function applyGpuMemory(id, content) {
         const lines = String(content || "").split("\n");
         let user = 0;
         let kernel = 0;
@@ -1202,19 +1444,106 @@ Singleton {
             }
         }
 
-        metrics.gpuMemUserKb = user / 1024;
-        metrics.gpuMemKernelKb = kernel / 1024;
+        metrics.commitGpuState(id, {
+            memUserKb: Number.isFinite(user) && user >= 0 ? user / 1024 : 0,
+            memKernelKb: Number.isFinite(kernel) && kernel >= 0 ? kernel / 1024 : 0
+        });
     }
 
-    function updateGpuFromSysfs() {
-        gpuBusyFile.path = metrics.gpuPath;
-        gpuBusyFile.reload();
+    function applyGpuVram(id, field, content) {
+        const value = Number(String(content || "").trim());
+
+        if (!Number.isFinite(value) || value < 0) {
+            return;
+        }
+
+        const patch = {};
+
+        if (field === "used") {
+            patch.vramUsedKb = value / 1024;
+        } else if (field === "total") {
+            patch.vramTotalKb = value / 1024;
+        } else {
+            return;
+        }
+
+        metrics.commitGpuState(id, patch);
+    }
+
+    function applyGpuTemperature(id, content) {
+        const value = Number(String(content || "").trim());
+
+        if (!Number.isFinite(value) || value < 0) {
+            return;
+        }
+
+        metrics.commitGpuState(id, { tempC: value / 1000 });
+    }
+
+    function applyGpuPower(id, content) {
+        const value = Number(String(content || "").trim());
+
+        if (!Number.isFinite(value) || value < 0) {
+            return;
+        }
+
+        metrics.commitGpuState(id, { powerW: value / 1000000 });
+    }
+
+    function applyGpuNvidia(id, content) {
+        const line = String(content || "").trim().split("\n")[0];
+
+        if (line === "") {
+            metrics.commitGpuState(id, { busy: null });
+
+            if (id === metrics.gpuPrimaryId) {
+                metrics.gpu = null;
+                metrics.noteGpuSample(null);
+            }
+
+            return;
+        }
+
+        const fields = line.split(",").map(function (field) {
+            return field.trim();
+        });
+        const util = Number(fields[0]);
+        const used = Number(fields[1]);
+        const total = Number(fields[2]);
+        const temp = Number(fields[3]);
+        const power = Number(fields[4]);
+        const busy = Number.isFinite(util) ? Math.max(0, Math.min(100, util)) : null;
+        const patch = { busy: busy };
+
+        if (Number.isFinite(used) && used >= 0) {
+            patch.vramUsedKb = used * 1024;
+        }
+
+        if (Number.isFinite(total) && total >= 0) {
+            patch.vramTotalKb = total * 1024;
+        }
+
+        if (Number.isFinite(temp) && temp >= 0) {
+            patch.tempC = temp;
+        }
+
+        if (Number.isFinite(power) && power >= 0) {
+            patch.powerW = power;
+        }
+
+        metrics.commitGpuState(id, patch);
+
+        if (id === metrics.gpuPrimaryId) {
+            metrics.gpu = busy;
+            metrics.noteGpuSample(busy);
+        }
     }
 
     // agx_stats publishes a cumulative busy counter roughly once per second,
     // so a raw delta alternates between zero and a spike. A time-based EMA
     // (tau = 2 s) smooths that whatever the Fast interval is.
-    function applyAgxStats(content) {
+    function applyGpuAgx(id, content) {
+        const current = (metrics.gpuState || {})[id] || {};
         const lines = String(content || "").split("\n");
         let busy = -1;
         let power = 0;
@@ -1238,44 +1567,69 @@ Singleton {
         }
 
         const now = Date.now();
+        const powerW = Number.isFinite(power) && power >= 0 ? power / 1000 : 0;
+        const storedNs = current.agxBusyNs === undefined ? -1 : Number(current.agxBusyNs);
+        const storedAt = Number(current.agxBusyAt) || 0;
 
-        metrics.gpuPowerMw = power;
-
-        if (metrics.gpuBusyNs < 0 || busy < metrics.gpuBusyNs) {
-            metrics.gpuBusyNs = busy;
-            metrics.gpuBusyAt = now;
+        if (storedNs < 0 || busy < storedNs) {
+            metrics.commitGpuState(id, {
+                powerW: powerW,
+                agxBusyNs: busy,
+                agxBusyAt: now
+            });
             return;
         }
 
         // The counter is published about once per second. Require a full
         // window so two reloads a few milliseconds apart cannot divide by a
         // window of nearly zero and pin the reading at 100 %.
-        const elapsed = now - metrics.gpuBusyAt;
+        const elapsed = now - storedAt;
 
         if (elapsed < 900) {
+            metrics.commitGpuState(id, { powerW: powerW });
             return;
         }
 
-        const instant = Math.max(0, Math.min(100, 100 * (busy - metrics.gpuBusyNs) / (elapsed * 1e6)));
+        const instant = Math.max(0, Math.min(100, 100 * (busy - storedNs) / (elapsed * 1e6)));
         const alpha = 1 - Math.exp(-elapsed / 2000);
+        const previousBusy = current.busy === undefined ? null : current.busy;
+        const nextBusy = previousBusy === null ? instant : previousBusy + alpha * (instant - previousBusy);
 
-        metrics.gpu = metrics.gpu === null ? instant : metrics.gpu + alpha * (instant - metrics.gpu);
-        metrics.noteGpuSample(metrics.gpu);
-        metrics.gpuBusyNs = busy;
-        metrics.gpuBusyAt = now;
-    }
+        metrics.commitGpuState(id, {
+            busy: Math.max(0, Math.min(100, nextBusy)),
+            powerW: powerW,
+            agxBusyNs: busy,
+            agxBusyAt: now
+        });
 
-    function updateGpuFromAgx() {
-        gpuAgxFile.reload();
-    }
-
-    function updateGpuFromCommand() {
-        if (metrics.gpuCommand !== metrics.gpuCommandActive) {
-            metrics.gpuCommandActive = metrics.gpuCommand;
-            gpuProcess.command = ["timeout", "5", "bash", "-c", metrics.gpuCommand];
+        if (id === metrics.gpuPrimaryId) {
+            metrics.gpu = nextBusy;
+            metrics.gpuPowerMw = power;
+            metrics.noteGpuSample(nextBusy);
         }
+    }
 
-        gpuProcess.running = true;
+    function clearGpuBusy(id) {
+        const descriptor = (metrics.gpuDescriptors || []).filter(function (card) {
+            return card.id === id;
+        })[0];
+
+        metrics.commitGpuState(id, {
+            busy: null,
+            powerW: descriptor && descriptor.kind === "agx" ? 0 : ((metrics.gpuState || {})[id] || {}).powerW || 0
+        });
+
+        if (id === metrics.gpuPrimaryId) {
+            metrics.gpu = null;
+            metrics.gpuPowerMw = descriptor && descriptor.kind === "agx" ? 0 : metrics.gpuPowerMw;
+        }
+    }
+
+    function clearGpuMemory(id) {
+        metrics.commitGpuState(id, {
+            memUserKb: 0,
+            memKernelKb: 0
+        });
     }
 
     function detectGpuIfNeeded() {
@@ -1285,9 +1639,11 @@ Singleton {
     }
 
     function refreshGpuMemory() {
-        if (metrics.gpuMemoryEnabled && metrics.gpuMemoryPath !== "") {
-            gpuMemoryFile.reload();
+        if (!metrics.gpuMemoryEnabled) {
+            return;
         }
+
+        metrics.gpuDetailNonce += 1;
     }
 
     // The graph histories, for the file BarWidget writes: a shell restart
@@ -3999,19 +4355,7 @@ Singleton {
         stdout: SplitParser {
             onRead: data => {
                 try {
-                    const detected = JSON.parse(data);
-
-                    metrics.gpuKind = detected.kind;
-                    metrics.gpuPath = detected.path;
-                    metrics.gpu = null;
-                    metrics.gpuBusyNs = -1;
-                    metrics.gpuBusyAt = 0;
-                    metrics.gpuCommand = detected.command;
-                    metrics.gpuMemoryPath = detected.memory || "";
-
-                    if (metrics.gpuMemoryPath !== "") {
-                        gpuMemoryFile.reload();
-                    }
+                    metrics.applyGpuDetection(JSON.parse(data));
                 } catch (error) {
                     console.warn("yassm: GPU detection failed:", data, error);
                 }
@@ -4019,66 +4363,162 @@ Singleton {
         }
     }
 
-    FileView {
-        id: gpuBusyFile
+    // One reader set per detected card. The descriptors are static between
+    // detections, so changing a live reading never recreates a FileView.
+    Instantiator {
+        id: gpuCardInstantiator
 
-        printErrors: false
-        onLoaded: {
-            const raw = text().trim();
-            const value = raw === "" ? NaN : Number(raw);
+        model: metrics.gpuDescriptors
 
-            metrics.gpu = Number.isFinite(value) ? value : null;
-            metrics.noteGpuSample(metrics.gpu);
-        }
-        onLoadFailed: metrics.gpu = null
-    }
+        delegate: Item {
+            id: gpuCardDelegate
 
-    FileView {
-        id: gpuAgxFile
+            required property var modelData
 
-        path: metrics.gpuKind === "agx" ? metrics.gpuPath : ""
-        printErrors: false
-        onLoaded: metrics.applyAgxStats(text())
-        onLoadFailed: {
-            metrics.gpu = null;
-            metrics.gpuPowerMw = 0;
-        }
-    }
+            readonly property string cardId: String(modelData.id || "gpu")
+            readonly property string cardKind: String(modelData.kind || "none")
+            readonly property string memoryPath: String(modelData.memory || "")
+            readonly property string vramUsedPath: String(modelData.vramUsed || "")
+            readonly property string vramTotalPath: String(modelData.vramTotal || "")
+            readonly property string temperaturePath: String(modelData.temperature || "")
+            readonly property string powerPath: String(modelData.power || "")
+            readonly property bool hasDetails: memoryPath !== "" || vramUsedPath !== "" || vramTotalPath !== ""
+                || temperaturePath !== "" || powerPath !== ""
 
-    FileView {
-        id: gpuMemoryFile
-
-        path: metrics.gpuMemoryPath
-        printErrors: false
-        onLoaded: metrics.applyGpuMemory(text())
-        // Drop the readings rather than showing the previous values as if
-        // they were current when the file goes away.
-        onLoadFailed: {
-            metrics.gpuMemUserKb = 0;
-            metrics.gpuMemKernelKb = 0;
-        }
-    }
-
-    Process {
-        id: gpuProcess
-
-        stdout: StdioCollector {
-            id: gpuOutput
-            waitForEnd: true
-
-            onStreamFinished: {
-                // nvidia-smi prints one line per GPU; use the first one.
-                const first = gpuOutput.text.trim().split("\n")[0];
-                const value = first === "" ? NaN : Number(first);
-
-                metrics.gpu = Number.isFinite(value) ? value : null;
-                metrics.noteGpuSample(metrics.gpu);
+            function reloadMain() {
+                if (cardKind === "sysfs") {
+                    cardBusyFile.reload();
+                } else if (cardKind === "agx") {
+                    cardAgxFile.reload();
+                } else if (cardKind === "nvidia" && metrics.gpuActive) {
+                    cardNvidiaProcess.running = true;
+                }
             }
-        }
 
-        onExited: function (exitCode, exitStatus) {
-            if (exitCode !== 0) {
-                metrics.gpu = null;
+            function reloadDetails() {
+                if (memoryPath !== "") {
+                    cardMemoryFile.reload();
+                }
+
+                if (vramUsedPath !== "") {
+                    cardVramUsedFile.reload();
+                }
+
+                if (vramTotalPath !== "") {
+                    cardVramTotalFile.reload();
+                }
+
+                if (temperaturePath !== "") {
+                    cardTemperatureFile.reload();
+                }
+
+                if (powerPath !== "") {
+                    cardPowerFile.reload();
+                }
+            }
+
+            Connections {
+                target: metrics
+
+                function onGpuDetailNonceChanged() {
+                    if (gpuCardDelegate.hasDetails) {
+                        gpuCardDelegate.reloadDetails();
+                    }
+                }
+            }
+
+            FileView {
+                id: cardBusyFile
+
+                path: gpuCardDelegate.cardKind === "sysfs" ? String(gpuCardDelegate.modelData.path || "") : ""
+                printErrors: false
+                onLoaded: metrics.applyGpuBusy(gpuCardDelegate.cardId, text())
+                onLoadFailed: metrics.clearGpuBusy(gpuCardDelegate.cardId)
+            }
+
+            FileView {
+                id: cardAgxFile
+
+                path: gpuCardDelegate.cardKind === "agx" ? String(gpuCardDelegate.modelData.path || "") : ""
+                printErrors: false
+                onLoaded: metrics.applyGpuAgx(gpuCardDelegate.cardId, text())
+                onLoadFailed: metrics.clearGpuBusy(gpuCardDelegate.cardId)
+            }
+
+            FileView {
+                id: cardMemoryFile
+
+                path: gpuCardDelegate.memoryPath
+                printErrors: false
+                onLoaded: metrics.applyGpuMemory(gpuCardDelegate.cardId, text())
+                onLoadFailed: metrics.clearGpuMemory(gpuCardDelegate.cardId)
+            }
+
+            FileView {
+                id: cardVramUsedFile
+
+                path: gpuCardDelegate.vramUsedPath
+                printErrors: false
+                onLoaded: metrics.applyGpuVram(gpuCardDelegate.cardId, "used", text())
+            }
+
+            FileView {
+                id: cardVramTotalFile
+
+                path: gpuCardDelegate.vramTotalPath
+                printErrors: false
+                onLoaded: metrics.applyGpuVram(gpuCardDelegate.cardId, "total", text())
+            }
+
+            FileView {
+                id: cardTemperatureFile
+
+                path: gpuCardDelegate.temperaturePath
+                printErrors: false
+                onLoaded: metrics.applyGpuTemperature(gpuCardDelegate.cardId, text())
+            }
+
+            FileView {
+                id: cardPowerFile
+
+                path: gpuCardDelegate.powerPath
+                printErrors: false
+                onLoaded: metrics.applyGpuPower(gpuCardDelegate.cardId, text())
+            }
+
+            Process {
+                id: cardNvidiaProcess
+
+                command: ["timeout", "5", "bash", "-c", String(gpuCardDelegate.modelData.command || "")]
+                stdout: StdioCollector {
+                    id: cardNvidiaOutput
+                    waitForEnd: true
+                    onStreamFinished: metrics.applyGpuNvidia(gpuCardDelegate.cardId, cardNvidiaOutput.text)
+                }
+                onExited: function (exitCode, exitStatus) {
+                    if (exitCode !== 0) {
+                        metrics.clearGpuBusy(gpuCardDelegate.cardId);
+                    }
+                }
+            }
+
+            Timer {
+                interval: gpuCardDelegate.cardKind === "agx" ? metrics.fastIntervalMs : metrics.slowIntervalMs
+                running: metrics.gpuEnabled && gpuCardDelegate.cardKind !== "none"
+                    && (gpuCardDelegate.cardKind !== "nvidia" || metrics.gpuActive)
+                repeat: true
+                triggeredOnStart: true
+
+                onTriggered: gpuCardDelegate.reloadMain()
+            }
+
+            Timer {
+                interval: metrics.slowIntervalMs
+                running: metrics.gpuMemoryEnabled && gpuCardDelegate.hasDetails
+                repeat: true
+                triggeredOnStart: true
+
+                onTriggered: gpuCardDelegate.reloadDetails()
             }
         }
     }
@@ -4091,33 +4531,6 @@ Singleton {
         repeat: true
 
         onTriggered: metrics.detectGpuIfNeeded()
-    }
-
-    Timer {
-        interval: metrics.gpuSampleInterval
-        running: metrics.gpuEnabled && metrics.gpuKind !== "none"
-        repeat: true
-        triggeredOnStart: true
-
-        onTriggered: {
-            if (metrics.gpuKind === "sysfs") {
-                metrics.updateGpuFromSysfs();
-            } else if (metrics.gpuKind === "agx") {
-                metrics.updateGpuFromAgx();
-            } else if (metrics.gpuKind === "nvidia" && metrics.gpuActive) {
-                // nvidia-smi wakes a runtime-suspended GPU; only do it while a
-                // bar/desktop consumer is actually visible.
-                metrics.updateGpuFromCommand();
-            }
-        }
-    }
-
-    Timer {
-        interval: metrics.slowIntervalMs
-        running: metrics.gpuMemoryEnabled && metrics.gpuMemoryPath !== ""
-        repeat: true
-
-        onTriggered: gpuMemoryFile.reload()
     }
 
     Component.onCompleted: {

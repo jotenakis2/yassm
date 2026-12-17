@@ -2588,8 +2588,92 @@ QtObject {
         return tooltipBlock(Yassm.I18n.t("title.cpu"), lines.join("\n"), cpuMinWidth);
     }
 
+    function gpuCardLabel(card, index) {
+        let name = safeText(card.name || card.driver || card.id || ("GPU " + String(index + 1))).trim();
+
+        if (name === "") {
+            name = index === 0 ? "GPU" : "GPU " + String(index + 1);
+        }
+
+        return name.length > 32 ? name.slice(0, 31) + "…" : name;
+    }
+
+    function gpuVramValue(card) {
+        return Yassm.Format.formatKib(Number(card.vramUsedKb) || 0) + " / " + Yassm.Format.formatKib(Number(card.vramTotalKb) || 0);
+    }
+
+    function multiGpuTooltip(ctx, cards) {
+        const metrics = Yassm.SystemMetrics;
+        const sets = [];
+        let gpuLabelWidth = 0;
+        let gpuValueWidth = 0;
+
+        for (let i = 0; i < cards.length; i++) {
+            const card = cards[i];
+            const rows = [];
+            const add = function (label, value) {
+                const row = {
+                    label: label,
+                    value: value
+                };
+
+                gpuLabelWidth = Math.max(gpuLabelWidth, row.label.length);
+                gpuValueWidth = Math.max(gpuValueWidth, row.value.length);
+                rows.push(row);
+            };
+
+            add(Yassm.I18n.t("gpu.usage"), card.busy === null || card.busy === undefined ? Yassm.I18n.t("common.unavailable") : Math.round(Number(card.busy) || 0) + "%");
+
+            if (ctx.showExtended && Number(card.tempC) > 0) {
+                add(Yassm.I18n.t("gpu.temperature"), Math.round(Number(card.tempC) || 0) + " °C");
+            }
+
+            if (ctx.showExtended && Number(card.powerW) > 0) {
+                add(Yassm.I18n.t("gpu.power"), Number(card.powerW).toFixed(1) + " W");
+            }
+
+            if (Number(card.vramTotalKb) > 0) {
+                add(Yassm.I18n.t("gpu.vram"), gpuVramValue(card));
+            }
+
+            if (String(card.memory || "") !== "") {
+                add(Yassm.I18n.t("gpu.objects"), Number(card.memUserKb) > 0 ? Yassm.Format.formatKib(Number(card.memUserKb)) : "--");
+                add(Yassm.I18n.t("gpu.driver"), Number(card.memKernelKb) > 0 ? Yassm.Format.formatKib(Number(card.memKernelKb)) : "--");
+            }
+
+            sets.push({
+                label: gpuCardLabel(card, i),
+                rows: rows
+            });
+        }
+
+        const lines = [];
+
+        for (let i = 0; i < sets.length; i++) {
+            if (i > 0) {
+                lines.push("");
+            }
+
+            lines.push(centeredMark + ctx.iconGpu + " " + sets[i].label);
+
+            for (let j = 0; j < sets[i].rows.length; j++) {
+                lines.push(sets[i].rows[j].label.padEnd(gpuLabelWidth) + "  " + sets[i].rows[j].value.padStart(gpuValueWidth));
+            }
+        }
+
+        insertGraph(lines, 0, metrics.gpu === null ? [] : metrics.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, metrics.gpuHistoryLength, "%");
+
+        return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
+    }
+
     function gpuTooltip(withProcesses, ctx) {
         const metrics = Yassm.SystemMetrics;
+        const cards = metrics.gpuCards || [];
+
+        if (cards.length > 1) {
+            return multiGpuTooltip(ctx, cards);
+        }
+
         const headRows = [
             {
                 label: Yassm.I18n.t("gpu.usage"),
@@ -2597,16 +2681,38 @@ QtObject {
             }
         ];
 
-        if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx" && Yassm.SystemMetrics.gpuPowerMw > 0) {
+        if (ctx.showExtended && Number(Yassm.SystemMetrics.gpuPowerW) > 0) {
             headRows.push({
                 label: Yassm.I18n.t("gpu.power"),
-                value: Yassm.SystemMetrics.gpuPowerMw > 0 ? (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W" : "--"
+                value: Number(Yassm.SystemMetrics.gpuPowerW).toFixed(1) + " W"
+            });
+        } else if (ctx.showExtended && Yassm.SystemMetrics.gpuKind === "agx" && Yassm.SystemMetrics.gpuPowerMw > 0) {
+            headRows.push({
+                label: Yassm.I18n.t("gpu.power"),
+                value: (Yassm.SystemMetrics.gpuPowerMw / 1000).toFixed(1) + " W"
+            });
+        }
+
+        if (ctx.showExtended && Number(Yassm.SystemMetrics.gpuTemperatureC) > 0) {
+            headRows.push({
+                label: Yassm.I18n.t("gpu.temperature"),
+                value: Math.round(Number(Yassm.SystemMetrics.gpuTemperatureC)) + " °C"
             });
         }
 
         // Memory is its own block: driver-side allocations and the buffers
         // the applications asked for ("objects").
         const memoryRows = [];
+
+        if (Number(Yassm.SystemMetrics.gpuVramTotalKb) > 0) {
+            memoryRows.push({
+                label: Yassm.I18n.t("gpu.vram"),
+                value: gpuVramValue({
+                    vramUsedKb: Yassm.SystemMetrics.gpuVramUsedKb,
+                    vramTotalKb: Yassm.SystemMetrics.gpuVramTotalKb
+                })
+            });
+        }
 
         if (Yassm.SystemMetrics.gpuMemoryPath !== "") {
             memoryRows.push({
