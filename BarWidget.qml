@@ -4109,6 +4109,7 @@ BarWidget {
         metrics.setGpuUser(root, root.collects("gpu") || rec("gpu"));
         metrics.setGpuActiveUser(root, (root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
         metrics.setGpuMemoryUser(root, (root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
+        metrics.setGpuProcUser(root, root.collects("gpu") && root.extendedFor("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu")));
         metrics.setPressureUser(root, wants("load", root.hoveredSegment === "load") || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
@@ -4124,6 +4125,7 @@ BarWidget {
         // `wants()` alone would keep them off in the default view.
         const netReads = root.collects("net") && (root.hoveredSegment.indexOf("net") === 0 || desktop("net"));
 
+        metrics.setNetworkProcUser(root, root.collects("net") && root.extendedFor("net") && (root.hoveredSegment.indexOf("net") === 0 || desktop("net")));
         metrics.setWifiDetailUser(root, netReads);
         metrics.setPingUser(root, root.hasPing && netReads);
         // The external probe has its own opt-in and only runs for a widget
@@ -4148,6 +4150,8 @@ BarWidget {
         metrics.setGpuUser(root, false);
         metrics.setGpuActiveUser(root, false);
         metrics.setGpuMemoryUser(root, false);
+        metrics.setGpuProcUser(root, false);
+        metrics.setNetworkProcUser(root, false);
         metrics.setPressureUser(root, false);
         metrics.setCpuFreqUser(root, false);
         metrics.setDiskIoUser(root, false);
@@ -4385,7 +4389,7 @@ BarWidget {
     // tooltip does not stay empty for the whole slow interval.
     Timer {
         id: cpuWarmupTimer
-        interval: 1000
+        interval: 250
         repeat: false
 
         onTriggered: root.startCpuSnapshot()
@@ -4393,7 +4397,7 @@ BarWidget {
 
     Timer {
         id: diskWarmupTimer
-        interval: 1000
+        interval: 250
         repeat: false
 
         onTriggered: root.startDiskIo()

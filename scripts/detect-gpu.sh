@@ -138,6 +138,7 @@ declare -a card_vram_bytes=()
 declare -a card_temp=()
 declare -a card_power=()
 declare -a card_card=()
+declare -a card_sysfs=()
 
 add_card() {
 	local card=$1 device=$2
@@ -236,6 +237,7 @@ add_card() {
 	card_temp[card_count]=${temp_path}
 	card_power[card_count]=${power_path}
 	card_card[card_count]=${card}
+	card_sysfs[card_count]=${device}
 	card_count=$((card_count + 1))
 }
 
@@ -304,6 +306,7 @@ if ((card_count == 0)); then
 	card_temp[0]=""
 	card_power[0]=""
 	card_card[0]=""
+	card_sysfs[0]=""
 	card_count=1
 fi
 
@@ -362,8 +365,10 @@ for ((i = 0; i < card_count; i++)); do
 	json_escape "${card_power[i]}"
 	power_json=${escaped}
 
-	printf -v entry '{"id":"%s","card":"%s","driver":"%s","slot":"%s","name":"%s","kind":"%s","path":"%s","command":"%s","memory":"%s","vramUsed":"%s","vramTotal":"%s","vramTotalBytes":"%s","temperature":"%s","power":"%s"}' \
-		"${id_json}" "${card_json_field}" "${driver_json}" "${slot_json}" "${name_json}" "${kind_json}" "${path_json}" "${command_json}" "${memory_json}" "${vram_used_json}" "${vram_total_json}" "${card_vram_bytes[i]}" "${temp_json}" "${power_json}"
+	json_escape "${card_sysfs[i]}"
+	sysfs_json=${escaped}
+	printf -v entry '{"id":"%s","card":"%s","driver":"%s","slot":"%s","name":"%s","kind":"%s","path":"%s","command":"%s","memory":"%s","vramUsed":"%s","vramTotal":"%s","vramTotalBytes":"%s","temperature":"%s","power":"%s","sysfs":"%s"}' \
+		"${id_json}" "${card_json_field}" "${driver_json}" "${slot_json}" "${name_json}" "${kind_json}" "${path_json}" "${command_json}" "${memory_json}" "${vram_used_json}" "${vram_total_json}" "${card_vram_bytes[i]}" "${temp_json}" "${power_json}" "${sysfs_json}"
 
 	if [[ -n ${cards_json} ]]; then
 		cards_json="${cards_json},${entry}"

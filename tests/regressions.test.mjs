@@ -262,10 +262,18 @@ checkFor("Recorder opens its folder", panel, 'root.hostWidget.openRecorderFolder
 checkFor("Recorder prompt is copyable", panel, 'Quickshell.clipboardText = Yassm.I18n.t("recording.prompt")');
 checkFor("Recorder script uses the cheapest zstd mode", readFileSync(new URL("../scripts/record-write.sh", import.meta.url), "utf8"), "zstd -q -1 -T1 --no-check -c");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");
+checkFor("CPU warm-up uses the 250 ms window", bar, "id: cpuWarmupTimer\n        interval: 250");
+checkFor("Disk warm-up uses the 250 ms window", bar, "id: diskWarmupTimer\n        interval: 250");
 checkFor("GPU detection returns a cards array", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), '"cards":[%s]');
 checkFor("GPU discovery caps the card list", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "readonly max_cards=4");
 checkFor("GPU hwmon matching uses PCI_SLOT_NAME", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "hwmon_for_slot");
 checkFor("GPU names come from pci.ids", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "pci_device_name");
+checkFor("GPU runtime PM follows the OmaStats gate", metrics, "function gpuGate(kind, driver, controlAuto, status, delayMs, openedAt, now) {");
+checkFor("GPU timers pass through the runtime gate", metrics, "gpuCardDelegate.requestRead(true, false)");
+checkFor("Network per-process collector exists", metrics, "function applyNetworkProcs(content) {");
+checkFor("NET tooltip lists traffic by process", tooltip, 'Yassm.I18n.t("head.net_procs")');
+checkFor("GPU per-process collector exists", metrics, "function applyGpuProcesses(content) {");
+checkFor("GPU tooltip lists per-process rows", tooltip, "function appendGpuProcs(lines, card, ctx) {");
 checkFor("Multi-GPU detection is parsed", metrics, "function applyGpuDetection(detected) {");
 checkFor("GPU cards get one reader set each", metrics, "id: gpuCardInstantiator");
 checkFor("GPU cards update by id", metrics, "function applyGpuBusy(id, content) {");

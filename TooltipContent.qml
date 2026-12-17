@@ -2659,6 +2659,54 @@ QtObject {
         return Yassm.Format.formatKib(Number(card.vramUsedKb) || 0) + " / " + Yassm.Format.formatKib(Number(card.vramTotalKb) || 0);
     }
 
+    function gpuProcRowsFor(card) {
+        const map = Yassm.SystemMetrics.gpuProcessRows || {};
+        const rows = map[String(card && card.slot ? card.slot : "")];
+
+        return Array.isArray(rows) ? rows : [];
+    }
+
+    function appendGpuProcs(lines, card, ctx) {
+        const rows = gpuProcRowsFor(card);
+
+        if (rows.length === 0) {
+            return;
+        }
+
+        const clip = function (text) {
+            const value = safeText(text);
+
+            return value.length > 15 ? value.slice(0, 14) + "…" : value;
+        };
+        let nameWidth = Yassm.I18n.t("row.process").length;
+        let utilWidth = Yassm.I18n.t("title.gpu").length;
+        let memWidth = Yassm.I18n.t("gpu.memory").length;
+        const cells = [];
+
+        for (let i = 0; i < rows.length; i++) {
+            const name = clip(rows[i].name);
+            const util = (Number.isFinite(Number(rows[i].util)) ? Number(rows[i].util) : 0).toFixed(1) + "%";
+            const mem = Yassm.Format.formatKib(Number(rows[i].memKb) || 0);
+
+            nameWidth = Math.max(nameWidth, name.length);
+            utilWidth = Math.max(utilWidth, util.length);
+            memWidth = Math.max(memWidth, mem.length);
+            cells.push({ name: name, util: util, mem: mem });
+        }
+
+        lines.push("");
+        lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
+        lines.push(headerMark + Yassm.I18n.t("row.process").padEnd(nameWidth) + "  "
+            + Yassm.I18n.t("title.gpu").padStart(utilWidth) + "  "
+            + Yassm.I18n.t("gpu.memory").padStart(memWidth) + headerEndMark);
+
+        for (let i = 0; i < cells.length; i++) {
+            lines.push(labelRun(cells[i].name.padEnd(nameWidth)) + "  "
+                + cells[i].util.padStart(utilWidth) + "  "
+                + cells[i].mem.padStart(memWidth));
+        }
+    }
+
     function multiGpuTooltip(ctx, cards) {
         const metrics = Yassm.SystemMetrics;
         const sets = [];
@@ -2699,6 +2747,7 @@ QtObject {
             }
 
             sets.push({
+                card: card,
                 label: gpuCardLabel(card, i),
                 rows: rows
             });
@@ -2715,6 +2764,10 @@ QtObject {
 
             for (let j = 0; j < sets[i].rows.length; j++) {
                 lines.push(sets[i].rows[j].label.padEnd(gpuLabelWidth) + "  " + sets[i].rows[j].value.padStart(gpuValueWidth));
+            }
+
+            if (ctx.showExtended) {
+                appendGpuProcs(lines, sets[i].card, ctx);
             }
         }
 
@@ -2852,6 +2905,26 @@ QtObject {
             }
         }
 
+        if (ctx.showExtended) {
+            const cards = Yassm.SystemMetrics.gpuCards || [];
+            let primaryCard = null;
+
+            for (let i = 0; i < cards.length; i++) {
+                if (cards[i].id === Yassm.SystemMetrics.gpuPrimaryId) {
+                    primaryCard = cards[i];
+                    break;
+                }
+            }
+
+            if (!primaryCard && cards.length > 0) {
+                primaryCard = cards[0];
+            }
+
+            if (primaryCard) {
+                appendGpuProcs(lines, primaryCard, ctx);
+            }
+        }
+
         insertGraph(lines, gpuGraphAt, Yassm.SystemMetrics.gpu === null ? [] : Yassm.SystemMetrics.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, Yassm.SystemMetrics.gpuHistoryLength, "%");
 
         return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
@@ -2973,6 +3046,14 @@ QtObject {
         );
         const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
         const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
+        const netProcRows = ctx.showExtended ? (Yassm.SystemMetrics.networkProcRows || []) : [];
+        let netProcNameWidth = Yassm.I18n.t("row.process").length;
+
+        for (let i = 0; i < netProcRows.length; i++) {
+            netProcNameWidth = Math.max(netProcNameWidth, Math.min(15, safeText(netProcRows[i].name).length));
+        }
+
+        const netProcWidth = netProcRows.length > 0 ? netProcNameWidth + 2 + 12 + 2 + 12 : 0;
         // The widest line wins the bubble; laying every bar row out on
         // this floor keeps the I/O rows, the latency and the interface
         // table flush with the same right edge.
@@ -2982,6 +3063,7 @@ QtObject {
                 graphBlockWidth(),
                 ioReserve,
                 latencyReserve,
+                netProcWidth,
                 ctx.desktop !== true ? barLabelWidth + 2 + barValueWidth : 0
             );
         };
@@ -3112,6 +3194,25 @@ QtObject {
                 // gateway, WAN lookup pending, radio details off): dim the
                 // row instead of letting it read like a real address.
                 lines.push(text);
+            }
+        }
+
+        if (ctx.showExtended && netProcRows.length > 0) {
+            const clipNetName = function (text) {
+                const value = safeText(text);
+
+                return value.length > 15 ? value.slice(0, 14) + "…" : value;
+            };
+
+            lines.push("");
+            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.net_procs"));
+            lines.push(headerMark + Yassm.I18n.t("row.process").padEnd(netProcNameWidth) + "  "
+                + "↓".padStart(12) + "  " + "↑".padStart(12) + headerEndMark);
+
+            for (let i = 0; i < netProcRows.length; i++) {
+                lines.push(labelRun(clipNetName(netProcRows[i].name).padEnd(netProcNameWidth)) + "  "
+                    + Yassm.Format.formatRateField(netProcRows[i].rxKib).padStart(12) + "  "
+                    + Yassm.Format.formatRateField(netProcRows[i].txKib).padStart(12));
             }
         }
 

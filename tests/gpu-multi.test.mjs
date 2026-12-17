@@ -41,7 +41,7 @@ function extractFunction(name) {
 const names = [
     "noteGpuSample", "commitGpuState", "syncGpuCards", "applyGpuDetection",
     "applyGpuBusy", "applyGpuMemory", "applyGpuVram", "applyGpuTemperature",
-    "applyGpuPower", "applyGpuNvidia", "applyGpuAgx", "clearGpuBusy", "clearGpuMemory"
+    "applyGpuPower", "applyGpuNvidia", "applyGpuAgx", "clearGpuBusy", "clearGpuMemory", "gpuGate"
 ];
 const metrics = {
     gpuDescriptors: [],
@@ -164,6 +164,23 @@ check("agx power is kept in watts", metrics.gpuCards[0].powerW === 2.5);
 
 api.clearGpuBusy("gpu");
 check("a failed AGX read clears busy and power", metrics.gpu === null && metrics.gpuCards[0].busy === null && metrics.gpuCards[0].powerW === 0);
+
+// Runtime-PM gate: shared 500 ms window, cooldown, NVIDIA asleep rest.
+{
+    const start = 10000;
+    check("always-on NVIDIA is read every tick", api.gpuGate("nvidia", "nvidia", false, "active", 5000, 0, start).allowed === true);
+    check("a suspended NVIDIA card is never queried", api.gpuGate("nvidia", "nvidia", true, "suspended", 5000, start, start + 1000).allowed === false
+        && api.gpuGate("nvidia", "nvidia", true, "suspended", 5000, start, start + 1000).asleep === true);
+    const first = api.gpuGate("nvidia", "nvidia", true, "active", 5000, 0, start);
+    check("a fresh NVIDIA window opens", first.allowed === true && first.reopen === true);
+    check("the same pass shares the window", api.gpuGate("nvidia", "nvidia", true, "active", 5000, start, start + 100).allowed === true);
+    check("the cooldown leaves the card alone", api.gpuGate("nvidia", "nvidia", true, "active", 5000, start, start + 5999).allowed === false);
+    check("the card is queried after the cooldown", api.gpuGate("nvidia", "nvidia", true, "active", 5000, start, start + 6000).reopen === true);
+    check("an always-on amdgpu is not gated", api.gpuGate("sysfs", "amdgpu", false, "active", 5000, start, start + 1000).allowed === true);
+    check("an awake auto amdgpu is gated", api.gpuGate("sysfs", "amdgpu", true, "active", 5000, start, start + 3000).allowed === false);
+    check("a suspended amdgpu is read normally", api.gpuGate("sysfs", "amdgpu", true, "suspended", 5000, start, start + 3000).allowed === true);
+    check("agx is never runtime-gated", api.gpuGate("agx", "apple", true, "active", 5000, start, start + 3000).allowed === true);
+}
 
 if (failures > 0) {
     console.error(`\n${failures} failure(s)`);

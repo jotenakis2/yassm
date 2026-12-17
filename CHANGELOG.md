@@ -19,6 +19,13 @@ the current HEAD; pick a tag to stay on a version.
   (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
   one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked
   aliases survive, and tiny unselected mounts are hidden.
+- **GPU runtime-PM gate and per-process collectors.** GPU readers now follow
+  the kernel autosuspend state (500 ms shared read window, cooldown based on
+  `autosuspend_delay_ms`, NVIDIA rest when suspended). NET extended shows
+  per-process TCP throughput without root via `ss` + socket inodes/cgroup
+  fallback, and GPU extended lists per-process engine use and GPU memory from
+  DRM `fdinfo` + `nvidia-smi pmon`. CPU and disk warm-up samples now arrive
+  after 250 ms instead of 1 s.
 - **Long-term recorder.** Settings → Data → Recorder (opt-in) writes private
   `CSV.zst` streams under `~/.local/state/yassm/recorder/`: one fast sample
   stream and one 30 s top-5 CPU/RAM process stream with UID and summable

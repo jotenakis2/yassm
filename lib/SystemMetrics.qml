@@ -160,6 +160,9 @@ Singleton {
     property var gpuUsers: []
     property var gpuActiveUsers: []
     property var gpuMemoryUsers: []
+    property var gpuProcUsers: []
+    readonly property bool gpuProcEnabled: gpuProcUsers.length > 0
+    property var gpuProcessRows: ({})
     readonly property bool gpuEnabled: gpuUsers.length > 0
     readonly property bool gpuActive: gpuActiveUsers.length > 0
     readonly property bool gpuMemoryEnabled: gpuMemoryUsers.length > 0
@@ -195,6 +198,7 @@ Singleton {
     readonly property int gpuSampleInterval: metrics.gpuKind === "agx" ? fastIntervalMs : slowIntervalMs
     readonly property int gpuHistoryLength: Math.max(2, Math.round(historySeconds * 1000 / Math.max(250, gpuSampleInterval)))
     readonly property string gpuDetectScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/detect-gpu.sh").toString().replace("file://", ""))
+    readonly property string gpuProcScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/gpu-procs.py").toString().replace("file://", ""))
 
     property real memoryPressure10: 0
     property real memoryPressure60: 0
@@ -231,6 +235,11 @@ Singleton {
     property var diskIoUsers: []
     property var swapDetailUsers: []
     property var wifiDetailUsers: []
+    property var networkProcUsers: []
+    readonly property bool networkProcEnabled: networkProcUsers.length > 0
+    property var networkProcRows: []
+    property var networkProcPrevious: ({})
+    property real networkProcPreviousAt: 0
     readonly property bool temperatureEnabled: temperatureUsers.length > 0
     readonly property bool diskEnabled: diskUsers.length > 0
     readonly property bool swapEnabled: swapUsers.length > 0
@@ -449,6 +458,38 @@ Singleton {
 
     function setGpuMemoryUser(widget, enabled) {
         metrics.gpuMemoryUsers = withUser(metrics.gpuMemoryUsers, widget, enabled);
+    }
+
+    function setGpuProcUser(widget, enabled) {
+        const wasEnabled = metrics.gpuProcEnabled;
+
+        metrics.gpuProcUsers = withUser(metrics.gpuProcUsers, widget, enabled);
+
+        if (enabled && !wasEnabled) {
+            metrics.gpuProcessRows = ({});
+            gpuProcProcess.running = true;
+            gpuProcWarmup.restart();
+        } else if (!metrics.gpuProcEnabled) {
+            metrics.gpuProcessRows = ({});
+        }
+    }
+
+    function setNetworkProcUser(widget, enabled) {
+        const wasEnabled = metrics.networkProcEnabled;
+
+        metrics.networkProcUsers = withUser(metrics.networkProcUsers, widget, enabled);
+
+        if (enabled && !wasEnabled) {
+            metrics.networkProcRows = [];
+            metrics.networkProcPrevious = ({});
+            metrics.networkProcPreviousAt = 0;
+            netProcProcess.running = true;
+            netProcWarmup.restart();
+        } else if (!metrics.networkProcEnabled) {
+            metrics.networkProcRows = [];
+            metrics.networkProcPrevious = ({});
+            metrics.networkProcPreviousAt = 0;
+        }
     }
 
     function setPressureUser(widget, enabled) {
@@ -722,6 +763,7 @@ Singleton {
     signal networkDetailsInvalidated
 
     readonly property string diskDevicesScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/disk-devices.sh").toString().replace("file://", ""))
+    readonly property string netProcScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/net-procs.py").toString().replace("file://", ""))
     readonly property string temperatureScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/temperature.sh").toString().replace("file://", ""))
     property bool hasTemperature: false
     property real temperatureC: 0
@@ -1214,6 +1256,44 @@ Singleton {
         metrics.gpuHistory = history;
     }
 
+    // Mirror of OmaStats' runtime-PM gate: an awake amdgpu card or an NVIDIA
+    // card that can autosuspend must not be read every tick, or it never
+    // sleeps. A 500 ms shared read window opens, then the card is left alone
+    // for autosuspend_delay_ms + 1 s. NVIDIA asleep cards are never queried.
+    function gpuGate(kind, driver, controlAuto, status, delayMs, openedAt, now) {
+        if (kind === "nvidia") {
+            if (status === "suspended" || status === "suspending") {
+                return { allowed: false, reopen: false, asleep: true };
+            }
+
+            if (!controlAuto) {
+                return { allowed: true, reopen: false, asleep: false };
+            }
+        } else if (kind === "sysfs" && driver === "amdgpu") {
+            if (!controlAuto || status !== "active") {
+                return { allowed: true, reopen: false, asleep: false };
+            }
+        } else {
+            return { allowed: true, reopen: false, asleep: false };
+        }
+
+        const delay = Math.max(0, Number(delayMs) || 0);
+
+        if (openedAt > 0) {
+            const age = now - openedAt;
+
+            if (age >= 0 && age < 500) {
+                return { allowed: true, reopen: false, asleep: false };
+            }
+
+            if (age >= 0 && age < delay + 1000) {
+                return { allowed: false, reopen: false, asleep: false };
+            }
+        }
+
+        return { allowed: true, reopen: true, asleep: false };
+    }
+
     function commitGpuState(id, patch) {
         const next = Object.assign({}, metrics.gpuState || {});
         const current = next[id] || {};
@@ -1247,6 +1327,7 @@ Singleton {
                 vramTotalPath: descriptor.vramTotal,
                 tempPath: descriptor.temperature,
                 powerPath: descriptor.power,
+                sysfs: descriptor.sysfs,
                 busy: entry.busy === undefined ? null : entry.busy,
                 memUserKb: Number(entry.memUserKb) || 0,
                 memKernelKb: Number(entry.memKernelKb) || 0,
@@ -1364,7 +1445,8 @@ Singleton {
                 vramTotal: String(card.vramTotal || ""),
                 vramTotalKb: Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes / 1024 : 0,
                 temperature: String(card.temperature || ""),
-                power: String(card.power || "")
+                power: String(card.power || ""),
+                sysfs: String(card.sysfs || "")
             });
         }
 
@@ -2963,6 +3045,177 @@ Singleton {
 
         metrics.diskIoPrevious = current;
         metrics.diskIoPreviousTime = now;
+    }
+
+    function applyNetworkProcs(content) {
+        const text = String(content || "");
+
+        if (text.length === 0 || text.length > 1024 * 1024) {
+            return;
+        }
+
+        let rows = null;
+
+        try {
+            rows = JSON.parse(text);
+        } catch (error) {
+            return;
+        }
+
+        if (!Array.isArray(rows)) {
+            return;
+        }
+
+        const now = Date.now();
+        const previous = metrics.networkProcPrevious || {};
+        const previousAt = metrics.networkProcPreviousAt;
+        const elapsed = previousAt > 0 ? (now - previousAt) / 1000 : 0;
+        const usable = elapsed > 0 && elapsed <= Math.max(5, 5 * metrics.fastIntervalMs / 1000);
+        const current = Object.create(null);
+        const groups = Object.create(null);
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+
+            if (!row || typeof row !== "object") {
+                continue;
+            }
+
+            const inode = String(row.inode || "");
+            const name = String(row.name || "").trim();
+            const sent = Number(row.sent);
+            const recv = Number(row.recv);
+
+            if (inode === "" || inode.length > 64 || name === "" || name.length > 512
+                || !Number.isFinite(sent) || sent < 0 || !Number.isFinite(recv) || recv < 0) {
+                continue;
+            }
+
+            current[inode] = { sent: sent, recv: recv };
+            const key = name;
+            const group = groups[key] || {
+                name: name,
+                pid: Number.isInteger(Number(row.pid)) ? Number(row.pid) : 0,
+                count: 0,
+                connections: 0,
+                rx: 0,
+                tx: 0
+            };
+
+            group.count += 1;
+
+            if (row.established === true) {
+                group.connections += 1;
+            }
+
+            if (usable) {
+                const before = previous[inode];
+
+                if (before && sent >= before.sent && recv >= before.recv) {
+                    group.rx += (recv - before.recv) / elapsed / 1024;
+                    group.tx += (sent - before.sent) / elapsed / 1024;
+                }
+            }
+
+            groups[key] = group;
+        }
+
+        metrics.networkProcPrevious = current;
+        metrics.networkProcPreviousAt = now;
+
+        if (!usable) {
+            metrics.networkProcRows = [];
+            return;
+        }
+
+        const list = Object.keys(groups).map(function (key) {
+            return groups[key];
+        }).filter(function (group) {
+            return group.rx + group.tx > 0;
+        });
+
+        list.sort(function (left, right) {
+            const leftTotal = left.rx + left.tx;
+            const rightTotal = right.rx + right.tx;
+
+            if (rightTotal !== leftTotal) {
+                return rightTotal - leftTotal;
+            }
+
+            return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
+        });
+
+        metrics.networkProcRows = list.slice(0, 8).map(function (group) {
+            return {
+                name: group.name,
+                pid: group.pid,
+                count: group.count,
+                connections: group.connections,
+                rxKib: group.rx,
+                txKib: group.tx
+            };
+        });
+    }
+
+    function applyGpuProcesses(content) {
+        const text = String(content || "");
+
+        if (text.length === 0 || text.length > 512 * 1024) {
+            return;
+        }
+
+        let data = null;
+
+        try {
+            data = JSON.parse(text);
+        } catch (error) {
+            return;
+        }
+
+        if (!data || typeof data !== "object" || !data.slots || typeof data.slots !== "object") {
+            return;
+        }
+
+        const slots = Object.create(null);
+
+        for (const slot in data.slots) {
+            const rows = data.slots[slot];
+
+            if (!Array.isArray(rows)) {
+                continue;
+            }
+
+            const clean = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+
+                if (!row || typeof row !== "object") {
+                    continue;
+                }
+
+                const name = String(row.name || "").trim();
+                const util = Number(row.util);
+                const memKb = Number(row.memKb);
+
+                if (name === "" || name.length > 512 || !Number.isFinite(util) || util < 0 || util > 100
+                    || !Number.isFinite(memKb) || memKb < 0) {
+                    continue;
+                }
+
+                clean.push({
+                    name: name,
+                    pid: Number.isInteger(Number(row.pid)) ? Number(row.pid) : 0,
+                    count: Number.isInteger(Number(row.count)) ? Number(row.count) : 1,
+                    util: util,
+                    memKb: memKb
+                });
+            }
+
+            slots[String(slot)] = clean.slice(0, 5);
+        }
+
+        metrics.gpuProcessRows = slots;
     }
 
     function applyPressure(content) {
@@ -4608,6 +4861,74 @@ Singleton {
     }
 
     Process {
+        id: netProcProcess
+
+        command: ["timeout", "3", "/usr/bin/python3", "-I", metrics.netProcScriptPath]
+        stdout: StdioCollector {
+            id: netProcOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyNetworkProcs(netProcOutput.text)
+        }
+    }
+
+    Timer {
+        id: netProcWarmup
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (metrics.networkProcEnabled && !netProcProcess.running) {
+                netProcProcess.running = true;
+            }
+        }
+    }
+
+    Timer {
+        interval: metrics.fastIntervalMs
+        running: metrics.networkProcEnabled
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!netProcProcess.running) {
+                netProcProcess.running = true;
+            }
+        }
+    }
+
+    Process {
+        id: gpuProcProcess
+
+        command: ["timeout", "3", "/usr/bin/python3", "-I", metrics.gpuProcScriptPath]
+        stdout: StdioCollector {
+            id: gpuProcOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyGpuProcesses(gpuProcOutput.text)
+        }
+    }
+
+    Timer {
+        id: gpuProcWarmup
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (metrics.gpuProcEnabled && !gpuProcProcess.running) {
+                gpuProcProcess.running = true;
+            }
+        }
+    }
+
+    Timer {
+        interval: metrics.fastIntervalMs
+        running: metrics.gpuProcEnabled
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!gpuProcProcess.running) {
+                gpuProcProcess.running = true;
+            }
+        }
+    }
+
+    Process {
         id: gpuDetector
 
         command: ["timeout", "5", "bash", metrics.gpuDetectScriptPath]
@@ -4642,8 +4963,76 @@ Singleton {
             readonly property string vramTotalPath: String(modelData.vramTotal || "")
             readonly property string temperaturePath: String(modelData.temperature || "")
             readonly property string powerPath: String(modelData.power || "")
+            readonly property string sysfsPath: String(modelData.sysfs || "")
+            readonly property string cardDriver: String(modelData.driver || "")
             readonly property bool hasDetails: memoryPath !== "" || vramUsedPath !== "" || vramTotalPath !== ""
                 || temperaturePath !== "" || powerPath !== ""
+            property bool gateAuto: false
+            property string gateStatus: ""
+            property real gateDelayMs: 5000
+            property real readOpenedAt: 0
+            property bool pendingMain: false
+            property bool pendingDetails: false
+
+            function requestRead(mainPart, detailPart) {
+                if (mainPart) {
+                    pendingMain = true;
+                }
+
+                if (detailPart) {
+                    pendingDetails = true;
+                }
+
+                if ((cardKind === "sysfs" || cardKind === "nvidia") && sysfsPath !== "") {
+                    gateControlFile.reload();
+                    gateStatusFile.reload();
+                    gateDelayFile.reload();
+                    gateDecision.restart();
+                    return;
+                }
+
+                finishRead();
+            }
+
+            function finishRead() {
+                const now = Date.now();
+                let allowed = true;
+                let reopen = false;
+                let asleep = false;
+
+                if ((cardKind === "sysfs" || cardKind === "nvidia") && sysfsPath !== "") {
+                    const decision = metrics.gpuGate(cardKind, cardDriver, gateAuto, gateStatus, gateDelayMs, readOpenedAt, now);
+
+                    allowed = decision.allowed;
+                    reopen = decision.reopen;
+                    asleep = decision.asleep;
+                }
+
+                if (!allowed) {
+                    pendingMain = false;
+                    pendingDetails = false;
+
+                    if (asleep) {
+                        metrics.clearGpuBusy(cardId);
+                    }
+
+                    return;
+                }
+
+                if (reopen) {
+                    readOpenedAt = now;
+                }
+
+                if (pendingMain) {
+                    reloadMain();
+                    pendingMain = false;
+                }
+
+                if (pendingDetails) {
+                    reloadDetails();
+                    pendingDetails = false;
+                }
+            }
 
             function reloadMain() {
                 if (cardKind === "sysfs") {
@@ -4682,9 +5071,43 @@ Singleton {
 
                 function onGpuDetailNonceChanged() {
                     if (gpuCardDelegate.hasDetails) {
-                        gpuCardDelegate.reloadDetails();
+                        gpuCardDelegate.requestRead(false, true);
                     }
                 }
+            }
+
+            FileView {
+                id: gateControlFile
+                path: gpuCardDelegate.sysfsPath !== "" ? gpuCardDelegate.sysfsPath + "/power/control" : ""
+                printErrors: false
+                onLoaded: gpuCardDelegate.gateAuto = String(text()).trim() === "auto"
+                onLoadFailed: gpuCardDelegate.gateAuto = false
+            }
+
+            FileView {
+                id: gateStatusFile
+                path: gpuCardDelegate.sysfsPath !== "" ? gpuCardDelegate.sysfsPath + "/power/runtime_status" : ""
+                printErrors: false
+                onLoaded: gpuCardDelegate.gateStatus = String(text()).trim()
+                onLoadFailed: gpuCardDelegate.gateStatus = ""
+            }
+
+            FileView {
+                id: gateDelayFile
+                path: gpuCardDelegate.sysfsPath !== "" ? gpuCardDelegate.sysfsPath + "/power/autosuspend_delay_ms" : ""
+                printErrors: false
+                onLoaded: {
+                    const value = Number(String(text()).trim());
+                    gpuCardDelegate.gateDelayMs = Number.isFinite(value) && value >= 0 ? value : 5000;
+                }
+                onLoadFailed: gpuCardDelegate.gateDelayMs = 5000
+            }
+
+            Timer {
+                id: gateDecision
+                interval: 100
+                repeat: false
+                onTriggered: gpuCardDelegate.finishRead()
             }
 
             FileView {
@@ -4769,7 +5192,7 @@ Singleton {
                 repeat: true
                 triggeredOnStart: true
 
-                onTriggered: gpuCardDelegate.reloadMain()
+                onTriggered: gpuCardDelegate.requestRead(true, false)
             }
 
             Timer {
@@ -4778,7 +5201,7 @@ Singleton {
                 repeat: true
                 triggeredOnStart: true
 
-                onTriggered: gpuCardDelegate.reloadDetails()
+                onTriggered: gpuCardDelegate.requestRead(false, true)
             }
         }
     }
