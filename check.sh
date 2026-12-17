@@ -43,6 +43,7 @@ if command -v node >/dev/null 2>&1; then
 	node tests/history.test.mjs >/dev/null || fail "history restore tests failed"
 	node tests/stats.test.mjs >/dev/null || fail "stats tests failed"
 	node tests/process-mode.test.mjs >/dev/null || fail "process mode tests failed"
+	node tests/hardening.test.mjs >/dev/null || fail "hardening tests failed"
 	node tests/block-width.test.mjs >/dev/null || fail "block width tests failed"
 	node tests/sensors.test.mjs >/dev/null || fail "sensor rule tests failed"
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"
@@ -53,6 +54,16 @@ if command -v node >/dev/null 2>&1; then
 else
 	fail "node missing; graph tests cannot run"
 fi
+
+proc_snapshot=$(bash scripts/proc-snapshot.sh) || fail "proc-snapshot.sh failed"
+printf '%s\n' "${proc_snapshot}" | awk -F'\t' '
+	NR == 1 {
+		if ($0 != "--proc-snapshot-v2--") exit 1
+		next
+	}
+	NF != 6 || $1 !~ /^[0-9]+$/ || $2 !~ /^(-1|[0-9]+)$/ || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ || $5 !~ /^[0-9]+$/ { exit 1 }
+	END { exit 0 }
+' || fail "proc-snapshot.sh must print compact v2 rows"
 
 # ---------------------------------------------------------------- metadata
 command -v python3 >/dev/null 2>&1 || fail "python3 missing; manifest checks cannot run"

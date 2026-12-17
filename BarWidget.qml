@@ -56,6 +56,11 @@ BarWidget {
 
     // Linux USER_HZ is 100 on the supported architectures.
     readonly property int clkTck: 100
+    // Bounds for the compact proc-snapshot output: a truncated or oversized
+    // sweep is rejected whole so the previous baseline stays untouched.
+    readonly property int procSnapshotMaxChars: 2 * 1024 * 1024
+    readonly property int procSnapshotMaxLines: 9000
+    readonly property int procSnapshotMaxName: 64
 
     property var cpuSnapshot: null
     property real cpuSnapshotTime: 0
@@ -2487,14 +2492,31 @@ BarWidget {
     // " 10M", "1.0G". Keeping the value field at 3 characters makes a network
     // half as wide as a percentage module.
     function memoryProcessRows(content) {
+        const text = String(content || "");
+
+        if (text.length === 0 || text.length > 2 * 1024 * 1024) {
+            return null;
+        }
+
+        const lines = text.split("\n");
+
+        if (lines.length > 9001) {
+            return null;
+        }
+
         const rows = [];
-        const lines = String(content || "").split("\n");
 
         for (let i = 0; i < lines.length; i++) {
-            const parts = lines[i].trim().split(/\s+/);
+            const line = lines[i].trim();
+
+            if (line === "") {
+                continue;
+            }
+
+            const parts = line.split(/\s+/);
 
             if (parts.length < 5) {
-                continue;
+                return null;
             }
 
             const uid = Number(parts[0]);
@@ -2503,8 +2525,12 @@ BarWidget {
             const value = Number(parts[parts.length - 1]);
             const name = parts.slice(3, -1).join(" ") || "?";
 
-            if (!Number.isFinite(pid) || !Number.isFinite(ppid)) {
-                continue;
+            if (!Number.isInteger(pid) || pid <= 0
+                || !Number.isInteger(ppid) || ppid < 0
+                || !Number.isInteger(uid) || uid < -1
+                || !Number.isFinite(value) || value < 0
+                || name.length === 0 || name.length > 128) {
+                return null;
             }
 
             // Kernel threads and our own probe stay out, like the tables.
@@ -2516,7 +2542,7 @@ BarWidget {
                 name: name,
                 pid: pid,
                 value: value,
-                uid: Number.isFinite(uid) ? uid : -1
+                uid: uid
             });
         }
 
@@ -2531,6 +2557,11 @@ BarWidget {
 
     function applyProcessMemory(content) {
         const perPid = memoryProcessRows(content);
+
+        if (!perPid || perPid.length === 0) {
+            return;
+        }
+
         const byName = Object.create(null);
         const byUid = Object.create(null);
 
@@ -2623,13 +2654,25 @@ BarWidget {
     }
 
     function applyDiskIo(content) {
+        const text = String(content || "");
+
+        if (text.length === 0 || text.length > 2 * 1024 * 1024) {
+            return;
+        }
+
+        const lines = text.split("\n");
+
+        if (lines.length > 9000) {
+            return;
+        }
+
         const now = Date.now();
         const previous = root.diskIoSnapshot;
         const current = Object.create(null);
         const byPid = Object.create(null);
         const byName = Object.create(null);
         const groupPids = Object.create(null);
-        const lines = String(content || "").split("\n");
+        let rejected = false;
 
         for (let i = 0; i < lines.length; i++) {
             if (lines[i] === "") {
@@ -2638,8 +2681,9 @@ BarWidget {
 
             const parts = lines[i].split("\t");
 
-            if (parts.length < 5) {
-                continue;
+            if (parts.length !== 5) {
+                rejected = true;
+                break;
             }
 
             const key = parts[0];
@@ -2649,8 +2693,13 @@ BarWidget {
             const write = Number(parts[3]);
             const uid = Number(parts[4]);
 
-            if (!Number.isFinite(pid) || pid <= 0 || !Number.isFinite(read) || !Number.isFinite(write) || !Number.isFinite(uid)) {
-                continue;
+            if (!Number.isInteger(pid) || pid <= 0
+                || name.length === 0 || name.length > 64
+                || !Number.isFinite(read) || read < 0
+                || !Number.isFinite(write) || write < 0
+                || !Number.isInteger(uid) || uid < -1) {
+                rejected = true;
+                break;
             }
 
             current[key] = {
@@ -2700,6 +2749,10 @@ BarWidget {
             app.read += readDelta / elapsed;
             app.write += writeDelta / elapsed;
             byName[groupKey] = app;
+        }
+
+        if (rejected) {
+            return;
         }
 
         root.diskIoSnapshot = {
@@ -2772,78 +2825,76 @@ BarWidget {
             return;
         }
 
-        // proc-snapshot.sh emits the owner table between two fixed headers,
-        // then the stat lines. The headers are first/last, so a process name
-        // cannot forge the split.
-        const uidAt = content.indexOf("--uids--");
-        const statsAt = content.indexOf("--stats--");
-        const statText = statsAt >= 0 ? content.slice(statsAt + "--stats--".length) : content;
-        const ownerText = uidAt >= 0 && statsAt > uidAt ? content.slice(uidAt + "--uids--".length, statsAt) : "";
-        const owners = Object.create(null);
-        const ownerLines = ownerText.split("\n");
+        // proc-snapshot.sh reduces /proc to compact tab-separated rows:
+        // pid uid ppid threads ticks comm. Reject an empty, oversized or
+        // malformed snapshot whole; the previous baseline and rows stay.
+        const text = String(content || "");
 
-        for (let i = 0; i < ownerLines.length; i++) {
-            const fields = ownerLines[i].trim().split(/\s+/);
-            const pid = Number(fields[0]);
-            const uid = Number(fields[1]);
+        if (text.length === 0 || text.length > root.procSnapshotMaxChars) {
+            return;
+        }
 
-            if (Number.isFinite(pid) && Number.isFinite(uid)) {
-                owners[pid] = uid;
-            }
+        const lines = text.split("\n");
+
+        if (lines[0] !== "--proc-snapshot-v2--" || lines.length > root.procSnapshotMaxLines) {
+            return;
         }
 
         const now = Date.now();
         const current = Object.create(null);
-        const lines = statText.split("\n");
+        let rejected = false;
 
-        for (let i = 0; i < lines.length; i++) {
+        for (let i = 1; i < lines.length; i++) {
             const line = lines[i];
 
             if (line === "") {
                 continue;
             }
 
-            const open = line.indexOf("(");
-            const close = line.lastIndexOf(")");
-
-            if (open < 0 || close <= open) {
-                continue;
+            if (line.length > 4096) {
+                rejected = true;
+                break;
             }
 
-            const pid = Number(line.slice(0, open).trim());
-            const comm = line.slice(open + 1, close);
-            const fields = line.slice(close + 2).trim().split(/\s+/);
+            const parts = line.split("\t");
 
-            if (!Number.isFinite(pid) || fields.length < 13) {
-                continue;
+            if (parts.length !== 6) {
+                rejected = true;
+                break;
             }
 
-            const ppid = Number(fields[1]);
-            const ticks = Number(fields[11]) + Number(fields[12]);
-            // Field 20 of /proc/<pid>/stat, the thread count. The window is
-            // measured between two read completions, so a read that takes a
-            // few milliseconds longer than the previous one can push a
-            // single-threaded process just past 100 % of one core; its own
-            // threads are the hard ceiling.
-            const threads = Math.max(1, Math.round(Number(fields[17])) || 1);
+            const pid = Number(parts[0]);
+            const knownUid = Number(parts[1]);
+            const ppid = Number(parts[2]);
+            const threads = Number(parts[3]);
+            const ticks = Number(parts[4]);
+            const comm = parts[5];
 
-            if (!Number.isFinite(ppid) || !Number.isFinite(ticks)) {
-                continue;
+            if (!Number.isInteger(pid) || pid <= 0
+                || !Number.isFinite(knownUid)
+                || !Number.isInteger(ppid) || ppid < 0
+                || !Number.isInteger(threads) || threads < 1
+                || !Number.isInteger(ticks) || ticks < 0
+                || comm.length === 0 || comm.length > root.procSnapshotMaxName
+                || current[pid]) {
+                rejected = true;
+                break;
             }
 
-            // The pid → uid table and the stat lines are two reads: a process
-            // started in between is missing from the first. Reuse the owner of
-            // the previous sample when there is one.
-            const known = owners[pid];
             const before = root.cpuSnapshot ? root.cpuSnapshot[pid] : null;
+            const uid = Number.isInteger(knownUid) && knownUid >= 0 ? knownUid : (before ? before.uid : -1);
 
             current[pid] = {
                 comm: comm,
                 ppid: ppid,
                 ticks: ticks,
-                threads: threads,
-                uid: Number.isFinite(known) ? known : (before ? before.uid : -1)
+                threads: Math.max(1, threads),
+                uid: uid
             };
+        }
+
+        if (rejected) {
+            return;
         }
 
         // The global counters follow htop's default view: userland tasks only,

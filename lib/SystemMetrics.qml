@@ -536,8 +536,13 @@ Singleton {
     property var userNames: ({})
 
     function applyPasswd(content) {
+        const lines = metrics.boundedLines(content, 1048576, 65536, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const names = {};
-        const lines = String(content || "").split("\n");
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].split(":");
@@ -1444,13 +1449,50 @@ Singleton {
         metrics.restoreHistories(data);
     }
 
+    // Pseudo-file snapshots are read by FileView directly (no child process);
+    // reject oversized or over-long payloads before splitting or indexing them.
+    // A rejected read leaves the previous values and baselines untouched.
+    function boundedLines(content, maxChars, maxLines, maxLine) {
+        const text = String(content === undefined || content === null ? "" : content);
+
+        if (text.length > maxChars) {
+            return null;
+        }
+
+        const lines = text.split("\n");
+
+        if (lines.length > maxLines) {
+            return null;
+        }
+
+        if (maxLine !== undefined) {
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i].length > maxLine) {
+                    return null;
+                }
+            }
+        }
+
+        return lines;
+    }
+
     function applyCpuTimes(content) {
-        const lines = content.split("\n");
+        const lines = metrics.boundedLines(content, 1048576, 8192, 1024);
+
+        if (!lines) {
+            return;
+        }
+
         let aggregate = null;
         const cores = [];
+        let expectedCore = 0;
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
+
+            if (line === "") {
+                continue;
+            }
 
             if (!line.startsWith("cpu")) {
                 break;
@@ -1458,12 +1500,27 @@ Singleton {
 
             const fields = line.split(/\s+/);
             const name = fields[0];
+
+            if (name !== "cpu" && !/^cpu[0-9]+$/.test(name)) {
+                return;
+            }
+
+            if (name !== "cpu") {
+                const index = Number(name.slice(3));
+
+                if (!Number.isInteger(index) || index !== expectedCore) {
+                    return;
+                }
+
+                expectedCore += 1;
+            }
+
             const values = fields.slice(1).map(Number);
 
             if (values.length < 4 || values.some(function (value) {
-                return !Number.isFinite(value);
+                return !Number.isFinite(value) || value < 0;
             })) {
-                continue;
+                return;
             }
 
             const idle = values[3] + (values[4] || 0);
@@ -1476,6 +1533,10 @@ Singleton {
             }, 0);
 
             if (name === "cpu") {
+                if (aggregate) {
+                    return;
+                }
+
                 aggregate = {
                     idle: idle,
                     kernel: kernel,
@@ -1540,7 +1601,12 @@ Singleton {
     }
 
     function applyMemoryInfo(content) {
-        const lines = content.split("\n");
+        const lines = metrics.boundedLines(content, 262144, 1024, 256);
+
+        if (!lines) {
+            return;
+        }
+
         let total = 0;
         let available = NaN;
         let memFree = 0;
@@ -1664,7 +1730,16 @@ Singleton {
     }
 
     function applySwapDevices(content) {
-        const lines = content.split("\n");
+        if (String(content || "").length === 0) {
+            return;
+        }
+
+        const lines = metrics.boundedLines(content, 131072, 2048, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const devices = [];
 
         for (let i = 1; i < lines.length; i++) {
@@ -1677,7 +1752,7 @@ Singleton {
             const fields = line.split(/\s+/);
 
             if (fields.length < 5) {
-                continue;
+                return;
             }
 
             const name = fields[0].replace(/\\040/g, " ").replace(/\\011/g, "\t").replace(/\\134/g, "\\").replace(/\\012/g, "\n");
@@ -1715,33 +1790,59 @@ Singleton {
     }
 
     function applyZramStat(name, content) {
-        const fields = content.trim().split(/\s+/);
+        if (!metrics.boundedLines(content, 4096, 4, 256)) {
+            return;
+        }
+
+        const fields = String(content || "").trim().split(/\s+/);
 
         if (fields.length < 3) {
+            return;
+        }
+
+        const original = Number(fields[0]);
+        const compressed = Number(fields[1]);
+        const memory = Number(fields[2]);
+
+        if (!Number.isFinite(original) || !Number.isFinite(compressed) || !Number.isFinite(memory)) {
             return;
         }
 
         const stats = Object.assign({}, metrics.zramStats);
 
         stats[name] = {
-            originalKb: (Number(fields[0]) || 0) / 1024,
-            compressedKb: (Number(fields[1]) || 0) / 1024,
-            memKb: (Number(fields[2]) || 0) / 1024
+            originalKb: original / 1024,
+            compressedKb: compressed / 1024,
+            memKb: memory / 1024
         };
 
         metrics.zramStats = stats;
     }
 
     function applyLoad(content) {
-        const fields = content.trim().split(/\s+/);
+        const lines = metrics.boundedLines(content, 4096, 4, 256);
+
+        if (!lines) {
+            return;
+        }
+
+        const fields = lines[0].trim().split(/\s+/);
 
         if (fields.length < 3) {
             return;
         }
 
-        metrics.load1 = Number(fields[0]) || 0;
-        metrics.load5 = Number(fields[1]) || 0;
-        metrics.load15 = Number(fields[2]) || 0;
+        const load1 = Number(fields[0]);
+        const load5 = Number(fields[1]);
+        const load15 = Number(fields[2]);
+
+        if (!Number.isFinite(load1) || load1 < 0 || !Number.isFinite(load5) || load5 < 0 || !Number.isFinite(load15) || load15 < 0) {
+            return;
+        }
+
+        metrics.load1 = load1;
+        metrics.load5 = load5;
+        metrics.load15 = load15;
         // The graph plots the live one-minute value on its sticky 100 / 120 /
         // 150 % frame; the sample keeps the extra headroom up to 150 %, and
         // the frame steps up once the load reaches its current ceiling.
@@ -1771,15 +1872,31 @@ Singleton {
 
     // The default route's interface avoids counting VPN/virtual traffic twice.
     function applyNetRoute(content) {
-        const lines = content.split("\n");
+        const bounded = metrics.boundedLines(content, 262144, 4096, 512);
+
+        if (!bounded || bounded.length < 1 || !bounded[0].trim().startsWith("Iface")) {
+            return;
+        }
+
+        const lines = bounded;
         let iface = "";
         let gateway = "";
         let bestMetric = Infinity;
 
         for (let i = 1; i < lines.length; i++) {
-            const fields = lines[i].trim().split(/\s+/);
+            const line = lines[i].trim();
 
-            if (fields.length < 8 || fields[1] !== "00000000") {
+            if (line === "") {
+                continue;
+            }
+
+            const fields = line.split(/\s+/);
+
+            if (fields.length < 8) {
+                return;
+            }
+
+            if (fields[1] !== "00000000") {
                 continue;
             }
 
@@ -1819,21 +1936,40 @@ Singleton {
     }
 
     function applyNetIpv6Route(content) {
-        const lines = content.split("\n");
+        const lines = metrics.boundedLines(content, 524288, 8192, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const zero = "00000000000000000000000000000000";
         let iface = "";
         let bestMetric = Infinity;
 
         for (let i = 0; i < lines.length; i++) {
-            const fields = lines[i].trim().split(/\s+/);
+            const line = lines[i].trim();
 
-            if (fields.length < 10 || fields[0] !== zero || fields[1] !== "00") {
+            if (line === "") {
+                continue;
+            }
+
+            const fields = line.split(/\s+/);
+
+            if (fields.length < 10) {
+                return;
+            }
+
+            if (fields[0] !== zero || fields[1] !== "00") {
                 continue;
             }
 
             // The kernel keeps an "unreachable default" on lo with all
             // RTF_* flags cleared when there is no IPv6 gateway; only an UP
             // route is usable. Loopback is never a real uplink either.
+            if (!/^[0-9a-fA-F]+$/.test(fields[5]) || !/^[0-9a-fA-F]+$/.test(fields[8])) {
+                continue;
+            }
+
             const metric = parseInt(fields[5], 16);
             const flags = parseInt(fields[8], 16);
 
@@ -1885,7 +2021,12 @@ Singleton {
             return;
         }
 
-        const lines = content.split("\n");
+        const lines = metrics.boundedLines(content, 262144, 4096, 512);
+
+        if (!lines) {
+            return;
+        }
+
         let rx = null;
         let tx = null;
 
@@ -1898,12 +2039,17 @@ Singleton {
             }
 
             const fields = line.slice(colon + 1).trim().split(/\s+/);
+
+            if (fields.length < 9) {
+                return;
+            }
+
             rx = Number(fields[0]);
             tx = Number(fields[8]);
             break;
         }
 
-        if (!Number.isFinite(rx) || !Number.isFinite(tx)) {
+        if (!Number.isFinite(rx) || !Number.isFinite(tx) || rx < 0 || tx < 0) {
             return;
         }
 
@@ -2217,27 +2363,52 @@ Singleton {
     }
 
     function applyDiskIo(content) {
+        if (String(content || "").length === 0) {
+            return;
+        }
+
+        const lines = metrics.boundedLines(content, 1048576, 16384, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const now = Date.now();
         const current = Object.create(null);
-        const lines = content.split("\n");
         const wholeDisk = /^(nvme\d+n\d+|sd[a-z]+|vd[a-z]+|mmcblk\d+|xvd[a-z]+|dasd[a-z]+)$/;
 
         for (let i = 0; i < lines.length; i++) {
-            const fields = lines[i].trim().split(/\s+/);
+            const line = lines[i].trim();
 
-            if (fields.length < 10 || !wholeDisk.test(fields[2])) {
+            if (line === "") {
+                continue;
+            }
+
+            const fields = line.split(/\s+/);
+
+            if (fields.length < 10) {
+                return;
+            }
+
+            if (!wholeDisk.test(fields[2])) {
                 continue;
             }
 
             const read = Number(fields[5]);
             const write = Number(fields[9]);
 
-            if (Number.isFinite(read) && Number.isFinite(write)) {
+            if (Number.isFinite(read) && read >= 0 && Number.isFinite(write) && write >= 0) {
                 current[fields[2]] = {
                     read: read,
                     write: write
                 };
             }
+        }
+
+        // A truncated diskstats read that matches no whole disk is a failed
+        // sample, not an idle machine: keep the previous baseline.
+        if (Object.keys(current).length === 0) {
+            return;
         }
 
         const previous = metrics.diskIoPrevious;
@@ -2284,6 +2455,12 @@ Singleton {
     }
 
     function applyPressure(content) {
+        const bounded = metrics.boundedLines(content, 32768, 64, 256);
+
+        if (!bounded) {
+            return null;
+        }
+
         const values = {
             some: {
                 avg10: 0,
@@ -2296,10 +2473,8 @@ Singleton {
                 avg300: 0
             }
         };
-        const lines = String(content || "").split("\n");
-
-        for (let l = 0; l < lines.length; l++) {
-            const fields = lines[l].trim().split(/\s+/);
+        for (let l = 0; l < bounded.length; l++) {
+            const fields = bounded[l].trim().split(/\s+/);
             const kind = fields[0];
 
             // CPU pressure only exposes a "some" line; memory and I/O have
@@ -2309,10 +2484,14 @@ Singleton {
             }
 
             for (let i = 1; i < fields.length; i++) {
-                const match = fields[i].match(/^(avg10|avg60|avg300)=([0-9.]+)$/);
+                const match = fields[i].match(/^(avg10|avg60|avg300)=([0-9]+(?:\.[0-9]+)?)$/);
 
                 if (match) {
-                    values[kind][match[1]] = Number(match[2]) || 0;
+                    const value = Number(match[2]);
+
+                    if (Number.isFinite(value)) {
+                        values[kind][match[1]] = value;
+                    }
                 }
             }
         }
@@ -2322,6 +2501,10 @@ Singleton {
 
     function applyMemoryPressure(content) {
         const values = applyPressure(content);
+
+        if (!values) {
+            return;
+        }
 
         metrics.memoryPressure10 = values.some.avg10;
         metrics.memoryPressure60 = values.some.avg60;
@@ -2334,6 +2517,10 @@ Singleton {
     function applyCpuPressure(content) {
         const values = applyPressure(content);
 
+        if (!values) {
+            return;
+        }
+
         // CPU pressure only has a "some" line: "full" would mean no task at
         // all is running, which the kernel does not define.
         metrics.cpuPressure10 = values.some.avg10;
@@ -2343,6 +2530,10 @@ Singleton {
 
     function applyIoPressure(content) {
         const values = applyPressure(content);
+
+        if (!values) {
+            return;
+        }
 
         metrics.ioPressure10 = values.some.avg10;
         metrics.ioPressure60 = values.some.avg60;
@@ -2354,7 +2545,12 @@ Singleton {
 
     function applyWireless(content) {
         const iface = metrics.networkInterface;
-        const lines = content.split("\n");
+        const lines = metrics.boundedLines(content, 262144, 2048, 512);
+
+        if (!lines || String(content || "").trim() === "") {
+            return;
+        }
+
         let level = 0;
 
         if (iface !== "") {
@@ -2366,7 +2562,18 @@ Singleton {
                 }
 
                 const fields = lines[i].slice(colon + 1).trim().split(/\s+/);
-                level = Number.parseFloat(fields[2]) || 0;
+
+                if (fields.length < 4) {
+                    return;
+                }
+
+                const parsed = Number.parseFloat(fields[2]);
+
+                if (!Number.isFinite(parsed)) {
+                    return;
+                }
+
+                level = parsed;
                 break;
             }
         }
@@ -2607,7 +2814,12 @@ Singleton {
     }
 
     function applyCpuFreq(content) {
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 65536, 2048, 256);
+
+        if (!lines) {
+            return;
+        }
+
         const byIndex = Object.create(null);
 
         for (let i = 0; i < lines.length; i++) {
@@ -2639,8 +2851,19 @@ Singleton {
     }
 
     function applyUptime(content) {
-        const value = Number(String(content).trim().split(/\s+/)[0]);
-        metrics.uptimeSeconds = Number.isFinite(value) ? value : 0;
+        const lines = metrics.boundedLines(content, 4096, 2, 128);
+
+        if (!lines) {
+            return;
+        }
+
+        const value = Number(lines[0].trim().split(/\s+/)[0]);
+
+        if (!Number.isFinite(value) || value < 0) {
+            return;
+        }
+
+        metrics.uptimeSeconds = value;
     }
 
     function applyDeps(content) {
@@ -2996,7 +3219,12 @@ Singleton {
         path: "/proc/cpuinfo"
 
         onLoaded: {
-            const lines = text().split("\n");
+            const lines = metrics.boundedLines(text(), 2097152, 32768, 512);
+
+            if (!lines) {
+                return;
+            }
+
             let count = 0;
 
             for (let i = 0; i < lines.length; i++) {
@@ -3005,7 +3233,9 @@ Singleton {
                 }
             }
 
-            metrics.nproc = Math.max(1, count);
+            if (count > 0) {
+                metrics.nproc = Math.max(1, count);
+            }
         }
     }
 

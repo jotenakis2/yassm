@@ -7,6 +7,11 @@ the current HEAD; pick a tag to stay on a version.
 
 - **2.5 beta snapshot.** Pre-release marker to identify the development build
   on the 2.5beta branch.
+- **Hardened collectors.** `/proc` and pseudo-file snapshots are bounded in
+  memory (bytes, lines and field lengths) and rejected whole when truncated or
+  malformed, keeping the previous values and baselines. The process sweep now
+  emits compact rows from `proc-snapshot.sh`, rejects oversized sweeps, detects
+  duplicate/sparse rows and never feeds a partial scan into CPU percentages.
 - **Clickable WAN address.** In a frozen pinned NET tooltip, clicking the WAN
   address opens its `https://bash.ws/whois/<ip>` page. The real address rides
   in a hidden action even while the address mask is on.
