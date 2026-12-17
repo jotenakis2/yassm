@@ -1428,6 +1428,7 @@ BarWidget {
 
         dialog.multi = root.pidDialogMulti;
         dialog.pid = root.pidDialogPid;
+        dialog.processName = root.pidDialogName;
         dialog.pids = root.pidDialogPids || [];
         dialog.command = root.pidDialogCommand;
         dialog.errorText = root.pidDialogError;

@@ -390,6 +390,8 @@ checkFor("The tooltip hides while the PID modal is open", bar, "// The PID modal
 checkFor("The dialog inspects the process identity", bar, 'pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", value];');
 checkFor("The dialog keeps the process start time", bar, "root.pidDialogStartTime = String(data.starttime);");
 checkFor("The dialog shows the full command", pidDialog, 'Yassm.I18n.t("pid_dialog.command")');
+checkFor("The dialog shows the process name at the right of its title", pidDialog, "text: root.processName");
+checkFor("The bar passes the process name to the dialog", bar, "dialog.processName = root.pidDialogName;");
 checkFor("The multi dialog lists every PID", pidDialog, 'Yassm.I18n.t("pid_dialog.pid") + "  " + (root.pidList() !== "" ? root.pidList() : "--")');
 checkFor("The dialog has TERM, KILL and CANCEL buttons", pidDialog, 'Yassm.I18n.t("pid_dialog.term")');
 checkTrue("The dialog offers KILL and CANCEL too",

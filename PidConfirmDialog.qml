@@ -19,6 +19,7 @@ PanelWindow {
     property var hostWidget: null
     property bool multi: false
     property string pid: ""
+    property string processName: ""
     property var pids: []
     property string command: ""
     property string errorText: ""
@@ -141,14 +142,39 @@ PanelWindow {
             anchors.margins: Style.space(16)
             spacing: Style.space(10)
 
-            Text {
+            Item {
                 width: parent.width
-                textFormat: Text.PlainText
-                text: root.multi ? Yassm.I18n.t("pid_dialog.group_title") : Yassm.I18n.t("pid_dialog.title")
-                color: Commons.Color.popups.text
-                font.family: Style.font.family
-                font.pixelSize: Style.font.subtitle
-                font.bold: true
+                height: Math.max(dialogTitleText.implicitHeight, processNameText.implicitHeight)
+
+                Text {
+                    id: dialogTitleText
+
+                    anchors.left: parent.left
+                    anchors.right: processNameText.left
+                    anchors.rightMargin: Style.space(12)
+                    anchors.verticalCenter: parent.verticalCenter
+                    textFormat: Text.PlainText
+                    text: root.multi ? Yassm.I18n.t("pid_dialog.group_title") : Yassm.I18n.t("pid_dialog.title")
+                    color: Commons.Color.popups.text
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.subtitle
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: processNameText
+
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: text !== ""
+                    textFormat: Text.PlainText
+                    text: root.processName
+                    color: Commons.Color.accent
+                    font.family: Style.font.family
+                    font.pixelSize: Style.font.body
+                    font.bold: true
+                }
             }
 
             Text {
