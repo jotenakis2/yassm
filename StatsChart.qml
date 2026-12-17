@@ -17,6 +17,7 @@ Item {
     property var chart: ({ rows: [], minutes: 5 })
     property string fontFamily: ""
     property string surface: "tooltip"
+    property bool accentFigures: true
 
     readonly property var rows: chart && chart.rows && Array.isArray(chart.rows) ? chart.rows : []
     readonly property int rowCount: rows.length
@@ -66,7 +67,8 @@ Item {
     readonly property int segmentCount: Math.max(12, Math.min(80, Math.round(plotWidth / 5)))
     readonly property color gridColor: Yassm.Roles.color("rule", root.surface)
     readonly property color labelColor: Yassm.Roles.color("label", root.surface)
-    readonly property color valueColor: Yassm.Roles.color("title", root.surface)
+    readonly property color valueColor: root.accentFigures ? Yassm.Roles.color("value", root.surface) : Yassm.Roles.color("label", root.surface)
+    readonly property color unitColor: Yassm.Roles.color("unit", root.surface)
     readonly property color axisColor: Yassm.Roles.color("axis", root.surface)
 
     implicitWidth: 320
@@ -91,6 +93,28 @@ Item {
         default:
             return Yassm.ThemePalette.cyan;
         }
+    }
+
+    // Same split the tooltip renderer applies to a reading: the number takes
+    // the value role (the accent when figures are tinted), the unit its own
+    // muted role. A non-reading placeholder ("--") stays whole.
+    function splitValue(text) {
+        const source = String(text === undefined || text === null ? "" : text);
+        const match = source.match(/^([0-9]+(?:[.,][0-9]+)?)([\s\u00A0].*)?$/);
+
+        if (match === null) {
+            return {
+                number: source,
+                unit: ""
+            };
+        }
+
+        const rest = match[2] === undefined ? "" : match[2];
+
+        return {
+            number: match[1],
+            unit: rest
+        };
     }
 
     function lineSegments(values) {
@@ -216,15 +240,29 @@ Item {
                 renderType: Text.NativeRendering
             }
 
-            Text {
+            Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: String(rowItem.rowData.valueText || "")
-                color: root.valueColor
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.body
-                font.weight: Font.Bold
-                renderType: Text.NativeRendering
+                spacing: 0
+
+                readonly property var parts: root.splitValue(rowItem.rowData.valueText || "")
+
+                Text {
+                    text: parent.parts.number
+                    color: root.valueColor
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                    renderType: Text.NativeRendering
+                }
+
+                Text {
+                    visible: parent.parts.unit !== ""
+                    text: parent.parts.unit
+                    color: root.unitColor
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                    renderType: Text.NativeRendering
+                }
             }
         }
     }
@@ -242,7 +280,7 @@ Item {
             text: index === 5 ? "0m" : "-" + String(Math.round((5 - index) * root.minutes / 5)) + "m"
             color: root.axisColor
             font.family: root.fontFamily
-            font.pixelSize: Math.max(9, Math.round(Style.font.body * 0.78))
+            font.pixelSize: Style.font.body
             renderType: Text.NativeRendering
         }
     }

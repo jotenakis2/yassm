@@ -634,6 +634,7 @@ Item {
                     chart: tooltipLine.chartData
                     fontFamily: root.fontFamily
                     surface: root.surface
+                    accentFigures: root.accentFigures
                 }
 
                 Text {

@@ -833,6 +833,11 @@ checkFor("The bar LOAD stats style dropdown is wired", panel, 'root.hostWidget.u
 checkFor("The desktop LOAD stats style dropdown is wired", panel, 'root.hostWidget.updateSetting("desktopLoadStatsDisplay", value);');
 checkFor("LOAD stats axis labels are centered on ticks", statsChart, "x: Math.round(position - implicitWidth / 2)");
 checkFor("LOAD stats grid closes its top border", statsChart, "// Top border of the grid above the first row");
+checkFor("LOAD stats values split number and unit", statsChart, "function splitValue(text) {");
+checkFor("LOAD stats numbers use the value role", statsChart, 'root.accentFigures ? Yassm.Roles.color("value", root.surface) : Yassm.Roles.color("label", root.surface)');
+checkFor("LOAD stats units use the unit role", statsChart, 'readonly property color unitColor: Yassm.Roles.color("unit", root.surface)');
+checkFor("LOAD stats axis labels use body size", statsChart, 'font.pixelSize: Style.font.body\n            renderType: Text.NativeRendering');
+checkFor("LOAD stats chart follows accent figures", view, "accentFigures: root.accentFigures");
 checkFor("LOAD stats rows share one equal cell height", statsChart, "height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0");
 checkFor("LOAD stats graph is titled trends", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends")');
 checkFor("GPU section title is lowercased", tooltip, 'return String(Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage")).toLowerCase();');
