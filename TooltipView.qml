@@ -418,6 +418,7 @@ Item {
                     lineText: "",
                     lineHeading: false,
                     lineBold: false,
+                    lineItalic: false,
                     linePlot: false,
                     lineRuler: false
                 });
@@ -437,6 +438,10 @@ Item {
 
             if (row.lineBold !== next[i].bold) {
                 lineModel.setProperty(i, "lineBold", next[i].bold);
+            }
+
+            if (row.lineItalic !== (next[i].italic === true)) {
+                lineModel.setProperty(i, "lineItalic", next[i].italic === true);
             }
 
             if (row.linePlot !== (next[i].plot === true)) {
@@ -502,6 +507,7 @@ Item {
                 required property string lineText
                 required property bool lineHeading
                 required property bool lineBold
+                required property bool lineItalic
                 required property bool linePlot
                 required property bool lineRuler
 
@@ -608,6 +614,7 @@ Item {
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
                     font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot ? Font.Bold : Font.Normal
+                    font.italic: tooltipLine.lineItalic
                     renderType: Text.NativeRendering
                 }
 
@@ -664,6 +671,7 @@ Item {
                             font.family: root.fontFamily
                             font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
                             font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot && !runNormal ? Font.Bold : Font.Normal
+                            font.italic: tooltipLine.lineItalic
                             font.underline: pidClickArea.enabled && pidClickArea.containsMouse
                             renderType: Text.NativeRendering
 

@@ -90,6 +90,8 @@ QtObject {
     // the whois page for the hidden, unmasked address.
     readonly property string linkMark: "\uE008"
     readonly property string linkEndMark: "\uE009"
+    // A whole row set in italic (App-mode rows merging several PIDs).
+    readonly property string italicMark: "\uE00A"
     // A mountpoint run: clickable in a frozen DISK tooltip to open the
     // default file manager at that path.
     readonly property string mountMark: "\uE002"
@@ -143,11 +145,13 @@ QtObject {
                 const plot = line.startsWith(plotMark);
                 const heading = !plot && (line.startsWith(sectionMark) || line.startsWith(centeredMark));
                 const bold = !heading && !plot && line.startsWith(boldMark);
+                const italic = !heading && !plot && !bold && line.startsWith(italicMark);
 
                 lines.push({
-                    text: (heading || bold || plot ? line.slice(1) : line).replace(rulerMark, "").replace(/\u00A0+$/, ""),
+                    text: (heading || bold || italic || plot ? line.slice(1) : line).replace(rulerMark, "").replace(/\u00A0+$/, ""),
                     heading: heading && !ruler,
                     bold: bold,
+                    italic: italic,
                     plot: plot,
                     ruler: ruler
                 });
@@ -202,7 +206,7 @@ QtObject {
                 continue;
             }
 
-            if (character < " " || (character >= "\uE000" && character <= "\uE009")) {
+            if (character < " " || (character >= "\uE000" && character <= "\uE00A")) {
                 continue;
             }
 
@@ -824,8 +828,10 @@ QtObject {
             const row = table.rows[i];
             const left = rowPidField(row, pw) + "  " + labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
             const owner = row.owner ? labelRun(clip(row.owner, ow).padStart(ow)) : "";
+            const multiPidRow = row.multi === true && row.multiCount > 1;
+            const line = owner !== "" ? spreadCells(left, owner, floor) : left;
 
-            lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
+            lines.push((multiPidRow ? italicMark : "") + line);
         }
     }
 
@@ -890,9 +896,9 @@ QtObject {
 
                 // Skip control markers and the private-use run markers (PID
                 // E000/E001, mountpoint E002/E003, graph legend E004/E005,
-                // hidden action E006/E007, link E008/E009): none is a
-                // visible cell.
-                if (code < 0x0020 || (code >= 0xE000 && code <= 0xE009)) {
+                // hidden action E006/E007, link E008/E009, italic row E00A):
+                // none is a visible cell.
+                if (code < 0x0020 || (code >= 0xE000 && code <= 0xE00A)) {
                     continue;
                 }
 

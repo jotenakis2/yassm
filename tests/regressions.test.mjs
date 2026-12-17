@@ -606,7 +606,10 @@ checkFor("DISK process rows drop the inline R and W letters", tooltip, 'Yassm.Fo
 checkFor("DISK width measurement ignores PID markers", tooltip, 'let width = visible(Yassm.I18n.t("title.disk"));');
 checkFor("DISK width uses the shared visibleCells measure", diskBody, "return visibleCells(text);");
 checkNotFor("DISK width never counts markers with an ad-hoc replace", diskBody, 'return text.replace(/[\\u0001-\\u001F]/g, "")');
-checkFor("linesFloor ignores every private-use run marker", tooltip, "if (code < 0x0020 || (code >= 0xE000 && code <= 0xE009)) {");
+checkFor("Multi-PID rows carry the italic marker", tooltip, "const multiPidRow = row.multi === true && row.multiCount > 1;");
+checkFor("Italic row markers are parsed", tooltip, "const italic = !heading && !plot && !bold && line.startsWith(italicMark);");
+checkFor("The renderer applies italic to whole rows", view, "font.italic: tooltipLine.lineItalic");
+checkFor("linesFloor ignores every private-use run marker", tooltip, "if (code < 0x0020 || (code >= 0xE000 && code <= 0xE00A)) {");
 checkFor("linesFloor skips the hidden PID action payload", tooltip, "if (code === 0xE006) {\n                    skipAction = true;");
 checkFor("DISK process rows carry their PID and owner", bar, "pid: pid,\n                name: name,\n                read: 0,\n                write: 0,\n                uid: uid");
 checkFor("Mounts deduplicate by filesystem size and usage", metrics, 'const key = totalBytes + ":" + usedBytes + ":" + fstype;');
