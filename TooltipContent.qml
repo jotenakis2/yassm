@@ -707,10 +707,10 @@ QtObject {
     }
 
     // The PID cell is seven characters in the small font by default, widened
-    // to fit "multi (xN)" when App mode merges several PIDs: the column is
-    // the same in the header, the rows and the kernel line, so they line up.
+    // to fit "(xN)" when App mode merges several PIDs: the column is the same
+    // in the header, the rows and the kernel line, so they line up.
     function multiPidLabel(count) {
-        return "multi (x" + String(Math.max(1, Math.round(Number(count) || 1))) + ")";
+        return "(x" + String(Math.max(1, Math.round(Number(count) || 1))) + ")";
     }
 
     function pidField(value, width) {

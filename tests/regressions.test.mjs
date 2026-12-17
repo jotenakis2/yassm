@@ -628,7 +628,7 @@ checkFor("App rows show multi with their PID count", tooltip, 'multiPidLabel(row
 checkFor("Only multi-PID apps show multi", bar, "multi: pids.length > 1");
 checkFor("A single-PID app keeps its PID", bar, "pid: pids.length === 1 ? pids[0] : 0");
 checkFor("App rows carry a hidden action key", tooltip, 'pidActionMark + action + pidActionEndMark');
-checkFor("The multi label carries the count", tooltip, 'return "multi (x" + String(Math.max(1, Math.round(Number(count) || 1))) + ")";');
+checkFor("The multi label carries the count", tooltip, 'return "(x" + String(Math.max(1, Math.round(Number(count) || 1))) + ")";');
 checkFor("The PID action marker is hidden from width", tooltip, "if (character === pidActionMark) {");
 checkFor("The tooltip renderer extracts the PID action", view, 'if (character === root.pidActionMark) {');
 checkFor("The tooltip click forwards the PID action", view, 'root.pidClicked(runAction !== "" ? runAction : runText.trim());');
