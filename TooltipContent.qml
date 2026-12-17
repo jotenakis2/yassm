@@ -1808,8 +1808,9 @@ QtObject {
         if (key === "settings") {
             const version = String(ctx.pluginVersion || "").trim();
             const line = version !== "" ? Yassm.I18n.t("settings.version") + " " + version : Yassm.I18n.t("common.unknown");
+            const recording = ctx.recordingEnabled === true ? Yassm.I18n.t("settings.recording_on") : Yassm.I18n.t("settings.recording_off");
 
-            return tooltipBlock("YASSM", line);
+            return tooltipBlock("YASSM", line + "\n" + recording);
         }
 
         return "";

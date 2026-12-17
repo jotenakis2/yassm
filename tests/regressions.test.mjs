@@ -360,6 +360,8 @@ checkFor("The pause button only shows on a pinned bubble", bar, "visible: root.t
 checkFor("The pause button toggles the freeze", bar, "onClicked: root.toggleTooltipPause()");
 checkFor("The settings widget reads its version from the manifest", bar, 'root.pluginVersion = String(JSON.parse(text()).version || "");');
 checkFor("The settings tooltip shows the YASSM version", tooltip, 'if (key === "settings") {\n            const version = String(ctx.pluginVersion || "").trim();');
+checkFor("The settings tooltip shows Recording ON or OFF", tooltip, 'ctx.recordingEnabled === true ? Yassm.I18n.t("settings.recording_on") : Yassm.I18n.t("settings.recording_off")');
+checkFor("The bar settings context carries the recorder state", bar, "recordingEnabled: root.recordingEnabled,");
 checkFor("The version reaches the tooltip context", bar, "pluginVersion: root.pluginVersion,");
 checkFor("Paused tooltips enable PID actions", bar, "pidClickEnabled: root.tooltipPaused && root.tooltipPinned");
 checkFor("The tooltip forwards clicked PIDs", view, 'root.pidClicked(runAction !== "" ? runAction : runText.trim());');
