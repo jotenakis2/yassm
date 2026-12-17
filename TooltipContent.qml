@@ -124,13 +124,17 @@ QtObject {
     }
 
     function safeText(value) {
-        return String(value === undefined || value === null ? "" : value).replace(/[\u0000-\u001F\u007F]/g, " ");
+        // C0/C1 controls, bidi controls and the private-use markers used by
+        // the tooltip protocol are all neutralised before external strings
+        // (process names, mounts, sensors, SSIDs) enter a tooltip line.
+        return String(value === undefined || value === null ? "" : value)
+            .replace(/[\u0000-\u001F\u007F-\u009F\uE000-\uE00F\u202A-\u202E\u2066-\u2069]/g, " ");
     }
 
     function masked(text, all) {
         const value = String(text);
 
-        return ctx.maskAddresses ? value.replace(all === true ? /./g : /[0-9]/g, "•") : value;
+        return ctx.maskAddresses ? value.replace(all === true ? /[\s\S]/g : /[0-9a-fA-F]/g, "•") : value;
     }
     function parseContent(text) {
         const source = String(text || "");
@@ -3208,7 +3212,7 @@ QtObject {
         if (metrics.activeWifi) {
             ifaceRows.push({
                 label: Yassm.I18n.t("net.ssid"),
-                value: metrics.wifiSsid !== "" ? masked(metrics.wifiSsid, true) : Yassm.I18n.t("common.hidden_ssid"),
+                value: metrics.wifiSsid !== "" ? safeText(masked(metrics.wifiSsid, true)) : Yassm.I18n.t("common.hidden_ssid"),
                 // The SSID is a text value: one `value` run, never split
                 // on its digits.
                 typed: "value"

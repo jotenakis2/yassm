@@ -65,6 +65,7 @@ console.log("display name");
     check("a renumbered path keeps the name", displayName(names, "hwmon/hwmon5/temp1_input|tas2764", "tas2764"), "Ampli HP");
     check("untouched fallback", displayName(names, "x|y", "NAND Flash Temperature"), "NAND Flash Temperature");
     check("control characters are neutralised", displayName({}, "x|y", "bad\u0007name\nhere"), "bad name here");
+    check("private-use tooltip markers are neutralised", displayName({}, "x|y", "bad\uE000name\uE00B"), "bad name");
     check("the name is capped", displayName({}, "x|y", "abcdefghijklmnopqrstuvwxyz0123456789").length, 30);
 }
 
