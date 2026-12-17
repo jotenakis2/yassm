@@ -342,7 +342,11 @@ checkNotFor("The command list never abbreviates a command", panel, "flat.slice(0
 checkFor("The import warning lists the commands", panel, '+ "\\n" + root.commandListText(commands)');
 checkFor("Settings dialogs are themed inside the panel", panel, 'id: themedDialog');
 checkFor("Settings questions show a cancel button", panel, 'Yassm.I18n.t("common.cancel")');
-checkNotFor("Settings confirmations no longer use zenity", panel, '"zenity", "--question"');
+checkNotFor("Settings no longer use zenity", panel, "zenity");
+checkFor("Settings file picker is themed inside the panel", panel, "id: fileDialogOverlay");
+checkFor("Settings file picker uses FolderListModel", panel, "FolderListModel {");
+checkFor("Export opens the themed file picker", panel, 'root.openFilePicker("export")');
+checkFor("Import opens the themed file picker", panel, 'root.openFilePicker("import")');
 checkFor("Imported commands need a second confirmation", panel, "root.commandQuestionText(");
 checkNotFor("Import never executes the file", panel, "execDetached");
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");

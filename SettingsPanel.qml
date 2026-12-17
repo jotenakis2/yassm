@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Qt.labs.folderlistmodel
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -51,7 +52,6 @@ PanelWindow {
     property var pendingImport: null
     property string confirmText: ""
     property string commandText: ""
-    property bool dialogHidden: false
 
     // In-panel themed confirmation / information dialog. Long messages wrap
     // inside the settings card and follow the active Omarchy theme colours.
@@ -62,20 +62,90 @@ PanelWindow {
     property var dialogConfirmAction: null
     property var dialogCancelAction: null
 
-    // The settings panel is a layer surface, above every normal window: a
-    // zenity file picker would open underneath it. Hide the panel for the
-    // picker and bring it back afterwards.
-    function hideForDialog() {
-        if (root.visible) {
-            root.dialogHidden = true;
-            root.visible = false;
-        }
+    // In-panel file picker for settings export/import.
+    property bool fileDialogOpen: false
+    property string fileDialogMode: "export"
+    property string fileDialogDir: ""
+    property string fileDialogSelectedPath: ""
+    property string fileDialogName: ""
+
+    function openFilePicker(mode) {
+        const home = Quickshell.env("HOME") || "/";
+
+        root.fileDialogMode = String(mode) === "import" ? "import" : "export";
+        root.fileDialogSelectedPath = "";
+        root.setFileDialogDir(home);
+        root.fileDialogName = root.fileDialogMode === "export" ? "yassm-settings.json" : "";
+        nameInput.text = root.fileDialogName;
+        root.fileDialogOpen = true;
     }
 
-    function showAfterDialog() {
-        if (root.dialogHidden) {
-            root.dialogHidden = false;
-            root.visible = true;
+    function setFileDialogDir(path) {
+        const home = Quickshell.env("HOME") || "/";
+        let value = String(path || "").trim();
+
+        if (value === "~") {
+            value = home;
+        } else if (value.indexOf("~/") === 0) {
+            value = home + value.slice(1);
+        }
+
+        if (value === "") {
+            return;
+        }
+
+        if (value.charAt(0) !== "/") {
+            value = (root.fileDialogDir === "/" ? "" : root.fileDialogDir) + "/" + value;
+        }
+
+        while (value.length > 1 && value.charAt(value.length - 1) === "/") {
+            value = value.slice(0, -1);
+        }
+
+        root.fileDialogDir = value;
+        pathInput.text = value;
+    }
+
+    function fileDialogUp() {
+        const dir = root.fileDialogDir;
+
+        if (dir === "" || dir === "/") {
+            return;
+        }
+
+        const index = dir.lastIndexOf("/");
+
+        root.setFileDialogDir(index <= 0 ? "/" : dir.slice(0, index));
+    }
+
+    function fileDialogGoHome() {
+        root.setFileDialogDir(Quickshell.env("HOME") || "/");
+    }
+
+    function fileDialogConfirm() {
+        const home = Quickshell.env("HOME") || "/";
+        let path = String(nameInput.text || "").trim();
+
+        if (path === "") {
+            return;
+        }
+
+        if (path === "~") {
+            path = home;
+        } else if (path.indexOf("~/") === 0) {
+            path = home + path.slice(1);
+        }
+
+        if (path.charAt(0) !== "/") {
+            path = (root.fileDialogDir === "/" ? "" : root.fileDialogDir) + "/" + path;
+        }
+
+        root.fileDialogOpen = false;
+
+        if (root.fileDialogMode === "export") {
+            root.startExport(path);
+        } else {
+            root.startImport(path);
         }
     }
 
@@ -913,48 +983,6 @@ PanelWindow {
         id: recorderCopiedTimer
         interval: 1500
         onTriggered: root.recorderCopied = false
-    }
-
-    Process {
-        id: exportPicker
-
-        onStarted: root.hideForDialog()
-
-        command: ["timeout", "120", "zenity", "--file-selection", "--save", "--confirm-overwrite", "--title=" + Yassm.I18n.t("settings.export_title"), "--filename=" + root.defaultExportPath, "--file-filter=JSON | *.json"]
-
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: root.startExport(text.trim())
-        }
-
-        onExited: function (exitCode) {
-            root.showAfterDialog();
-
-            if (exitCode !== 0 && exitCode !== 1) {
-                console.warn("yassm: export picker exited with", exitCode);
-            }
-        }
-    }
-
-    Process {
-        id: importPicker
-
-        onStarted: root.hideForDialog()
-
-        command: ["timeout", "120", "zenity", "--file-selection", "--title=" + Yassm.I18n.t("settings.import_title"), "--file-filter=JSON | *.json"]
-
-        stdout: StdioCollector {
-            waitForEnd: true
-            onStreamFinished: root.startImport(text.trim())
-        }
-
-        onExited: function (exitCode) {
-            root.showAfterDialog();
-
-            if (exitCode !== 0 && exitCode !== 1) {
-                console.warn("yassm: import picker exited with", exitCode);
-            }
-        }
     }
 
     Process {
@@ -2439,7 +2467,9 @@ PanelWindow {
         // A focused dropdown/field consumes Escape before the sibling
         // PanelKeyCatcher sees it; keep the close shortcut on the card itself.
         Keys.onEscapePressed: function (event) {
-            if (root.dialogOpen) {
+            if (root.fileDialogOpen) {
+                root.fileDialogOpen = false;
+            } else if (root.dialogOpen) {
                 root.dismissDialog(false);
             } else if (root.hostWidget) {
                 root.hostWidget.close();
@@ -2454,7 +2484,9 @@ PanelWindow {
             // (it cancels the rename/command edit).
             enabled: !root.commandEditing
             onActivated: {
-                if (root.dialogOpen) {
+                if (root.fileDialogOpen) {
+                    root.fileDialogOpen = false;
+                } else if (root.dialogOpen) {
                     root.dismissDialog(false);
                 } else if (root.hostWidget) {
                     root.hostWidget.close();
@@ -2613,7 +2645,7 @@ PanelWindow {
                 tooltipText: Yassm.I18n.t("settings.export")
                 foreground: root.headerInk
                 hoverColor: Commons.Color.accent
-                onClicked: exportPicker.running = true
+                onClicked: root.openFilePicker("export")
             }
 
             PanelActionButton {
@@ -2621,7 +2653,7 @@ PanelWindow {
                 tooltipText: Yassm.I18n.t("settings.import")
                 foreground: root.headerInk
                 hoverColor: Commons.Color.accent
-                onClicked: importPicker.running = true
+                onClicked: root.openFilePicker("import")
             }
 
             PanelActionButton {
@@ -9159,9 +9191,301 @@ PanelWindow {
             }
         }
 
+        // In-panel themed file picker for export/import: folder browsing,
+        // name field and JSON filter, styled with the Omarchy palette instead
+        // of opening a stock GTK dialog over the layer surface.
+        Item {
+            id: fileDialogOverlay
+
+            anchors.fill: parent
+            z: 55
+            visible: root.fileDialogOpen
+
+            FolderListModel {
+                id: fileFolderModel
+
+                folder: root.fileDialogDir !== "" ? "file://" + root.fileDialogDir + (root.fileDialogDir === "/" ? "" : "/") : ""
+                showDirs: true
+                showFiles: true
+                showDirsFirst: true
+                showHidden: false
+                nameFilters: ["*.json"]
+                sortField: FolderListModel.Name
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: settingsPanel.radius
+                color: Qt.rgba(0, 0, 0, 0.55)
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                hoverEnabled: true
+
+                onPressed: function (mouse) {
+                    mouse.accepted = true;
+                }
+                onWheel: function (wheel) {
+                    wheel.accepted = true;
+                }
+            }
+
+            BorderSurface {
+                id: fileDialogCard
+
+                anchors.centerIn: parent
+                width: Math.min(settingsPanel.width - Style.space(32), Style.space(540))
+                height: Math.min(settingsPanel.height - Style.space(28), Style.space(440))
+                radius: Style.cornerRadius
+                color: Commons.Color.popups.background
+                borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.popups.border, Style.normalBorderWidth)
+                palette.windowText: Commons.Color.popups.text
+
+                Item {
+                    anchors.fill: parent
+                    anchors.margins: Style.space(14)
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: Style.space(8)
+
+                        Text {
+                            Layout.fillWidth: true
+                            textFormat: Text.PlainText
+                            text: Yassm.I18n.t(root.fileDialogMode === "export" ? "settings.export_title" : "settings.import_title")
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.subtitle
+                            font.bold: true
+                            wrapMode: Text.WordWrap
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 1
+                            color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Style.space(6)
+
+                            PillButton {
+                                text: "↑"
+                                tip: Yassm.I18n.t("settings.file_up")
+                                foreground: Commons.Color.popups.text
+                                fontFamily: Style.font.family
+                                onClicked: root.fileDialogUp()
+                            }
+
+                            PillButton {
+                                text: Yassm.I18n.t("settings.file_home")
+                                foreground: Commons.Color.popups.text
+                                fontFamily: Style.font.family
+                                onClicked: root.fileDialogGoHome()
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Style.space(26)
+                                radius: Style.cornerRadius
+                                color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.06)
+                                border.width: 1
+                                border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.14)
+
+                                TextInput {
+                                    id: pathInput
+
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Style.space(8)
+                                    anchors.rightMargin: Style.space(8)
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Commons.Color.popups.text
+                                    selectionColor: Commons.Color.accent
+                                    selectedTextColor: Commons.Color.popups.background
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                    clip: true
+                                    selectByMouse: true
+
+                                    onAccepted: root.setFileDialogDir(pathInput.text)
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: Style.space(6)
+
+                            Text {
+                                text: Yassm.I18n.t("settings.file_name")
+                                color: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Style.space(26)
+                                radius: Style.cornerRadius
+                                color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.06)
+                                border.width: 1
+                                border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.14)
+
+                                TextInput {
+                                    id: nameInput
+
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Style.space(8)
+                                    anchors.rightMargin: Style.space(8)
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Commons.Color.popups.text
+                                    selectionColor: Commons.Color.accent
+                                    selectedTextColor: Commons.Color.popups.background
+                                    font.family: Style.font.family
+                                    font.pixelSize: Style.font.body
+                                    clip: true
+                                    selectByMouse: true
+
+                                    onAccepted: root.fileDialogConfirm()
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            radius: Style.cornerRadius
+                            color: Qt.rgba(0, 0, 0, 0.18)
+                            border.width: 1
+                            border.color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.10)
+
+                            ListView {
+                                id: fileListView
+
+                                anchors.fill: parent
+                                anchors.margins: Style.space(4)
+                                clip: true
+                                spacing: 1
+
+                                ScrollBar.vertical: ScrollBar {
+                                    policy: ScrollBar.AsNeeded
+                                }
+
+                                model: fileFolderModel
+
+                                delegate: Rectangle {
+                                    id: fileDelegate
+
+                                    required property string fileName
+                                    required property string filePath
+                                    required property int index
+
+                                    readonly property bool isDir: fileFolderModel.isFolder(index)
+                                    readonly property bool selected: fileDelegate.isDir
+                                        ? (root.fileDialogDir === fileDelegate.filePath)
+                                        : (root.fileDialogSelectedPath === fileDelegate.filePath)
+
+                                    width: fileListView.width
+                                    height: Style.space(26)
+                                    radius: Math.max(2, Style.cornerRadius - 2)
+                                    color: {
+                                        const base = Commons.Color.popups.text;
+                                        const active = fileRowMouse.containsMouse || fileDelegate.selected;
+
+                                        return Qt.rgba(base.r, base.g, base.b, active ? 0.10 : 0);
+                                    }
+
+                                    Row {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: Style.space(6)
+                                        anchors.rightMargin: Style.space(6)
+                                        spacing: Style.space(8)
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: String.fromCodePoint(fileDelegate.isDir ? 0xF07B : 0xF0F6)
+                                            color: fileDelegate.isDir ? Commons.Color.accent : Commons.Color.popups.text
+                                            font.family: Style.font.family
+                                            font.pixelSize: Style.font.body
+                                        }
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: parent.width - Style.space(28)
+                                            text: fileDelegate.fileName
+                                            color: Commons.Color.popups.text
+                                            font.family: Style.font.family
+                                            font.pixelSize: Style.font.body
+                                            elide: Text.ElideMiddle
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: fileRowMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+
+                                        onClicked: {
+                                            if (fileDelegate.isDir) {
+                                                root.fileDialogSelectedPath = "";
+                                                root.setFileDialogDir(fileDelegate.filePath);
+                                                return;
+                                            }
+
+                                            root.fileDialogSelectedPath = fileDelegate.filePath;
+                                            nameInput.text = fileDelegate.fileName;
+                                        }
+
+                                        onDoubleClicked: {
+                                            if (!fileDelegate.isDir) {
+                                                root.fileDialogSelectedPath = fileDelegate.filePath;
+                                                nameInput.text = fileDelegate.fileName;
+                                                root.fileDialogConfirm();
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: fileDialogOkButton.implicitHeight
+
+                            PillButton {
+                                id: fileDialogOkButton
+
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Yassm.I18n.t("common.ok")
+                                foreground: Commons.Color.popups.text
+                                fontFamily: Style.font.family
+                                onClicked: root.fileDialogConfirm()
+                            }
+
+                            PillButton {
+                                anchors.right: fileDialogOkButton.left
+                                anchors.rightMargin: Style.space(8)
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Yassm.I18n.t("common.cancel")
+                                foreground: Commons.Color.popups.text
+                                fontFamily: Style.font.family
+                                onClicked: root.fileDialogOpen = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Themed modal for confirmations, errors and notices: the panel is a
         // layer surface, so drawing the dialog here keeps the Omarchy theme
-        // instead of flashing a stock zenity window over it.
+        // instead of flashing a stock desktop window over it.
         Item {
             id: themedDialog
 
@@ -9266,7 +9590,7 @@ PanelWindow {
 
         PanelKeyCatcher {
             anchors.fill: parent
-            blocked: root.commandEditing || root.dialogOpen
+            blocked: root.commandEditing || root.dialogOpen || root.fileDialogOpen
 
             onCloseRequested: {
                 if (root.hostWidget) {
