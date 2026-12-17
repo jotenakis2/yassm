@@ -1890,11 +1890,11 @@ QtObject {
         return "";
     }
 
-    // Line charts of the kept histories for the Stats section of the LOAD
-    // bubble. Each selected metric keeps its own auto-scale and colour, and
-    // the latest per-minute average is printed at the right. The payload is
-    // drawn by TooltipView's StatsChart; the width in cells reserves the final
-    // bubble width before the first sample of the chart lands.
+    // Stats section of the LOAD bubble, as a per-metric line graph or the
+    // legacy per-minute table (ctx.loadStatsDisplay). In graph mode each
+    // selected metric keeps its own auto-scale and colour, with the latest
+    // per-minute average at the right; the payload is drawn by TooltipView's
+    // StatsChart and its width in cells reserves the final bubble width.
     function loadStatsLines(ctx) {
         if (ctx.loadStats !== true) {
             return [];
@@ -2046,6 +2046,85 @@ QtObject {
 
         if (columns.length === 0) {
             return [];
+        }
+
+        if (ctx.loadStatsDisplay === "table") {
+            const tableRows = [];
+            let labelWidth = 0;
+
+            for (let minute = 0; minute < minutes; minute++) {
+                const label = "-" + (minute + 1) + "m";
+                const cells = [];
+                let hasValue = false;
+
+                for (let i = 0; i < columns.length; i++) {
+                    const value = columns[i].values[minute];
+
+                    if (value === null || value === undefined) {
+                        cells.push(null);
+                    } else {
+                        cells.push(columns[i].format(value));
+                        hasValue = true;
+                    }
+                }
+
+                if (!hasValue) {
+                    break;
+                }
+
+                labelWidth = Math.max(labelWidth, label.length);
+                tableRows.push({
+                    label: label,
+                    cells: cells
+                });
+            }
+
+            if (tableRows.length === 0) {
+                return [];
+            }
+
+            const widths = [];
+
+            for (let i = 0; i < columns.length; i++) {
+                let width = String(columns[i].label).length;
+
+                for (let j = 0; j < tableRows.length; j++) {
+                    width = Math.max(width, tableRows[j].cells[i] === null ? 2 : tableRows[j].cells[i].length);
+                }
+
+                widths.push(width);
+            }
+
+            const gap = "  ";
+            const headerCells = [];
+
+            for (let i = 0; i < columns.length; i++) {
+                headerCells.push(headerMark + String(columns[i].label).padStart(widths[i]) + headerEndMark);
+            }
+
+            const lines = [
+                "",
+                centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.stats"),
+                " ".repeat(labelWidth) + gap + headerCells.join(gap)
+            ];
+
+            for (let i = 0; i < tableRows.length; i++) {
+                const cells = [labelRun(tableRows[i].label.padEnd(labelWidth))];
+
+                for (let j = 0; j < columns.length; j++) {
+                    const cell = tableRows[i].cells[j];
+
+                    if (cell === null) {
+                        cells.push(" ".repeat(Math.max(0, widths[j] - 2)) + dimMark + "--" + dimEndMark);
+                    } else {
+                        cells.push(cell.padStart(widths[j]));
+                    }
+                }
+
+                lines.push(cells.join(gap));
+            }
+
+            return lines;
         }
 
         const rows = [];

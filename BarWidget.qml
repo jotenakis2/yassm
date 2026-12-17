@@ -377,6 +377,7 @@ BarWidget {
         loadOtherTasks: root.loadOtherTasks,
         loadStats: root.loadStats === true && root.loadStatsAvailable,
         loadStatsModules: root.loadStatsModules,
+        loadStatsDisplay: root.loadStatsDisplay,
         taskCount: root.taskCount,
         threadCount: root.threadCount,
         loadTopCpu: root.loadTopCpu,
@@ -530,6 +531,7 @@ BarWidget {
         loadOtherTasks: root.desktopLoadOtherTasks,
         loadStats: root.desktopLoadStats === true && root.loadStatsAvailable,
         loadStatsModules: root.loadStatsModules,
+        loadStatsDisplay: root.desktopLoadStatsDisplay,
         taskCount: root.desktopLoadOtherTasks ? root.taskCount : 0,
         threadCount: root.desktopLoadOtherTasks ? root.threadCount : 0,
         loadTopCpu: root.desktopLoadTopCpu,
@@ -842,6 +844,8 @@ BarWidget {
     // its history kept, and the table only lists those modules.
     readonly property bool loadStats: setting("loadStats", false) === true
     readonly property bool desktopLoadStats: setting("desktopLoadStats", false) === true
+    readonly property string loadStatsDisplay: setting("loadStatsDisplay", "graph") === "table" ? "table" : "graph"
+    readonly property string desktopLoadStatsDisplay: setting("desktopLoadStatsDisplay", "graph") === "table" ? "table" : "graph"
     readonly property var loadStatsModules: ({
         cpu: root.historyScope.cpu === true && root.collects("cpu"),
         memory: root.historyScope.memory === true && root.collects("memory"),
@@ -3502,6 +3506,8 @@ BarWidget {
         entry.loadOtherTasks = root.loadOtherTasks;
         entry.loadStats = root.loadStats;
         entry.desktopLoadStats = root.desktopLoadStats;
+        entry.loadStatsDisplay = root.loadStatsDisplay;
+        entry.desktopLoadStatsDisplay = root.desktopLoadStatsDisplay;
         entry.loadTopCpu = root.loadTopCpu;
         entry.loadTopRam = root.loadTopRam;
         entry.desktopLoadOtherCpu = root.desktopLoadOtherCpu;

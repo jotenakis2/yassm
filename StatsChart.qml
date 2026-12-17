@@ -226,7 +226,7 @@ Item {
 
             readonly property real position: root.plotLeft + root.plotWidth * index / 5
 
-            x: index === 0 ? root.plotLeft : (index === 5 ? root.plotLeft + root.plotWidth - implicitWidth : position - implicitWidth / 2)
+            x: Math.round(position - implicitWidth / 2)
             y: root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
             text: index === 5 ? "0m" : "-" + String(Math.round((5 - index) * root.minutes / 5)) + "m"
             color: root.axisColor

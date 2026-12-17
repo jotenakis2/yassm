@@ -192,6 +192,8 @@ PanelWindow {
         desktopNetPlot: ["stacked", "mirror"],
         diskPlot: ["stacked", "mirror"],
         desktopDiskPlot: ["stacked", "mirror"],
+        loadStatsDisplay: ["graph", "table"],
+        desktopLoadStatsDisplay: ["graph", "table"],
         packagesDisplay: ["total", "updates"],
         desktopPackagesDisplay: ["total", "updates"],
         desktopDirection: ["vertical", "horizontal"],
@@ -6717,6 +6719,56 @@ PanelWindow {
                                 }
                             }
                         }
+                        RowLayout {
+                            visible: root.hostWidget ? (root.hostWidget.loadStatsAvailable === true && root.hostWidget.loadStats === true) : false
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Style.space(32)
+                            spacing: Style.space(8)
+
+                            HoverHandler {
+                                id: loadStatsDisplayHover
+                            }
+
+                            PanelToolTip {
+                                visible: loadStatsDisplayHover.hovered
+                                text: Yassm.I18n.t("settings.load_stats_display_tip")
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: Yassm.I18n.t("settings.load_stats_display")
+                                elide: Text.ElideRight
+                                palette.windowText: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+
+                            Dropdown {
+                                Layout.preferredWidth: Style.space(200)
+                                Layout.alignment: Qt.AlignVCenter
+                                value: root.hostWidget ? root.hostWidget.loadStatsDisplay : "graph"
+                                options: [
+                                    {
+                                        value: "graph",
+                                        label: Yassm.I18n.t("settings.load_stats_graph")
+                                    },
+                                    {
+                                        value: "table",
+                                        label: Yassm.I18n.t("settings.load_stats_table")
+                                    }
+                                ]
+                                foreground: Commons.Color.popups.text
+                                background: Commons.Color.popups.background
+                                fontFamily: Style.font.family
+
+                                onChanged: function (value) {
+                                    if (root.hostWidget && value !== root.hostWidget.loadStatsDisplay) {
+                                        root.hostWidget.updateSetting("loadStatsDisplay", value);
+                                    }
+                                }
+                            }
+                        }
                         CompactToggle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.toggleRowHeight
@@ -8363,6 +8415,56 @@ PanelWindow {
                                 onClicked: {
                                     if (root.hostWidget && root.hostWidget.loadStatsAvailable) {
                                         root.hostWidget.updateSetting("desktopLoadStats", !checked);
+                                    }
+                                }
+                            }
+                        }
+                        RowLayout {
+                            visible: root.hostWidget ? (root.hostWidget.loadStatsAvailable === true && root.hostWidget.desktopLoadStats === true) : false
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Style.space(32)
+                            spacing: Style.space(8)
+
+                            HoverHandler {
+                                id: desktopLoadStatsDisplayHover
+                            }
+
+                            PanelToolTip {
+                                visible: desktopLoadStatsDisplayHover.hovered
+                                text: Yassm.I18n.t("settings.load_stats_display_tip")
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                text: Yassm.I18n.t("settings.load_stats_display")
+                                elide: Text.ElideRight
+                                palette.windowText: Commons.Color.popups.text
+                                font.family: Style.font.family
+                                font.pixelSize: Style.font.body
+                            }
+
+                            Dropdown {
+                                Layout.preferredWidth: Style.space(200)
+                                Layout.alignment: Qt.AlignVCenter
+                                value: root.hostWidget ? root.hostWidget.desktopLoadStatsDisplay : "graph"
+                                options: [
+                                    {
+                                        value: "graph",
+                                        label: Yassm.I18n.t("settings.load_stats_graph")
+                                    },
+                                    {
+                                        value: "table",
+                                        label: Yassm.I18n.t("settings.load_stats_table")
+                                    }
+                                ]
+                                foreground: Commons.Color.popups.text
+                                background: Commons.Color.popups.background
+                                fontFamily: Style.font.family
+
+                                onChanged: function (value) {
+                                    if (root.hostWidget && value !== root.hostWidget.desktopLoadStatsDisplay) {
+                                        root.hostWidget.updateSetting("desktopLoadStatsDisplay", value);
                                     }
                                 }
                             }

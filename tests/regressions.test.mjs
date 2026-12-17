@@ -312,7 +312,7 @@ const recentExports = [
     "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherSwap", "loadOtherNet", "loadOtherTasks",
     "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
-    "loadStats", "desktopLoadStats", "sensorCount",
+    "loadStats", "desktopLoadStats", "loadStatsDisplay", "desktopLoadStatsDisplay", "sensorCount",
     "globalCpuAccounting", "processCpuAccounting", "processMode", "desktopProcessMode", "showSettings", "settingsNoBox",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
@@ -824,6 +824,14 @@ checkNotFor("LOAD stats chart avoids Canvas (Quickshell renderer crash)", statsC
 checkNotFor("LOAD stats chart avoids QtQuick.Shapes", statsChart, "import QtQuick.Shapes");
 checkNotFor("LOAD stats chart avoids ShapePath", statsChart, "ShapePath {");
 checkFor("LOAD stats table uses the shared helper", tooltip, 'import "lib/Stats.js" as Stats');
+checkFor("LOAD stats can switch to the table", tooltip, 'if (ctx.loadStatsDisplay === "table") {');
+checkFor("LOAD stats display defaults to graph", bar, 'readonly property string loadStatsDisplay: setting("loadStatsDisplay", "graph") === "table" ? "table" : "graph"');
+checkFor("The desktop has its own LOAD stats display", bar, 'readonly property string desktopLoadStatsDisplay: setting("desktopLoadStatsDisplay", "graph") === "table" ? "table" : "graph"');
+checkFor("Bar LOAD passes the stats display", bar, "loadStatsDisplay: root.loadStatsDisplay,");
+checkFor("Desktop LOAD passes the stats display", bar, "loadStatsDisplay: root.desktopLoadStatsDisplay,");
+checkFor("The bar LOAD stats style dropdown is wired", panel, 'root.hostWidget.updateSetting("loadStatsDisplay", value);');
+checkFor("The desktop LOAD stats style dropdown is wired", panel, 'root.hostWidget.updateSetting("desktopLoadStatsDisplay", value);');
+checkFor("LOAD stats axis labels are centered on ticks", statsChart, "x: Math.round(position - implicitWidth / 2)");
 checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
 checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");
 checkFor("LOAD stats only lists present RAM", tooltip, "if (present.memory === true) {");
