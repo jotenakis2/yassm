@@ -61,10 +61,10 @@ fi
 proc_snapshot=$(bash scripts/proc-snapshot.sh) || fail "proc-snapshot.sh failed"
 printf '%s\n' "${proc_snapshot}" | awk -F'\t' '
 	NR == 1 {
-		if ($0 != "--proc-snapshot-v2--") exit 1
+		if ($0 != "--proc-snapshot-v3--") exit 1
 		next
 	}
-	NF != 6 || $1 !~ /^[0-9]+$/ || $2 !~ /^(-1|[0-9]+)$/ || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ || $5 !~ /^[0-9]+$/ { exit 1 }
+	NF != 7 || $1 !~ /^[0-9]+$/ || $2 !~ /^(-1|[0-9]+)$/ || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ || $5 !~ /^[0-9]+$/ || $6 !~ /^[0-9]+$/ { exit 1 }
 	END { exit 0 }
 ' || fail "proc-snapshot.sh must print compact v2 rows"
 

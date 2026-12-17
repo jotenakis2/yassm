@@ -768,16 +768,31 @@ QtObject {
 
         if (row.multi === true && row.multiCount > 1) {
             const source = String(row.actionSource || "");
-            const action = "app:" + source + ":" + String(Number(row.uid)) + ":" + encodeURIComponent(String(row.actionName || row.name));
+            const starts = row.starttimes || {};
+            const specs = [];
+
+            for (let i = 0; i < (row.pids || []).length; i++) {
+                const pid = String(Math.round(Number(row.pids[i])));
+                const started = String(starts[String(pid)] === undefined ? "" : starts[String(pid)]);
+
+                specs.push(/^[0-9]+$/.test(started) ? pid + "." + started : pid);
+            }
+
+            const action = "app:" + source + ":" + String(Number(row.uid)) + ":"
+                + encodeURIComponent(String(row.actionName || row.name)) + ":"
+                + encodeURIComponent(specs.join(","));
 
             return pidActionMark + action + pidActionEndMark + pidMark + smallMark + multiPidLabel(row.multiCount).padStart(column) + smallEndMark + pidEndMark;
         }
 
-        // Carry the identity shown in the frozen row: the dialog refuses the
-        // action if the PID now names another process (same name and owner
-        // check before allowing TERM/KILL).
+        // Carry the identity shown in the frozen row (PID, owner, start time
+        // when the snapshot provides it, name): the dialog refuses the action
+        // if the PID now names another process.
         if (Number(row.pid) > 0 && row.actionName !== undefined && row.actionName !== null && String(row.actionName) !== "") {
-            const action = "pid:" + String(Math.round(Number(row.pid))) + ":" + String(Number(row.uid)) + ":" + encodeURIComponent(String(row.actionName));
+            const started = String(row.starttime === undefined || row.starttime === null ? "" : row.starttime);
+            const action = "pid:" + String(Math.round(Number(row.pid))) + ":" + String(Number(row.uid)) + ":"
+                + encodeURIComponent(/^[0-9]+$/.test(started) ? started : "") + ":"
+                + encodeURIComponent(String(row.actionName));
 
             return pidActionMark + action + pidActionEndMark + pidMark + smallMark + String(Math.round(Number(row.pid))).padStart(column) + smallEndMark + pidEndMark;
         }
@@ -815,6 +830,9 @@ QtObject {
             rows.push({
                 pid: Number(entries[i].pid) || 0,
                 uid: entries[i].uid === undefined ? -1 : Number(entries[i].uid),
+                starttime: entries[i].starttime === undefined ? "" : String(entries[i].starttime),
+                starttimes: entries[i].starttimes && typeof entries[i].starttimes === "object" ? entries[i].starttimes : {},
+                pids: pids.slice(),
                 multi: multi,
                 multiCount: multiCount,
                 actionName: rawName,

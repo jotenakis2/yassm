@@ -1183,9 +1183,10 @@ BarWidget {
         let valuePid = value;
         let expectedUid = -1;
         let expectedName = "";
+        let expectedStart = "";
 
         if (value.indexOf("pid:") === 0) {
-            const match = /^pid:([0-9]+):(-?[0-9]+):(.*)$/.exec(value);
+            const match = /^pid:([0-9]+):(-?[0-9]+):([^:]*):(.*)$/.exec(value);
 
             if (!match) {
                 return;
@@ -1193,15 +1194,19 @@ BarWidget {
 
             valuePid = match[1];
             expectedUid = Number(match[2]);
-            expectedName = String(match[3]);
+            expectedStart = String(match[3]);
+            expectedName = String(match[4]);
 
             try {
+                expectedStart = decodeURIComponent(expectedStart);
                 expectedName = decodeURIComponent(expectedName);
             } catch (error) {
                 return;
             }
 
-            if (!Number.isInteger(expectedUid) || expectedUid < -1 || expectedName.length > 512) {
+            if (!Number.isInteger(expectedUid) || expectedUid < -1
+                || (expectedStart !== "" && !/^[0-9]+$/.test(expectedStart))
+                || expectedName.length > 512) {
                 return;
             }
         }
@@ -1215,6 +1220,8 @@ BarWidget {
         root.pidDialogUid = -1;
         root.pidDialogExpectedUid = expectedUid;
         root.pidDialogExpectedName = expectedName;
+        root.pidDialogExpectedStartTime = expectedStart;
+        root.pidDialogExpectedStarts = ({});
         root.pidDialogName = "";
         root.pidDialogStartTime = "";
         root.pidDialogCommand = "";
@@ -1265,7 +1272,7 @@ BarWidget {
             return;
         }
 
-        const match = /^app:(cpu|memory|disk|net):(-?[0-9]+):(.*)$/.exec(action);
+        const match = /^app:(cpu|memory|disk|net):(-?[0-9]+):([^:]*)(?::(.*))?$/.exec(action);
 
         if (!match) {
             return;
@@ -1281,21 +1288,53 @@ BarWidget {
 
         const uid = Number(match[2]);
 
-        if (!Number.isInteger(uid) || uid < -1) {
+        if (!Number.isInteger(uid) || uid < -1 || name.length > 512) {
             return;
         }
 
-        const group = root.findAppGroup(match[1], uid, name);
         const pids = [];
         const seen = Object.create(null);
+        const expectedStarts = {};
 
-        if (group && Array.isArray(group.pids)) {
-            for (let i = 0; i < group.pids.length; i++) {
-                const pid = Number(group.pids[i]);
+        if (match[4] !== undefined && match[4] !== "") {
+            let specs = "";
 
-                if (Number.isInteger(pid) && pid > 0 && !seen[pid]) {
-                    seen[pid] = true;
-                    pids.push(pid);
+            try {
+                specs = decodeURIComponent(match[4]);
+            } catch (error) {
+                return;
+            }
+
+            const items = specs === "" ? [] : specs.split(",");
+
+            for (let i = 0; i < items.length; i++) {
+                const pair = items[i].split(".");
+                const pid = Number(pair[0]);
+                const started = pair.length > 1 ? String(pair[1]) : "";
+
+                if (!Number.isInteger(pid) || pid <= 0 || seen[pid]
+                    || (started !== "" && !/^[0-9]+$/.test(started))) {
+                    continue;
+                }
+
+                seen[pid] = true;
+                pids.push(pid);
+
+                if (started !== "") {
+                    expectedStarts[String(pid)] = started;
+                }
+            }
+        } else {
+            const group = root.findAppGroup(match[1], uid, name);
+
+            if (group && Array.isArray(group.pids)) {
+                for (let i = 0; i < group.pids.length; i++) {
+                    const pid = Number(group.pids[i]);
+
+                    if (Number.isInteger(pid) && pid > 0 && !seen[pid]) {
+                        seen[pid] = true;
+                        pids.push(pid);
+                    }
                 }
             }
         }
@@ -1305,6 +1344,8 @@ BarWidget {
         root.pidDialogUid = uid;
         root.pidDialogExpectedUid = uid;
         root.pidDialogExpectedName = name;
+        root.pidDialogExpectedStartTime = "";
+        root.pidDialogExpectedStarts = expectedStarts;
         root.pidDialogName = name;
         root.pidDialogStartTime = "";
         root.pidDialogCommand = "";
@@ -1353,6 +1394,7 @@ BarWidget {
         const members = [];
         const expectedUid = root.pidDialogExpectedUid;
         const expectedName = root.pidDialogExpectedName;
+        const expectedStarts = root.pidDialogExpectedStarts || {};
 
         if (data && Array.isArray(data.members) && (expectedUid < 0 || data.uid === expectedUid)) {
             for (let i = 0; i < data.members.length; i++) {
@@ -1361,6 +1403,7 @@ BarWidget {
                 const uid = Number(member && member.uid);
                 const name = String(member && member.name !== undefined ? member.name : "");
                 const startTime = String(member && member.starttime !== undefined ? member.starttime : "");
+                const expectedStart = String(expectedStarts[String(pid)] || "");
 
                 // The frozen action remembered the app name and owner: a
                 // PID reused by another process is not part of the group.
@@ -1369,6 +1412,10 @@ BarWidget {
                 }
 
                 if (expectedName !== "" && name !== expectedName) {
+                    continue;
+                }
+
+                if (expectedStart !== "" && startTime !== expectedStart) {
                     continue;
                 }
 
@@ -1435,7 +1482,8 @@ BarWidget {
 
         if (!data || !Number.isInteger(data.uid) || data.uid < 0 || !/^[0-9]+$/.test(String(data.starttime || ""))
             || (root.pidDialogExpectedUid >= 0 && data.uid !== root.pidDialogExpectedUid)
-            || (root.pidDialogExpectedName !== "" && String(data.name || "") !== root.pidDialogExpectedName)) {
+            || (root.pidDialogExpectedName !== "" && String(data.name || "") !== root.pidDialogExpectedName)
+            || (root.pidDialogExpectedStartTime !== "" && String(data.starttime || "") !== root.pidDialogExpectedStartTime)) {
             root.pidDialogUid = -1;
             root.pidDialogName = "";
             root.pidDialogStartTime = "";
@@ -1808,6 +1856,8 @@ BarWidget {
     property int pidDialogUid: -1
     property int pidDialogExpectedUid: -1
     property string pidDialogExpectedName: ""
+    property string pidDialogExpectedStartTime: ""
+    property var pidDialogExpectedStarts: ({})
     property string pidDialogStartTime: ""
     property string pidDialogCommand: ""
     property string pidDialogError: ""
@@ -2835,6 +2885,7 @@ BarWidget {
         const byPid = Object.create(null);
         const byName = Object.create(null);
         const groupPids = Object.create(null);
+        const groupStarttimes = Object.create(null);
         let rejected = false;
 
         for (let i = 0; i < lines.length; i++) {
@@ -2844,7 +2895,7 @@ BarWidget {
 
             const parts = lines[i].split("\t");
 
-            if (parts.length !== 5) {
+            if (parts.length !== 6) {
                 rejected = true;
                 break;
             }
@@ -2855,12 +2906,14 @@ BarWidget {
             const read = Number(parts[2]);
             const write = Number(parts[3]);
             const uid = Number(parts[4]);
+            const starttime = parts[5];
 
             if (!Number.isInteger(pid) || pid <= 0
                 || name.length === 0 || name.length > 64
                 || !Number.isFinite(read) || read < 0
                 || !Number.isFinite(write) || write < 0
-                || !Number.isInteger(uid) || uid < -1) {
+                || !Number.isInteger(uid) || uid < -1
+                || !/^[0-9]+$/.test(starttime)) {
                 rejected = true;
                 break;
             }
@@ -2874,9 +2927,12 @@ BarWidget {
             // current I/O delta is zero, so "kill all" covers the whole app.
             const groupKey = uid + "\u0000" + name;
             const group = groupPids[groupKey] || [];
+            const groupStarts = groupStarttimes[groupKey] || {};
 
             group.push(pid);
             groupPids[groupKey] = group;
+            groupStarts[String(pid)] = starttime;
+            groupStarttimes[groupKey] = groupStarts;
 
             if (!previous || !previous.entries[key]) {
                 continue;
@@ -2895,11 +2951,13 @@ BarWidget {
                 name: name,
                 read: 0,
                 write: 0,
-                uid: uid
+                uid: uid,
+                starttime: starttime
             };
 
             entry.read += readDelta / elapsed;
             entry.write += writeDelta / elapsed;
+            entry.starttime = starttime;
             byPid[key] = entry;
 
             const app = byName[groupKey] || {
@@ -2951,6 +3009,7 @@ BarWidget {
                 read: entry.read,
                 write: entry.write,
                 pids: pids,
+                starttimes: groupStarttimes[key] || {},
                 multi: pids.length > 1
             };
         });
@@ -2999,7 +3058,7 @@ BarWidget {
 
         const lines = text.split("\n");
 
-        if (lines[0] !== "--proc-snapshot-v2--" || lines.length > root.procSnapshotMaxLines) {
+        if (lines[0] !== "--proc-snapshot-v3--" || lines.length > root.procSnapshotMaxLines) {
             return;
         }
 
@@ -3024,7 +3083,7 @@ BarWidget {
 
             const parts = line.split("\t");
 
-            if (parts.length !== 6) {
+            if (parts.length !== 7) {
                 rejected = true;
                 break;
             }
@@ -3034,13 +3093,15 @@ BarWidget {
             const ppid = Number(parts[2]);
             const threads = Number(parts[3]);
             const ticks = Number(parts[4]);
-            const comm = parts[5];
+            const starttime = parts[5];
+            const comm = parts[6];
 
             if (!Number.isInteger(pid) || pid <= 0
                 || !Number.isInteger(knownUid) || knownUid < -1
                 || !Number.isInteger(ppid) || ppid < 0
                 || !Number.isInteger(threads) || threads < 1
                 || !Number.isInteger(ticks) || ticks < 0
+                || !/^[0-9]+$/.test(starttime)
                 || comm.length === 0 || comm.length > root.procSnapshotMaxName
                 || current[pid]) {
                 rejected = true;
@@ -3055,6 +3116,7 @@ BarWidget {
                 ppid: ppid,
                 ticks: ticks,
                 threads: Math.max(1, threads),
+                starttime: starttime,
                 uid: uid
             };
         }
@@ -3146,6 +3208,7 @@ BarWidget {
                 name: entry.comm,
                 pid: Number(key),
                 value: percent,
+                starttime: entry.starttime,
                 uid: entry.uid
             });
 
@@ -3158,11 +3221,13 @@ BarWidget {
                 name: entry.comm,
                 uid: owner,
                 value: 0,
-                pids: []
+                pids: [],
+                starttimes: {}
             };
 
             bucket.value += percent;
             bucket.pids.push(Number(key));
+            bucket.starttimes[String(key)] = entry.starttime;
             byName[id] = bucket;
             byUid[owner] = (byUid[owner] || 0) + percent;
         }
@@ -3195,6 +3260,7 @@ BarWidget {
                 uid: entry.uid,
                 value: entry.value,
                 pids: pids,
+                starttimes: entry.starttimes,
                 multi: pids.length > 1
             };
         });
@@ -3994,7 +4060,7 @@ BarWidget {
 
         const lines = text.split("\n");
 
-        if (lines[0] !== "--proc-snapshot-v2--" || lines.length > 9000) {
+        if (lines[0] !== "--proc-snapshot-v3--" || lines.length > 9000) {
             return null;
         }
 
@@ -4007,7 +4073,7 @@ BarWidget {
 
             const parts = lines[i].split("\t");
 
-            if (parts.length !== 6) {
+            if (parts.length !== 7) {
                 return null;
             }
 
@@ -4016,13 +4082,15 @@ BarWidget {
             const ppid = Number(parts[2]);
             const threads = Number(parts[3]);
             const ticks = Number(parts[4]);
-            const name = parts[5];
+            const starttime = parts[5];
+            const name = parts[6];
 
             if (!Number.isInteger(pid) || pid <= 0
                 || !Number.isInteger(uid) || uid < -1
                 || !Number.isInteger(ppid) || ppid < 0
                 || !Number.isInteger(threads) || threads < 1
                 || !Number.isInteger(ticks) || ticks < 0
+                || !/^[0-9]+$/.test(starttime)
                 || name.length === 0 || name.length > 64
                 || current[pid]) {
                 return null;
@@ -4035,7 +4103,8 @@ BarWidget {
             current[pid] = {
                 name: name,
                 uid: uid,
-                ticks: ticks
+                ticks: ticks,
+                starttime: starttime
             };
         }
 

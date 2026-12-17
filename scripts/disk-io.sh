@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # Per-process storage I/O counters, one line per readable process:
-#   pid <TAB> comm <TAB> read_bytes <TAB> write_bytes <TAB> effective_uid
+#   pid <TAB> comm <TAB> read_bytes <TAB> write_bytes <TAB> effective_uid <TAB> starttime
 # Only processes whose I/O counters are readable are listed; the effective UID
 # lets the widget render the same PID / Process / value / User table as the
 # CPU and RAM tooltips. The widget turns the cumulative counters into rates
@@ -45,5 +45,17 @@ for pid in /proc/[0-9]*; do
 
 	[[ -n ${uid} ]] || continue
 
-	printf '%s\t%s\t%s\t%s\t%s\n' "${pid##*/}" "${name}" "${r}" "${w}" "${uid}"
+	starttime=0
+	stat_line=""
+	{ stat_line=$(<"${pid}/stat"); } 2>/dev/null || stat_line=""
+	if [[ -n ${stat_line} ]]; then
+		rest=${stat_line##*) }
+		# shellcheck disable=SC2206 # whitespace-split of /proc stat fields is intentional
+		read -r -a stat_fields <<<"${rest}"
+		if [[ ${stat_fields[19]:-} =~ ^[0-9]+$ ]]; then
+			starttime=${stat_fields[19]}
+		fi
+	fi
+
+	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${pid##*/}" "${name}" "${r}" "${w}" "${uid}" "${starttime}"
 done

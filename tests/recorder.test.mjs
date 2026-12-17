@@ -108,15 +108,16 @@ check("recorder numbers stay finite", api.recordingNumber("12.345", 2) === "12.3
 check("recorder CSV field quotes commas and quotes", api.recordingCsvField('a,b"c') === '"a,b""c"');
 
 const proc = api.parseRecordingProcSnapshot([
-    "--proc-snapshot-v2--",
-    "1\t0\t0\t1\t100\tinit",
-    "2\t0\t0\t1\t5\tkthreadd",
-    "10\t1000\t1\t2\t40\tworker name"
+    "--proc-snapshot-v3--",
+    "1\t0\t0\t1\t100\t10\tinit",
+    "2\t0\t0\t1\t5\t10\tkthreadd",
+    "10\t1000\t1\t2\t40\t20\tworker name"
 ].join("\n"));
 
 check("process snapshot parses real rows", proc !== null && proc[1].uid === 0 && proc[10].ticks === 40 && proc[10].name === "worker name");
+check("process snapshot keeps the start time", proc !== null && proc[10].starttime === "20");
 check("process snapshot drops kernel threads", proc !== null && !(2 in proc));
-check("malformed process snapshot is refused", api.parseRecordingProcSnapshot("--proc-snapshot-v2--\n1\tbad") === null);
+check("malformed process snapshot is refused", api.parseRecordingProcSnapshot("--proc-snapshot-v3--\n1\tbad") === null);
 
 const ps = api.parseRecordingPs([
     "1000 100 1 worker 1024",

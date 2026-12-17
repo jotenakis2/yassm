@@ -5,13 +5,13 @@ set -euo pipefail
 # Compact process snapshot for the CPU/RAM/DISK process tables.
 # One find, one batched cat and one awk pass reduce the owner table and
 # /proc/<pid>/stat lines before QML sees them:
-#   --proc-snapshot-v2--
-#   pid <TAB> uid <TAB> ppid <TAB> threads <TAB> ticks <TAB> comm
+#   --proc-snapshot-v3--
+#   pid <TAB> uid <TAB> ppid <TAB> threads <TAB> ticks <TAB> starttime <TAB> comm
 # The script enforces the same caps as the QML parser (process count, total
 # bytes, line length, name length, duplicate PIDs) and refuses the whole
 # snapshot when one is exceeded, so the widget keeps its previous baseline.
 
-marker='--proc-snapshot-v2--'
+marker='--proc-snapshot-v3--'
 max_processes=8192
 max_bytes=1048576
 max_line=4096
@@ -96,14 +96,15 @@ $0 == "--stats--" {
 	utime = fields[12]
 	stime = fields[13]
 	threads = fields[18]
+	starttime = fields[20]
 
-	if (ppid !~ /^[0-9]+$/ || utime !~ /^[0-9]+$/ || stime !~ /^[0-9]+$/ || threads !~ /^[0-9]+$/ || threads + 0 < 1) {
+	if (ppid !~ /^[0-9]+$/ || utime !~ /^[0-9]+$/ || stime !~ /^[0-9]+$/ || threads !~ /^[0-9]+$/ || threads + 0 < 1 || starttime !~ /^[0-9]+$/) {
 		fail()
 	}
 
 	uid = (pid in owner) ? owner[pid] : -1
 	ticks = utime + stime
-	row = pid "\t" uid "\t" ppid "\t" threads "\t" ticks "\t" comm
+	row = pid "\t" uid "\t" ppid "\t" threads "\t" ticks "\t" starttime "\t" comm
 	total += length(row) + 1
 
 	if (total > max_bytes) {
