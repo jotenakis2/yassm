@@ -32,7 +32,7 @@ Singleton {
         critical: { token: "urgent", opacity: 100 },
         value: { token: "accent", opacity: 100 },
         unit: { token: "muted", opacity: 100 },
-        braille: { token: "muted", opacity: 100 },
+        braille: { token: "accent", opacity: 100 },
         axis: { token: "muted", opacity: 45 },
         legend: { token: "muted", opacity: 45 },
         coreValue: { token: "accent", opacity: 100 },

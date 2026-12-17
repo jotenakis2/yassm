@@ -1033,6 +1033,7 @@ checkFor("Runs follow the text binding", view, "readonly property var runs: spli
 checkFor("Run model follows the runs binding", view, "onRunsChanged: syncRuns()");
 checkFor("The theme token list is closed", rolesFile, "readonly property var tokens:");
 checkFor("The braille plot is a theme role", rolesFile, "braille: { token:");
+checkFor("The braille plot defaults to the accent token", rolesFile, 'braille: { token: "accent", opacity: 100 },');
 checkFor("The graph axis is a theme role", rolesFile, "axis: { token:");
 checkFor("The graph legend is a theme role", rolesFile, "legend: { token:");
 checkNotFor("No axis slice keeps its own role", rolesFile, "axisX:");
