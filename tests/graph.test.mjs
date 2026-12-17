@@ -214,6 +214,28 @@ console.log("line segments");
     const gap = lineSegments([1, null, null, 3], 100, 20, 0.1, 4);
 
     check("a gap splits the line", gap.length < 3, true);
+
+    // A one-sample spike is averaged into its time bucket instead of blinking
+    // in and out as the history shifts past the bucket boundaries.
+    const spikes = [new Array(600).fill(0), new Array(600).fill(0), new Array(600).fill(0)];
+
+    spikes[0][400] = 100;
+    spikes[1][405] = 100;
+    spikes[2][411] = 100;
+
+    for (let k = 0; k < spikes.length; k++) {
+        const segs = lineSegments(spikes[k], 100, 20, 0.1, 50);
+        let peakY = 20;
+
+        for (let i = 0; i < segs.length; i++) {
+            const s = segs[i];
+            const endY = s.y + Math.sin(s.angle * Math.PI / 180) * s.length;
+
+            peakY = Math.min(peakY, s.y, endY);
+        }
+
+        check(`spike ${k} stays a smoothed hump, not a full-height flash`, peakY > 12, true);
+    }
 }
 
 if (failures > 0) {
