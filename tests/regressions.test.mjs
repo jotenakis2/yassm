@@ -247,7 +247,7 @@ const recentExports = [
     "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
     "loadStats", "desktopLoadStats", "sensorCount",
-    "globalCpuAccounting", "processCpuAccounting", "processMode", "showSettings", "settingsNoBox",
+    "globalCpuAccounting", "processCpuAccounting", "processMode", "desktopProcessMode", "showSettings", "settingsNoBox",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
 ];
@@ -633,9 +633,14 @@ checkFor("The PID action marker is hidden from width", tooltip, "if (character =
 checkFor("The tooltip renderer extracts the PID action", view, 'if (character === root.pidActionMark) {');
 checkFor("The tooltip click forwards the PID action", view, 'root.pidClicked(runAction !== "" ? runAction : runText.trim());');
 checkFor("The process mode is a setting", bar, 'readonly property string processMode: setting("processMode", "process") === "app" ? "app" : "process"');
-checkFor("The process mode reaches both tooltip contexts", bar, "processMode: root.processMode,");
+checkFor("The desktop process mode is a setting", bar, 'readonly property string desktopProcessMode: setting("desktopProcessMode", "process") === "app" ? "app" : "process"');
+checkFor("The process mode reaches the bar tooltip context", bar, "processMode: root.processMode,");
+checkFor("The desktop process mode reaches the desktop context", bar, "processMode: root.desktopProcessMode,");
+checkFor("The desktop top CPU list uses the desktop process mode", bar, "topCpuPids: root.desktopLoadTopCpu ? (root.desktopProcessMode === \"app\" ? root.processCpuApps : root.processCpuPids) : [],");
+checkFor("The desktop top RAM list uses the desktop process mode", bar, "topRamPids: root.desktopLoadTopRam ? (root.desktopProcessMode === \"app\" ? root.processMemoryApps : root.processMemoryPids) : [],");
 checkFor("The process mode dropdown updates its setting", panel, 'root.hostWidget.updateSetting("processMode", value)');
-checkFor("The import accepts the process modes", panel, 'processMode: ["process", "app"],');
+checkFor("The desktop process mode dropdown updates its setting", panel, 'root.hostWidget.updateSetting("desktopProcessMode", value)');
+checkFor("The import accepts the process modes", panel, 'processMode: ["process", "app"],\n        desktopProcessMode: ["process", "app"],');
 checkFor("App mode aggregates CPU before the cap", bar, "const limitedApps = entries.slice(0, root.maxProcesses).map(function (entry) {");
 checkFor("App mode aggregates RAM before the cap", bar, "const limitedApps = apps.slice(0, root.maxProcesses);");
 checkFor("App mode aggregates DISK before the cap", bar, "root.diskApps = appEntries.slice(0, root.maxProcesses);");

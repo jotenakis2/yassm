@@ -474,6 +474,9 @@ BarWidget {
 
         return Number.isFinite(stored) ? Math.max(0, Math.min(10, Math.round(stored))) : 0;
     }
+    // Desktop process lists (LOAD top CPU/RAM) choose their own grouping;
+    // desktop bubbles never carry click actions, only the grouped labels.
+    readonly property string desktopProcessMode: setting("desktopProcessMode", "process") === "app" ? "app" : "process"
     // The bar tooltip has its own cap, same 0-10 range and 0 for all.
     readonly property int sensorCount: {
         const stored = Number(root.setting("sensorCount", 0));
@@ -520,14 +523,14 @@ BarWidget {
         threadCount: root.desktopLoadOtherTasks ? root.threadCount : 0,
         loadTopCpu: root.desktopLoadTopCpu,
         loadTopRam: root.desktopLoadTopRam,
-        topCpuPids: root.desktopLoadTopCpu ? root.processCpuPids : [],
-        topRamPids: root.desktopLoadTopRam ? root.processMemoryPids : [],
+        topCpuPids: root.desktopLoadTopCpu ? (root.desktopProcessMode === "app" ? root.processCpuApps : root.processCpuPids) : [],
+        topRamPids: root.desktopLoadTopRam ? (root.desktopProcessMode === "app" ? root.processMemoryApps : root.processMemoryPids) : [],
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
         globalCpuAccounting: root.globalCpuAccounting,
         processCpuAccounting: root.processCpuAccounting,
-        processMode: root.processMode,
+        processMode: root.desktopProcessMode,
         pluginVersion: root.pluginVersion,
         accentFigures: root.desktopAccentFigures,
         sectionRuleStyle: root.desktopSectionRuleStyle,
@@ -3372,6 +3375,7 @@ BarWidget {
         entry.globalCpuAccounting = root.globalCpuAccounting;
         entry.processCpuAccounting = root.processCpuAccounting;
         entry.processMode = root.processMode;
+        entry.desktopProcessMode = root.desktopProcessMode;
         entry.netPlot = root.netPlot;
         entry.desktopNetPlot = root.desktopNetPlot;
         entry.diskPlot = root.diskPlot;

@@ -16,7 +16,9 @@ the current HEAD; pick a tag to stay on a version.
   In Per app mode the PID column reads `multi (xN)` when several PIDs share the
   name (a lone PID keeps its number); clicking it in a frozen tooltip opens
   the confirmation dialog for every PID of the group, with pidfd-checked
-  TERM / KILL and copy commands for another user.
+  TERM / KILL and copy commands for another user. Desktop widgets have their
+  own Process list choice for the LOAD top CPU and RAM lists; those rows stay
+  display-only.
 
 ## 2.4.4
 
