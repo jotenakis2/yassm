@@ -2162,7 +2162,7 @@ QtObject {
 
         return [
             "",
-            centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.stats"),
+            centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends"),
             chartMark + String(targetWidth) + ":" + JSON.stringify(chart)
         ];
     }
