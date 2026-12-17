@@ -34,7 +34,7 @@ Item {
         font.pixelSize: Style.font.body
     }
 
-    readonly property real tinySize: Math.max(8, Math.round(Style.font.body * 0.68))
+    readonly property real tinySize: Math.max(9, Math.round(Style.font.body * 0.78))
 
     FontMetrics {
         id: tinyMetrics
