@@ -1973,6 +1973,18 @@ QtObject {
         const gpuWindow = windowSamples(metrics.gpuSampleInterval);
         const columns = [];
 
+        if (present.load === true) {
+            columns.push({
+                label: Yassm.I18n.t("title.load"),
+                color: "blue",
+                format: percent,
+                decimals: 0,
+                unit: "%",
+                values: Stats.minuteAverages(metrics.loadHistory, fast, minutes),
+                history: windowSeries(metrics.loadHistory, fastWindow)
+            });
+        }
+
         if (present.cpu === true) {
             columns.push({
                 label: Yassm.I18n.t("title.cpu"),
@@ -2022,18 +2034,6 @@ QtObject {
                 unit: "%",
                 values: Stats.minuteAverages(metrics.gpuHistory, gpuFast, minutes),
                 history: windowSeries(metrics.gpuHistory, gpuWindow)
-            });
-        }
-
-        if (present.load === true) {
-            columns.push({
-                label: Yassm.I18n.t("title.load"),
-                color: "blue",
-                format: percent,
-                decimals: 0,
-                unit: "%",
-                values: Stats.minuteAverages(metrics.loadHistory, fast, minutes),
-                history: windowSeries(metrics.loadHistory, fastWindow)
             });
         }
 

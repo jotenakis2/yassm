@@ -870,6 +870,9 @@ checkFor("LOAD stats value column has a fixed minimum width", statsChart, "retur
 checkFor("LOAD stats min/max column has a fixed minimum width", statsChart, "return width > 0 ? Math.max(6, width) : 0;");
 checkFor("LOAD stats min/max labels use the legend role", statsChart, 'readonly property color legendColor: Yassm.Roles.color("legend", root.surface)');
 checkFor("LOAD stats chart leaves room under the section title", statsChart, "implicitHeight: topGap + rowCount * rowHeight + axisHeight");
+checkFor("LOAD stats ticks sit just under the plot", statsChart, "y: root.gridBottom + 2");
+const loadStatsBody = tooltip.slice(tooltip.indexOf("function loadStatsLines"), tooltip.indexOf("function loadTooltip"));
+checkTrue("LOAD trends list Load before CPU", loadStatsBody.indexOf("if (present.load === true) {") < loadStatsBody.indexOf("if (present.cpu === true) {"));
 checkFor("Adaptive bar colours default to off", bar, 'property bool showColors: setting("showColors", false)');
 checkFor("The bar adaptive colours toggle reads the default", panel, 'checked: root.hostWidget ? root.hostWidget.showColors : false');
 checkFor("Resetting the bar theme restores adaptive colours off", panel, 'root.hostWidget.updateSetting("showColors", false);');checkFor("LOAD stats graph is titled trends", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends")');

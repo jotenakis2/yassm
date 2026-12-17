@@ -348,7 +348,7 @@ Item {
             required property int index
 
             x: root.plotLeft + index * root.columnWidth
-            y: root.gridBottom + Math.round((root.axisHeight - root.tickHeight) / 2)
+            y: root.gridBottom + 2
             width: 1
             height: root.tickHeight
             color: root.axisColor
