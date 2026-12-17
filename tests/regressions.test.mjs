@@ -833,6 +833,7 @@ checkFor("The bar LOAD stats style dropdown is wired", panel, 'root.hostWidget.u
 checkFor("The desktop LOAD stats style dropdown is wired", panel, 'root.hostWidget.updateSetting("desktopLoadStatsDisplay", value);');
 checkFor("LOAD stats axis labels are centered on ticks", statsChart, "x: Math.round(position - implicitWidth / 2)");
 checkFor("LOAD stats grid closes its top border", statsChart, "// Top border of the grid above the first row");
+checkFor("LOAD stats rows share one equal cell height", statsChart, "height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0");
 checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
 checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");
 checkFor("LOAD stats only lists present RAM", tooltip, "if (present.memory === true) {");

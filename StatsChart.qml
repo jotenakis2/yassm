@@ -114,7 +114,7 @@ Item {
     Rectangle {
         visible: root.rowCount > 0
         x: root.plotLeft
-        y: root.graphInset
+        y: 0
         width: root.plotWidth
         height: 1
         color: root.gridColor
@@ -128,9 +128,9 @@ Item {
             required property int index
 
             x: Math.round(root.plotLeft + root.plotWidth * index / 5)
-            y: root.graphInset
+            y: 0
             width: 1
-            height: root.rowCount > 0 ? (root.rowCount - 1) * root.rowHeight + root.graphHeight : 0
+            height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0
             color: root.gridColor
         }
     }
@@ -155,7 +155,7 @@ Item {
 
             Rectangle {
                 x: root.plotLeft
-                y: root.graphInset + root.graphHeight
+                y: root.rowHeight - 1
                 width: root.plotWidth
                 height: 1
                 color: root.gridColor
