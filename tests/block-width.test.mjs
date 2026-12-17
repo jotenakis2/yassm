@@ -60,6 +60,8 @@ function build(blockWidthChars, ruleStyle, historySeconds) {
         pidEndMark: "\uE001",
         pidActionMark: "\uE006",
         pidActionEndMark: "\uE007",
+        linkMark: "\uE008",
+        linkEndMark: "\uE009",
         mountMark: "\uE002",
         mountEndMark: "\uE003",
         rightMark: "\u000E",
@@ -99,6 +101,7 @@ console.log("marker width");
     check("visibleCells ignores the mountpoint markers", measure("\uE002/boot\uE003"), 5);
     check("visibleCells ignores the full private-use run range", measure("\uE005/boot\uE000"), 5);
     check("visibleCells ignores the hidden PID action payload", measure("\uE006app:cpu:1000:firefox\uE007\uE000  multi\uE001"), 7);
+    check("visibleCells ignores a linked WAN run", measure("\uE008\uE006wan:203.0.113.7\uE007  203.0.113.7\uE009"), 13);
     check("visibleCells keeps control markers invisible", measure("\u0004abc\u0005"), 3);
 }
 

@@ -86,6 +86,10 @@ QtObject {
     // "multi"): layout metadata, never drawn or counted as cells.
     readonly property string pidActionMark: "\uE006"
     readonly property string pidActionEndMark: "\uE007"
+    // A WAN address run: one clickable run (frozen bar tooltip) that opens
+    // the whois page for the hidden, unmasked address.
+    readonly property string linkMark: "\uE008"
+    readonly property string linkEndMark: "\uE009"
     // A mountpoint run: clickable in a frozen DISK tooltip to open the
     // default file manager at that path.
     readonly property string mountMark: "\uE002"
@@ -198,7 +202,7 @@ QtObject {
                 continue;
             }
 
-            if (character < " " || (character >= "\uE000" && character <= "\uE007")) {
+            if (character < " " || (character >= "\uE000" && character <= "\uE009")) {
                 continue;
             }
 
@@ -241,6 +245,9 @@ QtObject {
     }
     function mountRun(text) {
         return mountMark + labelRun(text) + mountEndMark;
+    }
+    function linkRun(text, action) {
+        return linkMark + pidActionMark + action + pidActionEndMark + text + linkEndMark;
     }
     function packageRun(text) {
         return packageMark + text + packageEndMark;
@@ -863,8 +870,9 @@ QtObject {
 
                 // Skip control markers and the private-use run markers (PID
                 // E000/E001, mountpoint E002/E003, graph legend E004/E005,
-                // hidden PID action E006/E007): none is a visible cell.
-                if (code < 0x0020 || (code >= 0xE000 && code <= 0xE007)) {
+                // hidden action E006/E007, link E008/E009): none is a
+                // visible cell.
+                if (code < 0x0020 || (code >= 0xE000 && code <= 0xE009)) {
                     continue;
                 }
 
@@ -2705,7 +2713,8 @@ QtObject {
 
         ifaceRows.push({
             label: Yassm.I18n.t("net.wan"),
-            value: wanEnabled && metrics.wanIp !== "" ? (wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp) : "--"
+            value: wanEnabled && metrics.wanIp !== "" ? (wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp) : "--",
+            link: wanEnabled && metrics.wanIp !== "" ? metrics.wanIp : ""
         });
 
         if (ctx.showExtended) {
@@ -2859,7 +2868,9 @@ QtObject {
             // column, and every value ends on the bubble edge.
             const cell = function (index) {
                 const row = ifaceRows[index];
-                const text = row.label.padEnd(gridLabelWidth) + "  " + typedValue(row, String(row.value).padStart(gridValueWidth));
+                const padded = String(row.value).padStart(gridValueWidth);
+                const valueText = row.link ? linkRun(padded, "wan:" + encodeURIComponent(String(row.link))) : typedValue(row, padded);
+                const text = row.label.padEnd(gridLabelWidth) + "  " + valueText;
 
                 return text;
             };
@@ -2887,9 +2898,12 @@ QtObject {
             const valueStart = Math.max(barLabelWidth + 2, netBlock - barValueWidth);
 
             for (let i = 0; i < ifaceRows.length; i++) {
-                const text = ifaceRows[i].label.padEnd(valueStart) + typedValue(ifaceRows[i], padStartCells(ifaceRows[i].value, barValueWidth));
+                const padded = padStartCells(ifaceRows[i].value, barValueWidth);
+                const valueText = ifaceRows[i].link
+                    ? linkRun(padded, "wan:" + encodeURIComponent(String(ifaceRows[i].link)))
+                    : typedValue(ifaceRows[i], padded);
 
-                lines.push(text);
+                lines.push(ifaceRows[i].label.padEnd(valueStart) + valueText);
             }
         } else {
             // Desktop extended: one row per entry, the label at the left
@@ -2905,7 +2919,11 @@ QtObject {
             const ifaceFloor = Math.max(netBlock, ifaceRowWidth);
 
             for (let i = 0; i < ifaceRows.length; i++) {
-                const text = spreadCells(ifaceRows[i].label, typedValue(ifaceRows[i], String(ifaceRows[i].value)), ifaceFloor);
+                const value = String(ifaceRows[i].value);
+                const valueText = ifaceRows[i].link
+                    ? linkRun(value, "wan:" + encodeURIComponent(String(ifaceRows[i].link)))
+                    : typedValue(ifaceRows[i], value);
+                const text = spreadCells(ifaceRows[i].label, valueText, ifaceFloor);
 
                 // "--" means the value is not available on this link (no
                 // gateway, WAN lookup pending, radio details off): dim the

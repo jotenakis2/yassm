@@ -45,6 +45,9 @@ Item {
     // Clicking a mountpoint in a frozen DISK tooltip opens the file manager.
     property bool mountClickEnabled: false
     signal mountClicked(string mount)
+    // Clicking a WAN address in a frozen NET tooltip opens its whois page.
+    property bool linkClickEnabled: false
+    signal linkClicked(string link)
 
     FontMetrics {
         id: bodyMetrics
@@ -119,6 +122,8 @@ Item {
     // Hidden action key carried inside an App-mode PID cell.
     readonly property string pidActionMark: "\uE006"
     readonly property string pidActionEndMark: "\uE007"
+    readonly property string linkMark: "\uE008"
+    readonly property string linkEndMark: "\uE009"
     readonly property string mountMark: "\uE002"
     readonly property string mountEndMark: "\uE003"
     readonly property string legendMark: "\uE004"
@@ -172,6 +177,7 @@ Item {
             packageText: false,
             pid: false,
             pidAction: false,
+            link: false,
             mount: false,
             legend: false
         };
@@ -194,7 +200,8 @@ Item {
                 coreBar: state.coreBar,
                 package: state.packageText,
                 pid: state.pid,
-                action: state.pid ? pidAction : "",
+                action: (state.pid || state.link) ? pidAction : "",
+                link: state.link,
                 mount: state.mount,
                 legend: state.legend,
                 value: isValue === true,
@@ -213,6 +220,13 @@ Item {
             // A PID cell stays one run (padding included) so the whole column
             // is a comfortable click target when the tooltip is frozen.
             if (state.pid) {
+                push(chunk, true, false);
+                return;
+            }
+
+            // A linked value (the WAN address) stays one run too: its digits
+            // must not be split into separate value runs or lose the action.
+            if (state.link) {
                 push(chunk, true, false);
                 return;
             }
@@ -306,6 +320,8 @@ Item {
         toggle[root.packageEndMark] = ["packageText", false];
         toggle[root.pidMark] = ["pid", true];
         toggle[root.pidEndMark] = ["pid", false];
+        toggle[root.linkMark] = ["link", true];
+        toggle[root.linkEndMark] = ["link", false];
         toggle[root.mountMark] = ["mount", true];
         toggle[root.mountEndMark] = ["mount", false];
         toggle[root.axisMark] = ["axis", true];
@@ -349,7 +365,7 @@ Item {
                 buffer = "";
                 state[entry[0]] = entry[1];
 
-                if (character === root.pidEndMark) {
+                if (character === root.pidEndMark || character === root.linkEndMark) {
                     pidAction = "";
                 }
 
@@ -372,7 +388,7 @@ Item {
             return true;
         }
 
-        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.legendMark, root.coreValueMark, root.coreBarMark, root.pidMark, root.pidActionMark, root.mountMark];
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.legendMark, root.coreValueMark, root.coreBarMark, root.pidMark, root.pidActionMark, root.linkMark, root.mountMark];
 
         for (let i = 0; i < markers.length; i++) {
             if (source.indexOf(markers[i]) >= 0) {
@@ -551,6 +567,7 @@ Item {
                                 runPackage: false,
                                 runPid: false,
                                 runAction: "",
+                                runLink: false,
                                 runMount: false,
                                 runLegend: false
                             });
@@ -571,6 +588,7 @@ Item {
                         runModel.setProperty(i, "runPackage", next[i].package === true);
                         runModel.setProperty(i, "runPid", next[i].pid === true);
                         runModel.setProperty(i, "runAction", next[i].action || "");
+                        runModel.setProperty(i, "runLink", next[i].link === true);
                         runModel.setProperty(i, "runMount", next[i].mount === true);
                         runModel.setProperty(i, "runLegend", next[i].legend === true);
                     }
@@ -619,6 +637,7 @@ Item {
                             required property bool runPackage
                             required property bool runPid
                             required property string runAction
+                            required property bool runLink
                             required property bool runMount
                             required property bool runLegend
 
@@ -654,7 +673,7 @@ Item {
                                 anchors.fill: parent
                                 anchors.topMargin: -Style.space(2)
                                 anchors.bottomMargin: -Style.space(2)
-                                enabled: ((root.pidClickEnabled && runPid) || (root.mountClickEnabled && runMount)) && runText.trim() !== ""
+                                enabled: ((root.pidClickEnabled && runPid) || (root.linkClickEnabled && runLink) || (root.mountClickEnabled && runMount)) && (runText.trim() !== "" || runAction !== "")
                                 hoverEnabled: enabled
                                 acceptedButtons: Qt.LeftButton
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -662,6 +681,8 @@ Item {
                                 onClicked: function (mouse) {
                                     if (runPid) {
                                         root.pidClicked(runAction !== "" ? runAction : runText.trim());
+                                    } else if (runLink) {
+                                        root.linkClicked(runAction !== "" ? runAction : runText.trim());
                                     } else if (runMount) {
                                         root.mountClicked(runText.trim());
                                     }

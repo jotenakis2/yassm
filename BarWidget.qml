@@ -1045,6 +1045,31 @@ BarWidget {
         root.tooltipPaused = true;
     }
 
+    function openWanLink(link) {
+        const value = String(link === undefined || link === null ? "" : link).trim();
+
+        if (value.indexOf("wan:") !== 0) {
+            return;
+        }
+
+        let ip = "";
+
+        try {
+            ip = decodeURIComponent(value.slice(4));
+        } catch (error) {
+            return;
+        }
+
+        // The action travels with the frozen tooltip, so it may hold the
+        // address from before the last lookup; only the syntax is checked.
+        if (ip.length === 0 || ip.length > 64 || !/^[0-9A-Fa-f:.]+$/.test(ip)
+            || (ip.indexOf(".") < 0 && ip.indexOf(":") < 0)) {
+            return;
+        }
+
+        Quickshell.execDetached(["xdg-open", "https://bash.ws/whois/" + ip]);
+    }
+
     function openMount(path) {
         const value = String(path === undefined || path === null ? "" : path).trim();
         const known = (Yassm.SystemMetrics.mounts || []).concat(Yassm.SystemMetrics.networkMounts || []);
@@ -4356,11 +4381,15 @@ BarWidget {
                 titleIcon: root.tooltipTitleIcon ? (root.tooltipPaused ? root.tooltipFrozenTitleIcon : root.titleIconFor(root.hoveredSegment)) : ""
                 pidClickEnabled: root.tooltipPaused && root.tooltipPinned
                 mountClickEnabled: root.tooltipPaused && root.tooltipPinned
+                linkClickEnabled: root.tooltipPaused && root.tooltipPinned
                 onPidClicked: function (pid) {
                     root.openPidDialog(pid);
                 }
                 onMountClicked: function (mount) {
                     root.openMount(mount);
+                }
+                onLinkClicked: function (link) {
+                    root.openWanLink(link);
                 }
             }
         }
