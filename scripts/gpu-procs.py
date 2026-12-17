@@ -12,7 +12,9 @@ Outputs one JSON object:
 
 import json
 import os
+import pwd
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -36,9 +38,13 @@ def proc_root():
 
 
 def state_dir():
-    base = os.environ.get("XDG_STATE_HOME") or os.path.join(
-        os.environ.get("HOME", ""), ".local", "state"
-    )
+    home = os.environ.get("HOME", "")
+    if not home:
+        try:
+            home = pwd.getpwuid(os.getuid()).pw_dir
+        except KeyError:
+            home = "/tmp"
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(home, ".local", "state")
     return os.path.join(base, "yassm")
 
 
@@ -108,6 +114,7 @@ def discover_cards():
         cards[slot] = {
             "vendor": VENDORS[vendor],
             "integrated": is_integrated(device, vendor),
+            "device": device,
         }
     return cards
 
@@ -208,57 +215,139 @@ def client_memory(client, integrated):
     return total
 
 
+def as_int(value, fallback=0):
+    if isinstance(value, bool):
+        return fallback
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return fallback
+
+
 def client_busy(now_engines, before_engines, elapsed):
     if not before_engines or elapsed <= 0.0:
         return 0.0
     busiest = 0.0
     for engine, counter in now_engines.items():
         before = before_engines.get(engine)
-        if before is None:
+        if not isinstance(before, dict):
             continue
-        busy_delta = max(0, counter["busy"] - int(before.get("busy", 0)))
+        busy_delta = max(0, as_int(counter.get("busy")) - as_int(before.get("busy")))
         total = counter.get("total")
         before_total = before.get("total")
-        if total is not None and before_total is not None and total > int(before_total):
-            share = busy_delta / (total - int(before_total))
+        if total is not None and before_total is not None and as_int(total) > as_int(before_total):
+            share = busy_delta / (as_int(total) - as_int(before_total))
         else:
             share = busy_delta / (elapsed * 1e9)
-        capacity = max(1, int(counter.get("capacity", 1)))
+        capacity = max(1, as_int(counter.get("capacity"), 1))
         busiest = max(busiest, share / capacity * 100.0)
     return min(100.0, max(0.0, busiest))
 
 
+def valid_clients(raw):
+    if not isinstance(raw, dict):
+        return None
+    clients = {}
+    for key, engines in raw.items():
+        if not isinstance(key, str) or not isinstance(engines, dict):
+            return None
+        clean_engines = {}
+        for engine, counter in engines.items():
+            if not isinstance(engine, str) or not isinstance(counter, dict):
+                return None
+            busy = counter.get("busy")
+            if isinstance(busy, bool) or not isinstance(busy, (int, float)):
+                return None
+            total = counter.get("total")
+            if total is not None and (isinstance(total, bool) or not isinstance(total, (int, float))):
+                return None
+            capacity = counter.get("capacity", 1)
+            if isinstance(capacity, bool) or not isinstance(capacity, (int, float)) or capacity < 1:
+                return None
+            clean_engines[engine] = {
+                "busy": int(busy),
+                "total": None if total is None else int(total),
+                "capacity": int(capacity),
+            }
+        clients[key] = clean_engines
+    return clients
+
+
 def read_state():
-    path = os.path.join(state_dir(), STATE_NAME)
+    directory = state_dir()
+    dir_fd = None
+    fd = None
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        dir_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        fd = os.open(STATE_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=dir_fd)
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 1024 * 1024:
+            return None
+        with os.fdopen(fd, "r", encoding="utf-8") as handle:
+            fd = None
             data = json.load(handle)
     except (OSError, ValueError):
         return None
-    if not isinstance(data, dict) or not isinstance(data.get("clients"), dict):
+    finally:
+        if fd is not None:
+            os.close(fd)
+        if dir_fd is not None:
+            os.close(dir_fd)
+    if not isinstance(data, dict):
         return None
-    return data
+    clients = valid_clients(data.get("clients"))
+    if clients is None:
+        return None
+    try:
+        at = float(data.get("at", 0.0))
+    except (TypeError, ValueError):
+        return None
+    return {"at": at, "clients": clients}
 
 
 def write_state(data):
     directory = state_dir()
+    dir_fd = None
+    fd = None
+    tmp = None
     try:
-        if os.path.islink(directory):
+        base = os.path.dirname(directory)
+        os.makedirs(base, mode=0o700, exist_ok=True)
+        try:
+            os.mkdir(directory, 0o700)
+        except FileExistsError:
+            pass
+        dir_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        info = os.fstat(dir_fd)
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid():
             return
-        os.makedirs(directory, mode=0o700, exist_ok=True)
-        if os.path.islink(directory):
-            return
-        os.chmod(directory, 0o700)
-        path = os.path.join(directory, STATE_NAME)
-        if os.path.islink(path):
-            return
-        tmp = os.path.join(directory, f".{STATE_NAME}.{os.getpid()}")
-        with open(tmp, "w", encoding="utf-8") as handle:
+        os.fchmod(dir_fd, 0o700)
+        tmp = f".{STATE_NAME}.{os.getpid()}.{os.urandom(4).hex()}"
+        fd = os.open(
+            tmp,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+            0o600,
+            dir_fd=dir_fd,
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            fd = None
             json.dump(data, handle, separators=(",", ":"))
-        os.chmod(tmp, 0o600)
-        os.replace(tmp, path)
+        os.replace(tmp, STATE_NAME, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+        tmp = None
     except OSError:
         pass
+    finally:
+        if fd is not None:
+            os.close(fd)
+        if dir_fd is not None:
+            os.close(dir_fd)
+        if tmp is not None:
+            directory = state_dir()
+            try:
+                os.unlink(os.path.join(directory, tmp))
+            except OSError:
+                pass
 
 
 def process_name(pid, proc):
@@ -266,18 +355,26 @@ def process_name(pid, proc):
     return name[:512] if name else f"pid {pid}"
 
 
-def compute_drm(cards, proc):
+def card_asleep(device):
+    status = read_text(os.path.join(device, "power", "runtime_status"), 64).lower()
+    return status in ("suspended", "suspending")
+
+
+def compute_drm(cards, proc, interval_ms):
     previous = read_state()
     now = time.monotonic()
     previous_clients = {}
     elapsed = 0.0
+    # Accept the normal cadence plus process startup and scheduler jitter so
+    # Fast = 5 s does not throw away every baseline.
+    ttl = max(5.0, (max(1.0, interval_ms) / 1000.0) * 2.0 + 1.0)
     if previous is not None:
         try:
             last_at = float(previous.get("at", 0.0))
             elapsed = now - last_at
         except (TypeError, ValueError):
             elapsed = 0.0
-        if 0.0 < elapsed < 5.0:
+        if 0.0 < elapsed < ttl:
             previous_clients = previous.get("clients", {})
         else:
             elapsed = 0.0
@@ -411,7 +508,14 @@ def parse_pmon(text, slots):
 
 
 def nvidia_usage(cards, proc):
-    nvidia_slots = [slot for slot, info in cards.items() if info["vendor"] == "nvidia"]
+    # Never query a suspended NVIDIA card: nvidia-smi can wake a runtime-PM
+    # dGPU and defeat the widget's power saving gate.
+    nvidia_slots = [
+        slot
+        for slot, info in cards.items()
+        if info["vendor"] == "nvidia"
+        and not card_asleep(str(info.get("device", "")))
+    ]
     if not nvidia_slots:
         return {}
     binary = shutil.which("nvidia-smi")
@@ -463,9 +567,15 @@ def nvidia_usage(cards, proc):
 
 
 def main():
+    interval_ms = 1000.0
+    if len(sys.argv) > 1:
+        try:
+            interval_ms = float(sys.argv[1])
+        except ValueError:
+            interval_ms = 1000.0
     cards = discover_cards()
     proc = proc_root()
-    usage = compute_drm(cards, proc)
+    usage = compute_drm(cards, proc, interval_ms)
     for slot, groups in nvidia_usage(cards, proc).items():
         target = usage.setdefault(slot, {})
         for name, group in groups.items():

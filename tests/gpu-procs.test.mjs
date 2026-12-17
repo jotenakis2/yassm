@@ -1,7 +1,7 @@
 // Per-process GPU collection: DRM fdinfo engine/resident counters with state
 // differencing, plus nvidia-smi pmon mapping by normalized PCI slot.
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -82,6 +82,21 @@ drm-total-cycles-gfx: ${total}
     const secondData = JSON.parse(second.stdout);
     const secondRows = secondData.slots["0000:03:00.0"] || [];
     check("DRM engine cycles compute utilization", secondRows.some((row) => row.name === "firefox" && row.util === 30));
+
+    // A suspended NVIDIA card is never queried and corrupted state is repaired.
+    const stateFile = join(root, "state/yassm/gpu-procs-state.json");
+    write(stateFile, JSON.stringify({
+        at: 1,
+        clients: { "0000:03:00.0:7": { gfx: { busy: "corrupt", total: null, capacity: 1 } } }
+    }));
+    write(join(root, "sys/class/drm/card1/device/power/runtime_status"), "suspended\n");
+    const third = run();
+    check("gpu-procs recovers from a corrupt state file", third.status === 0);
+    const thirdData = JSON.parse(third.stdout);
+    check("a suspended NVIDIA card is not queried", !(thirdData.slots["0000:04:00.0"] || []).length);
+    check("DRM collection still works after state repair", (thirdData.slots["0000:03:00.0"] || []).some((row) => row.name === "firefox"));
+    const repaired = JSON.parse(readFileSync(stateFile, "utf8"));
+    check("the corrupt state was rewritten", repaired.clients["0000:03:00.0:7"].gfx.busy !== "corrupt");
 } finally {
     rmSync(root, { recursive: true, force: true });
 }
