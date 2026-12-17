@@ -381,7 +381,8 @@ checkFor("Pin accepts the double-click choice", bar, 'const selected = value ===
 checkFor("Double-click mode pins the tooltip", bar, 'if (root.pinButton === "double" && isLeft) {');
 checkFor("The bar overlay catches the pin double-click", bar, 'if (root.pinButton === "double") {\n                    const handled = Date.now() - root.lastPressHandledAt <= 50;');
 checkFor("The Pin dropdown offers double-click", panel, '{ value: "double", label: Yassm.I18n.t("click.button_double") }');
-checkFor("Double-click pin stays out when Settings uses it", panel, 'if (option.value === "double" && settingsButton === "double") {');
+checkFor("Double-click pin stays out when Settings uses it", panel, 'if (option.value === "double" && (settingsButton === "double" || settingsButton === "left")) {');
+checkFor("Double-click pin getter rejects left-settings conflict", bar, 'if (selected === "double" && (root.settingsButton === "double" || root.settingsButton === "left")) {');
 checkFor("A pause button sits centred on the title row", bar, "anchors.horizontalCenter: parent.horizontalCenter");
 checkFor("The pause button only shows on a pinned bubble", bar, "visible: root.tooltipPinned && root.tooltipContent.title !== \"\"");
 checkFor("The pause button toggles the freeze", bar, "onClicked: root.toggleTooltipPause()");

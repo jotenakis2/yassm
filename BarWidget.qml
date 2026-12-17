@@ -1082,7 +1082,7 @@ BarWidget {
             return "middle";
         }
 
-        if (selected === "double" && root.settingsButton === "double") {
+        if (selected === "double" && (root.settingsButton === "double" || root.settingsButton === "left")) {
             return "middle";
         }
 
@@ -1736,9 +1736,16 @@ BarWidget {
     // Temperature thresholds are user-tunable: machines differ by tens of
     // degrees. Values are normalised so an inconsistent shell.json cannot
     // invert the order.
-    readonly property int temperatureWarm: Math.min(120, Math.max(0, Math.round(Number(setting("tempWarm", 40)) || 40)))
-    readonly property int temperatureHot: Math.max(temperatureWarm + 1, Math.min(130, Math.round(Number(setting("tempHot", 50)) || 50)))
-    readonly property int temperatureCritical: Math.max(temperatureHot + 1, Math.min(140, Math.round(Number(setting("tempCritical", 60)) || 60)))
+    function temperatureThreshold(key, fallback, minimum, maximum) {
+        const raw = Number(setting(key, fallback));
+        const value = Number.isFinite(raw) ? Math.round(raw) : fallback;
+
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    readonly property int temperatureWarm: temperatureThreshold("tempWarm", 40, 0, 120)
+    readonly property int temperatureHot: Math.max(temperatureWarm + 1, temperatureThreshold("tempHot", 50, 0, 130))
+    readonly property int temperatureCritical: Math.max(temperatureHot + 1, temperatureThreshold("tempCritical", 60, 0, 140))
 
     // Colour thresholds for the other families. Ascending families need
     // green < orange < red; the battery is inverted (normal high, red low).

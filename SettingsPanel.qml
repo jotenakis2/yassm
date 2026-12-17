@@ -1317,6 +1317,12 @@ PanelWindow {
     property string moduleHint: ""
     property bool recorderCopied: false
 
+    Timer {
+        id: moduleHintTimer
+        interval: 2500
+        onTriggered: root.moduleHint = ""
+    }
+
     // Section disclosure state, kept for the session only.
     // Accordion: a single top-level section is expanded at a time (empty =
     // all folded). A submenu is expanded inside its section.
@@ -5043,7 +5049,7 @@ PanelWindow {
                                         return false;
                                     }
 
-                                    if (option.value === "double" && settingsButton === "double") {
+                                    if (option.value === "double" && (settingsButton === "double" || settingsButton === "left")) {
                                         return false;
                                     }
 
@@ -5354,7 +5360,7 @@ PanelWindow {
                         defaultGreen: 10
                         defaultOrange: 33
                         defaultRed: 66
-                        fromGreen: 0
+                        fromGreen: 1
                         toGreen: 100
                         fromOrange: 0
                         toOrange: 100
@@ -5372,7 +5378,7 @@ PanelWindow {
                         defaultGreen: 20
                         defaultOrange: 33
                         defaultRed: 90
-                        fromGreen: 0
+                        fromGreen: 1
                         toGreen: 100
                         fromOrange: 0
                         toOrange: 100
@@ -5409,7 +5415,7 @@ PanelWindow {
                         defaultGreen: 10
                         defaultOrange: 500
                         defaultRed: 1000
-                        fromGreen: 0
+                        fromGreen: 1
                         toGreen: 10000
                         fromOrange: 0
                         toOrange: 10000
@@ -5429,7 +5435,7 @@ PanelWindow {
                         defaultGreen: 50
                         defaultOrange: 20
                         defaultRed: 10
-                        fromGreen: 0
+                        fromGreen: 2
                         toGreen: 100
                         fromOrange: 0
                         toOrange: 100

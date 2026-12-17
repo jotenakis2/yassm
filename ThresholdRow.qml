@@ -102,7 +102,9 @@ RowLayout {
             const next = root.inverted ? Math.max(root.fromGreen, Math.min(root.toGreen, Math.round(value)), root.orangeValue + 1) : Math.max(root.fromGreen, Math.min(root.toGreen, Math.round(value), root.orangeValue - 1));
 
             root.hostWidget.updateSetting(root.keyGreen, next);
-            field.value = next;
+            field.value = Qt.binding(function () {
+                return root.greenValue;
+            });
         }
     }
 
@@ -131,7 +133,9 @@ RowLayout {
             const next = Math.max(root.fromOrange, low, Math.min(root.toOrange, high, Math.round(value)));
 
             root.hostWidget.updateSetting(root.keyOrange, next);
-            field.value = next;
+            field.value = Qt.binding(function () {
+                return root.orangeValue;
+            });
         }
     }
 
@@ -158,7 +162,9 @@ RowLayout {
             const next = root.inverted ? Math.max(root.fromRed, Math.min(root.toRed, root.orangeValue - 1, Math.round(value))) : Math.max(root.fromRed, root.orangeValue + 1, Math.min(root.toRed, Math.round(value)));
 
             root.hostWidget.updateSetting(root.keyRed, next);
-            field.value = next;
+            field.value = Qt.binding(function () {
+                return root.redValue;
+            });
         }
     }
 }
