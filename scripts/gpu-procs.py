@@ -465,7 +465,10 @@ def compute_drm(cards, proc, interval_ms):
                     if pid > 0 and pid not in group["pids"]:
                         group["pids"].append(pid)
 
-    write_state({"at": now, "clients": counters})
+    # Skip the per-tick state rewrite once the previous baseline is already
+    # empty and there is nothing to compare next run (the common idle case).
+    if counters or previous_clients:
+        write_state({"at": now, "clients": counters})
     return usage
 
 
