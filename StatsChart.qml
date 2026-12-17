@@ -34,6 +34,15 @@ Item {
         font.pixelSize: Style.font.body
     }
 
+    readonly property real tinySize: Math.max(8, Math.round(Style.font.body * 0.68))
+
+    FontMetrics {
+        id: tinyMetrics
+
+        font.family: root.fontFamily
+        font.pixelSize: root.tinySize
+    }
+
     readonly property real cellWidth: textMetrics.averageCharacterWidth > 0
         ? textMetrics.averageCharacterWidth
         : Style.font.body * 0.62
@@ -55,10 +64,24 @@ Item {
 
         return width;
     }
+    readonly property int rangeChars: {
+        let width = 0;
+
+        for (let i = 0; i < root.rows.length; i++) {
+            width = Math.max(width, String(root.rows[i].minText || "").length, String(root.rows[i].maxText || "").length);
+        }
+
+        return width;
+    }
+    readonly property real tinyCellWidth: tinyMetrics.averageCharacterWidth > 0
+        ? tinyMetrics.averageCharacterWidth
+        : root.tinySize * 0.6
     readonly property real columnGap: Math.max(6, Math.round(Style.font.body * 0.7))
     readonly property real labelWidth: Math.ceil(labelChars * cellWidth)
+    readonly property real rangeWidth: rangeChars > 0 ? Math.ceil(rangeChars * tinyCellWidth) : 0
+    readonly property real labelGap: rangeChars > 0 ? Math.max(4, Math.round(Style.font.body * 0.35)) : 0
     readonly property real valueWidth: Math.ceil(valueChars * cellWidth)
-    readonly property real plotLeft: labelWidth + columnGap
+    readonly property real plotLeft: labelWidth + labelGap + rangeWidth + columnGap
     readonly property real plotWidth: Math.max(24, width - plotLeft - valueWidth - columnGap)
     readonly property real topGap: Math.max(4, Math.round(Style.font.body * 0.65))
     readonly property real rowHeight: Math.max(34, Math.round(Style.font.body * 3.1))
@@ -68,6 +91,7 @@ Item {
     readonly property int segmentCount: Math.max(12, Math.min(80, Math.round(plotWidth / 5)))
     readonly property color gridColor: Yassm.Roles.color("rule", root.surface)
     readonly property color labelColor: Yassm.Roles.color("label", root.surface)
+    readonly property color legendColor: Yassm.Roles.color("legend", root.surface)
     readonly property color valueColor: root.accentFigures ? Yassm.Roles.color("value", root.surface) : Yassm.Roles.color("label", root.surface)
     readonly property color unitColor: Yassm.Roles.color("unit", root.surface)
     readonly property color axisColor: Yassm.Roles.color("axis", root.surface)
@@ -238,6 +262,36 @@ Item {
                 color: root.labelColor
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.body
+                renderType: Text.NativeRendering
+            }
+
+            Text {
+                visible: root.rangeChars > 0
+                x: root.labelWidth + root.labelGap
+                y: 0
+                width: root.rangeWidth
+                height: root.rowHeight
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignTop
+                text: String(rowItem.rowData.maxText || "")
+                color: root.legendColor
+                font.family: root.fontFamily
+                font.pixelSize: root.tinySize
+                renderType: Text.NativeRendering
+            }
+
+            Text {
+                visible: root.rangeChars > 0
+                x: root.labelWidth + root.labelGap
+                y: 0
+                width: root.rangeWidth
+                height: root.rowHeight
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignBottom
+                text: String(rowItem.rowData.minText || "")
+                color: root.legendColor
+                font.family: root.fontFamily
+                font.pixelSize: root.tinySize
                 renderType: Text.NativeRendering
             }
 

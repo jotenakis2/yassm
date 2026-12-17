@@ -839,6 +839,9 @@ checkFor("LOAD stats units use the unit role", statsChart, 'readonly property co
 checkFor("LOAD stats axis labels use body size", statsChart, 'font.pixelSize: Style.font.body\n            renderType: Text.NativeRendering');
 checkFor("LOAD stats chart follows accent figures", view, "accentFigures: root.accentFigures");
 checkFor("LOAD stats rows share one equal cell height", statsChart, "height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0");
+checkFor("LOAD stats payload carries each box min and max", tooltip, "minText: columns[i].format(minValue),");
+checkFor("LOAD stats chart prints tiny min/max at the left", statsChart, "text: String(rowItem.rowData.maxText || \"\")");
+checkFor("LOAD stats min/max labels use the legend role", statsChart, 'readonly property color legendColor: Yassm.Roles.color("legend", root.surface)');
 checkFor("LOAD stats chart leaves room under the section title", statsChart, "implicitHeight: topGap + rowCount * rowHeight + axisHeight");
 checkFor("LOAD stats graph is titled trends", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends")');
 checkFor("GPU section title is lowercased", tooltip, 'return String(Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage")).toLowerCase();');

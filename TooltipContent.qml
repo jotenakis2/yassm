@@ -2131,11 +2131,16 @@ QtObject {
 
         for (let i = 0; i < columns.length; i++) {
             let hasValue = false;
+            let minValue = Infinity;
+            let maxValue = -Infinity;
 
             for (let j = 0; j < columns[i].history.length; j++) {
-                if (Number.isFinite(columns[i].history[j])) {
+                const sample = columns[i].history[j];
+
+                if (Number.isFinite(sample)) {
                     hasValue = true;
-                    break;
+                    minValue = Math.min(minValue, sample);
+                    maxValue = Math.max(maxValue, sample);
                 }
             }
 
@@ -2149,6 +2154,8 @@ QtObject {
                 label: String(columns[i].label),
                 color: String(columns[i].color),
                 values: columns[i].history,
+                minText: columns[i].format(minValue),
+                maxText: columns[i].format(maxValue),
                 valueText: latest === null || latest === undefined ? "--" : columns[i].format(latest)
             });
         }
