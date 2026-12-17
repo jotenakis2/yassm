@@ -1839,10 +1839,10 @@ QtObject {
         return "";
     }
 
-    // Per-minute sliding averages of the kept histories for the Stats section
-    // of the LOAD bubble. Only the modules that exist and whose history is kept
-    // are listed; the buckets come from the rings, most recent minute first,
-    // and slide by one sample on each new tick.
+    // Trend graph per kept metric for the Stats section of the LOAD bubble:
+    // one line-only braille sparkline per selected module, each on its own
+    // scale, with the latest per-minute average at the right. The geometry is
+    // fixed (labels, plot, value) so the bubble does not resize between ticks.
     function loadStatsLines(ctx) {
         if (ctx.loadStats !== true) {
             return [];
@@ -1850,7 +1850,8 @@ QtObject {
 
         const metrics = Yassm.SystemMetrics;
         const present = ctx.loadStatsModules || {};
-        const minutes = Math.max(1, Math.round((Number(metrics.historySeconds) > 0 ? Number(metrics.historySeconds) : 300) / 60));
+        const historySeconds = Number(metrics.historySeconds) > 0 ? Number(metrics.historySeconds) : 300;
+        const minutes = Math.max(1, Math.round(historySeconds / 60));
         const fast = Stats.samplesPerMinute(metrics.fastIntervalMs);
         const gpuFast = Stats.samplesPerMinute(metrics.gpuSampleInterval);
         const percent = function (value) {
@@ -1862,6 +1863,60 @@ QtObject {
         const power = function (value) {
             return value.toFixed(1) + " W";
         };
+        const windowSamples = function (intervalMs) {
+            return Math.max(2, Math.round(historySeconds * 1000 / Math.max(250, Number(intervalMs) || 1000)));
+        };
+        const windowSeries = function (history, samples, transform) {
+            const source = Array.isArray(history) ? history : [];
+            const length = Math.min(source.length, samples);
+            const start = source.length - length;
+            const series = [];
+
+            for (let i = 0; i < samples - length; i++) {
+                series.push(null);
+            }
+
+            for (let i = start; i < source.length; i++) {
+                const raw = source[i];
+                const value = raw === null || raw === undefined || raw === "" ? NaN : Number(raw);
+
+                if (!Number.isFinite(value)) {
+                    series.push(null);
+                } else {
+                    series.push(transform ? transform(value) : value);
+                }
+            }
+
+            return series;
+        };
+        const sumHistories = function (first, second) {
+            const left = Array.isArray(first) ? first : [];
+            const right = Array.isArray(second) ? second : [];
+            const length = Math.max(left.length, right.length);
+            const series = [];
+            const valueAt = function (values, index) {
+                if (index < 0 || index >= values.length) {
+                    return NaN;
+                }
+
+                const raw = values[index];
+
+                return raw === null || raw === undefined || raw === "" ? NaN : Number(raw);
+            };
+
+            for (let i = 0; i < length; i++) {
+                const a = valueAt(left, i - (length - left.length));
+                const b = valueAt(right, i - (length - right.length));
+                const hasA = Number.isFinite(a);
+                const hasB = Number.isFinite(b);
+
+                series.push(hasA || hasB ? (hasA ? a : 0) + (hasB ? b : 0) : null);
+            }
+
+            return series;
+        };
+        const fastWindow = windowSamples(metrics.fastIntervalMs);
+        const gpuWindow = windowSamples(metrics.gpuSampleInterval);
         const columns = [];
 
         if (present.cpu === true) {
@@ -1870,6 +1925,9 @@ QtObject {
                 format: percent,
                 values: Stats.minuteAverages(metrics.cpuHistory, fast, minutes).map(function (value) {
                     return value === null ? null : globalCpuPercent(value);
+                }),
+                history: windowSeries(metrics.cpuHistory, fastWindow, function (value) {
+                    return globalCpuPercent(value);
                 })
             });
         }
@@ -1878,7 +1936,8 @@ QtObject {
             columns.push({
                 label: Yassm.I18n.t("title.ram"),
                 format: percent,
-                values: Stats.minuteAverages(metrics.memoryHistory, fast, minutes)
+                values: Stats.minuteAverages(metrics.memoryHistory, fast, minutes),
+                history: windowSeries(metrics.memoryHistory, fastWindow)
             });
         }
 
@@ -1886,7 +1945,8 @@ QtObject {
             columns.push({
                 label: Yassm.I18n.t("head.temp"),
                 format: temperature,
-                values: Stats.minuteAverages(metrics.tempHistory, fast, minutes)
+                values: Stats.minuteAverages(metrics.tempHistory, fast, minutes),
+                history: windowSeries(metrics.tempHistory, fastWindow)
             });
         }
 
@@ -1894,7 +1954,8 @@ QtObject {
             columns.push({
                 label: Yassm.I18n.t("title.gpu"),
                 format: percent,
-                values: Stats.minuteAverages(metrics.gpuHistory, gpuFast, minutes)
+                values: Stats.minuteAverages(metrics.gpuHistory, gpuFast, minutes),
+                history: windowSeries(metrics.gpuHistory, gpuWindow)
             });
         }
 
@@ -1902,7 +1963,8 @@ QtObject {
             columns.push({
                 label: Yassm.I18n.t("title.load"),
                 format: percent,
-                values: Stats.minuteAverages(metrics.loadHistory, fast, minutes)
+                values: Stats.minuteAverages(metrics.loadHistory, fast, minutes),
+                history: windowSeries(metrics.loadHistory, fastWindow)
             });
         }
 
@@ -1910,11 +1972,15 @@ QtObject {
             const values = metrics.hasPowerRail
                 ? Stats.minuteAverages(metrics.systemPowerHistory, fast, minutes)
                 : Stats.minuteAverages(metrics.powerOutHistory, fast, minutes, metrics.powerInHistory);
+            const history = metrics.hasPowerRail
+                ? metrics.systemPowerHistory
+                : sumHistories(metrics.powerOutHistory, metrics.powerInHistory);
 
             columns.push({
                 label: Yassm.I18n.t("title.power"),
                 format: power,
-                values: values
+                values: values,
+                history: windowSeries(history, fastWindow)
             });
         }
 
@@ -1922,80 +1988,65 @@ QtObject {
             return [];
         }
 
-        const rows = [];
+        const prepared = [];
         let labelWidth = 0;
 
-        for (let minute = 0; minute < minutes; minute++) {
-            const label = "-" + (minute + 1) + "m";
-            const cells = [];
+        for (let i = 0; i < columns.length; i++) {
             let hasValue = false;
 
-            for (let i = 0; i < columns.length; i++) {
-                const value = columns[i].values[minute];
-
-                if (value === null || value === undefined) {
-                    cells.push(null);
-                } else {
-                    cells.push(columns[i].format(value));
+            for (let j = 0; j < columns[i].history.length; j++) {
+                if (Number.isFinite(columns[i].history[j])) {
                     hasValue = true;
+                    break;
                 }
             }
 
             if (!hasValue) {
-                break;
+                continue;
             }
 
-            labelWidth = Math.max(labelWidth, label.length);
-            rows.push({
-                label: label,
-                cells: cells
-            });
+            prepared.push(columns[i]);
+            labelWidth = Math.max(labelWidth, String(columns[i].label).length);
         }
 
-        if (rows.length === 0) {
+        if (prepared.length === 0) {
             return [];
         }
 
-        const widths = [];
-
-        for (let i = 0; i < columns.length; i++) {
-            let width = String(columns[i].label).length;
-
-            for (let j = 0; j < rows.length; j++) {
-                width = Math.max(width, rows[j].cells[i] === null ? 2 : rows[j].cells[i].length);
-            }
-
-            widths.push(width);
-        }
-
-        const gap = "  ";
-        const headerCells = [];
-
-        for (let i = 0; i < columns.length; i++) {
-            headerCells.push(headerMark + String(columns[i].label).padStart(widths[i]) + headerEndMark);
-        }
-
+        const targetWidth = Math.max(36, graphBlockWidth(), Number(model.blockWidthChars) || 0);
+        const valueWidth = 7;
+        const graphWidth = Math.max(12, targetWidth - labelWidth - valueWidth - 2);
         const lines = [
             "",
-            centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.stats"),
-            " ".repeat(labelWidth) + gap + headerCells.join(gap)
+            centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.stats")
         ];
 
-        for (let i = 0; i < rows.length; i++) {
-            const cells = [labelRun(rows[i].label.padEnd(labelWidth))];
+        for (let i = 0; i < prepared.length; i++) {
+            const column = prepared[i];
+            const graph = Graph.lineSparkline(column.history, graphWidth, 2, { pad: 0.12 });
 
-            for (let j = 0; j < columns.length; j++) {
-                const cell = rows[i].cells[j];
-
-                if (cell === null) {
-                    cells.push(" ".repeat(Math.max(0, widths[j] - 2)) + dimMark + "--" + dimEndMark);
-                } else {
-                    cells.push(cell.padStart(widths[j]));
-                }
+            if (graph.length === 0) {
+                continue;
             }
 
-            lines.push(cells.join(gap));
+            const latest = column.values.length > 0 ? column.values[0] : null;
+            const valueText = latest === null || latest === undefined ? "--" : column.format(latest);
+            const valueRun = valueText === "--"
+                ? dimMark + valueText.padStart(valueWidth) + dimEndMark
+                : valueText.padStart(valueWidth);
+
+            lines.push(plotMark + labelRun(String(column.label).padEnd(labelWidth)) + " " + graph[0] + " " + valueRun);
+
+            for (let row = 1; row < graph.length; row++) {
+                lines.push(plotMark + " ".repeat(labelWidth + 1) + graph[row] + " ".repeat(valueWidth + 1));
+            }
         }
+
+        if (lines.length <= 2) {
+            return [];
+        }
+
+        lines.push(" ".repeat(labelWidth + 1) + axisMark + Graph.graphRuler(graphWidth, minutes) + axisEndMark + " ".repeat(valueWidth + 1));
 
         return lines;
     }

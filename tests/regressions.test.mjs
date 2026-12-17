@@ -812,6 +812,9 @@ checkFor("LOAD stats requires a temp sensor", bar, "temp: root.historyScope.temp
 checkFor("LOAD stats requires a detected GPU", bar, 'gpu: root.historyScope.gpu === true && root.collects("gpu") && Yassm.SystemMetrics.gpuKind !== "none",');
 checkFor("LOAD stats requires a power source", bar, "power: root.historyScope.power === true && root.collects(\"power\") && (Yassm.SystemMetrics.hasBattery || Yassm.SystemMetrics.hasPowerRail)");
 checkFor("LOAD stats availability needs one module", bar, "readonly property bool loadStatsAvailable:");
+checkFor("LOAD stats draws a braille sparkline per module", tooltip, "Graph.lineSparkline(column.history, graphWidth, 2, { pad: 0.12 })");
+checkFor("LOAD stats fixes the label/plot/value width", tooltip, "const targetWidth = Math.max(36, graphBlockWidth(), Number(model.blockWidthChars) || 0);");
+checkFor("LOAD stats keeps the minute ruler", tooltip, "Graph.graphRuler(graphWidth, minutes)");
 checkFor("LOAD stats table uses the shared helper", tooltip, 'import "lib/Stats.js" as Stats');
 checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
 checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");
