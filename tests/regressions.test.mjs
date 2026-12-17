@@ -835,6 +835,9 @@ checkFor("LOAD stats axis labels are centered on ticks", statsChart, "x: Math.ro
 checkFor("LOAD stats grid closes its top border", statsChart, "// Top border of the grid above the first row");
 checkFor("LOAD stats rows share one equal cell height", statsChart, "height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0");
 checkFor("LOAD stats graph is titled trends", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends")');
+checkFor("GPU section title is lowercased", tooltip, 'return String(Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage")).toLowerCase();');
+checkFor("SWAP section title is lowercased", tooltip, 'centeredMark + ctx.iconSwap + " " + String(Yassm.I18n.t("title.swap")).toLowerCase()');
+checkFor("GPU card heading is lowercased", tooltip, 'centeredMark + ctx.iconGpu + " " + String(sets[i].label).toLowerCase()');
 checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
 checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");
 checkFor("LOAD stats only lists present RAM", tooltip, "if (present.memory === true) {");

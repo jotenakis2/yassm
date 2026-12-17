@@ -44,6 +44,19 @@ function extract(start) {
 }
 
 const tables = Object.values(starts).map(extract);
+
+// Section headings read in lowercase on every surface: every head.* label
+// (and the pressure table labels) must stay entirely lowercase.
+const values = {};
+
+for (const line of source) {
+    const match = line.match(/^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)",?/);
+
+    if (match && match[1].startsWith("head.")) {
+        values[match[1]] = (values[match[1]] || []).concat([match[2]]);
+    }
+}
+
 let failures = 0;
 
 function check(label, condition) {
@@ -62,6 +75,12 @@ if (tables.length === 2) {
     check("key sets match", english.join("\0") === french.join("\0"));
     check("no duplicate English keys", new Set(tables[0]).size === tables[0].length);
     check("no duplicate French keys", new Set(tables[1]).size === tables[1].length);
+}
+
+for (const [key, entries] of Object.entries(values)) {
+    for (const value of entries) {
+        check(`${key} heading is lowercase (${value})`, value === value.toLowerCase());
+    }
 }
 
 if (failures > 0) {

@@ -1606,7 +1606,7 @@ QtObject {
     // The GPU block holds the power reading only when the GPU exposes one;
     // without it, "usage" describes the single row it has.
     function gpuSectionTitle(rowCount) {
-        return Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage");
+        return String(Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage")).toLowerCase();
     }
 
     // The rows of the Swap bubble, shared by the Swap tooltip and the optional
@@ -2565,7 +2565,7 @@ QtObject {
 
             if (swapLines.length > 0) {
                 lines.push("");
-                lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("title.swap"));
+                lines.push(centeredMark + ctx.iconSwap + " " + String(Yassm.I18n.t("title.swap")).toLowerCase());
 
                 for (let i = 0; i < swapLines.length; i++) {
                     lines.push(swapLines[i]);
@@ -2951,7 +2951,7 @@ QtObject {
                 lines.push("");
             }
 
-            lines.push(centeredMark + ctx.iconGpu + " " + sets[i].label);
+            lines.push(centeredMark + ctx.iconGpu + " " + String(sets[i].label).toLowerCase());
 
             for (let j = 0; j < sets[i].rows.length; j++) {
                 lines.push(sets[i].rows[j].label.padEnd(gpuLabelWidth) + "  " + sets[i].rows[j].value.padStart(gpuValueWidth));
