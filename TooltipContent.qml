@@ -3206,7 +3206,7 @@ QtObject {
             };
 
             lines.push("");
-            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.net_procs"));
+            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
             lines.push(headerMark + Yassm.I18n.t("row.process").padEnd(netProcNameWidth) + "  "
                 + "↓".padStart(12) + "  " + "↑".padStart(12) + headerEndMark);
 

@@ -271,7 +271,7 @@ checkFor("GPU names come from pci.ids", readFileSync(new URL("../scripts/detect-
 checkFor("GPU runtime PM follows the OmaStats gate", metrics, "function gpuGate(kind, driver, controlAuto, status, delayMs, openedAt, now) {");
 checkFor("GPU timers pass through the runtime gate", metrics, "gpuCardDelegate.requestRead(true, false)");
 checkFor("Network per-process collector exists", metrics, "function applyNetworkProcs(content) {");
-checkFor("NET tooltip lists traffic by process", tooltip, 'Yassm.I18n.t("head.net_procs")');
+checkFor("NET tooltip reuses the proc heading", tooltip, 'lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));');
 checkFor("GPU per-process collector exists", metrics, "function applyGpuProcesses(content) {");
 checkFor("GPU tooltip lists per-process rows", tooltip, "function appendGpuProcs(lines, card, ctx) {");
 checkFor("Multi-GPU detection is parsed", metrics, "function applyGpuDetection(detected) {");
