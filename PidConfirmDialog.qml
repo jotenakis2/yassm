@@ -154,11 +154,14 @@ PanelWindow {
             Text {
                 width: parent.width
                 textFormat: Text.PlainText
-                text: root.multi ? Yassm.I18n.tf("pid_dialog.multi_pid", [String(root.pids.length)]) : Yassm.I18n.t("pid_dialog.pid") + "  " + root.pid
+                text: root.multi
+                    ? Yassm.I18n.t("pid_dialog.pid") + "  " + (root.pidList() !== "" ? root.pidList() : "--")
+                    : Yassm.I18n.t("pid_dialog.pid") + "  " + root.pid
                 color: Commons.Color.accent
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
                 font.bold: true
+                wrapMode: Text.Wrap
             }
 
             Text {
