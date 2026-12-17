@@ -80,6 +80,44 @@ PanelWindow {
         root.fileDialogOpen = true;
     }
 
+    function normalizeDirPath(path) {
+        const parts = String(path || "").split("/");
+        const out = [];
+
+        for (let i = 0; i < parts.length; i++) {
+            const part = parts[i];
+
+            if (part === "" || part === ".") {
+                continue;
+            }
+
+            if (part === "..") {
+                if (out.length > 0) {
+                    out.pop();
+                }
+                continue;
+            }
+
+            out.push(part);
+        }
+
+        return "/" + out.join("/");
+    }
+
+    function fileDialogUrl(path) {
+        const value = String(path || "");
+
+        if (value === "") {
+            return "";
+        }
+
+        const encoded = value.split("/").map(function (part) {
+            return encodeURIComponent(part);
+        }).join("/");
+
+        return "file://" + encoded + (value === "/" ? "" : "/");
+    }
+
     function setFileDialogDir(path) {
         const home = Quickshell.env("HOME") || "/";
         let value = String(path || "").trim();
@@ -90,7 +128,7 @@ PanelWindow {
             value = home + value.slice(1);
         }
 
-        if (value === "") {
+        if (value === "" || value.length > 4096 || /[\u0000-\u001F\u007F]/.test(value)) {
             return;
         }
 
@@ -98,9 +136,7 @@ PanelWindow {
             value = (root.fileDialogDir === "/" ? "" : root.fileDialogDir) + "/" + value;
         }
 
-        while (value.length > 1 && value.charAt(value.length - 1) === "/") {
-            value = value.slice(0, -1);
-        }
+        value = root.normalizeDirPath(value);
 
         root.fileDialogDir = value;
         pathInput.text = value;
@@ -9365,17 +9401,23 @@ PanelWindow {
         // In-panel themed file picker for export/import: folder browsing,
         // name field and JSON filter, styled with the Omarchy palette instead
         // of opening a stock GTK dialog over the layer surface.
-        Item {
+        FocusScope {
             id: fileDialogOverlay
 
             anchors.fill: parent
             z: 55
+            focus: visible
             visible: root.fileDialogOpen
+            onVisibleChanged: {
+                if (visible) {
+                    forceActiveFocus();
+                }
+            }
 
             FolderListModel {
                 id: fileFolderModel
 
-                folder: root.fileDialogDir !== "" ? "file://" + root.fileDialogDir + (root.fileDialogDir === "/" ? "" : "/") : ""
+                folder: root.fileDialogUrl(root.fileDialogDir)
                 showDirs: true
                 showFiles: true
                 showDirsFirst: true
@@ -9657,12 +9699,18 @@ PanelWindow {
         // Themed modal for confirmations, errors and notices: the panel is a
         // layer surface, so drawing the dialog here keeps the Omarchy theme
         // instead of flashing a stock desktop window over it.
-        Item {
+        FocusScope {
             id: themedDialog
 
             anchors.fill: parent
             z: 50
+            focus: visible
             visible: root.dialogOpen
+            onVisibleChanged: {
+                if (visible) {
+                    forceActiveFocus();
+                }
+            }
 
             Rectangle {
                 anchors.fill: parent
@@ -9688,7 +9736,7 @@ PanelWindow {
 
                 anchors.centerIn: parent
                 width: Math.min(settingsPanel.width - Style.space(32), Style.space(440))
-                height: dialogColumn.implicitHeight + Style.space(28)
+                height: Math.min(Math.max(Style.space(180), settingsPanel.height - Style.space(32)), dialogColumn.implicitHeight + Style.space(28))
                 radius: Style.cornerRadius
                 color: Commons.Color.popups.background
                 borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.popups.border, Style.normalBorderWidth)
@@ -9718,14 +9766,29 @@ PanelWindow {
                         color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
                     }
 
-                    Text {
+                    Flickable {
+                        id: dialogMessageFlick
+
+                        readonly property real maxHeight: Math.max(Style.space(60), settingsPanel.height - Style.space(180))
+
                         width: parent.width
-                        textFormat: Text.PlainText
-                        text: root.dialogMessage
-                        color: Commons.Color.popups.text
-                        font.family: Style.font.family
-                        font.pixelSize: Style.font.body
-                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        height: Math.min(dialogMessageText.implicitHeight, maxHeight)
+                        contentWidth: width
+                        contentHeight: dialogMessageText.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        Text {
+                            id: dialogMessageText
+
+                            width: dialogMessageFlick.width
+                            textFormat: Text.PlainText
+                            text: root.dialogMessage
+                            color: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                        }
                     }
 
                     Item {
