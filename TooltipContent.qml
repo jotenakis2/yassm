@@ -3638,6 +3638,11 @@ QtObject {
         const ageDays = installAgeDays();
         const rows = [
             {
+                label: Yassm.I18n.t("uptime.today"),
+                value: Qt.formatDate(new Date(), "d MMM yyyy"),
+                typed: "value"
+            },
+            {
                 label: Yassm.I18n.t("uptime.age"),
                 value: ageDays >= 0 ? formatInstallAge(ageDays) : Yassm.I18n.t("common.unknown")
             },

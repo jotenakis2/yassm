@@ -19,6 +19,8 @@ the current HEAD; pick a tag to stay on a version.
   (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
   one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked
   aliases survive, and tiny unselected mounts are hidden.
+- **UPTIME current date.** The Uptime tooltip and desktop bubble start with a
+  `Current date` / `Date actuelle` row, formatted with the session locale.
 - **Multi-GPU discovery and readings.** `detect-gpu.sh` reports every DRM
   card (up to 4) with its driver, PCI slot, `pci.ids` name, matching hwmon
   found by `PCI_SLOT_NAME`, VRAM used/total, temperature, board power and busy

@@ -128,11 +128,13 @@ checkFor("The battery block shows its full energy", tooltip, 'Yassm.I18n.t("batt
 const batteryRemainingAt = tooltip.indexOf('Yassm.I18n.t("battery.remaining_time")');
 const batteryExtendedAt = tooltip.indexOf("if (ctx.showExtended) {", batteryRemainingAt);
 checkFor("The desktop battery line carries the runtime", tooltip, 'Yassm.I18n.t("battery.runtime")');
+checkFor("Uptime shows the current date first", uptimeBody, 'label: Yassm.I18n.t("uptime.today"),');
 checkFor("Uptime always shows Time since install", uptimeBody, 'label: Yassm.I18n.t("uptime.age"),');
 checkFor("Uptime always shows Install date", uptimeBody, "label: dateLabel,");
 checkFor("Uptime always shows Last update", uptimeBody, 'label: Yassm.I18n.t("uptime.update"),');
-checkTrue("Uptime rows are ordered age, date, update",
-    uptimeBody.indexOf('Yassm.I18n.t("uptime.age")') < uptimeBody.indexOf("label: dateLabel,")
+checkTrue("Uptime rows are ordered today, age, date, update",
+    uptimeBody.indexOf('Yassm.I18n.t("uptime.today")') < uptimeBody.indexOf('Yassm.I18n.t("uptime.age")')
+    && uptimeBody.indexOf('Yassm.I18n.t("uptime.age")') < uptimeBody.indexOf("label: dateLabel,")
     && uptimeBody.indexOf("label: dateLabel,") < uptimeBody.indexOf('Yassm.I18n.t("uptime.update")'));
 checkNotFor("Uptime does not repeat Time since boot", uptimeBody, "uptime.boot");
 checkNotFor("Uptime has no extended branch", uptimeBody, "showExtended");
