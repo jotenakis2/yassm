@@ -682,7 +682,7 @@ checkFor("The renderer applies italic to whole rows", view, "font.italic: toolti
 checkFor("linesFloor ignores every private-use run marker", tooltip, "if (code < 0x0020 || (code >= 0xE000 && code <= 0xE00A)) {");
 checkFor("linesFloor skips the hidden PID action payload", tooltip, "if (code === 0xE006) {\n                    skipAction = true;");
 checkFor("DISK process rows carry their PID and owner", bar, "pid: pid,\n                name: name,\n                read: 0,\n                write: 0,\n                uid: uid");
-checkFor("Mounts deduplicate by filesystem size and usage", metrics, 'const key = totalBytes + ":" + usedBytes + ":" + fstype;');
+checkFor("Mounts deduplicate by filesystem identity", metrics, 'const key = totalBytes + ":" + usedBytes + ":" + fstype + ":" + source;');
 checkFor("Mount deduplication keeps a checked alias", metrics, "selection[entry.target] === true");
 checkFor("Mount parsing is bounded", metrics, "metrics.boundedLines(content, 524288, 8192, 4096)");
 checkFor("A failed mount read keeps the previous rows", metrics, "if (list === null) {\n            return;\n        }");

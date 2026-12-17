@@ -170,6 +170,7 @@ Singleton {
     // primary card (largest VRAM, else first usable card) mirrors the legacy
     // single-card properties below for the bar, graph and alerts.
     property var gpuDescriptors: []
+    property string gpuDescriptorSignature: ""
     property var gpuState: ({})
     property var gpuCards: []
     property string gpuPrimaryId: "gpu"
@@ -288,6 +289,8 @@ Singleton {
         if (!metrics.diskEnabled) {
             metrics.diskReadHistory = [];
             metrics.diskWriteHistory = [];
+            metrics.diskIoPrevious = null;
+            metrics.diskIoPreviousTime = 0;
         }
     }
 
@@ -1482,6 +1485,16 @@ Singleton {
             return;
         }
 
+        const signature = JSON.stringify(descriptors);
+
+        if (signature === metrics.gpuDescriptorSignature && metrics.gpuKind !== "none") {
+            // Periodic re-detection answered with the same topology: keep the
+            // live state instead of clearing every card once a minute.
+            return;
+        }
+
+        metrics.gpuDescriptorSignature = signature;
+
         let primary = null;
 
         for (let i = 0; i < descriptors.length; i++) {
@@ -1745,14 +1758,28 @@ Singleton {
             return card.id === id;
         })[0];
 
-        metrics.commitGpuState(id, {
+        // A sleeping or failed card has no fresh telemetry: clear every live
+        // reading so an old temperature, power or memory value is not shown
+        // as if it were current.
+        const patch = {
             busy: null,
-            powerW: descriptor && descriptor.kind === "agx" ? 0 : ((metrics.gpuState || {})[id] || {}).powerW || 0
-        });
+            powerW: 0,
+            memUserKb: 0,
+            memKernelKb: 0,
+            vramUsedKb: 0,
+            tempC: 0
+        };
+
+        if (descriptor && descriptor.kind === "agx") {
+            patch.agxBusyNs = -1;
+            patch.agxBusyAt = 0;
+        }
+
+        metrics.commitGpuState(id, patch);
 
         if (id === metrics.gpuPrimaryId) {
             metrics.gpu = null;
-            metrics.gpuPowerMw = descriptor && descriptor.kind === "agx" ? 0 : metrics.gpuPowerMw;
+            metrics.gpuPowerMw = 0;
         }
     }
 
@@ -1764,7 +1791,7 @@ Singleton {
     }
 
     function detectGpuIfNeeded() {
-        if (metrics.gpuEnabled && metrics.gpuKind === "none" && !gpuDetector.running) {
+        if (metrics.gpuEnabled && !gpuDetector.running) {
             gpuDetector.running = true;
         }
     }
@@ -2725,9 +2752,9 @@ Singleton {
                 percent: percent
             };
             // Btrfs subvolumes, bind mounts and device aliases point to one
-            // filesystem: size:used plus fstype identifies it without relying
-            // on the source path string.
-            const key = totalBytes + ":" + usedBytes + ":" + fstype;
+            // filesystem and share the same source device; two distinct
+            // disks can otherwise have identical size, usage and fstype.
+            const key = totalBytes + ":" + usedBytes + ":" + fstype + ":" + source;
 
             if (!groups[key]) {
                 groups[key] = [];
@@ -2817,7 +2844,11 @@ Singleton {
     function applyTemperatures(content) {
         const entries = [];
         const fans = [];
-        const lines = content.split("\n");
+        const lines = metrics.boundedLines(content, 262144, 4096, 1024);
+
+        if (!lines) {
+            return;
+        }
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
@@ -2871,19 +2902,22 @@ Singleton {
             return right.celsius - left.celsius;
         });
 
-        // Several unlabeled sensors can share one device name; keep the
-        // hottest reading per name so the tooltip shows each device once.
+        // Several channels can share one label inside a device; keep the
+        // hottest reading per label and device, but do not merge two distinct
+        // devices that happen to use the same label.
         const seen = Object.create(null);
         const unique = [];
 
         for (let i = 0; i < entries.length; i++) {
             const sensor = entries[i].sensor;
+            const device = String(entries[i].key).split("|")[0].split("/").slice(0, 2).join("/");
+            const dedupKey = device + "\u0000" + sensor;
 
-            if (seen[sensor]) {
+            if (seen[dedupKey]) {
                 continue;
             }
 
-            seen[sensor] = true;
+            seen[dedupKey] = true;
             unique.push(entries[i]);
         }
 
@@ -3050,11 +3084,11 @@ Singleton {
         if (previous && previousTime > 0 && now > previousTime) {
             const elapsed = (now - previousTime) / 1000;
 
-            // The fast timer and a tooltip-open reload can land a few ms
-            // apart; dividing by that window turns a few sectors into a
-            // graph-flattening spike. Keep the new baseline and wait for the
-            // next real sample.
-            if (elapsed < 0.25) {
+            // A stale baseline (source disabled/reactivated, long suspend)
+            // or a tooltip-open reload a few ms after the fast tick must not
+            // create a rate over an irrelevant interval: restart the baseline
+            // and wait for the next real sample.
+            if (elapsed < 0.25 || elapsed > 30) {
                 metrics.diskIoPrevious = current;
                 metrics.diskIoPreviousTime = now;
                 return;
@@ -4446,7 +4480,9 @@ Singleton {
         id: batteryPowerNowFile
         path: metrics.batteryPowerNowPath
         printErrors: false
+        onPathChanged: metrics.batteryPowerNowW = 0
         onLoaded: metrics.applyBatteryPowerNow(text())
+        onLoadFailed: metrics.batteryPowerNowW = 0
     }
 
     Timer {
@@ -4644,6 +4680,20 @@ Singleton {
             if (exitCode !== 0) {
                 metrics.externalPingMs = 0;
                 metrics.externalPingMeasured = true;
+            }
+        }
+    }
+
+    Timer {
+        // A long-lived disk surface keeps the network-mount user active:
+        // refresh slowly instead of freezing the first answer forever.
+        interval: Math.max(30000, metrics.slowIntervalMs)
+        running: metrics.networkMountEnabled
+        repeat: true
+
+        onTriggered: {
+            if (metrics.networkMountEnabled && !networkMountProcess.running) {
+                networkMountProcess.running = true;
             }
         }
     }
@@ -5332,10 +5382,11 @@ Singleton {
     }
 
     Timer {
-        // A GPU can appear (eGPU, driver load) after the first detection
-        // failed; retry occasionally without polling every tick.
+        // A GPU can appear or disappear (eGPU, driver load/unload) after the
+        // first detection: re-detect occasionally, but applyGpuDetection()
+        // ignores an unchanged topology so live readings stay untouched.
         interval: 60000
-        running: metrics.gpuEnabled && metrics.gpuKind === "none"
+        running: metrics.gpuEnabled
         repeat: true
 
         onTriggered: metrics.detectGpuIfNeeded()

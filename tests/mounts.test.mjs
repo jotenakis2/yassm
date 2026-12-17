@@ -59,12 +59,13 @@ const parse = context.api.parseMounts;
 
 const GiB = 1024 * 1024 * 1024;
 const lines = [
-    "/mnt/bind /dev/mapper/vg-root ext4 100000000000 50000000000 50000000000",
-    "/data /dev/sda2 ext4 100000000000 50000000000 50000000000",
+    "/mnt/bind /dev/sda1 ext4 100000000000 50000000000 50000000000",
+    "/data /dev/sda1 ext4 100000000000 50000000000 50000000000",
     "/ /dev/sda1 ext4 100000000000 50000000000 50000000000",
     "/boot /dev/sda3 ext4 2000000000 100000000 1900000000",
     "/mnt/long /dev/sdd1 ext4 5000000000 1000000000 4000000000",
-    "/srv /dev/sdd2 ext4 5000000000 1000000000 4000000000",
+    "/srv /dev/sdd1 ext4 5000000000 1000000000 4000000000",
+    "/extra /dev/sdd2 ext4 5000000000 1000000000 4000000000",
     "/tiny /dev/sdb1 ext4 500000000 100000000 400000000",
     "/run/user/1000 /dev/sdc1 ext4 1000000000 100000000 900000000",
     "/proc proc proc 1000000000 0 1000000000"
@@ -72,9 +73,10 @@ const lines = [
 
 let list = parse(lines);
 
-check("filesystem aliases are deduplicated", list.length === 3);
+check("filesystem aliases are deduplicated", list.length === 4);
 check("root wins over its aliases", list.some((row) => row.target === "/") && !list.some((row) => row.target === "/data"));
 check("shortest path wins inside a group", list.some((row) => row.target === "/srv") && !list.some((row) => row.target === "/mnt/long"));
+check("distinct devices with identical usage are kept", list.some((row) => row.target === "/extra"));
 
 metrics.mountSelection = { "/mnt/bind": true, "/tiny": true };
 list = parse(lines);
