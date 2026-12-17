@@ -82,6 +82,10 @@ QtObject {
     // Private-use markers keep the control-character space untouched.
     readonly property string pidMark: "\uE000"
     readonly property string pidEndMark: "\uE001"
+    // Hidden action key carried inside a clickable PID cell (App mode's
+    // "multi"): layout metadata, never drawn or counted as cells.
+    readonly property string pidActionMark: "\uE006"
+    readonly property string pidActionEndMark: "\uE007"
     // A mountpoint run: clickable in a frozen DISK tooltip to open the
     // default file manager at that path.
     readonly property string mountMark: "\uE002"
@@ -165,9 +169,24 @@ QtObject {
         const smallFactor = Number(model.smallRatio) || 0.78;
         let cells = 0;
         let small = false;
+        let skipAction = false;
 
         for (let i = 0; i < text.length; i++) {
             const character = text.charAt(i);
+
+            if (character === pidActionMark) {
+                skipAction = true;
+                continue;
+            }
+
+            if (character === pidActionEndMark) {
+                skipAction = false;
+                continue;
+            }
+
+            if (skipAction) {
+                continue;
+            }
 
             if (character === smallMark) {
                 small = true;
@@ -179,7 +198,7 @@ QtObject {
                 continue;
             }
 
-            if (character < " " || (character >= "\uE000" && character <= "\uE005")) {
+            if (character < " " || (character >= "\uE000" && character <= "\uE007")) {
                 continue;
             }
 
@@ -692,7 +711,18 @@ QtObject {
         return pidMark + smallMark + text.padStart(7) + smallEndMark + pidEndMark;
     }
 
-    function processTable(entries, memory, valueColumn, valueBuilder, forceOwner) {
+    function rowPidField(row) {
+        if (row.multi === true) {
+            const source = String(row.actionSource || "");
+            const action = "app:" + source + ":" + String(Number(row.uid)) + ":" + encodeURIComponent(String(row.actionName || row.name));
+
+            return pidActionMark + action + pidActionEndMark + pidMark + smallMark + "multi".padStart(7) + smallEndMark + pidEndMark;
+        }
+
+        return pidField(row.pid);
+    }
+
+    function processTable(entries, memory, valueColumn, valueBuilder, forceOwner, actionSource) {
         const nameColumn = 15;
         // Eight cells: the accounts people run fit (mbanjieu is exactly
         // eight), and a long system account is clipped with an ellipsis.
@@ -706,7 +736,8 @@ QtObject {
         const rows = [];
 
         for (let i = 0; i < entries.length; i++) {
-            const name = safeText(entries[i].name);
+            const rawName = String(entries[i].name === undefined || entries[i].name === null ? "" : entries[i].name);
+            const name = safeText(rawName);
             const value = valueBuilder ? valueBuilder(entries[i]) : (memory ? Yassm.Format.formatKib(entries[i].value) : processCpuPercent(entries[i].value).toFixed(1) + "%");
             const owner = entries[i].uid === undefined ? "" : safeText(Yassm.SystemMetrics.userName(entries[i].uid));
 
@@ -714,6 +745,10 @@ QtObject {
             hasOwner = hasOwner || owner !== "";
             rows.push({
                 pid: Number(entries[i].pid) || 0,
+                uid: entries[i].uid === undefined ? -1 : Number(entries[i].uid),
+                multi: entries[i].multi === true,
+                actionName: rawName,
+                actionSource: actionSource || "",
                 name: name,
                 value: value,
                 owner: owner
@@ -739,7 +774,7 @@ QtObject {
         const valueWidth = 28;
         const table = processTable(entries || [], false, valueWidth, function (entry) {
             return "R" + Yassm.Format.formatRateField(entry.read / 1024) + "  W" + Yassm.Format.formatRateField(entry.write / 1024);
-        }, true);
+        }, true, "disk");
 
         table.valueWidth = Math.max(table.valueWidth, valueWidth);
         return table;
@@ -761,7 +796,7 @@ QtObject {
 
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
-            const left = pidField(row.pid) + "  " + labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
+            const left = rowPidField(row) + "  " + labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
             const owner = row.owner ? labelRun(clip(row.owner, ow).padStart(ow)) : "";
 
             lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
@@ -792,9 +827,26 @@ QtObject {
         for (let i = 0; i < lines.length; i++) {
             const text = String(lines[i]);
             let cells = 0;
+            let skipAction = false;
 
             for (let j = 0; j < text.length; j++) {
                 const code = text.charCodeAt(j);
+
+                // The hidden action key sits between E006 and E007 as plain
+                // characters; skip the whole payload, not just its markers.
+                if (code === 0xE006) {
+                    skipAction = true;
+                    continue;
+                }
+
+                if (code === 0xE007) {
+                    skipAction = false;
+                    continue;
+                }
+
+                if (skipAction) {
+                    continue;
+                }
 
                 // An icon is an astral character (a surrogate pair) but one
                 // cell: a raw .length would count it twice and push every
@@ -810,9 +862,9 @@ QtObject {
                 }
 
                 // Skip control markers and the private-use run markers (PID
-                // E000/E001, mountpoint E002/E003, graph legend E004/E005):
-                // none is a visible cell.
-                if (code < 0x0020 || (code >= 0xE000 && code <= 0xE005)) {
+                // E000/E001, mountpoint E002/E003, graph legend E004/E005,
+                // hidden PID action E006/E007): none is a visible cell.
+                if (code < 0x0020 || (code >= 0xE000 && code <= 0xE007)) {
                     continue;
                 }
 
@@ -1231,7 +1283,8 @@ QtObject {
         // IO and usage values right-align on that width (and on the graph,
         // whichever is wider), so no row stops short of the block edge. DISK
         // uses the same PID / Process / value / User grid as CPU and RAM.
-        const diskTable = withProcesses ? diskProcessTable(ctx.diskProcesses || []) : null;
+        const diskRows = ctx.processMode === "app" ? (ctx.diskApps || []) : (ctx.diskProcesses || []);
+        const diskTable = withProcesses ? diskProcessTable(diskRows) : null;
         const processWidth = diskTable ? diskTable.rowWidth : 0;
         const usageNatural = targetWidth + 2 + usedWidth + 3 + totalWidth + 1 + percentWidth;
         const usageFloor = Math.max(usageNatural, graphBlockWidth(), ctx.showExtended && withProcesses ? processWidth : 0, Number(ctx.mountsWidth) || 0);
@@ -2122,7 +2175,8 @@ QtObject {
 
         }
         const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
-        const table = withProcesses ? processTable(ctx.processMemoryPids, true, 10) : [];
+        const ramRows = ctx.processMode === "app" ? (ctx.processMemoryApps || []) : (ctx.processMemoryPids || []);
+        const table = withProcesses ? processTable(ramRows, true, 10, undefined, undefined, "memory") : [];
         const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0) : 0;
         const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
         // Fixed columns: the process list follows the bar refresh and the
@@ -2248,7 +2302,7 @@ QtObject {
         // and rows share one target, so the small PID cannot shift them.
         const ramTableFloor = Math.max(Number(table.rowWidth) || 0, linesFloor(lines), graphBlockWidth());
 
-        if (withProcesses && (showKernel || ctx.processMemoryPids.length > 0)) {
+        if (withProcesses && (showKernel || ramRows.length > 0)) {
             lines.push("");
             lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
             appendTableHeader(lines, table, nameWidth, valueWidth, Yassm.I18n.t("title.ram"), ramTableFloor);
@@ -2258,7 +2312,7 @@ QtObject {
             lines.push(boldMark + pidField(0) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
         }
 
-        if (withProcesses && ctx.processMemoryPids.length > 0) {
+        if (withProcesses && ramRows.length > 0) {
             appendTableRows(lines, table, nameWidth, valueWidth, ramTableFloor);
         }
 
@@ -2298,7 +2352,8 @@ QtObject {
 
         // The graph opens the tooltip: the usage split reads under it.
         const graphAt = 0;
-        const table = withProcesses ? processTable(ctx.processCpuPids, false, 7) : [];
+        const cpuRows = ctx.processMode === "app" ? (ctx.processCpuApps || []) : (ctx.processCpuPids || []);
+        const table = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu") : [];
         const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
 
         if (cores.length > 0) {
@@ -2474,7 +2529,7 @@ QtObject {
 
         // The process section is the process table and the kernel row:
         // the desktop widget hides the whole block, header included.
-        if (withProcesses && (showKernel || ctx.processCpuPids.length > 0)) {
+        if (withProcesses && (showKernel || cpuRows.length > 0)) {
             if (lines.length > 0) {
                 lines.push("");
             }
@@ -2486,7 +2541,7 @@ QtObject {
                 lines.push(boldMark + pidField(0) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
             }
 
-            if (ctx.processCpuPids.length > 0) {
+            if (cpuRows.length > 0) {
                 appendTableRows(lines, table, nameWidth, valueWidth, cpuTableFloor);
             }
         }

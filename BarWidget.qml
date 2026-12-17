@@ -378,6 +378,7 @@ BarWidget {
         coreDisplay: root.coreDisplay,
         globalCpuAccounting: root.globalCpuAccounting,
         processCpuAccounting: root.processCpuAccounting,
+        processMode: root.processMode,
         pluginVersion: root.pluginVersion,
         accentFigures: root.accentFigures,
         sectionRuleStyle: root.sectionRuleStyle,
@@ -396,11 +397,14 @@ BarWidget {
         processCpuOther: root.processCpuOther,
         processMemory: root.processMemory,
         processCpuPids: root.processCpuPids,
+        processCpuApps: root.processCpuApps,
         processMemoryPids: root.processMemoryPids,
+        processMemoryApps: root.processMemoryApps,
         processMemorySelfKb: root.processMemorySelfKb,
         processMemoryRootKb: root.processMemoryRootKb,
         processMemoryOtherKb: root.processMemoryOtherKb,
         diskProcesses: root.diskProcesses,
+        diskApps: root.diskApps,
         mountsWidth: root.mountsWidth,
         powerWidth: root.powerWidth,
         iconUser: root.iconUser,
@@ -523,6 +527,7 @@ BarWidget {
         coreDisplay: root.desktopCoreDisplay,
         globalCpuAccounting: root.globalCpuAccounting,
         processCpuAccounting: root.processCpuAccounting,
+        processMode: root.processMode,
         pluginVersion: root.pluginVersion,
         accentFigures: root.desktopAccentFigures,
         sectionRuleStyle: root.desktopSectionRuleStyle,
@@ -622,6 +627,11 @@ BarWidget {
     // each line can carry its own pid.
     property var processCpuPids: []
     property var processMemoryPids: []
+    // App mode: the same readings grouped by process name and owner, from all
+    // processes before the "Processes shown" limit is applied.
+    property var processCpuApps: []
+    property var processMemoryApps: []
+    property var diskApps: []
     // Same totals split between the current user, root and the rest.
     property real processCpuSelf: 0
     property real processCpuRoot: 0
@@ -729,6 +739,9 @@ BarWidget {
     // convention, 100 % per core, so a process can exceed 100 %).
     readonly property string globalCpuAccounting: setting("globalCpuAccounting", "machine") === "core" ? "core" : "machine"
     readonly property string processCpuAccounting: setting("processCpuAccounting", "core") === "machine" ? "machine" : "core"
+    // Per process lists one row per PID; App merges every PID of the same
+    // process name and owner before capping the table.
+    readonly property string processMode: setting("processMode", "process") === "app" ? "app" : "process"
     // In per-core mode the global CPU can reach cores * 100 %: a machine with
     // more than nine cores can show 1000 %, so the bar field needs four digits
     // there instead of the usual three.
@@ -1060,19 +1073,194 @@ BarWidget {
     function openPidDialog(pid) {
         const value = String(pid === undefined || pid === null ? "" : pid).trim();
 
-        if (!/^[0-9]+$/.test(value) || Number(value) <= 0 || pidInspectProcess.running) {
+        if (value.indexOf("app:") === 0) {
+            root.openPidGroupDialog(value);
             return;
         }
 
+        if (!/^[0-9]+$/.test(value) || Number(value) <= 0 || pidInspectProcess.running || pidGroupInspectProcess.running) {
+            return;
+        }
+
+        root.pidDialogMulti = false;
         root.pidDialogPid = value;
         root.pidDialogUid = -1;
         root.pidDialogName = "";
         root.pidDialogStartTime = "";
         root.pidDialogCommand = "";
         root.pidDialogError = "";
+        root.pidDialogMembers = [];
+        root.pidDialogPids = [value];
         pidInspectProcess.targetPid = value;
         pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", value];
         pidInspectProcess.running = true;
+    }
+
+    function appRowsForSource(source) {
+        if (source === "cpu") {
+            return root.processCpuApps || [];
+        }
+
+        if (source === "memory") {
+            return root.processMemoryApps || [];
+        }
+
+        if (source === "disk") {
+            return root.diskApps || [];
+        }
+
+        return [];
+    }
+
+    function findAppGroup(source, uid, name) {
+        const rows = root.appRowsForSource(source);
+
+        for (let i = 0; i < rows.length; i++) {
+            if (rows[i].multi === true && Number(rows[i].uid) === uid && String(rows[i].name) === name) {
+                return rows[i];
+            }
+        }
+
+        return null;
+    }
+
+    function openPidGroupDialog(action) {
+        if (pidInspectProcess.running || pidGroupInspectProcess.running) {
+            return;
+        }
+
+        const match = /^app:(cpu|memory|disk):(-?[0-9]+):(.*)$/.exec(action);
+
+        if (!match) {
+            return;
+        }
+
+        let name = "";
+
+        try {
+            name = decodeURIComponent(match[3]);
+        } catch (error) {
+            return;
+        }
+
+        const uid = Number(match[2]);
+
+        if (!Number.isInteger(uid) || uid < -1) {
+            return;
+        }
+
+        const group = root.findAppGroup(match[1], uid, name);
+        const pids = [];
+        const seen = Object.create(null);
+
+        if (group && Array.isArray(group.pids)) {
+            for (let i = 0; i < group.pids.length; i++) {
+                const pid = Number(group.pids[i]);
+
+                if (Number.isInteger(pid) && pid > 0 && !seen[pid]) {
+                    seen[pid] = true;
+                    pids.push(pid);
+                }
+            }
+        }
+
+        root.pidDialogMulti = true;
+        root.pidDialogPid = "multi";
+        root.pidDialogUid = uid;
+        root.pidDialogName = name;
+        root.pidDialogStartTime = "";
+        root.pidDialogCommand = "";
+        root.pidDialogError = "";
+        root.pidDialogMembers = [];
+        root.pidDialogPids = pids.map(function (pid) {
+            return String(pid);
+        });
+
+        if (pids.length === 0) {
+            root.pidDialogCommand = Yassm.I18n.t("pid_dialog.unavailable");
+            root.pidDialogError = Yassm.I18n.t("pid_dialog.gone");
+            root.showPidDialog();
+            return;
+        }
+
+        const command = ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect-group"];
+
+        for (let i = 0; i < pids.length; i++) {
+            command.push(String(pids[i]));
+        }
+
+        pidGroupInspectProcess.targetAction = action;
+        pidGroupInspectProcess.command = command;
+        pidGroupInspectProcess.running = true;
+    }
+
+    function applyPidGroupInspect(action, raw) {
+        if (action !== pidGroupInspectProcess.targetAction) {
+            return;
+        }
+
+        let data = null;
+
+        try {
+            data = JSON.parse(String(raw || ""));
+        } catch (error) {
+            data = null;
+        }
+
+        const members = [];
+
+        if (data && Array.isArray(data.members)) {
+            for (let i = 0; i < data.members.length; i++) {
+                const member = data.members[i];
+                const pid = Number(member && member.pid);
+                const uid = Number(member && member.uid);
+                const startTime = String(member && member.starttime !== undefined ? member.starttime : "");
+
+                if (Number.isInteger(pid) && pid > 0 && Number.isInteger(uid) && uid >= 0 && /^[0-9]+$/.test(startTime)) {
+                    members.push({
+                        pid: pid,
+                        uid: uid,
+                        starttime: startTime,
+                        name: String(member.name || ""),
+                        command: String(member.command || "")
+                    });
+                }
+            }
+        }
+
+        if (members.length === 0) {
+            root.pidDialogMembers = [];
+            root.pidDialogPids = [];
+            root.pidDialogUid = -1;
+            root.pidDialogStartTime = "";
+            root.pidDialogCommand = Yassm.I18n.t("pid_dialog.unavailable");
+            root.pidDialogError = Yassm.I18n.t("pid_dialog.gone");
+            root.showPidDialog();
+            return;
+        }
+
+        root.pidDialogMembers = members;
+        root.pidDialogPids = members.map(function (member) {
+            return String(member.pid);
+        });
+        root.pidDialogUid = Number.isInteger(data.uid) ? data.uid : -1;
+
+        if (root.pidDialogName === "" && members[0].name !== "") {
+            root.pidDialogName = members[0].name;
+        }
+
+        const lines = [];
+
+        for (let i = 0; i < members.length; i++) {
+            const text = members[i].command !== "" ? members[i].command : (members[i].name !== "" ? members[i].name : Yassm.I18n.t("pid_dialog.unavailable"));
+
+            lines.push(String(members[i].pid) + "  " + text);
+        }
+
+        root.pidDialogStartTime = members[0].starttime;
+        root.pidDialogCommand = lines.join("\n").slice(0, 8192);
+        root.pidDialogError = "";
+        root.showPidDialog();
     }
 
     function applyPidInspect(pid, raw) {
@@ -1131,13 +1319,34 @@ BarWidget {
             dialog.screen = win.screen;
         }
 
-        const otherUser = root.pidDialogUid >= 0 && Yassm.SystemMetrics.selfUid >= 0 && root.pidDialogUid !== Yassm.SystemMetrics.selfUid;
+        const selfUid = Yassm.SystemMetrics.selfUid;
+        let otherUser = false;
+        let canSignal = false;
 
+        if (root.pidDialogMulti) {
+            const members = root.pidDialogMembers || [];
+            const allOwn = members.length > 0 && selfUid >= 0 && members.every(function (member) {
+                return Number(member.uid) === selfUid;
+            });
+            const allStarts = members.length > 0 && members.every(function (member) {
+                return /^[0-9]+$/.test(String(member.starttime || ""));
+            });
+
+            otherUser = members.length > 0 && !allOwn;
+            canSignal = !otherUser && allStarts;
+        } else {
+            otherUser = root.pidDialogUid >= 0 && selfUid >= 0 && root.pidDialogUid !== selfUid;
+            canSignal = !otherUser && /^[0-9]+$/.test(root.pidDialogStartTime);
+        }
+
+        dialog.multi = root.pidDialogMulti;
         dialog.pid = root.pidDialogPid;
+        dialog.pids = root.pidDialogPids || [];
         dialog.command = root.pidDialogCommand;
         dialog.errorText = root.pidDialogError;
         dialog.otherUser = otherUser;
-        dialog.canSignal = !otherUser && /^[0-9]+$/.test(root.pidDialogStartTime);
+        dialog.canSignal = canSignal;
+        dialog.copied = "";
         dialog.visible = true;
     }
 
@@ -1204,6 +1413,47 @@ BarWidget {
         pidSignalProcess.targetPid = value;
         pidSignalProcess.signalName = signalName;
         pidSignalProcess.command = ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName];
+        pidSignalProcess.running = true;
+    }
+
+    function sendPidGroupSignal(signalName) {
+        if (signalName !== "TERM" && signalName !== "KILL") {
+            return;
+        }
+
+        if (pidSignalProcess.running) {
+            return;
+        }
+
+        const members = root.pidDialogMembers || [];
+
+        if (members.length === 0 || !members.every(function (member) {
+            return /^[0-9]+$/.test(String(member.starttime || ""));
+        })) {
+            root.setPidDialogError(Yassm.I18n.t("pid_dialog.gone"));
+            return;
+        }
+
+        const selfUid = Yassm.SystemMetrics.selfUid;
+
+        if (selfUid < 0 || !members.every(function (member) {
+            return Number(member.uid) === selfUid;
+        })) {
+            root.setPidDialogError(Yassm.I18n.t("pid_dialog.other_user"));
+            return;
+        }
+
+        const command = ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal-group", signalName];
+
+        for (let i = 0; i < members.length; i++) {
+            command.push(String(members[i].pid));
+            command.push(String(members[i].starttime));
+        }
+
+        root.setPidDialogError("");
+        pidSignalProcess.targetPid = "multi";
+        pidSignalProcess.signalName = signalName;
+        pidSignalProcess.command = command;
         pidSignalProcess.running = true;
     }
 
@@ -1373,12 +1623,15 @@ BarWidget {
     property string tooltipFrozenTitleValue: ""
     property string tooltipFrozenTitleIcon: ""
     property bool pidDialogOpen: false
+    property bool pidDialogMulti: false
     property string pidDialogPid: ""
     property string pidDialogName: ""
     property int pidDialogUid: -1
     property string pidDialogStartTime: ""
     property string pidDialogCommand: ""
     property string pidDialogError: ""
+    property var pidDialogMembers: []
+    property var pidDialogPids: []
     property int panelLoadAttempts: 0
     readonly property bool barHovered: tooltipTracker ? tooltipTracker.containsMouse : false
 
@@ -2205,71 +2458,7 @@ BarWidget {
     // Compact 4-character rate for the bar (KiB/s): "  0K" … "999K", "1.0M",
     // " 10M", "1.0G". Keeping the value field at 3 characters makes a network
     // half as wide as a percentage module.
-    function aggregateProcesses(content, limit) {
-        const byName = Object.create(null);
-        const byUid = Object.create(null);
-        const lines = content.split("\n");
-
-        for (let i = 0; i < lines.length; i++) {
-            const parts = lines[i].trim().split(/\s+/);
-
-            if (parts.length < 5) {
-                continue;
-            }
-
-            const uid = Number(parts[0]);
-            const pid = Number(parts[1]);
-            const ppid = Number(parts[2]);
-            const value = Number(parts[parts.length - 1]);
-
-            if (!Number.isFinite(pid) || !Number.isFinite(ppid)) {
-                continue;
-            }
-
-            // Kernel threads are children of kthreadd (PID 2); skip them so
-            // only userland processes appear in the tooltip.
-            if (pid === 2 || ppid === 2) {
-                continue;
-            }
-
-            if (!Number.isFinite(value) || value <= 0) {
-                continue;
-            }
-
-            const name = parts.slice(3, -1).join(" ") || "?";
-            const owner = Number.isFinite(uid) ? uid : -1;
-            const id = owner + "\u0000" + name;
-
-            if (name === "ps") {
-                continue;
-            }
-
-            const bucket = byName[id] || {
-                name: name,
-                uid: owner,
-                value: 0
-            };
-
-            bucket.value += value;
-            byName[id] = bucket;
-            byUid[owner] = (byUid[owner] || 0) + value;
-        }
-
-        const entries = Object.keys(byName).map(function (id) {
-            return byName[id];
-        });
-
-        entries.sort(function (left, right) {
-            return right.value - left.value;
-        });
-
-        return {
-            rows: entries.slice(0, limit || 10),
-            byUid: byUid
-        };
-    }
-
-    function topMemoryProcesses(content, limit) {
+    function memoryProcessRows(content) {
         const rows = [];
         const lines = String(content || "").split("\n");
 
@@ -2280,6 +2469,7 @@ BarWidget {
                 continue;
             }
 
+            const uid = Number(parts[0]);
             const pid = Number(parts[1]);
             const ppid = Number(parts[2]);
             const value = Number(parts[parts.length - 1]);
@@ -2298,23 +2488,73 @@ BarWidget {
                 name: name,
                 pid: pid,
                 value: value,
-                uid: Number(parts[0])
+                uid: Number.isFinite(uid) ? uid : -1
             });
         }
 
-        rows.sort(function (left, right) {
-            return right.value - left.value;
-        });
+        return rows;
+    }
 
-        return rows.slice(0, Math.max(1, Number(limit) || 10));
+    function sortedPids(pids) {
+        return pids.slice().sort(function (left, right) {
+            return left - right;
+        });
     }
 
     function applyProcessMemory(content) {
-        const aggregate = aggregateProcesses(content, root.maxProcesses);
+        const perPid = memoryProcessRows(content);
+        const byName = Object.create(null);
+        const byUid = Object.create(null);
 
-        root.processMemory = aggregate.rows;
-        root.processMemoryPids = root.topMemoryProcesses(content, root.maxProcesses);
-        root.applyUserTotals(aggregate.byUid, true);
+        for (let i = 0; i < perPid.length; i++) {
+            const entry = perPid[i];
+            const id = entry.uid + "\u0000" + entry.name;
+            const bucket = byName[id] || {
+                name: entry.name,
+                uid: entry.uid,
+                value: 0,
+                pids: []
+            };
+
+            bucket.value += entry.value;
+            bucket.pids.push(entry.pid);
+            byName[id] = bucket;
+            byUid[entry.uid] = (byUid[entry.uid] || 0) + entry.value;
+        }
+
+        perPid.sort(function (left, right) {
+            return right.value - left.value;
+        });
+
+        const apps = Object.keys(byName).map(function (id) {
+            const entry = byName[id];
+
+            entry.pids = sortedPids(entry.pids);
+            return entry;
+        });
+
+        apps.sort(function (left, right) {
+            if (right.value !== left.value) {
+                return right.value - left.value;
+            }
+
+            return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
+        });
+
+        const limitedApps = apps.slice(0, root.maxProcesses);
+
+        root.processMemory = limitedApps;
+        root.processMemoryPids = perPid.slice(0, root.maxProcesses);
+        root.processMemoryApps = limitedApps.map(function (entry) {
+            return {
+                name: entry.name,
+                uid: entry.uid,
+                value: entry.value,
+                pids: entry.pids.slice(),
+                multi: true
+            };
+        });
+        root.applyUserTotals(byUid, true);
     }
 
     // "you / root / others": the last group absorbs anything that is neither
@@ -2356,6 +2596,8 @@ BarWidget {
         const previous = root.diskIoSnapshot;
         const current = Object.create(null);
         const byPid = Object.create(null);
+        const byName = Object.create(null);
+        const groupPids = Object.create(null);
         const lines = String(content || "").split("\n");
 
         for (let i = 0; i < lines.length; i++) {
@@ -2385,6 +2627,14 @@ BarWidget {
                 write: write
             };
 
+            // App mode keeps every readable PID of the name, even when its
+            // current I/O delta is zero, so "kill all" covers the whole app.
+            const groupKey = uid + "\u0000" + name;
+            const group = groupPids[groupKey] || [];
+
+            group.push(pid);
+            groupPids[groupKey] = group;
+
             if (!previous || !previous.entries[key]) {
                 continue;
             }
@@ -2408,6 +2658,17 @@ BarWidget {
             entry.read += readDelta / elapsed;
             entry.write += writeDelta / elapsed;
             byPid[key] = entry;
+
+            const app = byName[groupKey] || {
+                name: name,
+                uid: uid,
+                read: 0,
+                write: 0
+            };
+
+            app.read += readDelta / elapsed;
+            app.write += writeDelta / elapsed;
+            byName[groupKey] = app;
         }
 
         root.diskIoSnapshot = {
@@ -2431,6 +2692,32 @@ BarWidget {
         });
 
         root.diskProcesses = entries.slice(0, root.maxProcesses);
+
+        const appEntries = Object.keys(byName).map(function (key) {
+            const entry = byName[key];
+
+            return {
+                name: entry.name,
+                uid: entry.uid,
+                read: entry.read,
+                write: entry.write,
+                pids: sortedPids(groupPids[key] || []),
+                multi: true
+            };
+        });
+
+        appEntries.sort(function (left, right) {
+            const leftTotal = left.read + left.write;
+            const rightTotal = right.read + right.write;
+
+            if (rightTotal !== leftTotal) {
+                return rightTotal - leftTotal;
+            }
+
+            return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
+        });
+
+        root.diskApps = appEntries.slice(0, root.maxProcesses);
     }
 
     function startCpuSnapshot() {
@@ -2620,10 +2907,12 @@ BarWidget {
             const bucket = byName[id] || {
                 name: entry.comm,
                 uid: owner,
-                value: 0
+                value: 0,
+                pids: []
             };
 
             bucket.value += percent;
+            bucket.pids.push(Number(key));
             byName[id] = bucket;
             byUid[owner] = (byUid[owner] || 0) + percent;
         }
@@ -2647,7 +2936,18 @@ BarWidget {
         });
 
         root.applyUserTotals(byUid, false);
-        root.processCpu = entries.slice(0, root.maxProcesses);
+        const limitedApps = entries.slice(0, root.maxProcesses).map(function (entry) {
+            return {
+                name: entry.name,
+                uid: entry.uid,
+                value: entry.value,
+                pids: sortedPids(entry.pids),
+                multi: true
+            };
+        });
+
+        root.processCpu = limitedApps;
+        root.processCpuApps = limitedApps;
         perPid.sort(function (left, right) {
             return right.value - left.value;
         });
@@ -2813,10 +3113,14 @@ BarWidget {
             root.cpuSnapshot = null;
             root.cpuSnapshotTime = 0;
             root.processCpuPids = [];
+            root.processCpuApps = [];
         } else if (hit.key === "memory") {
             root.processMemory = [];
+            root.processMemoryPids = [];
+            root.processMemoryApps = [];
         } else if (hit.key === "disk" && root.showExtended) {
             root.diskProcesses = [];
+            root.diskApps = [];
             root.diskIoSnapshot = null;
         }
 
@@ -3034,6 +3338,7 @@ BarWidget {
         entry.graphRows = root.graphRows;
         entry.globalCpuAccounting = root.globalCpuAccounting;
         entry.processCpuAccounting = root.processCpuAccounting;
+        entry.processMode = root.processMode;
         entry.netPlot = root.netPlot;
         entry.desktopNetPlot = root.desktopNetPlot;
         entry.diskPlot = root.diskPlot;
@@ -4192,6 +4497,19 @@ BarWidget {
             id: pidInspectOutput
             waitForEnd: true
             onStreamFinished: root.applyPidInspect(pidInspectProcess.targetPid, pidInspectOutput.text)
+        }
+    }
+
+    Process {
+        id: pidGroupInspectProcess
+
+        property string targetAction: ""
+
+        command: ["timeout", "5", "/usr/bin/python3", "-I", "", "inspect-group", "1"]
+        stdout: StdioCollector {
+            id: pidGroupInspectOutput
+            waitForEnd: true
+            onStreamFinished: root.applyPidGroupInspect(pidGroupInspectProcess.targetAction, pidGroupInspectOutput.text)
         }
     }
 

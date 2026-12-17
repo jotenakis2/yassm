@@ -11,6 +11,15 @@ signal <pid> <starttime> <TERM|KILL>
     recorded start time, then signals through the pidfd. A process that
     exited and had its PID reused is therefore never signalled by mistake.
 
+inspect-group <pid>...
+    Inspects every PID and returns them as one JSON object; members that
+    already exited are listed in "gone". Used by the App-mode PID cell.
+
+signal-group <TERM|KILL> <pid> <starttime> [<pid> <starttime>...]
+    Verifies every member first (start time and current-user ownership),
+    then signals all of them through pidfds. A single other-user member
+    refuses the whole group before anything is signalled.
+
 Exit status: 0 success, 2 process gone or reused, 3 invalid arguments,
 1 other failure.
 """
@@ -168,6 +177,95 @@ def send_signal(pid, expected, signal_name):
         os.close(pidfd)
 
 
+def inspect_group(pids):
+    members = []
+    gone = []
+
+    for pid in pids:
+        try:
+            info = inspect_process(pid)
+        except Gone:
+            gone.append(pid)
+            continue
+
+        member = {"pid": pid}
+        member.update(info)
+        members.append(member)
+
+    uid = members[0]["uid"] if members and all(member["uid"] == members[0]["uid"] for member in members) else -1
+    name = members[0]["name"] if members else ""
+
+    return {
+        "uid": uid,
+        "name": name,
+        "members": members,
+        "gone": gone,
+    }
+
+
+def send_signal_group(signal_name, pairs):
+    if signal_name == "TERM":
+        number = signal.SIGTERM
+    elif signal_name == "KILL":
+        number = signal.SIGKILL
+    else:
+        raise Usage("invalid signal")
+
+    opened = []
+    gone = 0
+
+    try:
+        for pid, expected in pairs:
+            try:
+                pidfd = os.pidfd_open(pid)
+            except (FileNotFoundError, ProcessLookupError):
+                gone += 1
+                continue
+
+            try:
+                _, actual = read_stat(pid)
+            except Gone:
+                os.close(pidfd)
+                gone += 1
+                continue
+
+            if actual != expected:
+                os.close(pidfd)
+                gone += 1
+                continue
+
+            try:
+                uid = read_uid(pid)
+            except Gone:
+                os.close(pidfd)
+                gone += 1
+                continue
+
+            if uid != os.geteuid():
+                os.close(pidfd)
+                raise PermissionError("process belongs to another user")
+
+            opened.append(pidfd)
+
+        sent = 0
+
+        for pidfd in opened:
+            try:
+                signal.pidfd_send_signal(pidfd, number)
+                sent += 1
+            except ProcessLookupError:
+                gone += 1
+
+        if sent == 0 and gone > 0:
+            raise Gone("process gone")
+    finally:
+        for pidfd in opened:
+            try:
+                os.close(pidfd)
+            except OSError:
+                pass
+
+
 def main(argv):
     if len(argv) == 3 and argv[1] == "inspect":
         pid = parse_pid(argv[2])
@@ -178,6 +276,25 @@ def main(argv):
         pid = parse_pid(argv[2])
         expected = parse_starttime(argv[3])
         send_signal(pid, expected, argv[4])
+        return 0
+
+    if len(argv) >= 3 and argv[1] == "inspect-group":
+        pids = [parse_pid(raw) for raw in argv[2:]]
+        print(json.dumps(inspect_group(pids), ensure_ascii=False))
+        return 0
+
+    if len(argv) >= 5 and argv[1] == "signal-group":
+        rest = argv[3:]
+
+        if len(rest) < 2 or len(rest) % 2 != 0:
+            raise Usage("invalid arguments")
+
+        pairs = []
+
+        for index in range(0, len(rest), 2):
+            pairs.append((parse_pid(rest[index]), parse_starttime(rest[index + 1])))
+
+        send_signal_group(argv[2], pairs)
         return 0
 
     raise Usage("invalid arguments")

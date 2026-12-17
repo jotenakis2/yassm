@@ -116,6 +116,9 @@ Item {
     readonly property string coreBarEndMark: "\u001F"
     readonly property string pidMark: "\uE000"
     readonly property string pidEndMark: "\uE001"
+    // Hidden action key carried inside an App-mode PID cell.
+    readonly property string pidActionMark: "\uE006"
+    readonly property string pidActionEndMark: "\uE007"
     readonly property string mountMark: "\uE002"
     readonly property string mountEndMark: "\uE003"
     readonly property string legendMark: "\uE004"
@@ -168,10 +171,13 @@ Item {
             valueText: false,
             packageText: false,
             pid: false,
+            pidAction: false,
             mount: false,
             legend: false
         };
         let buffer = "";
+        let pidAction = "";
+        let actionBuffer = "";
 
         const push = function (chunk, isValue, isUnit) {
             runs.push({
@@ -188,6 +194,7 @@ Item {
                 coreBar: state.coreBar,
                 package: state.packageText,
                 pid: state.pid,
+                action: state.pid ? pidAction : "",
                 mount: state.mount,
                 legend: state.legend,
                 value: isValue === true,
@@ -314,12 +321,38 @@ Item {
 
         for (let i = 0; i < source.length; i++) {
             const character = source.charAt(i);
+
+            if (character === root.pidActionMark) {
+                emit(buffer);
+                buffer = "";
+                state.pidAction = true;
+                actionBuffer = "";
+                continue;
+            }
+
+            if (character === root.pidActionEndMark) {
+                state.pidAction = false;
+                pidAction = actionBuffer;
+                actionBuffer = "";
+                continue;
+            }
+
+            if (state.pidAction) {
+                actionBuffer += character;
+                continue;
+            }
+
             const entry = toggle[character];
 
             if (entry !== undefined) {
                 emit(buffer);
                 buffer = "";
                 state[entry[0]] = entry[1];
+
+                if (character === root.pidEndMark) {
+                    pidAction = "";
+                }
+
                 continue;
             }
 
@@ -339,7 +372,7 @@ Item {
             return true;
         }
 
-        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.legendMark, root.coreValueMark, root.coreBarMark, root.pidMark, root.mountMark];
+        const markers = [root.dimMark, root.smallMark, root.faintMark, root.criticalMark, root.valueMark, root.headerMark, root.normalMark, root.labelMark, root.packageMark, root.axisMark, root.legendMark, root.coreValueMark, root.coreBarMark, root.pidMark, root.pidActionMark, root.mountMark];
 
         for (let i = 0; i < markers.length; i++) {
             if (source.indexOf(markers[i]) >= 0) {
@@ -517,6 +550,7 @@ Item {
                                 runUnit: false,
                                 runPackage: false,
                                 runPid: false,
+                                runAction: "",
                                 runMount: false,
                                 runLegend: false
                             });
@@ -536,6 +570,7 @@ Item {
                         runModel.setProperty(i, "runUnit", next[i].unit === true);
                         runModel.setProperty(i, "runPackage", next[i].package === true);
                         runModel.setProperty(i, "runPid", next[i].pid === true);
+                        runModel.setProperty(i, "runAction", next[i].action || "");
                         runModel.setProperty(i, "runMount", next[i].mount === true);
                         runModel.setProperty(i, "runLegend", next[i].legend === true);
                     }
@@ -583,6 +618,7 @@ Item {
                             required property bool runUnit
                             required property bool runPackage
                             required property bool runPid
+                            required property string runAction
                             required property bool runMount
                             required property bool runLegend
 
@@ -625,7 +661,7 @@ Item {
 
                                 onClicked: function (mouse) {
                                     if (runPid) {
-                                        root.pidClicked(runText.trim());
+                                        root.pidClicked(runAction !== "" ? runAction : runText.trim());
                                     } else if (runMount) {
                                         root.mountClicked(runText.trim());
                                     }

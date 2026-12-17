@@ -17,7 +17,9 @@ PanelWindow {
     id: root
 
     property var hostWidget: null
+    property bool multi: false
     property string pid: ""
+    property var pids: []
     property string command: ""
     property string errorText: ""
     property bool otherUser: false
@@ -36,10 +38,28 @@ PanelWindow {
         copiedReset.restart();
     }
 
-    function copyPid() {
-        const value = String(root.pid || "").trim();
+    function pidList() {
+        if (root.multi) {
+            const values = [];
 
-        if (!/^[0-9]+$/.test(value)) {
+            for (let i = 0; i < root.pids.length; i++) {
+                const pid = String(root.pids[i] || "").trim();
+
+                if (/^[0-9]+$/.test(pid) && Number(pid) > 0) {
+                    values.push(pid);
+                }
+            }
+
+            return values.join(" ");
+        }
+
+        return String(root.pid || "").trim();
+    }
+
+    function copyPid() {
+        const value = root.pidList();
+
+        if (!/^[0-9]+( [0-9]+)*$/.test(value)) {
             return;
         }
 
@@ -47,9 +67,9 @@ PanelWindow {
     }
 
     function copyKill(signalName) {
-        const value = String(root.pid || "").trim();
+        const value = root.pidList();
 
-        if (!/^[0-9]+$/.test(value) || (signalName !== "TERM" && signalName !== "KILL")) {
+        if (!/^[0-9]+( [0-9]+)*$/.test(value) || (signalName !== "TERM" && signalName !== "KILL")) {
             return;
         }
 
@@ -124,7 +144,7 @@ PanelWindow {
             Text {
                 width: parent.width
                 textFormat: Text.PlainText
-                text: Yassm.I18n.t("pid_dialog.title")
+                text: root.multi ? Yassm.I18n.t("pid_dialog.group_title") : Yassm.I18n.t("pid_dialog.title")
                 color: Commons.Color.popups.text
                 font.family: Style.font.family
                 font.pixelSize: Style.font.subtitle
@@ -134,7 +154,7 @@ PanelWindow {
             Text {
                 width: parent.width
                 textFormat: Text.PlainText
-                text: Yassm.I18n.t("pid_dialog.pid") + "  " + root.pid
+                text: root.multi ? Yassm.I18n.tf("pid_dialog.multi_pid", [String(root.pids.length)]) : Yassm.I18n.t("pid_dialog.pid") + "  " + root.pid
                 color: Commons.Color.accent
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body
@@ -214,7 +234,7 @@ PanelWindow {
 
                     PillButton {
                         visible: root.otherUser
-                        text: root.copied === "pid" ? Yassm.I18n.t("pid_dialog.copied") : Yassm.I18n.t("pid_dialog.copy_pid")
+                        text: root.copied === "pid" ? Yassm.I18n.t("pid_dialog.copied") : (root.multi ? Yassm.I18n.t("pid_dialog.copy_pids") : Yassm.I18n.t("pid_dialog.copy_pid"))
                         accent: Commons.Color.accent
                         foreground: Commons.Color.popups.text
                         fontSize: Style.font.body
@@ -251,7 +271,11 @@ PanelWindow {
                         implicitHeight: Style.space(28)
                         onClicked: {
                             if (root.hostWidget) {
-                                root.hostWidget.sendPidSignal(root.pid, "TERM");
+                                if (root.multi) {
+                                    root.hostWidget.sendPidGroupSignal("TERM");
+                                } else {
+                                    root.hostWidget.sendPidSignal(root.pid, "TERM");
+                                }
                             }
                         }
                     }
@@ -265,7 +289,11 @@ PanelWindow {
                         implicitHeight: Style.space(28)
                         onClicked: {
                             if (root.hostWidget) {
-                                root.hostWidget.sendPidSignal(root.pid, "KILL");
+                                if (root.multi) {
+                                    root.hostWidget.sendPidGroupSignal("KILL");
+                                } else {
+                                    root.hostWidget.sendPidSignal(root.pid, "KILL");
+                                }
                             }
                         }
                     }

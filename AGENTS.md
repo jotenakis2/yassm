@@ -6,6 +6,7 @@
 
 Ne jamais mesurer une ligne d'infobulle avec une fonction ad hoc qui compte
 les marqueurs internes (`\u0001-\u001F`, `\uE000`/`\uE001` pour les PID,
+`\uE006`/`\uE007` pour la clé d’action cachée des PID `multi`,
 `\uE002`/`\uE003` pour les points de montage, `\uE004`/`\uE005` pour la
 légende du graphe) comme des cellules visibles. Dans `mountsTooltip`, la largeur calculée est réinjectée
 dans `ctx.mountsWidth`, qui élargit le bloc au rebuild suivant : chaque marqueur
@@ -19,7 +20,8 @@ Règles à garder :
 - ne jamais réinjecter une largeur dans le calcul de cette même largeur si la
   mesure dépend d'une représentation différente de ce qui est affiché ; vérifier
   que `largeur(mesure(ligne)) == largeur(visibleCells(ligne))` au rebuild ;
-- les marqueurs de mise en page (contrôle C0, PID `\uE000`/`\uE001`, points de
+- les marqueurs de mise en page (contrôle C0, PID `\uE000`/`\uE001`, clé
+  d’action PID `\uE006`/`\uE007` avec son contenu, points de
   montage `\uE002`/`\uE003`, légende `\uE004`/`\uE005`) doivent être ignorés
   par **toute** mesure de largeur (`visibleCells`, `linesFloor`, etc.) ; tout
   nouveau marqueur private-use doit être ajouté à ces deux fonctions et aux

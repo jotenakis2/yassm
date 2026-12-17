@@ -247,7 +247,7 @@ const recentExports = [
     "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
     "loadStats", "desktopLoadStats", "sensorCount",
-    "globalCpuAccounting", "processCpuAccounting", "showSettings", "settingsNoBox",
+    "globalCpuAccounting", "processCpuAccounting", "processMode", "showSettings", "settingsNoBox",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
 ];
@@ -303,7 +303,7 @@ checkFor("The settings widget reads its version from the manifest", bar, 'root.p
 checkFor("The settings tooltip shows the YASSM version", tooltip, 'if (key === "settings") {\n            const version = String(ctx.pluginVersion || "").trim();');
 checkFor("The version reaches the tooltip context", bar, "pluginVersion: root.pluginVersion,");
 checkFor("Paused tooltips enable PID actions", bar, "pidClickEnabled: root.tooltipPaused && root.tooltipPinned");
-checkFor("The tooltip forwards clicked PIDs", view, "root.pidClicked(runText.trim());");
+checkFor("The tooltip forwards clicked PIDs", view, 'root.pidClicked(runAction !== "" ? runAction : runText.trim());');
 checkFor("A clicked PID opens the PID dialog", bar, "root.openPidDialog(pid);");
 checkFor("The tooltip hides while the PID modal is open", bar, "// The PID modal is an overlay, but a Wayland popup can still be\n            // stacked above it: hide the tooltip while the dialog is open so\n            // no part of the KILL/TERM card can ever be masked.\n            if (root.pidDialogOpen) {\n                return false;\n            }");
 checkFor("The dialog inspects the process identity", bar, 'pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", value];');
@@ -318,7 +318,7 @@ checkFor("The dialog sends KILL through the host", pidDialog, 'root.hostWidget.s
 checkFor("User processes signal through the guarded helper", bar, 'pidSignalProcess.command = ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "signal", value, startTime, signalName];');
 checkFor("Other users' processes are refused", bar, 'root.setPidDialogError(Yassm.I18n.t("pid_dialog.other_user"));');
 checkFor("The dialog hides signal buttons for another user", pidDialog, "visible: root.canSignal");
-checkFor("The dialog cannot signal when the identity is gone", bar, "dialog.canSignal = !otherUser && /^[0-9]+$/.test(root.pidDialogStartTime);");
+checkFor("The dialog cannot signal when the identity is gone", bar, "canSignal = !otherUser && /^[0-9]+$/.test(root.pidDialogStartTime);");
 checkNotFor("No elevated signal state remains", bar, "pidSignalProcess.elevated");
 checkNotFor("No elevated failure message remains", i18n, "elevated_failed");
 checkFor("The helper refuses another user's process", pidAction, 'if read_uid(pid) != os.geteuid():\n            raise PermissionError("process belongs to another user")');
@@ -329,7 +329,7 @@ checkFor("The helper checks the recorded start time", pidAction, "if actual != e
 checkFor("The helper signals through the pidfd", pidAction, "signal.pidfd_send_signal(pidfd, number)");
 checkFor("The dialog warns another user's process is not signalled", pidDialog, 'Yassm.I18n.t("pid_dialog.other_user")');
 checkFor("Another user's PID can be copied", pidDialog, "Quickshell.clipboardText = text;");
-checkFor("The copy button is shown for another user", pidDialog, 'visible: root.otherUser\n                        text: root.copied === "pid" ? Yassm.I18n.t("pid_dialog.copied") : Yassm.I18n.t("pid_dialog.copy_pid")');
+checkFor("The copy button is shown for another user", pidDialog, 'text: root.copied === "pid" ? Yassm.I18n.t("pid_dialog.copied") : (root.multi ? Yassm.I18n.t("pid_dialog.copy_pids") : Yassm.I18n.t("pid_dialog.copy_pid"))');
 checkFor("Another user's kill command can be copied", pidDialog, 'copyText(signalName === "TERM" ? "term" : "kill", "kill -" + signalName + " " + value);');
 checkFor("The copy TERM and KILL buttons exist", pidDialog, 'text: root.copied === "term" ? Yassm.I18n.t("pid_dialog.copied") : Yassm.I18n.t("pid_dialog.copy_term")');
 checkFor("The copy KILL button exists", pidDialog, 'text: root.copied === "kill" ? Yassm.I18n.t("pid_dialog.copied") : Yassm.I18n.t("pid_dialog.copy_kill")');
@@ -562,7 +562,8 @@ checkFor("DISK process table uses the I/O header", tooltip, 'Yassm.I18n.t("row.i
 checkFor("DISK width measurement ignores PID markers", tooltip, 'let width = visible(Yassm.I18n.t("title.disk"));');
 checkFor("DISK width uses the shared visibleCells measure", diskBody, "return visibleCells(text);");
 checkNotFor("DISK width never counts markers with an ad-hoc replace", diskBody, 'return text.replace(/[\\u0001-\\u001F]/g, "")');
-checkFor("linesFloor ignores every private-use run marker", tooltip, "if (code < 0x0020 || (code >= 0xE000 && code <= 0xE005)) {");
+checkFor("linesFloor ignores every private-use run marker", tooltip, "if (code < 0x0020 || (code >= 0xE000 && code <= 0xE007)) {");
+checkFor("linesFloor skips the hidden PID action payload", tooltip, "if (code === 0xE006) {\n                    skipAction = true;");
 checkFor("DISK process rows carry their PID and owner", bar, "pid: pid,\n                name: name,\n                read: 0,\n                write: 0,\n                uid: uid");
 checkFor("The disk-io script prints the effective UID", diskIo, "${pid##*/}\" \"${name}\" \"${r}\" \"${w}\" \"${uid}\"");
 checkFor("The DISK mirror labels writes and reads", tooltip, '["W", "R"]');
@@ -615,13 +616,33 @@ checkFor("The top CPU rows read per core", tooltip, "processTable(topCpuRows, fa
 checkFor("A process cannot exceed its thread budget", bar, "percent = Math.min(100 * (Number(entry.threads) || 1) / cores, 100 * seconds / elapsed / cores);");
 checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
 checkFor("The top lists are labels, not sections", tooltip, 'boldMark + Yassm.I18n.t("head.top_cpu")');
-checkFor("The top rows use the shared PID field", tooltip, "pidField(row.pid)");
+checkFor("The top rows use the shared PID field", tooltip, "rowPidField(row)");
 checkFor("The top RAM list uses the shared table", tooltip, "processTable(topRamRows, true, 10)");
 checkFor("The top lists are per process", bar, "property var processCpuPids: []");
-checkFor("The CPU table is per process", tooltip, "processTable(ctx.processCpuPids, false, 7)");
-checkFor("The RAM table is per process", tooltip, "processTable(ctx.processMemoryPids, true, 10)");
+checkFor("The CPU table follows the process mode", tooltip, 'const cpuRows = ctx.processMode === "app" ? (ctx.processCpuApps || []) : (ctx.processCpuPids || []);\n        const table = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu") : [];');
+checkFor("The RAM table follows the process mode", tooltip, 'const ramRows = ctx.processMode === "app" ? (ctx.processMemoryApps || []) : (ctx.processMemoryPids || []);\n        const table = withProcesses ? processTable(ramRows, true, 10, undefined, undefined, "memory") : [];');
+checkFor("The DISK table follows the process mode", tooltip, 'const diskRows = ctx.processMode === "app" ? (ctx.diskApps || []) : (ctx.diskProcesses || []);');
 checkFor("The per-PID CPU rows carry the owner", bar, "uid: entry.uid");
-checkFor("The per-PID RAM rows carry the owner", bar, "uid: Number(parts[0])");
+checkFor("The per-PID RAM rows carry the owner", bar, "uid: Number.isFinite(uid) ? uid : -1");
+checkFor("App rows show multi in the PID column", tooltip, 'smallMark + "multi".padStart(7) + smallEndMark');
+checkFor("App rows carry a hidden action key", tooltip, 'pidActionMark + action + pidActionEndMark');
+checkFor("The PID action marker is hidden from width", tooltip, "if (character === pidActionMark) {");
+checkFor("The tooltip renderer extracts the PID action", view, 'if (character === root.pidActionMark) {');
+checkFor("The tooltip click forwards the PID action", view, 'root.pidClicked(runAction !== "" ? runAction : runText.trim());');
+checkFor("The process mode is a setting", bar, 'readonly property string processMode: setting("processMode", "process") === "app" ? "app" : "process"');
+checkFor("The process mode reaches both tooltip contexts", bar, "processMode: root.processMode,");
+checkFor("The process mode dropdown updates its setting", panel, 'root.hostWidget.updateSetting("processMode", value)');
+checkFor("The import accepts the process modes", panel, 'processMode: ["process", "app"],');
+checkFor("App mode aggregates CPU before the cap", bar, "const limitedApps = entries.slice(0, root.maxProcesses).map(function (entry) {");
+checkFor("App mode aggregates RAM before the cap", bar, "const limitedApps = apps.slice(0, root.maxProcesses);");
+checkFor("App mode aggregates DISK before the cap", bar, "root.diskApps = appEntries.slice(0, root.maxProcesses);");
+checkFor("App dialog inspects every PID", bar, '"inspect-group"');
+checkFor("App dialog signals every PID", bar, '"signal-group", signalName');
+checkFor("The PID helper inspects groups", pidAction, "def inspect_group(pids):");
+checkFor("The PID helper signals groups through pidfds", pidAction, "def send_signal_group(signal_name, pairs):");
+checkFor("The PID helper verifies group ownership before signalling", pidAction, "raise PermissionError(\"process belongs to another user\")");
+checkFor("The PID dialog sends a group signal", pidDialog, 'root.hostWidget.sendPidGroupSignal("TERM")');
+checkFor("The PID dialog copies all group PIDs", pidDialog, "function pidList() {");
 checkFor("The PID column is small", tooltip, "smallMark + text.padStart(7) + smallEndMark");
 checkFor("The PID header is a small column header", tooltip, 'smallMark + headerMark + Yassm.I18n.t("row.pid").padStart(7) + headerEndMark + smallEndMark');
 checkTrue("The header role outranks the small type", view.indexOf(": runHeader ? Yassm.Roles.color(\"header\"") < view.indexOf(": runSmall ? Yassm.Roles.color(\"small\""));

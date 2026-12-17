@@ -182,6 +182,7 @@ PanelWindow {
         desktopCoreDisplay: ["text", "pulse"],
         globalCpuAccounting: ["machine", "core"],
         processCpuAccounting: ["machine", "core"],
+        processMode: ["process", "app"],
         sectionRuleStyle: ["none", "solid", "dashed", "dots"],
         desktopSectionRuleStyle: ["none", "solid", "dashed", "dots"],
         netPlot: ["stacked", "mirror"],
@@ -5508,6 +5509,64 @@ PanelWindow {
                         }
                     }
 
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: processModeHover
+                        }
+
+                        PanelToolTip {
+                            visible: processModeHover.hovered
+                            text: Yassm.I18n.t("settings.process_mode_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.process_mode")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        Dropdown {
+                            Layout.preferredWidth: Style.space(200)
+                            Layout.alignment: Qt.AlignVCenter
+                            value: root.hostWidget ? root.hostWidget.processMode : "process"
+                            options: [
+                                {
+                                    value: "process",
+                                    label: Yassm.I18n.t("settings.process_mode_process")
+                                },
+                                {
+                                    value: "app",
+                                    label: Yassm.I18n.t("settings.process_mode_app")
+                                }
+                            ]
+                            foreground: Commons.Color.popups.text
+                            background: Commons.Color.popups.background
+                            fontFamily: Style.font.family
+
+                            onChanged: function (value) {
+                                if (root.hostWidget && value !== root.hostWidget.processMode) {
+                                    root.hostWidget.updateSetting("processMode", value);
+                                }
+                            }
+                        }
+                    }
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Style.space(32)
