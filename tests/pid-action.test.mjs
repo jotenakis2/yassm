@@ -130,8 +130,9 @@ try {
     if (group !== null && group.members.length === 2) {
         const first = group.members[0];
         const second = group.members[1];
-        const wrong = (BigInt(first.starttime) + 1n).toString();
-        const refusedGroup = run(["signal-group", "TERM", String(first.pid), wrong, String(second.pid), wrong]);
+        const firstWrong = (BigInt(first.starttime) + 1n).toString();
+        const secondWrong = (BigInt(second.starttime) + 1n).toString();
+        const refusedGroup = run(["signal-group", "TERM", String(first.pid), firstWrong, String(second.pid), secondWrong]);
 
         check("a group with no matching start time is refused", refusedGroup.status === 2);
         check("the refused group leaves every process alive", isAlive(first.pid) && isAlive(second.pid));

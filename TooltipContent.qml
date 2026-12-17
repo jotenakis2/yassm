@@ -706,27 +706,35 @@ QtObject {
         return Yassm.SystemMetrics.accountCpuPercent(value, mode);
     }
 
-    // The PID cell is seven characters in the small font: the column is the
-    // same in the header, the rows and the kernel line, so they line up.
-    function pidField(value) {
+    // The PID cell is seven characters in the small font by default, widened
+    // to fit "multi (xN)" when App mode merges several PIDs: the column is
+    // the same in the header, the rows and the kernel line, so they line up.
+    function multiPidLabel(count) {
+        return "multi (x" + String(Math.max(1, Math.round(Number(count) || 1))) + ")";
+    }
+
+    function pidField(value, width) {
+        const column = Math.max(7, Number(width) || 7);
         const text = Number(value) > 0 ? String(Math.round(Number(value))) : "";
 
         if (text === "") {
-            return smallMark + " ".repeat(7) + smallEndMark;
+            return smallMark + " ".repeat(column) + smallEndMark;
         }
 
-        return pidMark + smallMark + text.padStart(7) + smallEndMark + pidEndMark;
+        return pidMark + smallMark + text.padStart(column) + smallEndMark + pidEndMark;
     }
 
-    function rowPidField(row) {
-        if (row.multi === true) {
+    function rowPidField(row, pidWidth) {
+        const column = Math.max(7, Number(pidWidth) || 7);
+
+        if (row.multi === true && row.multiCount > 1) {
             const source = String(row.actionSource || "");
             const action = "app:" + source + ":" + String(Number(row.uid)) + ":" + encodeURIComponent(String(row.actionName || row.name));
 
-            return pidActionMark + action + pidActionEndMark + pidMark + smallMark + "multi".padStart(7) + smallEndMark + pidEndMark;
+            return pidActionMark + action + pidActionEndMark + pidMark + smallMark + multiPidLabel(row.multiCount).padStart(column) + smallEndMark + pidEndMark;
         }
 
-        return pidField(row.pid);
+        return pidField(row.pid, column);
     }
 
     function processTable(entries, memory, valueColumn, valueBuilder, forceOwner, actionSource) {
@@ -736,8 +744,7 @@ QtObject {
         // Sizing this column from the widest user widened every bubble the
         // moment systemd-resolve appeared.
         const ownerColumn = 8;
-        const pidColumn = 7;
-        const pidCells = Math.ceil(pidColumn * (Number(model.smallRatio) || 0.78));
+        let pidWidth = 7;
         let valueWidth = 0;
         let hasOwner = forceOwner === true;
         const rows = [];
@@ -747,13 +754,21 @@ QtObject {
             const name = safeText(rawName);
             const value = valueBuilder ? valueBuilder(entries[i]) : (memory ? Yassm.Format.formatKib(entries[i].value) : processCpuPercent(entries[i].value).toFixed(1) + "%");
             const owner = entries[i].uid === undefined ? "" : safeText(Yassm.SystemMetrics.userName(entries[i].uid));
+            const multi = entries[i].multi === true;
+            const pids = entries[i].pids && typeof entries[i].pids.length === "number" ? entries[i].pids : [];
+            const multiCount = multi ? Math.max(1, pids.length || Number(entries[i].multiCount) || 1) : 0;
+
+            if (multi && multiCount > 1) {
+                pidWidth = Math.max(pidWidth, multiPidLabel(multiCount).length);
+            }
 
             valueWidth = Math.max(valueWidth, value.length);
             hasOwner = hasOwner || owner !== "";
             rows.push({
                 pid: Number(entries[i].pid) || 0,
                 uid: entries[i].uid === undefined ? -1 : Number(entries[i].uid),
-                multi: entries[i].multi === true,
+                multi: multi,
+                multiCount: multiCount,
                 actionName: rawName,
                 actionSource: actionSource || "",
                 name: name,
@@ -762,15 +777,18 @@ QtObject {
             });
         }
 
+        const pidCells = Math.ceil(pidWidth * (Number(model.smallRatio) || 0.78));
+
         return {
             rows: rows,
+            pidWidth: pidWidth,
             nameWidth: nameColumn,
             valueWidth: valueWidth,
             ownerWidth: hasOwner ? ownerColumn : 0,
             // PID + gap + name + gap + value + optional gap and owner, exactly
             // as the header and appendTableRows render it: the columns are
             // fixed, so the reserve must be too. The PID is small, hence
-            // pidCells rather than pidColumn.
+            // pidCells rather than pidWidth.
             rowWidth: pidCells + 2 + nameColumn + 2 + (Number(valueColumn) || 10) + (hasOwner ? 2 + ownerColumn : 0)
         };
     }
@@ -800,10 +818,11 @@ QtObject {
         // widest owner: spreadCells pushes it to the same target as the
         // header, so a small PID column cannot shift the two apart.
         const floor = floorWidth === undefined ? linesFloor(lines) : Number(floorWidth);
+        const pw = Number(table.pidWidth) || 7;
 
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
-            const left = rowPidField(row) + "  " + labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
+            const left = rowPidField(row, pw) + "  " + labelRun(clip(row.name, nw).padEnd(nw)) + "  " + row.value.padStart(vw);
             const owner = row.owner ? labelRun(clip(row.owner, ow).padStart(ow)) : "";
 
             lines.push(owner !== "" ? spreadCells(left, owner, floor) : left);
@@ -816,7 +835,8 @@ QtObject {
         const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
         const ow = table.ownerWidth || 0;
-        const left = smallMark + headerMark + Yassm.I18n.t("row.pid").padStart(7) + headerEndMark + smallEndMark + "  "
+        const pw = Number(table.pidWidth) || 7;
+        const left = smallMark + headerMark + Yassm.I18n.t("row.pid").padStart(pw) + headerEndMark + smallEndMark + "  "
             + headerMark + Yassm.I18n.t("row.process").padEnd(nw) + headerEndMark + "  "
             + headerMark + String(valueLabel).padStart(vw) + headerEndMark;
         const owner = ow > 0 ? headerMark + Yassm.I18n.t("row.user").padStart(ow) + headerEndMark : "";
@@ -1405,7 +1425,7 @@ QtObject {
                     const empty = Yassm.I18n.t("common.no_io");
                     const blank = "\u00A0";
 
-                    lines.push(pidField(0) + "  " + smallMark + empty + blank.repeat(Math.max(0, diskTable.nameWidth - empty.length)) + smallEndMark
+                    lines.push(pidField(0, diskTable.pidWidth) + "  " + smallMark + empty + blank.repeat(Math.max(0, diskTable.nameWidth - empty.length)) + smallEndMark
                         + "  " + blank.repeat(diskTable.valueWidth) + "  " + blank.repeat(diskTable.ownerWidth));
                 } else {
                     appendTableRows(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, diskTableFloor);
@@ -2317,7 +2337,7 @@ QtObject {
         }
 
         if (withProcesses && showKernel) {
-            lines.push(boldMark + pidField(0) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+            lines.push(boldMark + pidField(0, table.pidWidth) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
         }
 
         if (withProcesses && ramRows.length > 0) {
@@ -2546,7 +2566,7 @@ QtObject {
             appendTableHeader(lines, table, nameWidth, valueWidth, Yassm.I18n.t("title.cpu"), cpuTableFloor);
 
             if (showKernel) {
-                lines.push(boldMark + pidField(0) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+                lines.push(boldMark + pidField(0, table.pidWidth) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
             }
 
             if (cpuRows.length > 0) {
