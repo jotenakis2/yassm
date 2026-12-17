@@ -1322,6 +1322,7 @@ QtObject {
         let diskNameWidth = diskLabelWidth;
         let diskDeviceWidth = 0;
         const diskRateWidth = 12;
+        const diskBlockWidth = diskRateWidth + 2 + diskRateWidth + 2 + diskBusyWidth;
 
         if (ctx.showExtended) {
             const devices = metrics.diskIoDevices || [];
@@ -1338,7 +1339,7 @@ QtObject {
                 });
             }
 
-            diskDeviceWidth = diskNameWidth + 2 + diskRateWidth + 2 + diskRateWidth + 2 + diskBusyWidth;
+            diskDeviceWidth = diskNameWidth + 1 + diskBlockWidth;
         }
 
         // One target for the disk table, the mount rows and the pressure
@@ -1349,6 +1350,8 @@ QtObject {
             Number(blockWidthChars) || 0,
             diskDeviceWidth
         );
+        const diskTableTarget = Math.max(diskFloor, diskNameWidth + 1 + diskBlockWidth);
+        const diskColumnStart = Math.max(diskNameWidth + 1, Math.floor((diskTableTarget - diskBlockWidth) / 2));
         const mountValueGroup = function (row) {
             const used = row.usedValue + " " + row.unit;
             const total = row.totalValue + " " + row.unit;
@@ -1418,13 +1421,13 @@ QtObject {
 
         if (ctx.showExtended) {
             const diskLine = function (name, read, write, busy) {
-                return labelRun(String(name).padEnd(diskNameWidth)) + "  "
+                return labelRun(String(name).padEnd(diskColumnStart))
                     + String(read).padStart(diskRateWidth) + "  "
                     + String(write).padStart(diskRateWidth) + "  "
                     + String(busy).padStart(diskBusyWidth);
             };
             const diskHeader = headerMark
-                + Yassm.I18n.t("row.disk").padEnd(diskNameWidth) + "  "
+                + Yassm.I18n.t("row.disk").padEnd(diskColumnStart)
                 + "R".padStart(diskRateWidth) + "  "
                 + "W".padStart(diskRateWidth) + "  "
                 + Yassm.I18n.t("row.busy").padStart(diskBusyWidth)

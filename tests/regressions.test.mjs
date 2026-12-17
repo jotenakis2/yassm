@@ -420,6 +420,7 @@ checkFor("NET graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.net")
 checkFor("DISK graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear"');
 checkFor("The disks table closes with a Total row", tooltip, 'diskLine(Yassm.I18n.t("row.total"), Yassm.Format.formatRateField(metrics.diskReadKib), Yassm.Format.formatRateField(metrics.diskWriteKib), "")');
 checkFor("A single disk hides the Total row", tooltip, "if (diskDeviceRows.length !== 1) {");
+checkFor("The disks table columns are centred like pressure", tooltip, "const diskColumnStart = Math.max(diskNameWidth + 1, Math.floor((diskTableTarget - diskBlockWidth) / 2));");
 checkFor("Linear rate graphs snap to the rate ceiling", tooltip, "stateScale = Graph.rateCeiling(peakValue);");
 checkFor("Rate graphs pass the linear flag", tooltip, 'baseline, window, unit === "rate", mirror === true)');
 checkFor("Graphs carry the window peak", tooltip, "out.peakValue = peak;");
@@ -620,7 +621,7 @@ checkFor("Unknown disks request a status probe", metrics, "metrics.requestDiskPr
 checkFor("Disk busy uses io_ticks over elapsed time", metrics, "100 * (current[name].ioMs - before.ioMs) / elapsedMs");
 checkFor("Extended DISK lists per-disk rows", tooltip, 'Yassm.I18n.t("head.disks")');
 checkFor("Per-disk rows show busy percent", tooltip, 'Yassm.I18n.t("row.busy").padStart(diskBusyWidth)');
-checkFor("The disks table has a column header", tooltip, 'Yassm.I18n.t("row.disk").padEnd(diskNameWidth) + "  "');
+checkFor("The disks table has a column header", tooltip, 'Yassm.I18n.t("row.disk").padEnd(diskColumnStart)');
 checkFor("The disks table shows an R W header", tooltip, '"R".padStart(diskRateWidth) + "  "\n                + "W".padStart(diskRateWidth)');
 checkFor("The disk-io script prints the effective UID", diskIo, "${pid##*/}\" \"${name}\" \"${r}\" \"${w}\" \"${uid}\"");
 checkFor("The DISK mirror labels writes and reads", tooltip, '["W", "R"]');
