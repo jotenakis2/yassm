@@ -3447,6 +3447,33 @@ BarWidget {
         entry.showSwap = root.showSwap;
         entry.showGpu = root.showGpu;
         entry.showPower = root.showPower;
+        // Normalised values for settings whose getters clamp or migrate a
+        // legacy key. Keeping them in the exported entry gives the import
+        // path a concrete type/default even on a fresh profile.
+        entry.boxBorder = root.boxBorder;
+        entry.boxRadius = root.boxRadius;
+        entry.clickApps = root.copyMap(root.clickApps);
+        entry.coreDisplay = root.coreDisplay;
+        entry.desktopCoreDisplay = root.desktopCoreDisplay;
+        entry.dataModules = root.copyMap(root.dataModules);
+        entry.desktopCorner = String(setting("desktopCorner", "top-right"));
+        entry.desktopDirection = root.desktopDirection;
+        entry.desktopGraphScale = root.desktopGraphScale;
+        entry.desktopMaskAddresses = root.desktopMaskAddresses;
+        entry.desktopOrder = root.desktopOrder.slice();
+        entry.desktopScreen = root.desktopScreenSetting;
+        entry.desktopSensorCount = root.desktopSensorCount;
+        entry.desktopShowGraphs = root.desktopShowGraphs;
+        entry.desktopTitleLogo = root.desktopTitleLogo;
+        entry.desktopTitleText = root.desktopTitleText;
+        entry.desktopWidgets = root.copyMap(root.desktopWidgets);
+        entry.desktopWorkspaces = root.desktopWorkspaceValues.slice();
+        entry.externalPing = root.externalPing;
+        entry.maskAddresses = root.maskAddresses;
+        entry.mounts = root.copyMap(root.mounts);
+        entry.pinButton = root.pinButton;
+        entry.settingsButton = root.settingsButton;
+        entry.wanLookup = root.wanLookup;
         // The module used to be called Battery: read once, then stop writing it.
         delete entry.showBattery;
         entry.showAlerts = root.showAlerts;

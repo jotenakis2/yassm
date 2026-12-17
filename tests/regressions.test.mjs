@@ -339,6 +339,10 @@ checkFor("The import only keeps real click modules", panel, "const key = root.cl
 checkFor("The command dialog names the fixed module label", panel, '"• " + root.clickModuleLabel(id)');
 checkFor("The legacy battery click key maps to power", panel, '"battery" ? "power"');
 checkFor("Import keeps only commands it can show in full", panel, "!root.importCommandAllowed(command)");
+checkFor("Import rejects bidi and invisible format characters", panel, "\\u202A-\\u202E");
+checkFor("Import warns before changing privacy settings", panel, 'settings.import_sensitive_warning');
+checkFor("Import validates desktopOrder as a list", panel, 'desktopOrder: "string"');
+checkFor("SettingsEntry exports normalized boxBorder for import validation", bar, "entry.boxBorder = root.boxBorder;");
 checkFor("At most twelve commands are imported", panel, "Object.keys(commands).length >= 12");
 checkFor("The guard report names the dropped commands", panel, '"settings.import_commands_dropped"');
 checkNotFor("The command list never abbreviates a command", panel, "flat.slice(0, 95)");

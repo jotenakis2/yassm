@@ -312,7 +312,9 @@ PanelWindow {
         packagesDisplay: ["total", "updates"],
         desktopPackagesDisplay: ["total", "updates"],
         desktopDirection: ["vertical", "horizontal"],
-        desktopCorner: ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"]
+        desktopCorner: ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"],
+        pinButton: ["middle", "right", "left", "double"],
+        settingsButton: ["right", "left", "double"]
     })
     readonly property var importMaps: ({
         extendedModules: "bool",
@@ -330,8 +332,13 @@ PanelWindow {
     readonly property var importLists: ({
         moduleOrder: "string",
         hiddenSensors: "string",
+        desktopOrder: "string",
         desktopWorkspaces: "workspace"
     })
+    readonly property var importSensitiveKeys: [
+        "wanLookup", "externalPing", "recordingEnabled", "recordingDays",
+        "recordingMaxMb", "maskAddresses", "desktopMaskAddresses"
+    ]
 
     function importSafeKey(key) {
         return String(key) !== "__proto__" && String(key) !== "constructor" && String(key) !== "prototype";
@@ -347,12 +354,11 @@ PanelWindow {
             return false;
         }
 
-        for (let i = 0; i < text.length; i += 1) {
-            const code = text.charCodeAt(i);
-
-            if (code < 32 || code === 127) {
-                return false;
-            }
+        // Reject C0/C1 controls, bidi controls, line/paragraph separators and
+        // other invisible format characters: the consent dialog must show the
+        // exact command the user is about to allow.
+        if (/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2028\u2029\u2060-\u206F\uFEFF\uFFF9-\uFFFB]/.test(text)) {
+            return false;
         }
 
         return true;
@@ -453,7 +459,7 @@ PanelWindow {
         }
 
         const kind = root.importLists[key] || "string";
-        const limit = key === "hiddenSensors" ? 512 : (key === "moduleOrder" ? 64 : 10);
+        const limit = key === "hiddenSensors" ? 512 : (key === "moduleOrder" || key === "desktopOrder" ? 64 : 10);
         const out = [];
 
         for (let i = 0; i < value.length; i++) {
@@ -921,6 +927,14 @@ PanelWindow {
             text += "\n\n" + guards;
         }
 
+        const sensitive = root.importSensitiveKeys.filter(function (key) {
+            return Object.prototype.hasOwnProperty.call(apply, key);
+        });
+
+        if (sensitive.length > 0) {
+            text += "\n\n" + Yassm.I18n.tf("settings.import_sensitive_warning", [sensitive.join(", ")]);
+        }
+
         if (commandCount > 0) {
             text += "\n\n" + Yassm.I18n.tf("settings.import_commands_warning", [commandCount]) + "\n" + root.commandListText(commands);
         }
@@ -964,7 +978,12 @@ PanelWindow {
                 continue;
             }
 
-            host.updateSetting(key, pending.apply[key]);
+            if (key === "sectionRuleStyle" && typeof host.setSectionRuleStyle === "function") {
+                host.setSectionRuleStyle(pending.apply[key]);
+            } else {
+                host.updateSetting(key, pending.apply[key]);
+            }
+
             count += 1;
         }
 
