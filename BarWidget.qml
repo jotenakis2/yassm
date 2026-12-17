@@ -1094,6 +1094,11 @@ BarWidget {
         root.tooltipFrozen = null;
         root.tooltipFrozenTitleValue = "";
         root.tooltipFrozenTitleIcon = "";
+        // A pending PID inspection belongs to the frozen tooltip: cancel it
+        // when the user closes, unpins or leaves the tooltip before the
+        // helper answers, otherwise the modal would pop up on its own.
+        root.pidInspectPending = false;
+        root.pidGroupInspectPending = false;
     }
 
     function toggleTooltipPause() {
@@ -1211,6 +1216,8 @@ BarWidget {
         root.pidDialogError = "";
         root.pidDialogMembers = [];
         root.pidDialogPids = [valuePid];
+        root.pidInspectPending = true;
+        root.pidGroupInspectPending = false;
         pidInspectProcess.targetPid = valuePid;
         pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", valuePid];
         pidInspectProcess.running = true;
@@ -1299,12 +1306,16 @@ BarWidget {
         });
 
         if (pids.length === 0) {
+            root.pidInspectPending = false;
+            root.pidGroupInspectPending = false;
             root.pidDialogCommand = Yassm.I18n.t("pid_dialog.unavailable");
             root.pidDialogError = Yassm.I18n.t("pid_dialog.gone");
             root.showPidDialog();
             return;
         }
 
+        root.pidInspectPending = false;
+        root.pidGroupInspectPending = true;
         const command = ["timeout", "5", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect-group"];
 
         for (let i = 0; i < pids.length; i++) {
@@ -1317,10 +1328,11 @@ BarWidget {
     }
 
     function applyPidGroupInspect(action, raw) {
-        if (action !== pidGroupInspectProcess.targetAction) {
+        if (!root.pidGroupInspectPending || action !== pidGroupInspectProcess.targetAction) {
             return;
         }
 
+        root.pidGroupInspectPending = false;
         let data = null;
 
         try {
@@ -1399,10 +1411,11 @@ BarWidget {
     }
 
     function applyPidInspect(pid, raw) {
-        if (pid !== root.pidDialogPid) {
+        if (!root.pidInspectPending || pid !== root.pidDialogPid) {
             return;
         }
 
+        root.pidInspectPending = false;
         let data = null;
 
         try {
@@ -1771,6 +1784,8 @@ BarWidget {
     property string tooltipFrozenTitleValue: ""
     property string tooltipFrozenTitleIcon: ""
     property bool pidDialogOpen: false
+    property bool pidInspectPending: false
+    property bool pidGroupInspectPending: false
     property bool pidDialogMulti: false
     property string pidDialogPid: ""
     property string pidDialogName: ""
