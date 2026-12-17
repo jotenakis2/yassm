@@ -126,7 +126,7 @@ fi
 
 # The history snapshot arrives on stdin; the argument form stays accepted so a
 # shell still running the previous caller keeps saving while the tree updates.
-history_tmp=$(mktemp -d "${TMPDIR:-/tmp}/yassm-history.XXXXXX")
+history_tmp=$(mktemp -d -- "${TMPDIR:-/tmp}/yassm-history.XXXXXX")
 
 printf '%s' '{"savedAt":1,"probe":true}' | XDG_STATE_HOME="${history_tmp}" bash scripts/save-history.sh \
 	|| fail "save-history.sh refused a stdin payload"
@@ -142,7 +142,7 @@ rm -rf -- "${history_tmp}"
 
 # Settings transfer: export is atomic and private, import refuses a link or an
 # oversized file.
-settings_tmp=$(mktemp -d "${TMPDIR:-/tmp}/yassm-settings.XXXXXX")
+settings_tmp=$(mktemp -d -- "${TMPDIR:-/tmp}/yassm-settings.XXXXXX")
 
 printf '%s' '{"plugin":"probe","format":1,"settings":{"refreshInterval":2}}' >"${settings_tmp}/in.json"
 printf '%s' '{"probe":true}' | bash scripts/settings-export.sh "${settings_tmp}/out.json" \
@@ -171,7 +171,7 @@ rm -rf -- "${settings_tmp}"
 
 # Installation date: a truncated log must not become the install fingerprint,
 # while an intact log keeps its first transaction.
-age_tmp=$(mktemp -d "${TMPDIR:-/tmp}/yassm-age.XXXXXX")
+age_tmp=$(mktemp -d -- "${TMPDIR:-/tmp}/yassm-age.XXXXXX")
 
 printf '%s\n' '[2026-12-01T10:00:00+0000] [ALPM] upgraded foo' >"${age_tmp}/truncated.log"
 birth=$(date -d '2026-11-02 06:50:40' +%s)
@@ -209,7 +209,7 @@ fi
 # qmllint resolves `import qs.Commons` as <root>/qs/Commons; Omarchy installs
 # them as <root>/Commons. Mirror the expected layout in a temporary root so the
 # Omarchy API is actually type-checked.
-qml_root=$(mktemp -d "${TMPDIR:-/tmp}/yassm-qml.XXXXXX")
+qml_root=$(mktemp -d -- "${TMPDIR:-/tmp}/yassm-qml.XXXXXX")
 trap 'rm -rf "$qml_root"' EXIT
 
 mkdir -p "${qml_root}/qs"

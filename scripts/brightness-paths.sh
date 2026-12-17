@@ -19,23 +19,28 @@ emit() {
 	local top="${dir}/max_brightness"
 	local maximum
 
-	[[ -r ${brightness} && -r ${top} ]] || return 0
-	IFS= read -r maximum <"${top}" || return 0
-	[[ ${maximum} =~ ^[0-9]+$ ]] || return 0
-	(( maximum > 0 )) || return 0
+	[[ -r ${brightness} && -r ${top} ]] || return 1
+	IFS= read -r maximum <"${top}" || return 1
+	[[ ${maximum} =~ ^[0-9]+$ ]] || return 1
+	(( maximum > 0 )) || return 1
 
 	printf '%s\t%s\t%s\n' "${key}" "${brightness}" "${top}"
 }
 
-# The first backlight device is the internal panel; /sys/class/backlight holds
-# an extra firmware duplicate on some laptops, but both describe the same light.
+# The first usable backlight device is the internal panel; /sys/class/backlight
+# holds an extra firmware duplicate on some laptops, but both describe the same
+# light. The predicate failure just means "try the next device".
 for dir in /sys/class/backlight/*/; do
-	emit screen "${dir%/}"
-	break
+	# shellcheck disable=SC2310 # emit is a pure predicate here; failure means next device
+	if emit screen "${dir%/}"; then
+		break
+	fi
 done
 
 # The keyboard LED is named kbd_backlight or <vendor>::kbd_backlight.
 for dir in /sys/class/leds/*kbd*backlight*/; do
-	emit keyboard "${dir%/}"
-	break
+	# shellcheck disable=SC2310 # emit is a pure predicate here; failure means next device
+	if emit keyboard "${dir%/}"; then
+		break
+	fi
 done

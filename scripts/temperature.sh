@@ -20,7 +20,10 @@ sensor_label() {
 		if [[ -r ${label_file} ]]; then
 			IFS= read -r label <"${label_file}" || true
 			if [[ -n ${label} && ${label} != "temp" ]]; then
-				printf '%s\n' "${label}"
+				label=${label//$'\t'/ }
+				label=${label//$'\r'/ }
+				label=${label//$'\n'/ }
+				printf '%s\n' "${label:0:128}"
 				return
 			fi
 		fi
@@ -37,7 +40,10 @@ sensor_label() {
 		if [[ -r ${label_file} ]]; then
 			IFS= read -r label <"${label_file}" || true
 			if [[ -n ${label} ]]; then
-				printf '%s\n' "${label}"
+				label=${label//$'\t'/ }
+				label=${label//$'\r'/ }
+				label=${label//$'\n'/ }
+				printf '%s\n' "${label:0:128}"
 				return
 			fi
 		fi
@@ -63,6 +69,15 @@ normalize_raw() {
 	fi
 }
 
+clean_label() {
+	local value=$1
+
+	value=${value//$'\t'/ }
+	value=${value//$'\r'/ }
+	value=${value//$'\n'/ }
+	printf '%s' "${value:0:128}"
+}
+
 # hwmon devices and thermal zones frequently expose the same physical sensor
 # (for example macsmc-battery). Collect the hwmon device names and readings
 # first, then skip a thermal zone that carries the same label or that reads the
@@ -81,11 +96,12 @@ for path in /sys/class/hwmon/hwmon*/temp*_input; do
 	[[ -r ${path} ]] || continue
 
 	read -r raw <"${path}" || continue
-	[[ ${raw} =~ ^-?[0-9]+$ ]] || continue
+	[[ ${raw} =~ ^-?[0-9]{1,7}$ ]] || continue
 	raw=$(normalize_raw "${raw}")
 
 	if (( raw != 0 && raw > -200000 && raw < 200000 )); then
 		label=$(sensor_label "${path}")
+		label=$(clean_label "${label}")
 		# The third field is the sysfs path relative to /sys/class: the
 		# settings key is that path plus the label, so two devices that share
 		# a label (and would otherwise collide) stay distinct.
@@ -125,11 +141,12 @@ for path in /sys/class/thermal/thermal_zone*/temp; do
 	[[ -r ${path} ]] || continue
 
 	read -r raw <"${path}" || continue
-	[[ ${raw} =~ ^-?[0-9]+$ ]] || continue
+	[[ ${raw} =~ ^-?[0-9]{1,7}$ ]] || continue
 	raw=$(normalize_raw "${raw}")
 
 	if (( raw != 0 && raw > -200000 && raw < 200000 )); then
 		label=$(sensor_label "${path}")
+		label=$(clean_label "${label}")
 		if [[ -n ${hwmon_keys[${label}]:-} ]]; then
 			continue
 		fi
@@ -169,7 +186,7 @@ for path in /sys/class/hwmon/hwmon*/fan*_input; do
 	[[ -r ${path} ]] || continue
 
 	read -r rpm <"${path}" || continue
-	[[ ${rpm} =~ ^[0-9]+$ ]] || continue
+	[[ ${rpm} =~ ^[0-9]{1,9}$ ]] || continue
 
 	label_file="${path%_input}_label"
 	label=""
@@ -187,5 +204,6 @@ for path in /sys/class/hwmon/hwmon*/fan*_input; do
 		label=${label%_input}
 	fi
 
+	label=$(clean_label "${label}")
 	printf 'fan\t%d\t%s\t%s\n' "${rpm}" "${label}" "${path#/sys/class/}"
 done

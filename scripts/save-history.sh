@@ -56,7 +56,7 @@ if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
 	exit 1
 fi
 
-tmp=$(mktemp "${state_dir}/history.XXXXXX")
+tmp=$(mktemp -- "${state_dir}/history.XXXXXX")
 trap 'rm -f -- "${tmp}"' EXIT
 
 printf '%s' "${payload}" >"${tmp}"

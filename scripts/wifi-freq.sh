@@ -10,13 +10,15 @@ set -euo pipefail
 # everywhere and nmcli lists the frequency of the network in use.
 
 iface=${1:-}
-[[ -n ${iface} ]] || exit 0
+[[ ${iface} =~ ^[A-Za-z0-9_.-]{1,15}$ && ${iface} != -* ]] || exit 0
 
 if command -v iw >/dev/null 2>&1; then
 	link=$(iw dev "${iface}" link 2>/dev/null || true)
 
 	freq=$(awk '/^[[:space:]]*freq:/ { printf "%d\n", $2; exit }' <<<"${link}")
-	ssid=$(sed -n 's/^[[:space:]]*SSID: //p' <<<"${link}" | head -n 1)
+	# An SSID is an arbitrary byte string from a nearby access point: strip
+	# controls and newlines so it cannot forge another key/value line.
+	ssid=$(sed -n 's/^[[:space:]]*SSID: //p' <<<"${link}" | head -n 1 | tr -d '\000-\037\177' | cut -c1-128)
 	signal=$(awk '/^[[:space:]]*signal:/ { printf "%d\n", $2; exit }' <<<"${link}")
 	printed=false
 

@@ -39,7 +39,7 @@ format_date() {
 keep_stamp() {
 	local value=$1
 
-	[[ ${value} =~ ^[0-9]+$ ]] || return 0
+	[[ ${value} =~ ^[0-9]{1,12}$ ]] || return 0
 	((value > floor && value < ceiling)) || return 0
 	printf '%s\n' "${value}"
 }

@@ -67,7 +67,7 @@ write)
 		exit 1
 	fi
 
-	tmp=$(mktemp "${state_dir}/.net-session.XXXXXX")
+	tmp=$(mktemp -- "${state_dir}/.net-session.XXXXXX")
 	trap 'rm -f -- "${tmp}"' EXIT
 
 	printf '%s %s %s\n' "${boot_id}" "${rx}" "${tx}" >"${tmp}"

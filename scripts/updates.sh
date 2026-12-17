@@ -28,7 +28,7 @@ if command -v checkupdates >/dev/null 2>&1; then
 	# 0: listings on stdout, 2: nothing to upgrade, anything else (mirror
 	# unreachable, blocked lock): the answer is unknown, not zero.
 	pacman_status=0
-	pacman_listing=$(timeout 60 checkupdates --nocolor 2>/dev/null) || pacman_status=$?
+	pacman_listing=$(timeout --kill-after=2 60 checkupdates --nocolor 2>/dev/null) || pacman_status=$?
 
 	if ((pacman_status == 0)); then
 		pacman_count=$(count_lines "${pacman_listing}")
@@ -43,25 +43,40 @@ if command -v checkupdates >/dev/null 2>&1; then
 	fi
 elif command -v pacman >/dev/null 2>&1; then
 	# Local database only: it answers what the last real sync brought.
-	pacman_listing=$(pacman -Qu 2>/dev/null || true)
-	pacman_count=$(count_lines "${pacman_listing}")
-	printf 'pacman\t%s\n' "${pacman_count}"
-	awk 'NF >= 1 && seen < 200 { print "pacman_name\t" $1; seen++ }' <<<"${pacman_listing}"
+	pacman_status=0
+	pacman_listing=$(timeout --kill-after=2 60 pacman -Qu 2>/dev/null) || pacman_status=$?
+	if ((pacman_status != 0)); then
+		printf 'pacman\t-1\n'
+	else
+		pacman_count=$(count_lines "${pacman_listing}")
+		printf 'pacman\t%s\n' "${pacman_count}"
+		awk 'NF >= 1 && seen < 200 { print "pacman_name\t" $1; seen++ }' <<<"${pacman_listing}"
+	fi
 else
 	printf 'pacman\t-1\n'
 fi
 
 if command -v flatpak >/dev/null 2>&1; then
 	flatpak_updates=0
+	flatpak_failed=0
 
 	for scope in --user --system; do
-		listing=$(flatpak remote-ls --updates "${scope}" --columns=application 2>/dev/null || true)
+		scope_status=0
+		listing=$(timeout --kill-after=2 30 flatpak remote-ls --updates "${scope}" --columns=application 2>/dev/null) || scope_status=$?
+		if ((scope_status != 0)); then
+			flatpak_failed=1
+			continue
+		fi
 		count=$(count_lines "${listing}")
 		flatpak_updates=$((flatpak_updates + count))
 		awk 'NF >= 1 && seen < 200 { print "flatpak_name\t" $1; seen++ }' <<<"${listing}"
 	done
 
-	printf 'flatpak\t%s\n' "${flatpak_updates}"
+	if ((flatpak_failed == 1)); then
+		printf 'flatpak\t-1\n'
+	else
+		printf 'flatpak\t%s\n' "${flatpak_updates}"
+	fi
 else
 	printf 'flatpak\t-1\n'
 fi
@@ -69,9 +84,10 @@ fi
 if command -v mise >/dev/null 2>&1; then
 	# The first call after a boot refreshes the registries: bound it generously
 	# enough that a cold cache still answers, without letting it run away.
-	mise_json=$(timeout 30 mise outdated --json 2>/dev/null || true)
+	mise_status=0
+	mise_json=$(timeout --kill-after=2 30 mise outdated --json 2>/dev/null) || mise_status=$?
 
-	if [[ -z ${mise_json} ]]; then
+	if ((mise_status != 0)) || [[ -z ${mise_json} ]]; then
 		printf 'mise\t-1\n'
 	else
 		# One top-level key per outdated tool; the nested fields are indented

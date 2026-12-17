@@ -31,12 +31,31 @@ count_lines() {
 }
 
 if command -v pacman >/dev/null 2>&1; then
-	explicit=$(count_lines "$(pacman -Qe 2>/dev/null || true)")
-	total=$(count_lines "$(pacman -Q 2>/dev/null || true)")
-	foreign=$(count_lines "$(pacman -Qm 2>/dev/null || true)")
-	printf 'pacman_explicit\t%s\n' "${explicit}"
-	printf 'pacman_total\t%s\n' "${total}"
-	printf 'pacman_foreign\t%s\n' "${foreign}"
+	explicit_status=0
+	total_status=0
+	foreign_status=0
+	explicit_listing=$(timeout --kill-after=2 10 pacman -Qe 2>/dev/null) || explicit_status=$?
+	total_listing=$(timeout --kill-after=2 10 pacman -Q 2>/dev/null) || total_status=$?
+	foreign_listing=$(timeout --kill-after=2 10 pacman -Qm 2>/dev/null) || foreign_status=$?
+
+	if ((explicit_status == 0)); then
+		explicit_count=$(count_lines "${explicit_listing}")
+		printf 'pacman_explicit\t%s\n' "${explicit_count}"
+	else
+		printf 'pacman_explicit\t-1\n'
+	fi
+	if ((total_status == 0)); then
+		total_count=$(count_lines "${total_listing}")
+		printf 'pacman_total\t%s\n' "${total_count}"
+	else
+		printf 'pacman_total\t-1\n'
+	fi
+	if ((foreign_status == 0)); then
+		foreign_count=$(count_lines "${foreign_listing}")
+		printf 'pacman_foreign\t%s\n' "${foreign_count}"
+	else
+		printf 'pacman_foreign\t-1\n'
+	fi
 else
 	printf 'pacman_explicit\t-1\n'
 	printf 'pacman_total\t-1\n'
@@ -44,18 +63,36 @@ else
 fi
 
 if command -v flatpak >/dev/null 2>&1; then
-	flatpak_user=$(count_lines "$(flatpak list --user --columns=application 2>/dev/null || true)")
-	flatpak_system=$(count_lines "$(flatpak list --system --columns=application 2>/dev/null || true)")
-	printf 'flatpak_user\t%s\n' "${flatpak_user}"
-	printf 'flatpak_system\t%s\n' "${flatpak_system}"
+	flatpak_user_status=0
+	flatpak_system_status=0
+	flatpak_user_listing=$(timeout --kill-after=2 10 flatpak list --user --columns=application 2>/dev/null) || flatpak_user_status=$?
+	flatpak_system_listing=$(timeout --kill-after=2 10 flatpak list --system --columns=application 2>/dev/null) || flatpak_system_status=$?
+
+	if ((flatpak_user_status == 0)); then
+		flatpak_user_count=$(count_lines "${flatpak_user_listing}")
+		printf 'flatpak_user\t%s\n' "${flatpak_user_count}"
+	else
+		printf 'flatpak_user\t-1\n'
+	fi
+	if ((flatpak_system_status == 0)); then
+		flatpak_system_count=$(count_lines "${flatpak_system_listing}")
+		printf 'flatpak_system\t%s\n' "${flatpak_system_count}"
+	else
+		printf 'flatpak_system\t-1\n'
+	fi
 else
 	printf 'flatpak_user\t-1\n'
 	printf 'flatpak_system\t-1\n'
 fi
 
 if command -v mise >/dev/null 2>&1; then
-	mise_listing=$(mise ls --global 2>/dev/null || true)
-	mise_counts=$(awk '
+	mise_status=0
+	mise_listing=$(timeout --kill-after=2 10 mise ls --global 2>/dev/null) || mise_status=$?
+	if ((mise_status != 0)); then
+		printf 'mise_user\t-1\n'
+		printf 'mise_system\t-1\n'
+	else
+		mise_counts=$(awk '
 		# "<tool> <version> [<source> [<requested>]]": a tool counts once, and
 		# it counts as system when any of its entries is declared by a file
 		# under /etc.
@@ -88,18 +125,24 @@ if command -v mise >/dev/null 2>&1; then
 
 			print user + 0, sys + 0
 		}
-	' <<<"${mise_listing}")
-	read -r mise_user mise_system <<<"${mise_counts:-0 0}"
-	printf 'mise_user\t%s\n' "${mise_user:-0}"
-	printf 'mise_system\t%s\n' "${mise_system:-0}"
+		' <<<"${mise_listing}")
+		read -r mise_user mise_system <<<"${mise_counts:-0 0}"
+		printf 'mise_user\t%s\n' "${mise_user:-0}"
+		printf 'mise_system\t%s\n' "${mise_system:-0}"
+	fi
 else
 	printf 'mise_user\t-1\n'
 	printf 'mise_system\t-1\n'
 fi
 
 if command -v omarchy >/dev/null 2>&1; then
-	plugin_listing=$(omarchy plugin list 2>/dev/null || true)
-	plugin_counts=$(awk '
+	plugin_status=0
+	plugin_listing=$(timeout --kill-after=2 10 omarchy plugin list 2>/dev/null) || plugin_status=$?
+	if ((plugin_status != 0)); then
+		printf 'omarchy_plugins_enabled\t-1\n'
+		printf 'omarchy_plugins_total\t-1\n'
+	else
+		plugin_counts=$(awk '
 		# First-party plugins ship with Omarchy; only the local ones the
 		# user added count. Columns: ID STATE SOURCE KINDS NAME, the name
 		# may contain spaces.
@@ -114,10 +157,11 @@ if command -v omarchy >/dev/null 2>&1; then
 		END {
 			print enabled + 0, total + 0
 		}
-	' <<<"${plugin_listing}")
-	read -r plugins_enabled plugins_total <<<"${plugin_counts:-0 0}"
-	printf 'omarchy_plugins_enabled\t%s\n' "${plugins_enabled:-0}"
-	printf 'omarchy_plugins_total\t%s\n' "${plugins_total:-0}"
+		' <<<"${plugin_listing}")
+		read -r plugins_enabled plugins_total <<<"${plugin_counts:-0 0}"
+		printf 'omarchy_plugins_enabled\t%s\n' "${plugins_enabled:-0}"
+		printf 'omarchy_plugins_total\t%s\n' "${plugins_total:-0}"
+	fi
 else
 	printf 'omarchy_plugins_enabled\t-1\n'
 	printf 'omarchy_plugins_total\t-1\n'

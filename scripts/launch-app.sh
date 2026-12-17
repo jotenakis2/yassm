@@ -23,14 +23,53 @@ done
 
 [[ -n ${file} ]] || exit 1
 
-exec_line=$(grep -m1 '^Exec=' "${file}" | cut -d= -f2- | cut -c -4096 || true)
-terminal=$(grep -m1 '^Terminal=' "${file}" | cut -d= -f2- | cut -c -16 || true)
+# Only the [Desktop Entry] group defines the launch; Exec= inside a
+# [Desktop Action ...] group is not what gtk-launch runs.
+exec_line=$(awk '
+	/^\[/ { main = ($0 == "[Desktop Entry]"); next }
+	main && /^Exec=/ { sub(/^Exec=/, ""); print; exit }
+' "${file}" | cut -c -4096 || true)
+terminal=$(awk '
+	/^\[/ { main = ($0 == "[Desktop Entry]"); next }
+	main && /^Terminal=/ { sub(/^Terminal=/, ""); print; exit }
+' "${file}" | cut -c -16 || true)
 
-# Field codes (%f, %F, %U, …) only mean something to a file manager.
-command=$(printf '%s' "${exec_line}" | sed -E 's/ ?%[a-zA-Z]//g')
+if [[ ${terminal} == "true" && -n ${exec_line} ]]; then
+	# Parse quoting and %% / field codes per the Desktop Entry rules; output
+	# NUL-separated argv so spaces inside quoted arguments stay intact.
+	# shellcheck disable=SC2312 # parse failure is handled by the empty-array check below
+	mapfile -d '' -t words < <(python3 -I - "${exec_line}" <<'PY'
+import shlex
+import sys
 
-if [[ ${terminal} == "true" && -n ${command} ]]; then
-	read -r -a words <<<"${command}"
+try:
+    tokens = shlex.split(sys.argv[1], posix=True)
+except ValueError:
+    sys.exit(1)
+
+out = []
+for token in tokens:
+    result = []
+    i = 0
+    while i < len(token):
+        if token[i] == "%" and i + 1 < len(token):
+            nxt = token[i + 1]
+            if nxt == "%":
+                result.append("%")
+                i += 2
+                continue
+            if nxt.isalpha():
+                i += 2
+                continue
+        result.append(token[i])
+        i += 1
+    if result:
+        out.append("".join(result))
+
+sys.stdout.write("\0".join(out) + ("\0" if out else ""))
+PY
+	)
+	((${#words[@]} > 0)) || exit 1
 	exec omarchy-launch-tui "${words[@]}"
 fi
 

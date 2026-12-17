@@ -70,7 +70,7 @@ write)
 		exit 1
 	fi
 
-	tmp=$(mktemp "${state_dir}/.power.XXXXXX")
+	tmp=$(mktemp -- "${state_dir}/.power.XXXXXX")
 	trap 'rm -f -- "${tmp}"' EXIT
 
 	printf 'boot %s\nplugged %s\nplugged_since %s\ncharging_since %s\n' \

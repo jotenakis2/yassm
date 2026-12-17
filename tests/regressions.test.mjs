@@ -988,7 +988,7 @@ checkFor("The upgrade timer waits an hour", metrics, "readonly property int upda
 checkFor("The pacman count refreshes against the mirrors", updatesScript, "checkupdates --nocolor");
 checkFor("A failed check is unknown, not zero", updatesScript, "printf 'pacman\\t-1\\n'");
 checkFor("Flatpak counts both installations", updatesScript, "for scope in --user --system; do");
-checkFor("The mise check is bounded", updatesScript, "timeout 30 mise outdated --json");
+checkFor("The mise check is bounded", updatesScript, "timeout --kill-after=2 30 mise outdated --json");
 checkFor("Pacman names come from the same listing", updatesScript, 'print "pacman_name\\t" $1');
 checkFor("Flatpak names come from the same listing", updatesScript, 'print "flatpak_name\\t" $1');
 checkFor("Mise names come from the same JSON", updatesScript, 'print "mise_name\\t" $2');

@@ -39,7 +39,7 @@ if [[ -z ${payload} ]] || ((${#payload} > limit)); then
 fi
 
 umask 077
-tmp=$(mktemp "${dir}/.yassm-settings.XXXXXX")
+tmp=$(mktemp -- "${dir}/.yassm-settings.XXXXXX")
 trap 'rm -f -- "${tmp}"' EXIT
 
 printf '%s' "${payload}" >"${tmp}"

@@ -84,7 +84,7 @@ printf '%s\t%s\t%s\n' "${now}" "${key}" "${label}" \
 # Rotate through an exclusively created file next to the log: there is no fixed
 # temporary name to pre-plant, and the rename replaces the log itself instead
 # of following it.
-tmp=$(mktemp "${state_dir}/.alerts.log.XXXXXX")
+tmp=$(mktemp -- "${state_dir}/.alerts.log.XXXXXX")
 trap 'rm -f -- "${tmp}"' EXIT
 
 # Cap the read before parsing: the tail only ever sees the last 256 KiB, so
