@@ -832,6 +832,9 @@ checkFor("Desktop LOAD passes the stats display", bar, "loadStatsDisplay: root.d
 checkFor("The bar LOAD stats style dropdown is wired", panel, 'root.hostWidget.updateSetting("loadStatsDisplay", value);');
 checkFor("The desktop LOAD stats style dropdown is wired", panel, 'root.hostWidget.updateSetting("desktopLoadStatsDisplay", value);');
 checkFor("LOAD stats axis labels are centered on ticks", statsChart, "x: Math.round(position - implicitWidth / 2)");
+checkFor("LOAD stats x axis uses braille ticks", statsChart, 'text: "╵"');
+checkFor("LOAD stats x axis labels the window start", statsChart, 'text: "-" + String(root.minutes) + "m"');
+checkFor("LOAD stats x axis labels zero at the right", statsChart, 'text: "0"');
 checkFor("LOAD stats grid closes its top border", statsChart, "// Top border of the grid above the first row");
 checkFor("LOAD stats values split number and unit", statsChart, "function splitValue(text) {");
 checkFor("LOAD stats numbers use the value role", statsChart, 'root.accentFigures ? Yassm.Roles.color("value", root.surface) : Yassm.Roles.color("label", root.surface)');

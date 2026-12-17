@@ -332,6 +332,8 @@ Item {
         }
     }
 
+    // X axis like the braille graphs: six ticks under the grid lines, with
+    // only the window start (-Nm) and zero labelled at the ends.
     Repeater {
         model: 6
 
@@ -342,11 +344,35 @@ Item {
 
             x: Math.round(position - implicitWidth / 2)
             y: root.topGap + root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
-            text: index === 5 ? "0m" : "-" + String(Math.round((5 - index) * root.minutes / 5)) + "m"
+            text: "╵"
             color: root.axisColor
             font.family: root.fontFamily
             font.pixelSize: Style.font.body
             renderType: Text.NativeRendering
         }
+    }
+
+    Text {
+        id: leftAxisLabel
+
+        x: Math.round(root.plotLeft - root.cellWidth - implicitWidth)
+        y: root.topGap + root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
+        text: "-" + String(root.minutes) + "m"
+        color: root.axisColor
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        renderType: Text.NativeRendering
+    }
+
+    Text {
+        id: rightAxisLabel
+
+        x: Math.round(root.plotLeft + root.plotWidth + root.cellWidth)
+        y: root.topGap + root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
+        text: "0"
+        color: root.axisColor
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.body
+        renderType: Text.NativeRendering
     }
 }
