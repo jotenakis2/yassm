@@ -7142,6 +7142,10 @@ PanelWindow {
                                     return;
                                 }
 
+                                const previous = root.hostWidget.desktopWorkspaceValues.map(function (value) {
+                                    return String(value);
+                                });
+                                const previousAll = previous.indexOf("all") >= 0;
                                 const slots = [];
                                 let all = false;
 
@@ -7155,9 +7159,19 @@ PanelWindow {
                                     }
                                 }
 
-                                // "All" wins over a number; an empty pick and the
-                                // whole set both mean every workspace.
-                                const next = all || slots.length === 0 || slots.length === 10 ? "all" : slots;
+                                // Toggling "all" on selects every workspace; ticking a
+                                // number while "all" is still in the picked array
+                                // (MultiSelect adds to the selection) switches to that
+                                // number instead of letting "all" swallow the click.
+                                let next;
+
+                                if (all && !previousAll) {
+                                    next = "all";
+                                } else if (slots.length === 0 || slots.length === 10) {
+                                    next = "all";
+                                } else {
+                                    next = slots;
+                                }
 
                                 root.hostWidget.updateSetting("desktopWorkspaces", next);
                                 // The picker owns its value after a click; put the

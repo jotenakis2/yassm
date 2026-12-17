@@ -326,6 +326,8 @@ checkFor("The bar widget can reset all settings", bar, "function resetAllSetting
 checkFor("Resetting keeps only the module id", bar, "const entry = { id: root.moduleName };");
 checkFor("The settings reset action calls the bar reset", panel, "root.hostWidget.resetAllSettings();");
 checkFor("The settings reset action asks for confirmation", panel, 'root.askQuestion(Yassm.I18n.t("settings.reset_all_title"), Yassm.I18n.t("settings.reset_all_confirm")');
+checkFor("Ticking a workspace number while all is checked selects that number", panel, 'if (all && !previousAll) {\n                                    next = "all";');
+checkFor("The workspace picker compares with its previous selection", panel, "const previousAll = previous.indexOf(\"all\") >= 0;");
 checkFor("The settings header carries the reset button", panel, 'tooltipText: Yassm.I18n.t("settings.reset_all")');
 checkFor("Settings notices use the themed dialog", panel, 'root.showDialog("info", "YASSM", text);');
 checkFor("Settings errors use the themed dialog", panel, 'root.showDialog("error", "YASSM", text);');
