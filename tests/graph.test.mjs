@@ -13,11 +13,11 @@ const source = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
 const context = vm.createContext({});
 
 vm.runInContext(
-    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints };`,
+    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints, lineSegments };`,
     context,
 );
 
-const { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints } = context.api;
+const { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints, lineSegments } = context.api;
 
 let failures = 0;
 
@@ -195,6 +195,25 @@ console.log("line points");
     const single = linePoints([5], 100, 20, 0.1);
 
     check("a single sample sits at the left", single.length === 1 && single[0].x === 0, true);
+}
+
+console.log("line segments");
+{
+    check("empty series has no segments", lineSegments([], 100, 30).length, 0);
+    const flat = lineSegments(new Array(100).fill(5), 100, 20, 0.1, 10);
+
+    check("segments are capped at the requested count", flat.length <= 10 && flat.length > 0, true);
+    check("a flat line has horizontal segments", flat.every((s) => Math.abs(s.angle) < 0.001), true);
+    check("a flat line has positive length", flat.every((s) => s.length > 0), true);
+
+    const rising = lineSegments([0, 1, 2, 3, 4, 5], 100, 40, 0.1, 5);
+
+    check("a rising line goes up (negative angle)", rising.length > 0 && rising.every((s) => s.angle < 0), true);
+    check("capped at four segments for five sampled points", rising.length, 4);
+
+    const gap = lineSegments([1, null, null, 3], 100, 20, 0.1, 4);
+
+    check("a gap splits the line", gap.length < 3, true);
 }
 
 if (failures > 0) {

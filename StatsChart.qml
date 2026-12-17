@@ -1,16 +1,16 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Shapes
 import qs.Commons
 import "lib" as Yassm
 import "lib/Graph.js" as Graph
 
 // Line chart of the LOAD Stats section: one smooth coloured stroke per kept
 // metric, its own auto-scale, labels on the left, latest minute average on
-// the right and the shared time ruler underneath. Drawn with plain items and
-// QtQuick.Shapes (no Canvas/FBO), keeping the shell renderer happy while the
-// fixed cell geometry keeps every row aligned between samples.
+// the right and the shared time ruler underneath. Strokes are made of plain
+// rotated Rectangles: no Canvas/FBO and no QtQuick.Shapes custom node, so the
+// Quickshell/Mesa renderer stays stable while the fixed cell grid keeps every
+// row aligned between samples.
 Item {
     id: root
 
@@ -63,6 +63,7 @@ Item {
     readonly property real axisHeight: Math.max(18, Math.round(Style.font.body * 1.8))
     readonly property real graphInset: Math.max(5, Math.round(Style.font.body * 0.45))
     readonly property real graphHeight: Math.max(12, rowHeight - graphInset * 2)
+    readonly property int segmentCount: Math.max(12, Math.min(80, Math.round(plotWidth / 5)))
     readonly property color gridColor: Yassm.Roles.color("rule", root.surface)
     readonly property color labelColor: Yassm.Roles.color("label", root.surface)
     readonly property color valueColor: Yassm.Roles.color("title", root.surface)
@@ -92,17 +93,8 @@ Item {
         }
     }
 
-    function linePath(values) {
-        const points = Graph.linePoints(values || [], root.plotWidth, root.graphHeight, 0.12);
-        const path = [];
-
-        for (let i = 0; i < points.length; i++) {
-            if (points[i]) {
-                path.push(Qt.point(points[i].x, points[i].y));
-            }
-        }
-
-        return path;
+    function lineSegments(values) {
+        return Graph.lineSegments(values || [], root.plotWidth, root.graphHeight, 0.12, root.segmentCount);
     }
 
     function endPoint(values) {
@@ -142,7 +134,7 @@ Item {
 
             readonly property var rowData: root.rows[index] || ({})
             readonly property color stroke: root.seriesColor(rowData.color)
-            readonly property var points: root.linePath(rowData.values || [])
+            readonly property var segments: root.lineSegments(rowData.values || [])
             readonly property var end: root.endPoint(rowData.values || [])
 
             x: 0
@@ -158,42 +150,23 @@ Item {
                 color: root.gridColor
             }
 
-            Shape {
-                x: root.plotLeft
-                y: root.graphInset
-                width: root.plotWidth
-                height: root.graphHeight
-                opacity: 0.12
+            Repeater {
+                model: rowItem.segments.length
 
-                ShapePath {
-                    strokeColor: rowItem.stroke
-                    strokeWidth: 5
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
+                Rectangle {
+                    required property int index
 
-                    PathPolyline {
-                        path: rowItem.points
-                    }
-                }
-            }
+                    readonly property var segment: rowItem.segments[index] || ({ x: 0, y: 0, length: 0, angle: 0 })
 
-            Shape {
-                x: root.plotLeft
-                y: root.graphInset
-                width: root.plotWidth
-                height: root.graphHeight
-
-                ShapePath {
-                    strokeColor: rowItem.stroke
-                    strokeWidth: 2
-                    fillColor: "transparent"
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-
-                    PathPolyline {
-                        path: rowItem.points
-                    }
+                    x: root.plotLeft + segment.x
+                    y: root.graphInset + segment.y - height / 2
+                    width: segment.length + 0.8
+                    height: 2
+                    radius: 1
+                    color: rowItem.stroke
+                    rotation: segment.angle
+                    transformOrigin: Item.Left
+                    antialiasing: true
                 }
             }
 
