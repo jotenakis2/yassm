@@ -56,6 +56,10 @@ jobs:
             node "$test"
           done
 
+      - name: Full script contracts and tests
+        run: |
+          YASSM_SKIP_QML_LINT=1 ./check.sh
+
       - name: Manifest and README versions agree
         run: |
           python3 - <<'PY'

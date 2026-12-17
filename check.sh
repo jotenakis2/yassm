@@ -27,7 +27,9 @@ cleanup_tmp() {
 
 trap cleanup_tmp EXIT
 
-omarchy plugin validate .
+if command -v omarchy >/dev/null 2>&1; then
+	omarchy plugin validate .
+fi
 
 for script in check.sh scripts/*.sh; do
 	bash -n "${script}" || fail "bash syntax error in ${script}"
@@ -223,6 +225,11 @@ rm -rf -- "${age_tmp}"
 age_tmp=""
 
 # ---------------------------------------------------------------- qmllint
+if [[ ${YASSM_SKIP_QML_LINT:-0} == 1 ]]; then
+	printf 'qmllint: skipped (YASSM_SKIP_QML_LINT=1)\n'
+	exit 0
+fi
+
 QML_LINT=/usr/lib/qt6/bin/qmllint
 
 if [[ ! -x ${QML_LINT} ]]; then

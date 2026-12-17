@@ -86,6 +86,7 @@ clean_label() {
 # tool — already lists under their own names.
 declare -A hwmon_keys=()
 declare -a hwmon_raws=()
+declare -a hwmon_labels=()
 declare -A seen_links=()
 device_links=()
 # The hwmon side carries the macsmc die clusters: their thermal_zone mirrors
@@ -107,6 +108,7 @@ for path in /sys/class/hwmon/hwmon*/temp*_input; do
 		# a label (and would otherwise collide) stay distinct.
 		printf '%d\t%s\t%s\n' "${raw}" "${label}" "${path#/sys/class/}"
 		hwmon_raws+=("${raw}")
+		hwmon_labels+=("${label}")
 
 		if [[ ${label} =~ ^P[0-9]+-cluster[[:space:]]Tp ]]; then
 			macsmc_die=true
@@ -165,7 +167,12 @@ for path in /sys/class/thermal/thermal_zone*/temp; do
 		# second name. The two interfaces are read milliseconds apart, so
 		# allow one update step (0.2 °C) rather than requiring equality.
 		duplicate=false
-		for known in "${hwmon_raws[@]}"; do
+		for index in "${!hwmon_raws[@]}"; do
+			known=${hwmon_raws[${index}]}
+			# Only a same-label hwmon reading can be a mirror of this zone:
+			# comparing every hwmon value hid unrelated sensors that merely
+			# happened to read the same temperature.
+			[[ ${hwmon_labels[${index}]} == "${label}" ]] || continue
 			delta=$(( raw > known ? raw - known : known - raw ))
 			if (( delta <= 200 )); then
 				duplicate=true
