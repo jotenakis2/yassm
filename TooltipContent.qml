@@ -4332,9 +4332,11 @@ QtObject {
                 const row = rows[index];
                 const name = row.name.length > nameCap ? row.name.slice(0, nameCap - 1) + "…" : row.name;
                 const nameText = typedName ? labelRun(name.padEnd(field)) : name.padEnd(field);
-                const text = nameText + "  " + row.value.padStart(valueField) + " " + unit;
+                const valueText = row.value.padStart(valueField) + " " + unit;
 
-                return isDim(row) ? dimMark + text + dimEndMark : text;
+                // Keep the name as a real label even for a stopped fan: only
+                // the reading recedes, not the label typography.
+                return nameText + "  " + (isDim(row) ? dimMark + valueText + dimEndMark : valueText);
             };
 
             for (let i = 0; i < rows.length; i += 2) {
@@ -4386,9 +4388,10 @@ QtObject {
 
                 for (let i = 0; i < fanRows.length; i++) {
                     const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
-                    const text = spreadCells(labelRun(fanRows[i].name), right, floor);
+                    const rightText = fanRows[i].dim === true ? dimMark + right + dimEndMark : right;
+                    const text = spreadCells(labelRun(fanRows[i].name), rightText, floor);
 
-                    lines.push(fanRows[i].dim === true ? dimMark + text + dimEndMark : text);
+                    lines.push(text);
                 }
             }
         }

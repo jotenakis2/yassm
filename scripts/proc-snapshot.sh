@@ -129,7 +129,7 @@ END {
 	# process name may contain a newline, which would otherwise split one
 	# record across two lines and make the whole snapshot fail.
 	for stat_file in /proc/[0-9]*/stat; do
-		stat_line=$(<"${stat_file}") || stat_line=""
+		{ stat_line=$(<"${stat_file}"); } 2>/dev/null || stat_line=""
 		stat_line=${stat_line//$'\n'/ }
 		stat_line=${stat_line//$'\r'/ }
 		stat_line=${stat_line//$'\t'/ }

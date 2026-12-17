@@ -166,7 +166,8 @@ checkFor("A failed scrape keeps the CPU rows", bar, "if (entries.length === 0) {
 checkFor("The bar NET flag precedes the address", tooltip, '(wanPlain !== "" ? wanPlain + " " : "") + masked(metrics.wanIp)');
 checkFor("The bar NET widths count displayed cells", tooltip, "const padStartCells = function (text, width) {");
 checkFor("Bar sensor rows are two columns", tooltip, "const text = spreadCells(labelRun(tempRows[i].name), right, floor);");
-checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labelRun(fanRows[i].name), right, floor);");
+checkFor("Bar fan rows are two columns", tooltip, "const text = spreadCells(labelRun(fanRows[i].name), rightText, floor);");
+checkFor("Stopped fan readings dim without dimming the label", tooltip, 'nameText + "  " + (isDim(row) ? dimMark + valueText + dimEndMark : valueText)');
 checkFor("Bar sensor values end on the graph edge", tooltip, "return Math.max(linesFloor(lines), graphBlockWidth());");
 checkFor("Graph block width includes the ruler margins", tooltip, "return width > 0 && ctx.showGraphs !== false ? width + rulerMarginChars() : width;");
 checkFor("Load data uses one table", tooltip, "const loadRow = function (label, values, isHeader)");
