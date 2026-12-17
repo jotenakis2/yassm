@@ -2571,12 +2571,15 @@ BarWidget {
         root.processMemory = limitedApps;
         root.processMemoryPids = perPid.slice(0, root.maxProcesses);
         root.processMemoryApps = limitedApps.map(function (entry) {
+            const pids = entry.pids.slice();
+
             return {
                 name: entry.name,
+                pid: pids.length === 1 ? pids[0] : 0,
                 uid: entry.uid,
                 value: entry.value,
-                pids: entry.pids.slice(),
-                multi: true
+                pids: pids,
+                multi: pids.length > 1
             };
         });
         root.applyUserTotals(byUid, true);
@@ -2720,14 +2723,16 @@ BarWidget {
 
         const appEntries = Object.keys(byName).map(function (key) {
             const entry = byName[key];
+            const pids = sortedPids(groupPids[key] || []);
 
             return {
                 name: entry.name,
+                pid: pids.length === 1 ? pids[0] : 0,
                 uid: entry.uid,
                 read: entry.read,
                 write: entry.write,
-                pids: sortedPids(groupPids[key] || []),
-                multi: true
+                pids: pids,
+                multi: pids.length > 1
             };
         });
 
@@ -2962,12 +2967,15 @@ BarWidget {
 
         root.applyUserTotals(byUid, false);
         const limitedApps = entries.slice(0, root.maxProcesses).map(function (entry) {
+            const pids = sortedPids(entry.pids);
+
             return {
                 name: entry.name,
+                pid: pids.length === 1 ? pids[0] : 0,
                 uid: entry.uid,
                 value: entry.value,
-                pids: sortedPids(entry.pids),
-                multi: true
+                pids: pids,
+                multi: pids.length > 1
             };
         });
 

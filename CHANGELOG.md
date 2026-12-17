@@ -13,8 +13,9 @@ the current HEAD; pick a tag to stay on a version.
 - **App process mode.** Settings → Tooltips → Process list gains Per process
   and App. App groups every PID of the same process name and owner across all
   processes before applying Processes shown to the CPU, RAM and DISK tables.
-  In App mode the PID column reads `multi`; clicking it in a frozen tooltip
-  opens the confirmation dialog for every PID of the group, with pidfd-checked
+  In App mode the PID column reads `multi` when several PIDs share the name
+  (a lone PID keeps its number); clicking `multi` in a frozen tooltip opens
+  the confirmation dialog for every PID of the group, with pidfd-checked
   TERM / KILL and copy commands for another user.
 
 ## 2.4.4

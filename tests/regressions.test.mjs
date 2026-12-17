@@ -625,6 +625,8 @@ checkFor("The DISK table follows the process mode", tooltip, 'const diskRows = c
 checkFor("The per-PID CPU rows carry the owner", bar, "uid: entry.uid");
 checkFor("The per-PID RAM rows carry the owner", bar, "uid: Number.isFinite(uid) ? uid : -1");
 checkFor("App rows show multi in the PID column", tooltip, 'smallMark + "multi".padStart(7) + smallEndMark');
+checkFor("Only multi-PID apps show multi", bar, "multi: pids.length > 1");
+checkFor("A single-PID app keeps its PID", bar, "pid: pids.length === 1 ? pids[0] : 0");
 checkFor("App rows carry a hidden action key", tooltip, 'pidActionMark + action + pidActionEndMark');
 checkFor("The PID action marker is hidden from width", tooltip, "if (character === pidActionMark) {");
 checkFor("The tooltip renderer extracts the PID action", view, 'if (character === root.pidActionMark) {');

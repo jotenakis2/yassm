@@ -72,7 +72,12 @@ check("the app sums every PID before the cap", topApp !== undefined && topApp.va
 check("the app carries every member PID", topApp !== undefined && topApp.pids.length === 35
     && topApp.pids.every((pid, index) => pid === workerPids[index]));
 check("the app row is marked multi", topApp !== undefined && topApp.multi === true);
-check("each member gets its own clickable role marker", topApp !== undefined && topApp.pids.every((pid) => Number.isInteger(pid)));
+check("the multi row has no single PID", topApp !== undefined && topApp.pid === 0);
+
+const singleApp = root.processMemoryApps.find((entry) => entry.name === "app0");
+
+check("a single-PID app is not marked multi", singleApp !== undefined && singleApp.multi === false);
+check("a single-PID app keeps its PID", singleApp !== undefined && singleApp.pid === 100);
 
 const perPidTop = root.processMemoryPids[0];
 
