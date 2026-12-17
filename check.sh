@@ -10,6 +10,23 @@ fail() {
 	exit 1
 }
 
+history_tmp=""
+settings_tmp=""
+age_tmp=""
+qml_root=""
+
+cleanup_tmp() {
+	local dir
+
+	for dir in "${history_tmp}" "${settings_tmp}" "${age_tmp}" "${qml_root}"; do
+		if [[ -n ${dir} ]]; then
+			rm -rf -- "${dir}"
+		fi
+	done
+}
+
+trap cleanup_tmp EXIT
+
 omarchy plugin validate .
 
 for script in check.sh scripts/*.sh; do
@@ -26,6 +43,13 @@ if command -v shellcheck >/dev/null 2>&1; then
 
 	if [[ ${shellcheck_version} == *"shell script analysis tool"* ]]; then
 		shellcheck_bin=shellcheck
+		shellcheck_semver=$(printf '%s\n' "${shellcheck_version}" | awk '/^version:/ { print $2; exit }')
+		if [[ ! ${shellcheck_semver} =~ ^([0-9]+)\.([0-9]+) ]]; then
+			fail "cannot read shellcheck version"
+		fi
+		if (( 10#${BASH_REMATCH[1]} == 0 && 10#${BASH_REMATCH[2]} < 11 )); then
+			fail "shellcheck 0.11 or newer is required (found ${shellcheck_semver})"
+		fi
 	else
 		fail "shellcheck is not the real ShellCheck (shuck compat); refusing to run"
 	fi
@@ -135,7 +159,15 @@ XDG_STATE_HOME="${history_tmp}" bash scripts/save-history.sh '{"savedAt":2,"prob
 grep -q '"probe":false' "${history_tmp}/yassm/history.json" \
 	|| fail "save-history.sh did not store the argument payload"
 
+# A symlinked state directory must be refused before any write.
+mkdir -p "${history_tmp}/real-state"
+ln -s "${history_tmp}/real-state" "${history_tmp}/linked-state"
+if printf '%s' '{"savedAt":3,"probe":true}' | XDG_STATE_HOME="${history_tmp}/linked-state" bash scripts/save-history.sh >/dev/null 2>&1; then
+	fail "save-history.sh accepted a linked state directory"
+fi
+
 rm -rf -- "${history_tmp}"
+history_tmp=""
 
 # Settings transfer: export is atomic and private, import refuses a link or an
 # oversized file.
@@ -165,6 +197,7 @@ if bash scripts/settings-import.sh "${settings_tmp}/big.json" >/dev/null 2>&1; t
 fi
 
 rm -rf -- "${settings_tmp}"
+settings_tmp=""
 
 # Installation date: a truncated log must not become the install fingerprint,
 # while an intact log keeps its first transaction.
@@ -187,6 +220,7 @@ age_stamp=$(YASSM_PACMAN_LOG="${age_tmp}/intact.log" YASSM_FS_BIRTH="${birth}" Y
 [[ ${age_stamp} == "${intact_stamp}" ]] || fail "system-age.sh did not keep the intact log date"
 
 rm -rf -- "${age_tmp}"
+age_tmp=""
 
 # ---------------------------------------------------------------- qmllint
 QML_LINT=/usr/lib/qt6/bin/qmllint
@@ -207,7 +241,6 @@ fi
 # them as <root>/Commons. Mirror the expected layout in a temporary root so the
 # Omarchy API is actually type-checked.
 qml_root=$(mktemp -d -- "${TMPDIR:-/tmp}/yassm-qml.XXXXXX")
-trap 'rm -rf "$qml_root"' EXIT
 
 mkdir -p "${qml_root}/qs"
 ln -s /usr/share/omarchy/shell/Commons "${qml_root}/qs/Commons"
@@ -236,8 +269,14 @@ fi
 # anchor group cannot be type-checked. Every warning is expected to fall in
 # those categories; anything else is a real issue and fails the check.
 lint_log=${qml_root}/bar-widget.log
+lint_status=0
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml lib/Roles.qml >"${lint_log}" 2>&1 || true
+	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml lib/Roles.qml >"${lint_log}" 2>&1 || lint_status=$?
+
+if (( lint_status > 1 )); then
+	cat "${lint_log}" >&2
+	fail "qmllint crashed or failed with status ${lint_status}"
+fi
 
 if grep -q '^Error:' "${lint_log}"; then
 	cat "${lint_log}" >&2

@@ -5113,7 +5113,7 @@ Singleton {
     Process {
         id: gpuProcProcess
 
-        command: ["timeout", "3", "/usr/bin/python3", "-I", metrics.gpuProcScriptPath, String(metrics.fastIntervalMs)]
+        command: ["timeout", "5", "/usr/bin/python3", "-I", metrics.gpuProcScriptPath, String(metrics.fastIntervalMs)]
         stdout: StdioCollector {
             id: gpuProcOutput
             waitForEnd: true
