@@ -121,7 +121,9 @@ Idle state (no tooltip), reference machine:
 | **Total** | | | **≈ 135 ms/min** |
 
 ≈ 135 ms of CPU per minute is **0.23 % of one core** (0.019 % of the
-machine). None of these processes stays alive between runs.
+machine). Packages and updates are not part of this idle total: they only run
+while a Packages surface is shown or hovered. None of these processes stays
+alive between runs.
 
 On demand only:
 

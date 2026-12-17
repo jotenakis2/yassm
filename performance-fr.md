@@ -124,7 +124,9 @@ Au repos (aucun tooltip), machine de référence :
 | **Total** | | | **≈ 135 ms/min** |
 
 ≈ 135 ms de CPU par minute, soit **0,23 % d'un cœur** (0,019 % de la machine).
-Aucun de ces processus ne survit entre deux exécutions.
+Les paquets et mises à jour ne font pas partie de ce total au repos : ils ne
+tournent que tant qu’une surface Paquets est affichée ou survolée. Aucun de
+ces processus ne survit entre deux exécutions.
 
 À la demande uniquement :
 
