@@ -2,7 +2,7 @@ name: checks
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 
@@ -43,6 +43,12 @@ jobs:
             grep -rnE '(^|[^.A-Za-z_])Color\.' --include="*.qml" . | grep -v 'Commons\.Color\.' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' >&2
             exit 1
           fi
+
+      - name: Python helper syntax
+        run: |
+          for script in scripts/*.py; do
+            python3 -c 'import ast, pathlib, sys; ast.parse(pathlib.Path(sys.argv[1]).read_text())' "$script"
+          done
 
       - name: Node tests
         run: |

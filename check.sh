@@ -12,7 +12,9 @@ fail() {
 
 omarchy plugin validate .
 
-bash -n check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/disk-devices.sh scripts/record-write.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/brightness-paths.sh scripts/power-state.sh scripts/packages.sh scripts/proc-snapshot.sh scripts/updates.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh
+for script in check.sh scripts/*.sh; do
+	bash -n "${script}" || fail "bash syntax error in ${script}"
+done
 
 # `shellcheck` must be the real ShellCheck: until 2026-11-19 the name was
 # served by shuck's compatibility engine, which omits the optional style rules
@@ -33,35 +35,27 @@ fi
 
 if [[ -n ${shellcheck_bin} ]]; then
 	# Every script must pass all ShellCheck checks, including style ones.
-	"${shellcheck_bin}" --enable=all check.sh scripts/settings-export.sh scripts/settings-import.sh scripts/load-history.sh scripts/wan-lookup.sh scripts/alerts.sh scripts/alerts-log.sh scripts/alerts-view.sh scripts/cpu-freq.sh scripts/deps.sh scripts/detect-gpu.sh scripts/disk-io.sh scripts/disk-devices.sh scripts/record-write.sh scripts/save-history.sh scripts/system-age.sh scripts/command-open.sh scripts/command-view.sh scripts/launch-app.sh scripts/list-apps.sh scripts/net-session.sh scripts/power-rails.sh scripts/brightness-paths.sh scripts/power-state.sh scripts/packages.sh scripts/proc-snapshot.sh scripts/updates.sh scripts/sensors-open.sh scripts/sensors-view.sh scripts/temperature.sh scripts/wifi-freq.sh scripts/open-settings.sh scripts/install-open-settings.sh
+	"${shellcheck_bin}" --enable=all -x -P SCRIPTDIR check.sh scripts/*.sh
 fi
 
 # The graph geometry and the trend are plain functions: node runs the same
 # file the tooltip imports, so the tests cover the shipped code.
 if command -v node >/dev/null 2>&1; then
-	node tests/graph.test.mjs >/dev/null || fail "graph tests failed"
-	node tests/history.test.mjs >/dev/null || fail "history restore tests failed"
-	node tests/stats.test.mjs >/dev/null || fail "stats tests failed"
-	node tests/process-mode.test.mjs >/dev/null || fail "process mode tests failed"
-	node tests/hardening.test.mjs >/dev/null || fail "hardening tests failed"
-	node tests/gpu-detect.test.mjs >/dev/null || fail "gpu detect tests failed"
-	node tests/gpu-multi.test.mjs >/dev/null || fail "gpu multi tests failed"
-	node tests/mounts.test.mjs >/dev/null || fail "mount tests failed"
-	node tests/disk-devices.test.mjs >/dev/null || fail "disk device tests failed"
-	node tests/disk-filter.test.mjs >/dev/null || fail "disk filter tests failed"
-	node tests/power-rapl.test.mjs >/dev/null || fail "power RAPL tests failed"
-	node tests/recorder.test.mjs >/dev/null || fail "recorder tests failed"
-	node tests/net-procs.test.mjs >/dev/null || fail "net process tests failed"
-	node tests/gpu-procs.test.mjs >/dev/null || fail "gpu process tests failed"
-	node tests/block-width.test.mjs >/dev/null || fail "block width tests failed"
-	node tests/sensors.test.mjs >/dev/null || fail "sensor rule tests failed"
-	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"
-	node tests/settings-panel.test.mjs >/dev/null || fail "settings panel visibility test failed"
-	node tests/i18n.test.mjs >/dev/null || fail "i18n table test failed"
-	node tests/pid-action.test.mjs >/dev/null || fail "PID action tests failed"
-	node tests/regressions.test.mjs >/dev/null || fail "regression guards failed"
+	for test in tests/*.test.mjs; do
+		if ! node "${test}" >/dev/null; then
+			printf 'check: %s failed\n' "${test}" >&2
+			exit 1
+		fi
+	done
 else
 	fail "node missing; graph tests cannot run"
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+	for script in scripts/*.py; do
+		python3 -c 'import ast, pathlib, sys; ast.parse(pathlib.Path(sys.argv[1]).read_text())' "${script}" \
+			|| fail "python syntax error in ${script}"
+	done
 fi
 
 proc_snapshot=$(bash scripts/proc-snapshot.sh) || fail "proc-snapshot.sh failed"
@@ -94,14 +88,17 @@ repo_name=$(basename "${PWD}")
 gpu_json=$(./scripts/detect-gpu.sh)
 bash scripts/brightness-paths.sh >/dev/null || fail "brightness-paths.sh failed"
 
-if command -v jq >/dev/null 2>&1; then
-	printf '%s' "${gpu_json}" | jq -e '
-		type == "object"
-		and (.kind | type == "string")
-		and (.path | type == "string")
-		and (.command | type == "string")
-	' >/dev/null || fail "detect-gpu.sh did not return the expected JSON object"
-fi
+printf '%s' "${gpu_json}" | python3 -c '
+import json
+import sys
+
+data = json.load(sys.stdin)
+
+assert isinstance(data, dict)
+assert isinstance(data.get("kind"), str)
+assert isinstance(data.get("path"), str)
+assert isinstance(data.get("command"), str)
+' || fail "detect-gpu.sh did not return the expected JSON object"
 
 # value<TAB>label<TAB>path and fan<TAB>rpm<TAB>label<TAB>path: the panel keys
 # its per-sensor toggles on the path plus the label.
@@ -240,7 +237,7 @@ fi
 # those categories; anything else is a real issue and fails the check.
 lint_log=${qml_root}/bar-widget.log
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml >"${lint_log}" 2>&1 || true
+	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml lib/Roles.qml >"${lint_log}" 2>&1 || true
 
 if grep -q '^Error:' "${lint_log}"; then
 	cat "${lint_log}" >&2
@@ -249,7 +246,7 @@ fi
 
 # Qt 6.12 also reports Quickshell's PanelWindow as an uncreatable type (no
 # qmltypes shipped); the widget warnings stay otherwise unchanged.
-expected='Member "(text|family|body|bodySmall|caption|background|border|controlHeight|controlPaddingX|controlPaddingY|labelGap|hairline|title)" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable'
+expected='Member "(text|family|body|bodySmall|caption|background|border|controlHeight|controlPaddingX|controlPaddingY|labelGap|hairline|title)" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable|Type Roles not declared as singleton in qmldir but using pragma Singleton'
 unexpected=$(grep '^Warning:' "${lint_log}" | grep -vE "${expected}" || true)
 
 if [[ -n ${unexpected} ]]; then
