@@ -943,6 +943,8 @@ checkFor("Every run role is initialised", view, "runPackage: false");
 checkFor("Every run role is updated", view, 'runModel.setProperty(i, "runPackage", next[i].package === true);');
 checkFor("The counts script answers -1 for a missing tool", packagesScript, "printf 'mise_user\\t-1\\n'");
 checkFor("The tooltip shows the pending upgrades", tooltip, 'Yassm.I18n.t("packages.updates")');
+checkFor("The updates section uses the standard section style", tooltip, 'centeredMark + ctx.iconPackageUpdate + " " + updatesLabel');
+checkFor("The updates section has its icon in the bar context", bar, "iconPackageUpdate: root.iconPackageUpdate,");
 checkFor("Desktop exposure comes from the stacks", bar, "readonly property var desktopExposure: {");
 checkFor("Desktop samplers follow what is on screen", bar, "return root.desktopExposure[String(key)] === true;");
 checkFor("Exposure changes resubscribe the samplers", bar, "onDesktopExposureChanged: root.syncMetricsSubscriptions()");

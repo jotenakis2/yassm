@@ -438,6 +438,7 @@ BarWidget {
         iconGhost: root.iconGhost,
         iconUptime: root.iconUptime,
         iconPackage: root.iconPackage,
+        iconPackageUpdate: root.iconPackageUpdate,
         iconFan: root.iconFan,
         iconGraph: root.iconGraph,
         setMountsWidth: function (width) {
@@ -580,6 +581,7 @@ BarWidget {
         iconGhost: root.iconGhost,
         iconUptime: root.iconUptime,
         iconPackage: root.iconPackage,
+        iconPackageUpdate: root.iconPackageUpdate,
         iconFan: root.iconFan,
         iconGraph: root.iconGraph
     })
