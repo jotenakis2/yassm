@@ -3152,6 +3152,7 @@ Singleton {
         const text = String(content || "");
 
         if (text.length === 0 || text.length > 1024 * 1024) {
+            metrics.networkProcRows = [];
             return;
         }
 
@@ -3160,10 +3161,12 @@ Singleton {
         try {
             rows = JSON.parse(text);
         } catch (error) {
+            metrics.networkProcRows = [];
             return;
         }
 
         if (!Array.isArray(rows)) {
+            metrics.networkProcRows = [];
             return;
         }
 
@@ -3187,13 +3190,16 @@ Singleton {
             const sent = Number(row.sent);
             const recv = Number(row.recv);
 
-            if (inode === "" || inode.length > 64 || name === "" || name.length > 512
-                || !Number.isFinite(sent) || sent < 0 || !Number.isFinite(recv) || recv < 0) {
+            if (inode === "" || inode === "0" || inode.length > 64 || name === "" || name.length > 512
+                || !Number.isFinite(sent) || sent < 0 || !Number.isFinite(recv) || recv < 0
+                || Object.prototype.hasOwnProperty.call(current, inode)) {
                 continue;
             }
 
             const uidValue = Number(row.uid);
             const uid = Number.isInteger(uidValue) && uidValue >= 0 ? uidValue : -1;
+            const pidValue = Number(row.pid);
+            const pid = Number.isInteger(pidValue) && pidValue > 0 ? pidValue : 0;
 
             current[inode] = { sent: sent, recv: recv };
             // Same process name under another user stays a separate row so
@@ -3201,13 +3207,22 @@ Singleton {
             const key = name + "\u0000" + String(uid);
             const group = groups[key] || {
                 name: name,
-                pid: Number.isInteger(Number(row.pid)) ? Number(row.pid) : 0,
+                pid: pid,
                 uid: uid,
                 count: 0,
                 connections: 0,
                 rx: 0,
-                tx: 0
+                tx: 0,
+                pids: []
             };
+
+            if (group.pid <= 0 && pid > 0) {
+                group.pid = pid;
+            }
+
+            if (pid > 0 && group.pids.indexOf(pid) < 0) {
+                group.pids.push(pid);
+            }
 
             group.count += 1;
 
@@ -3257,10 +3272,15 @@ Singleton {
         });
 
         metrics.networkProcRows = list.slice(0, 8).map(function (group) {
+            const multi = group.pids.length > 1;
+
             return {
                 name: group.name,
                 pid: group.pid,
                 uid: group.uid,
+                multi: multi,
+                multiCount: group.pids.length,
+                pids: group.pids.slice(0, 64),
                 count: group.count,
                 connections: group.connections,
                 rxKib: group.rx,
@@ -3273,6 +3293,7 @@ Singleton {
         const text = String(content || "");
 
         if (text.length === 0 || text.length > 512 * 1024) {
+            metrics.gpuProcessRows = ({});
             return;
         }
 
@@ -3281,10 +3302,12 @@ Singleton {
         try {
             data = JSON.parse(text);
         } catch (error) {
+            metrics.gpuProcessRows = ({});
             return;
         }
 
         if (!data || typeof data !== "object" || !data.slots || typeof data.slots !== "object") {
+            metrics.gpuProcessRows = ({});
             return;
         }
 
@@ -3315,12 +3338,34 @@ Singleton {
                     continue;
                 }
 
+                const uidValue = Number(row.uid);
+                const pids = [];
+
+                if (Array.isArray(row.pids)) {
+                    for (let j = 0; j < row.pids.length && pids.length < 16; j++) {
+                        const pid = Number(row.pids[j]);
+
+                        if (Number.isInteger(pid) && pid > 0 && pids.indexOf(pid) < 0) {
+                            pids.push(pid);
+                        }
+                    }
+                }
+
+                const pidValue = Number(row.pid);
+                const pid = Number.isInteger(pidValue) && pidValue > 0 ? pidValue : 0;
+
+                if (pid > 0 && pids.indexOf(pid) < 0 && pids.length < 16) {
+                    pids.push(pid);
+                }
+
                 clean.push({
                     name: name,
-                    pid: Number.isInteger(Number(row.pid)) ? Number(row.pid) : 0,
+                    pid: pid,
+                    uid: Number.isInteger(uidValue) && uidValue >= 0 ? uidValue : -1,
                     count: Number.isInteger(Number(row.count)) ? Number(row.count) : 1,
                     util: util,
-                    memKb: memKb
+                    memKb: memKb,
+                    pids: pids
                 });
             }
 

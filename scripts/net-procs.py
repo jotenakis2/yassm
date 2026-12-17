@@ -20,6 +20,7 @@ import sys
 
 PROCESS_LIMIT = 16384
 FD_LIMIT = 4096
+FD_BUDGET = 131072
 SOCKET_LIMIT = 16384
 
 
@@ -83,6 +84,7 @@ def read_comm(pid):
 def parse_ss(text):
     sockets = []
     current = None
+    seen = set()
     for line in text.splitlines():
         if not line.strip():
             continue
@@ -119,8 +121,11 @@ def parse_ss(text):
                     uid = int(token[4:])
                 except ValueError:
                     uid = -1
-        if not inode:
+        # ino:0 marks kernel/TIME-WAIT sockets with no owning fd; duplicates
+        # would collide in the QML baseline keyed by inode.
+        if not inode or inode == "0" or not inode.isdigit() or inode in seen:
             continue
+        seen.add(inode)
         current = {
             "inode": inode,
             "state": tokens[0] if tokens else "",
@@ -151,6 +156,9 @@ def parse_ss(text):
 
 def socket_owners(inodes):
     owners = {}
+    wanted = {inode for inode in inodes if inode and inode != "0"}
+    if not wanted:
+        return owners
     proc = proc_root()
     try:
         entries = os.scandir(proc)
@@ -164,8 +172,11 @@ def socket_owners(inodes):
             if entry.name.isdigit():
                 pids.append(int(entry.name))
     pids.sort()
+    budget = FD_BUDGET
 
     for pid in pids:
+        if budget <= 0:
+            break
         try:
             fds = os.scandir(os.path.join(proc, str(pid), "fd"))
         except OSError:
@@ -174,7 +185,8 @@ def socket_owners(inodes):
         with fds:
             for fd in fds:
                 scanned += 1
-                if scanned > FD_LIMIT:
+                budget -= 1
+                if scanned > FD_LIMIT or budget <= 0:
                     break
                 try:
                     target = os.readlink(fd.path)
@@ -183,14 +195,14 @@ def socket_owners(inodes):
                 if not target.startswith("socket:["):
                     continue
                 inode = target[8:-1]
-                if inode not in inodes or inode in owners:
+                if inode not in wanted or inode in owners:
                     continue
                 try:
                     uid = os.stat(os.path.join(proc, str(pid))).st_uid
                 except OSError:
                     uid = -1
                 owners[inode] = (pid, uid, read_comm(pid))
-        if len(owners) == len(inodes):
+        if len(owners) == len(wanted):
             break
     return owners
 
@@ -213,7 +225,18 @@ def main():
         return 0
 
     sockets = parse_ss(result.stdout)[:SOCKET_LIMIT]
-    inodes = {socket["inode"] for socket in sockets}
+    inodes = set()
+    unique = []
+    for socket in sockets:
+        inode = socket.get("inode", "")
+        if inode in inodes:
+            continue
+        inodes.add(inode)
+        unique.append(socket)
+    sockets = unique
+    if not sockets:
+        print("[]")
+        return 0
     owners = socket_owners(inodes)
     rows = []
     for socket in sockets:

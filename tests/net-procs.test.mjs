@@ -40,6 +40,7 @@ ESTAB 0 0 127.0.0.1:8000 127.0.0.1:9000 ino:777 sk:3 cgroup:/user.slice/user-100
 \t ts sack bytes_sent:300 bytes_received:150
 ESTAB 0 0 127.0.0.1:8100 127.0.0.1:9100 uid:0 ino:666 sk:4 cgroup:/system.slice/systemd-resolved.service <-->
 \t ts sack bytes_sent:400 bytes_received:200
+TIME-WAIT 0 0 127.0.0.1:8200 127.0.0.1:9200 ino:0 sk:5 <-->
 OUT
 `;
     const bin = join(root, "bin");

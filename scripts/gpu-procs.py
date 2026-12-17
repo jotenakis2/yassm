@@ -21,6 +21,7 @@ import time
 
 PROCESS_LIMIT = 16384
 FD_LIMIT = 4096
+FD_BUDGET = 131072
 FDINFO_LIMIT = 64 * 1024
 TOP = 5
 
@@ -355,6 +356,13 @@ def process_name(pid, proc):
     return name[:512] if name else f"pid {pid}"
 
 
+def process_uid(pid, proc):
+    try:
+        return os.stat(os.path.join(proc, str(pid))).st_uid
+    except OSError:
+        return -1
+
+
 def card_asleep(device):
     status = read_text(os.path.join(device, "power", "runtime_status"), 64).lower()
     return status in ("suspended", "suspending")
@@ -396,9 +404,10 @@ def compute_drm(cards, proc, interval_ms):
                     pids.append(int(entry.name))
         pids.sort()
         scanned_pids = 0
+        budget = FD_BUDGET
         for pid in pids:
             scanned_pids += 1
-            if scanned_pids > PROCESS_LIMIT:
+            if scanned_pids > PROCESS_LIMIT or budget <= 0:
                 break
             try:
                 fds = os.scandir(os.path.join(proc, str(pid), "fd"))
@@ -408,7 +417,8 @@ def compute_drm(cards, proc, interval_ms):
             with fds:
                 for fd in fds:
                     scanned_fds += 1
-                    if scanned_fds > FD_LIMIT:
+                    budget -= 1
+                    if scanned_fds > FD_LIMIT or budget <= 0:
                         break
                     try:
                         target = os.readlink(fd.path)
@@ -444,13 +454,16 @@ def compute_drm(cards, proc, interval_ms):
                     }
                     slot_usage = usage.setdefault(client["pdev"], {})
                     name = process_name(pid, proc)
+                    uid = process_uid(pid, proc)
                     group = slot_usage.setdefault(
-                        name,
-                        {"name": name, "pid": pid, "count": 0, "util": 0.0, "mem": 0},
+                        (name, uid),
+                        {"name": name, "pid": pid, "uid": uid, "count": 0, "util": 0.0, "mem": 0, "pids": []},
                     )
                     group["count"] += 1
                     group["util"] = min(100.0, group["util"] + busy)
                     group["mem"] += memory
+                    if pid > 0 and pid not in group["pids"]:
+                        group["pids"].append(pid)
 
     write_state({"at": now, "clients": counters})
     return usage
@@ -553,16 +566,20 @@ def nvidia_usage(cards, proc):
     for row in rows:
         if os.path.exists(os.path.join(proc, str(row["pid"]))):
             name = process_name(row["pid"], proc)
+            uid = process_uid(row["pid"], proc)
         else:
             name = row["name"] or f"pid {row['pid']}"
+            uid = -1
         slot_usage = usage.setdefault(row["slot"], {})
         group = slot_usage.setdefault(
-            name,
-            {"name": name, "pid": row["pid"], "count": 0, "util": 0.0, "mem": 0},
+            (name, uid),
+            {"name": name, "pid": row["pid"], "uid": uid, "count": 0, "util": 0.0, "mem": 0, "pids": []},
         )
         group["count"] += 1
         group["util"] = min(100.0, group["util"] + row["util"])
         group["mem"] += row["mem"]
+        if isinstance(row["pid"], int) and row["pid"] > 0 and row["pid"] not in group["pids"]:
+            group["pids"].append(row["pid"])
     return usage
 
 
@@ -578,14 +595,17 @@ def main():
     usage = compute_drm(cards, proc, interval_ms)
     for slot, groups in nvidia_usage(cards, proc).items():
         target = usage.setdefault(slot, {})
-        for name, group in groups.items():
-            existing = target.get(name)
+        for key, group in groups.items():
+            existing = target.get(key)
             if existing is None:
-                target[name] = group
+                target[key] = group
             else:
                 existing["count"] += group["count"]
                 existing["util"] = min(100.0, existing["util"] + group["util"])
                 existing["mem"] += group["mem"]
+                for pid in group.get("pids", []):
+                    if pid not in existing["pids"]:
+                        existing["pids"].append(pid)
 
     slots = {}
     for slot, groups in usage.items():
@@ -599,12 +619,15 @@ def main():
                 -round(g["util"], 1),
                 -int(g["mem"]),
                 g["name"],
+                g.get("uid", -1),
             )
         )
         slots[slot] = [
             {
                 "name": row["name"],
                 "pid": row["pid"],
+                "uid": row.get("uid", -1),
+                "pids": sorted(set(row.get("pids", [])))[:16],
                 "count": row["count"],
                 "util": round(row["util"], 1),
                 "memKb": row["mem"] / 1024.0,

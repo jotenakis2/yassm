@@ -1241,6 +1241,10 @@ BarWidget {
             return root.diskApps || [];
         }
 
+        if (source === "net") {
+            return Yassm.SystemMetrics.networkProcRows || [];
+        }
+
         return [];
     }
 
@@ -1261,7 +1265,7 @@ BarWidget {
             return;
         }
 
-        const match = /^app:(cpu|memory|disk):(-?[0-9]+):(.*)$/.exec(action);
+        const match = /^app:(cpu|memory|disk|net):(-?[0-9]+):(.*)$/.exec(action);
 
         if (!match) {
             return;

@@ -2899,37 +2899,46 @@ QtObject {
             return;
         }
 
-        const clip = function (text) {
+        const clip = function (text, limit) {
             const value = safeText(text);
+            const max = Number(limit) || 15;
 
-            return value.length > 15 ? value.slice(0, 14) + "…" : value;
+            return value.length > max ? value.slice(0, max - 1) + "…" : value;
         };
+        const ownerColumn = 8;
         let nameWidth = Yassm.I18n.t("row.process").length;
         let utilWidth = Yassm.I18n.t("title.gpu").length;
         let memWidth = Yassm.I18n.t("gpu.memory").length;
+        let hasOwner = false;
         const cells = [];
 
         for (let i = 0; i < rows.length; i++) {
-            const name = clip(rows[i].name);
+            const name = clip(rows[i].name, 15);
             const util = (Number.isFinite(Number(rows[i].util)) ? Number(rows[i].util) : 0).toFixed(1) + "%";
             const mem = Yassm.Format.formatKib(Number(rows[i].memKb) || 0);
+            const uid = Number(rows[i].uid);
+            const owner = Number.isInteger(uid) && uid >= 0 ? clip(Yassm.SystemMetrics.userName(uid), ownerColumn) : "";
 
+            hasOwner = hasOwner || owner !== "";
             nameWidth = Math.max(nameWidth, name.length);
             utilWidth = Math.max(utilWidth, util.length);
             memWidth = Math.max(memWidth, mem.length);
-            cells.push({ name: name, util: util, mem: mem });
+            cells.push({ name: name, util: util, mem: mem, owner: owner });
         }
 
         lines.push("");
         lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
         lines.push(headerMark + Yassm.I18n.t("row.process").padEnd(nameWidth) + "  "
             + Yassm.I18n.t("title.gpu").padStart(utilWidth) + "  "
-            + Yassm.I18n.t("gpu.memory").padStart(memWidth) + headerEndMark);
+            + Yassm.I18n.t("gpu.memory").padStart(memWidth)
+            + (hasOwner ? "  " + Yassm.I18n.t("row.user").padStart(ownerColumn) : "")
+            + headerEndMark);
 
         for (let i = 0; i < cells.length; i++) {
             lines.push(labelRun(cells[i].name.padEnd(nameWidth)) + "  "
                 + cells[i].util.padStart(utilWidth) + "  "
-                + cells[i].mem.padStart(memWidth));
+                + cells[i].mem.padStart(memWidth)
+                + (hasOwner ? "  " + (cells[i].owner !== "" ? labelRun(cells[i].owner.padStart(ownerColumn)) : " ".repeat(ownerColumn)) : ""));
         }
     }
 
