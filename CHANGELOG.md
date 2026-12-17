@@ -19,6 +19,11 @@ the current HEAD; pick a tag to stay on a version.
   (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
   one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked
   aliases survive, and tiny unselected mounts are hidden.
+- **CPU power via RAPL.** POWER gains an extended-independent CPU power row
+  read from `/sys/class/powercap/intel-rapl:0/energy_uj`
+  (`max_energy_range_uj` wrap-around handled, first sample baseline, periodic
+  retry while permission is unavailable, no elevation). It is shown only in
+  POWER when the platform exposes RAPL.
 - **UPTIME current date.** The Uptime tooltip and desktop bubble start with a
   `Current date` / `Date actuelle` row, formatted with the session locale.
 - **Multi-GPU discovery and readings.** `detect-gpu.sh` reports every DRM

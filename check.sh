@@ -49,6 +49,7 @@ if command -v node >/dev/null 2>&1; then
 	node tests/mounts.test.mjs >/dev/null || fail "mount tests failed"
 	node tests/disk-devices.test.mjs >/dev/null || fail "disk device tests failed"
 	node tests/disk-filter.test.mjs >/dev/null || fail "disk filter tests failed"
+	node tests/power-rapl.test.mjs >/dev/null || fail "power RAPL tests failed"
 	node tests/block-width.test.mjs >/dev/null || fail "block width tests failed"
 	node tests/sensors.test.mjs >/dev/null || fail "sensor rule tests failed"
 	node tests/desktop-geometry.test.mjs >/dev/null || fail "desktop geometry tests failed"

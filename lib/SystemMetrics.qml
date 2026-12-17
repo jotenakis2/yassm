@@ -59,6 +59,13 @@ Singleton {
     property real systemPowerAt: 0
     property real acInputPowerW: 0
     property var powerRailPaths: ({})
+    readonly property bool hasRapl: String(metrics.powerRailPaths.rapl || "") !== ""
+        && String(metrics.powerRailPaths.raplMax || "") !== ""
+    property real raplPowerW: 0
+    property real raplMaxUj: 0
+    property real raplEnergyPrevUj: -1
+    property real raplEnergyPrevAt: 0
+    property bool raplMeasured: false
     readonly property bool hasSystemRail: String(metrics.powerRailPaths.total || "") !== ""
     // The charger input is a machine-wide figure too: when the SMC exposes no
     // total rail, it keeps the segment and the plot alive (never the "Total"
@@ -403,6 +410,10 @@ Singleton {
             metrics.powerOutHistory = [];
             metrics.powerInHistory = [];
             metrics.systemPowerHistory = [];
+            metrics.raplPowerW = 0;
+            metrics.raplMeasured = false;
+            metrics.raplEnergyPrevUj = -1;
+            metrics.raplEnergyPrevAt = 0;
         }
     }
 
@@ -3221,6 +3232,9 @@ Singleton {
 
             if (fields.length === 2 && (fields[0] === "total" || fields[0] === "ac") && fields[1] !== "") {
                 next[fields[0]] = fields[1];
+            } else if (fields.length === 3 && fields[0] === "rapl" && fields[1] !== "" && fields[2] !== "") {
+                next.rapl = fields[1];
+                next.raplMax = fields[2];
             }
         }
 
@@ -3287,6 +3301,58 @@ Singleton {
         } else if (key === "keyboard") {
             metrics.keyboardBrightnessMax = value;
         }
+    }
+
+    function applyRaplMax(content) {
+        const value = Number(String(content || "").trim());
+
+        if (Number.isFinite(value) && value > 0) {
+            metrics.raplMaxUj = value;
+        }
+    }
+
+    function applyRaplEnergy(content) {
+        const raw = Number(String(content || "").trim());
+
+        if (!Number.isFinite(raw) || raw < 0) {
+            return;
+        }
+
+        const max = metrics.raplMaxUj;
+        const now = Date.now();
+        const previous = metrics.raplEnergyPrevUj;
+        const previousAt = metrics.raplEnergyPrevAt;
+
+        if (previous >= 0 && previousAt > 0 && now > previousAt) {
+            const elapsedMs = now - previousAt;
+
+            // The first sample is a baseline; a tiny interval or a long
+            // suspend/close gap is not a usable window either.
+            if (elapsedMs >= 250 && elapsedMs <= 60000) {
+                let delta = NaN;
+
+                if (raw >= previous) {
+                    delta = raw - previous;
+                } else if (max > 0 && previous <= max && raw <= max) {
+                    delta = max - previous + raw;
+                }
+
+                if (Number.isFinite(delta) && delta >= 0) {
+                    const watts = delta / 1000000 / (elapsedMs / 1000);
+
+                    if (Number.isFinite(watts) && watts >= 0) {
+                        metrics.raplPowerW = watts;
+                        metrics.raplMeasured = true;
+                    }
+                }
+            } else if (elapsedMs > 60000) {
+                metrics.raplPowerW = 0;
+                metrics.raplMeasured = false;
+            }
+        }
+
+        metrics.raplEnergyPrevUj = raw;
+        metrics.raplEnergyPrevAt = now;
     }
 
     function applySystemPower(content) {
@@ -4013,6 +4079,39 @@ Singleton {
     }
 
     FileView {
+        id: raplEnergyFile
+        path: metrics.powerRailPaths.rapl || ""
+        printErrors: false
+        onLoaded: metrics.applyRaplEnergy(text())
+        onLoadFailed: {
+            metrics.raplPowerW = 0;
+            metrics.raplMeasured = false;
+            metrics.raplEnergyPrevUj = -1;
+            metrics.raplEnergyPrevAt = 0;
+        }
+    }
+
+    FileView {
+        id: raplMaxFile
+        path: metrics.powerRailPaths.raplMax || ""
+        printErrors: false
+        onLoaded: metrics.applyRaplMax(text())
+    }
+
+    Timer {
+        // Permission rules can be added while the shell stays running; retry
+        // the RAPL files once a minute until the first sample is readable.
+        interval: 60000
+        running: metrics.batteryEnabled && metrics.hasRapl && !metrics.raplMeasured
+        repeat: true
+
+        onTriggered: {
+            raplEnergyFile.reload();
+            raplMaxFile.reload();
+        }
+    }
+
+    FileView {
         id: batteryPowerNowFile
         path: metrics.batteryPowerNowPath
         printErrors: false
@@ -4035,6 +4134,11 @@ Singleton {
 
                 acPowerFile.reload();
                 metrics.pushRateHistory("systemPowerHistory", metrics.systemPowerW);
+            }
+
+            if (metrics.hasRapl) {
+                raplEnergyFile.reload();
+                raplMaxFile.reload();
             }
 
             batteryPowerNowFile.reload();

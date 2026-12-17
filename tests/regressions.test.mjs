@@ -575,7 +575,11 @@ checkFor("A backlight level uses the device maximum", metrics, "100 * metrics.sc
 checkFor("The power block carries the screen light", tooltip, 'value: Math.round(metrics.screenBrightnessPercent) + "%"');
 checkFor("The power block carries the keyboard light", tooltip, 'value: Math.round(metrics.keyboardBrightnessPercent) + "%"');
 checkFor("The backlights share one line", tooltip, "spreadCells(cell(brightnessRows[0]), cell(brightnessRows[1])");
-checkFor("The machine grid spans both pairs", tooltip, "const machineGrid = machineRows.concat(brightnessRows);");
+checkFor("The machine grid spans the rail, light and RAPL rows", tooltip, "const machineGrid = machineRows.concat(brightnessRows).concat(cpuPowerRows);");
+checkFor("RAPL is shown in POWER", tooltip, 'Yassm.I18n.t("power.cpu")');
+checkFor("RAPL is discovered from powercap", readFileSync(new URL("../scripts/power-rails.sh", import.meta.url), "utf8"), "intel-rapl*/energy_uj");
+checkFor("RAPL wrap-around is handled", metrics, "delta = max - previous + raw;");
+checkFor("RAPL ignores its first sample", metrics, "if (previous >= 0 && previousAt > 0 && now > previousAt) {");
 checkFor("The GPU pairs share one value column", tooltip, 'row.label.padEnd(gpuLabelWidth) + "  " + row.value.padStart(gpuValueWidth)');
 checkFor("The machine block can exist for the backlights alone", tooltip, "metrics.hasPowerRail || brightnessRows.length > 0");
 checkFor("A backlight keeps the power tooltip alive", tooltip, "!metrics.hasBrightness");

@@ -3123,7 +3123,7 @@ QtObject {
     function powerTooltip(withProcesses, ctx) {
         const metrics = Yassm.SystemMetrics;
 
-        if (!metrics.hasBattery && !metrics.hasPowerRail && !metrics.hasBrightness) {
+        if (!metrics.hasBattery && !metrics.hasPowerRail && !metrics.hasBrightness && !metrics.hasRapl) {
             return tooltipBlock(Yassm.I18n.t("title.power"), Yassm.I18n.t("common.unavailable"));
         }
 
@@ -3209,14 +3209,19 @@ QtObject {
             }
         }
 
-        // One grid for the rail pair and the backlight pair: Screen sits
-        // under Total, Keyboard under Charger, and their values end on the
-        // same column. A wider label ("Keyboard") or value widens both.
+        const cpuPowerRows = metrics.hasRapl ? [{
+            label: Yassm.I18n.t("power.cpu"),
+            value: metrics.raplMeasured ? metrics.raplPowerW.toFixed(1) + " W" : "--"
+        }] : [];
+
+        // One grid for the rail pair, the backlight pair and the RAPL CPU
+        // row: their values end on the same column. A wider label or value
+        // widens the whole grid.
         let machineLabelWidth = 0;
         // Reserve "14.6 W"/"Charger" widths: crossing 9.9 → 10.1 must not
         // resize the tooltip.
         let machineValueWidth = 6;
-        const machineGrid = machineRows.concat(brightnessRows);
+        const machineGrid = machineRows.concat(brightnessRows).concat(cpuPowerRows);
 
         for (let i = 0; i < machineGrid.length; i++) {
             machineLabelWidth = Math.max(machineLabelWidth, machineGrid[i].label.length);
@@ -3378,7 +3383,7 @@ QtObject {
             }
         }
 
-        if (metrics.hasPowerRail || brightnessRows.length > 0) {
+        if (metrics.hasPowerRail || brightnessRows.length > 0 || cpuPowerRows.length > 0) {
             if (lines.length > 0) {
                 lines.push("");
             }
@@ -3433,6 +3438,10 @@ QtObject {
                 lines.push(spreadCells(cell(brightnessRows[0]), cell(brightnessRows[1]), Math.max(linesFloor(lines), powerReserve(), graphBlockWidth())));
             } else if (brightnessRows.length === 1) {
                 appendRows(brightnessRows);
+            }
+
+            if (cpuPowerRows.length > 0) {
+                appendRows(cpuPowerRows);
             }
         }
 
