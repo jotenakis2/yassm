@@ -13,6 +13,7 @@ Outputs one JSON array of socket rows:
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,33 @@ import sys
 PROCESS_LIMIT = 16384
 FD_LIMIT = 4096
 SOCKET_LIMIT = 16384
+
+
+USER_CGROUP_PATTERNS = (
+    re.compile(r"(?:^|/)user-(\d+)\.slice(?:/|$)"),
+    re.compile(r"(?:^|/)user@(\d+)\.service(?:/|$)"),
+)
+
+
+def uid_from_cgroup(cgroup):
+    """Recover the account from systemd's user cgroup naming.
+
+    Sockets owned by another account often come without uid: in ss output and
+    cannot be matched to a PID without root, but the cgroup path still names
+    the user slice (user-1000.slice) or manager (user@1000.service).
+    """
+    text = cgroup.replace("\\x2d", "-")
+    for pattern in USER_CGROUP_PATTERNS:
+        match = pattern.search(text)
+        if match is None:
+            continue
+        try:
+            uid = int(match.group(1))
+        except ValueError:
+            continue
+        if 0 <= uid <= 4294967294:
+            return uid
+    return -1
 
 
 def cgroup_label(cgroup):
@@ -193,7 +221,10 @@ def main():
         if owner is not None:
             pid, uid, name = owner
         else:
-            pid, uid, name = 0, socket["uid"], cgroup_label(socket["cgroup"])
+            uid = socket["uid"]
+            if uid < 0:
+                uid = uid_from_cgroup(socket["cgroup"])
+            pid, name = 0, cgroup_label(socket["cgroup"])
         rows.append(
             {
                 "inode": socket["inode"],
