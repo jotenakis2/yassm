@@ -16,9 +16,10 @@ the current HEAD; pick a tag to stay on a version.
   `UDISKS_IGNORE=1`, `SYSTEMD_READY=0`, or sysfs `hidden=1`; for example
   Apple's auxiliary NVMe namespaces) are probed once and left out.
 - **Mount deduplication.** Mounts pointing to the same filesystem
-  (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
-  one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked
-  aliases survive, and tiny unselected mounts are hidden.
+  (`size:used:fstype:source`, covering btrfs subvolumes and bind mounts)
+  collapse to one row: `/` wins, otherwise the shortest mountpoint. Explicitly
+  checked aliases survive, and tiny unselected mounts are hidden; two distinct
+  devices with identical usage stay separate.
 - **GPU runtime-PM gate and per-process collectors.** GPU readers now follow
   the kernel autosuspend state (500 ms shared read window, cooldown based on
   `autosuspend_delay_ms`, NVIDIA rest when suspended). NET extended shows
@@ -38,9 +39,10 @@ the current HEAD; pick a tag to stay on a version.
   `CSV.zst` streams under `~/.local/state/yassm/recorder/`: one fast sample
   stream and one 30 s top-5 CPU/RAM process stream with UID and summable
   `cpu_s`. Metrics are independent of what the bar/desktop displays, zstd runs
-  single-threaded at level 1 (`-1 -T1 --no-check`) to stay cheap, frames are
-  appended with fsync, and retention is bounded by age and size. Settings
-  offer Open folder and Copy analysis prompt actions.
+  single-threaded at level 1 (`-1 -T1`) with frame checksums and a failed
+  append is rolled back to the previous frame boundary; frames are appended
+  with fsync, and retention is bounded by age and size. Settings offer Open
+  folder and Copy analysis prompt actions.
 - **CPU power via RAPL.** POWER gains an extended-independent CPU power row
   read from `/sys/class/powercap/intel-rapl:0/energy_uj`
   (`max_energy_range_uj` wrap-around handled, first sample baseline, periodic
