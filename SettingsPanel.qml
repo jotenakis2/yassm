@@ -53,9 +53,18 @@ PanelWindow {
     property string commandText: ""
     property bool dialogHidden: false
 
+    // In-panel themed confirmation / information dialog. Long messages wrap
+    // inside the settings card and follow the active Omarchy theme colours.
+    property bool dialogOpen: false
+    property string dialogKind: "info"
+    property string dialogTitle: ""
+    property string dialogMessage: ""
+    property var dialogConfirmAction: null
+    property var dialogCancelAction: null
+
     // The settings panel is a layer surface, above every normal window: a
-    // zenity dialog would open underneath it. Hide the panel for the dialog
-    // and bring it back afterwards.
+    // zenity file picker would open underneath it. Hide the panel for the
+    // picker and bring it back afterwards.
     function hideForDialog() {
         if (root.visible) {
             root.dialogHidden = true;
@@ -70,14 +79,46 @@ PanelWindow {
         }
     }
 
+    function showDialog(kind, title, message, onConfirm, onCancel) {
+        root.dialogKind = String(kind || "info");
+        root.dialogTitle = String(title || "");
+        root.dialogMessage = String(message || "");
+        root.dialogConfirmAction = typeof onConfirm === "function" ? onConfirm : null;
+        root.dialogCancelAction = typeof onCancel === "function" ? onCancel : null;
+        root.dialogOpen = true;
+    }
+
+    function askQuestion(title, message, onConfirm, onCancel) {
+        root.showDialog("question", title, message, onConfirm, onCancel);
+    }
+
+    function dismissDialog(confirmed) {
+        if (!root.dialogOpen) {
+            return;
+        }
+
+        const confirmAction = root.dialogConfirmAction;
+        const cancelAction = root.dialogCancelAction;
+
+        root.dialogOpen = false;
+        root.dialogConfirmAction = null;
+        root.dialogCancelAction = null;
+
+        if (confirmed === true) {
+            if (typeof confirmAction === "function") {
+                confirmAction();
+            }
+        } else if (typeof cancelAction === "function") {
+            cancelAction();
+        }
+    }
+
     function notify(text) {
-        infoProcess.message = text;
-        infoProcess.running = true;
+        root.showDialog("info", "YASSM", text);
     }
 
     function fail(text) {
-        errorProcess.message = text;
-        errorProcess.running = true;
+        root.showDialog("error", "YASSM", text);
     }
 
     function startExport(path) {
@@ -784,10 +825,18 @@ PanelWindow {
             stats: stats
         };
 
+        const askCommands = function () {
+            root.commandText = root.commandQuestionText(commands);
+            root.askQuestion(Yassm.I18n.t("settings.import_title"), root.commandText, function () {
+                root.applyImport(true);
+            }, function () {
+                root.applyImport(false);
+            });
+        };
+
         if (appliedCount === 0) {
             // Only commands: ask the command question straight away.
-            root.commandText = root.commandQuestionText(commands);
-            commandConfirm.running = true;
+            askCommands();
             return;
         }
 
@@ -803,7 +852,15 @@ PanelWindow {
         }
 
         root.confirmText = text;
-        importConfirm.running = true;
+        root.askQuestion(Yassm.I18n.t("settings.import_title"), text, function () {
+            if (root.pendingImport && Object.keys(root.pendingImport.commands).length > 0) {
+                askCommands();
+            } else {
+                root.applyImport(false);
+            }
+        }, function () {
+            root.pendingImport = null;
+        });
     }
 
     function applyImport(withCommands) {
@@ -944,85 +1001,6 @@ PanelWindow {
                 root.fail(Yassm.I18n.t("settings.file_error"));
             }
         }
-    }
-
-    Process {
-        id: importConfirm
-
-        onStarted: root.hideForDialog()
-
-        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--no-markup", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.confirmText]
-
-        onExited: function (exitCode) {
-            if (exitCode !== 0) {
-                root.pendingImport = null;
-                root.showAfterDialog();
-                return;
-            }
-
-            if (root.pendingImport && Object.keys(root.pendingImport.commands).length > 0) {
-                root.commandText = root.commandQuestionText(root.pendingImport.commands);
-                commandConfirm.running = true;
-            } else {
-                // The final information dialog brings the panel back.
-                root.applyImport(false);
-            }
-        }
-    }
-
-    Process {
-        id: resetConfirm
-
-        onStarted: root.hideForDialog()
-
-        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--no-markup", "--title=" + Yassm.I18n.t("settings.reset_all_title"), "--text=" + Yassm.I18n.t("settings.reset_all_confirm")]
-
-        onExited: function (exitCode) {
-            if (exitCode !== 0) {
-                root.showAfterDialog();
-                return;
-            }
-
-            if (root.hostWidget) {
-                root.hostWidget.resetAllSettings();
-            }
-
-            root.notify(Yassm.I18n.t("settings.reset_all_done"));
-        }
-    }
-
-    Process {
-        id: commandConfirm
-
-        onStarted: root.hideForDialog()
-
-        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--no-markup", "--title=" + Yassm.I18n.t("settings.import_title"), "--text=" + root.commandText]
-
-        onExited: function (exitCode) {
-            root.applyImport(exitCode === 0);
-        }
-    }
-
-    Process {
-        id: infoProcess
-
-        property string message: ""
-
-        onStarted: root.hideForDialog()
-        onExited: root.showAfterDialog()
-
-        command: ["timeout", "120", "zenity", "--info", "--title=YASSM", "--text=" + message]
-    }
-
-    Process {
-        id: errorProcess
-
-        property string message: ""
-
-        onStarted: root.hideForDialog()
-        onExited: root.showAfterDialog()
-
-        command: ["timeout", "120", "zenity", "--error", "--title=YASSM", "--text=" + message]
     }
 
     readonly property var missingDeps: Yassm.SystemMetrics.missingDeps
@@ -2461,7 +2439,9 @@ PanelWindow {
         // A focused dropdown/field consumes Escape before the sibling
         // PanelKeyCatcher sees it; keep the close shortcut on the card itself.
         Keys.onEscapePressed: function (event) {
-            if (root.hostWidget) {
+            if (root.dialogOpen) {
+                root.dismissDialog(false);
+            } else if (root.hostWidget) {
                 root.hostWidget.close();
             }
 
@@ -2474,7 +2454,9 @@ PanelWindow {
             // (it cancels the rename/command edit).
             enabled: !root.commandEditing
             onActivated: {
-                if (root.hostWidget) {
+                if (root.dialogOpen) {
+                    root.dismissDialog(false);
+                } else if (root.hostWidget) {
                     root.hostWidget.close();
                 }
             }
@@ -2647,7 +2629,15 @@ PanelWindow {
                 tooltipText: Yassm.I18n.t("settings.reset_all")
                 foreground: root.headerInk
                 hoverColor: Commons.Color.accent
-                onClicked: resetConfirm.running = true
+                onClicked: {
+                    root.askQuestion(Yassm.I18n.t("settings.reset_all_title"), Yassm.I18n.t("settings.reset_all_confirm"), function () {
+                        if (root.hostWidget) {
+                            root.hostWidget.resetAllSettings();
+                        }
+
+                        root.notify(Yassm.I18n.t("settings.reset_all_done"));
+                    });
+                }
             }
         }
 
@@ -9169,9 +9159,114 @@ PanelWindow {
             }
         }
 
+        // Themed modal for confirmations, errors and notices: the panel is a
+        // layer surface, so drawing the dialog here keeps the Omarchy theme
+        // instead of flashing a stock zenity window over it.
+        Item {
+            id: themedDialog
+
+            anchors.fill: parent
+            z: 50
+            visible: root.dialogOpen
+
+            Rectangle {
+                anchors.fill: parent
+                radius: settingsPanel.radius
+                color: Qt.rgba(0, 0, 0, 0.55)
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                hoverEnabled: true
+
+                onPressed: function (mouse) {
+                    mouse.accepted = true;
+                }
+                onWheel: function (wheel) {
+                    wheel.accepted = true;
+                }
+            }
+
+            BorderSurface {
+                id: dialogCard
+
+                anchors.centerIn: parent
+                width: Math.min(settingsPanel.width - Style.space(32), Style.space(440))
+                height: dialogColumn.implicitHeight + Style.space(28)
+                radius: Style.cornerRadius
+                color: Commons.Color.popups.background
+                borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.popups.border, Style.normalBorderWidth)
+                palette.windowText: Commons.Color.popups.text
+
+                Column {
+                    id: dialogColumn
+
+                    anchors.fill: parent
+                    anchors.margins: Style.space(14)
+                    spacing: Style.space(10)
+
+                    Text {
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        text: root.dialogTitle
+                        color: root.dialogKind === "error" ? Commons.Color.urgent : Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.subtitle
+                        font.bold: true
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: Qt.rgba(Commons.Color.popups.text.r, Commons.Color.popups.text.g, Commons.Color.popups.text.b, 0.12)
+                    }
+
+                    Text {
+                        width: parent.width
+                        textFormat: Text.PlainText
+                        text: root.dialogMessage
+                        color: Commons.Color.popups.text
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    }
+
+                    Item {
+                        width: parent.width
+                        height: dialogOkButton.implicitHeight
+
+                        PillButton {
+                            id: dialogOkButton
+
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: Yassm.I18n.t("common.ok")
+                            foreground: Commons.Color.popups.text
+                            accent: root.dialogKind === "error" ? Commons.Color.urgent : Commons.Color.accent
+                            fontFamily: Style.font.family
+                            onClicked: root.dismissDialog(true)
+                        }
+
+                        PillButton {
+                            anchors.right: dialogOkButton.left
+                            anchors.rightMargin: Style.space(8)
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: root.dialogKind === "question"
+                            text: Yassm.I18n.t("common.cancel")
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            onClicked: root.dismissDialog(false)
+                        }
+                    }
+                }
+            }
+        }
+
         PanelKeyCatcher {
             anchors.fill: parent
-            blocked: root.commandEditing
+            blocked: root.commandEditing || root.dialogOpen
 
             onCloseRequested: {
                 if (root.hostWidget) {

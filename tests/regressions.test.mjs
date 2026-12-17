@@ -325,8 +325,10 @@ checkFor("Settings import uses the guarded script", panel, 'resolvedUrl("scripts
 checkFor("The bar widget can reset all settings", bar, "function resetAllSettings() {");
 checkFor("Resetting keeps only the module id", bar, "const entry = { id: root.moduleName };");
 checkFor("The settings reset action calls the bar reset", panel, "root.hostWidget.resetAllSettings();");
-checkFor("The settings reset action asks for confirmation", panel, "id: resetConfirm");
+checkFor("The settings reset action asks for confirmation", panel, 'root.askQuestion(Yassm.I18n.t("settings.reset_all_title"), Yassm.I18n.t("settings.reset_all_confirm")');
 checkFor("The settings header carries the reset button", panel, 'tooltipText: Yassm.I18n.t("settings.reset_all")');
+checkFor("Settings notices use the themed dialog", panel, 'root.showDialog("info", "YASSM", text);');
+checkFor("Settings errors use the themed dialog", panel, 'root.showDialog("error", "YASSM", text);');
 checkFor("Imported click commands are separated", panel, "Yassm.Format.isCommandTarget(value[id])");
 checkFor("Both click command prefixes are commands", format, 'return text.startsWith("cmd:") || text.startsWith("cmd2:");');
 checkFor("The command dialog lists the commands", panel, "root.commandListText(commands)");
@@ -338,7 +340,9 @@ checkFor("At most twelve commands are imported", panel, "Object.keys(commands).l
 checkFor("The guard report names the dropped commands", panel, '"settings.import_commands_dropped"');
 checkNotFor("The command list never abbreviates a command", panel, "flat.slice(0, 95)");
 checkFor("The import warning lists the commands", panel, '+ "\\n" + root.commandListText(commands)');
-checkFor("The command dialog disables zenity markup", panel, '"--no-markup"');
+checkFor("Settings dialogs are themed inside the panel", panel, 'id: themedDialog');
+checkFor("Settings questions show a cancel button", panel, 'Yassm.I18n.t("common.cancel")');
+checkNotFor("Settings confirmations no longer use zenity", panel, '"zenity", "--question"');
 checkFor("Imported commands need a second confirmation", panel, "root.commandQuestionText(");
 checkNotFor("Import never executes the file", panel, "execDetached");
 checkFor("Desktop GPU consumption pairs usage and power", tooltip, "if (headRows.length === 2) {");
