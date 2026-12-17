@@ -3566,6 +3566,18 @@ BarWidget {
     // Section separators are one choice, shared by the bar tooltip and the
     // desktop bubbles: keep the legacy boolean in sync so an old
     // sectionRules=false cannot override a newly chosen style.
+    // Reset every plugin setting to its built-in default: the shell entry keeps
+    // only its id, so all bindings fall back and any stored/legacy key goes.
+    function resetAllSettings() {
+        const entry = { id: root.moduleName };
+
+        root.settings = entry;
+
+        if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
+            root.bar.shell.updateEntryInline(root.moduleName, entry);
+        }
+    }
+
     function setSectionRuleStyle(value) {
         const entry = root.settingsEntry();
 

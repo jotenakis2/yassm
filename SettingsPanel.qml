@@ -971,6 +971,27 @@ PanelWindow {
     }
 
     Process {
+        id: resetConfirm
+
+        onStarted: root.hideForDialog()
+
+        command: ["timeout", "120", "zenity", "--question", "--default-cancel", "--no-markup", "--title=" + Yassm.I18n.t("settings.reset_all_title"), "--text=" + Yassm.I18n.t("settings.reset_all_confirm")]
+
+        onExited: function (exitCode) {
+            if (exitCode !== 0) {
+                root.showAfterDialog();
+                return;
+            }
+
+            if (root.hostWidget) {
+                root.hostWidget.resetAllSettings();
+            }
+
+            root.notify(Yassm.I18n.t("settings.reset_all_done"));
+        }
+    }
+
+    Process {
         id: commandConfirm
 
         onStarted: root.hideForDialog()
@@ -2619,6 +2640,14 @@ PanelWindow {
                 foreground: root.headerInk
                 hoverColor: Commons.Color.accent
                 onClicked: importPicker.running = true
+            }
+
+            PanelActionButton {
+                iconText: "\uF021"
+                tooltipText: Yassm.I18n.t("settings.reset_all")
+                foreground: root.headerInk
+                hoverColor: Commons.Color.accent
+                onClicked: resetConfirm.running = true
             }
         }
 

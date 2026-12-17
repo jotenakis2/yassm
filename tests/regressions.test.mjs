@@ -322,6 +322,11 @@ for (const key of recentExports) {
     checkFor(`The ${key} setting is exported`, bar, `entry.${key} = root.${key};`);
 }
 checkFor("Settings import uses the guarded script", panel, 'resolvedUrl("scripts/settings-import.sh")');
+checkFor("The bar widget can reset all settings", bar, "function resetAllSettings() {");
+checkFor("Resetting keeps only the module id", bar, "const entry = { id: root.moduleName };");
+checkFor("The settings reset action calls the bar reset", panel, "root.hostWidget.resetAllSettings();");
+checkFor("The settings reset action asks for confirmation", panel, "id: resetConfirm");
+checkFor("The settings header carries the reset button", panel, 'tooltipText: Yassm.I18n.t("settings.reset_all")');
 checkFor("Imported click commands are separated", panel, "Yassm.Format.isCommandTarget(value[id])");
 checkFor("Both click command prefixes are commands", format, 'return text.startsWith("cmd:") || text.startsWith("cmd2:");');
 checkFor("The command dialog lists the commands", panel, "root.commandListText(commands)");
