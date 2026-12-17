@@ -264,6 +264,7 @@ checkFor("Recorder script uses the cheapest zstd mode", readFileSync(new URL("..
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");
 checkFor("CPU warm-up uses the 250 ms window", bar, "id: cpuWarmupTimer\n        interval: 250");
 checkFor("Disk warm-up uses the 250 ms window", bar, "id: diskWarmupTimer\n        interval: 250");
+checkFor("Per-disk warm-up uses the 250 ms window", metrics, "id: diskIoWarmup\n\n        interval: 250");
 checkFor("GPU detection returns a cards array", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), '"cards":[%s]');
 checkFor("GPU discovery caps the card list", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "readonly max_cards=4");
 checkFor("GPU hwmon matching uses PCI_SLOT_NAME", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "hwmon_for_slot");

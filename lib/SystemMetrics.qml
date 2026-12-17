@@ -4220,7 +4220,7 @@ Singleton {
     Timer {
         id: diskIoWarmup
 
-        interval: 1000
+        interval: 250
         repeat: false
 
         onTriggered: procDiskStats.reload()
