@@ -60,6 +60,7 @@ Item {
     readonly property real valueWidth: Math.ceil(valueChars * cellWidth)
     readonly property real plotLeft: labelWidth + columnGap
     readonly property real plotWidth: Math.max(24, width - plotLeft - valueWidth - columnGap)
+    readonly property real topGap: Math.max(4, Math.round(Style.font.body * 0.65))
     readonly property real rowHeight: Math.max(34, Math.round(Style.font.body * 3.1))
     readonly property real axisHeight: Math.max(18, Math.round(Style.font.body * 1.8))
     readonly property real graphInset: Math.max(5, Math.round(Style.font.body * 0.45))
@@ -72,7 +73,7 @@ Item {
     readonly property color axisColor: Yassm.Roles.color("axis", root.surface)
 
     implicitWidth: 320
-    implicitHeight: rowCount * rowHeight + axisHeight
+    implicitHeight: topGap + rowCount * rowHeight + axisHeight
 
     function seriesColor(key) {
         switch (String(key)) {
@@ -138,7 +139,7 @@ Item {
     Rectangle {
         visible: root.rowCount > 0
         x: root.plotLeft
-        y: 0
+        y: root.topGap
         width: root.plotWidth
         height: 1
         color: root.gridColor
@@ -152,7 +153,7 @@ Item {
             required property int index
 
             x: Math.round(root.plotLeft + root.plotWidth * index / 5)
-            y: 0
+            y: root.topGap
             width: 1
             height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0
             color: root.gridColor
@@ -173,7 +174,7 @@ Item {
             readonly property var end: root.endPoint(rowData.values || [])
 
             x: 0
-            y: index * root.rowHeight
+            y: root.topGap + index * root.rowHeight
             width: root.width
             height: root.rowHeight
 
@@ -276,7 +277,7 @@ Item {
             readonly property real position: root.plotLeft + root.plotWidth * index / 5
 
             x: Math.round(position - implicitWidth / 2)
-            y: root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
+            y: root.topGap + root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
             text: index === 5 ? "0m" : "-" + String(Math.round((5 - index) * root.minutes / 5)) + "m"
             color: root.axisColor
             font.family: root.fontFamily
