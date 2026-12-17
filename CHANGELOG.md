@@ -26,11 +26,14 @@ the current HEAD; pick a tag to stay on a version.
   fallback, and GPU extended lists per-process engine use and GPU memory from
   DRM `fdinfo` + `nvidia-smi pmon`. CPU and disk warm-up samples now arrive
   after 250 ms instead of 1 s.
-- **LOAD Stats as line graphs.** The optional STATS section of LOAD now draws
-  a real smooth line chart per kept metric (CPU, RAM, TEMP, GPU, LOAD, power)
-  with the theme palette colours, each auto-scaled with its own unit, labels
-  left, the latest per-minute average right, and the shared minute ruler
-  underneath. A fixed cell width keeps the bubble from resizing between ticks.
+- **LOAD trends.** The optional STATS section of LOAD is now a real line
+  graph named **trends** per kept metric — Load first, then CPU, RAM, Temp,
+  GPU, Power — with theme palette colours, tiny min/max labels on the left
+  (computed from the smoothed bucket-averaged curve so the scale matches the
+  drawn line), the latest per-minute average on the right, fixed label/plot/
+  value widths, six braille-style ticks under the grid and only `-Nm` / `0`
+  on the time axis. **Stats display** chooses **Graph** or the legacy
+  per-minute **Table** per surface.
 - **Long-term recorder.** Settings → Data → Recorder (opt-in) writes private
   `CSV.zst` streams under `~/.local/state/yassm/recorder/`: one fast sample
   stream and one 30 s top-5 CPU/RAM process stream with UID and summable
@@ -71,6 +74,26 @@ the current HEAD; pick a tag to stay on a version.
   display-only. The bar LOAD top CPU/RAM rows follow the bar's Process list
   mode too, and their grouped `(xN)` rows are clickable like the other
   process tables.
+
+- **Settings and theme polish.** Adaptive bar colours are **off by default**
+  (fresh installs and Reset all settings); the braille plot role defaults to
+  the **Accent** token. Network and Disk log/linear scales are now separate
+  settings per surface; **No box for alerts widget** mirrors the settings
+  option. A **Reset all settings** button sits beside export/import in the
+  settings header and reduces the plugin entry to its id after confirmation.
+  Confirmations, errors, notices and the export/import file picker are drawn
+  inside the settings panel with the active Omarchy theme; the external zenity
+  dependency is gone. The settings glyph tooltip shows **Recording ON/OFF**.
+- **Collector and interaction fixes.** NET per-process traffic uses the `proc`
+  heading and the DISK `proc (user)` grid (PID / Process / down / up / User),
+  shows `< 1 KiB/s` with a fixed space and `--` for none, and recovers the
+  owner uid from `user-<uid>.slice` / `user@<uid>.service` cgroup paths. The
+  multi-PID TERM/KILL dialog lists every PID and shows the app/process name at
+  the right of its title. LOAD trends and table/fixes include the 250 ms
+  per-disk warm-up, `/boot/efi` (and `/boot`, `/efi`) kept in DATA → Mounts
+  even under 1 GiB, the sensors report calling `grc --colour=on sensors`, and
+  the desktop workspace picker switching away from "all workspaces" when a
+  number is ticked.
 
 ## 2.4.4
 

@@ -18,6 +18,34 @@ disque, réseau, capteurs, puissance (batterie et rails machine), uptime,
 paquets et alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
 YASSM 2.0.
 
+## Nouveautés de la 2.5 bêta
+
+- **Gating runtime PM des GPU et collectes par processus.** Les lectures GPU
+  respectent l'autosuspend du noyau (fenêtre partagée de 500 ms, refroidissement
+  `autosuspend_delay_ms`, aucune interrogation NVIDIA en veille). NET étendu
+  liste le trafic TCP par processus sans root (`ss` + inodes de sockets, repli
+  cgroup) ; GPU étendu liste l'usage des moteurs et la mémoire GPU par
+  processus depuis `fdinfo` DRM et `nvidia-smi pmon`. Les relevés de chauffe
+  CPU/disque arrivent après 250 ms au lieu de 1 s.
+- **Enregistreur long terme et puissance CPU.** Réglages → Données →
+  Enregistreur (opt-in) écrit des flux `CSV.zst` privés sous
+  `~/.local/state/yassm/recorder/` avec rétention par âge et taille.
+  PUISSANCE affiche une ligne de puissance CPU via RAPL quand la plateforme
+  l'expose.
+- **Tendances dans CHARGE.** **Stats dans CHARGE** peut tracer un graphe en
+  lignes **trends** par métrique gardée — CHARGE d'abord, puis CPU, RAM, Temp,
+  GPU, PUISSANCE — avec de minuscules libellés min/max, des colonnes fixes et
+  sa propre échelle, ou le **Tableau** de moyennes glissantes par minute.
+  **Affichage des stats** choisit **Graphe** ou **Tableau** par surface.
+- **Finitions réglages et thème.** Les couleurs adaptatives de la barre sont
+  désactivées par défaut à l'installation et après réinitialisation ;
+  **Échelle réseau** et **Échelle disque** sont des réglages log/linéaire
+  séparés ; **Pas de cadre pour le widget Alertes** rejoint l'option des
+  réglages ; **Réinitialiser tous les réglages** est à côté d'exporter/importer ;
+  le rôle Graphe braille pointe par défaut sur **Accent** ; confirmations et
+  sélecteur de fichier sont intégrés au panneau avec le thème au lieu de zenity ;
+  le survol du glyphe Réglages affiche Enregistrement ON/OFF.
+
 ## Nouveautés de la 2.4
 
 - **Actions dans les infobulles figées.** Épinglez une infobulle puis mettez-la
@@ -231,7 +259,9 @@ un bouton pause au milieu de la ligne de titre fige son affichage ; le même
 bouton reprend le direct. Quand l'infobulle est figée, cliquer sur un PID
 d'une table de processus ouvre une boîte de confirmation qui affiche le PID
 et la ligne de commande complète du processus, avec **TERM** (SIGTERM),
-**KILL** (SIGKILL) et **CANCEL**. Quand l'infobulle est figée, cliquer sur un point de
+**KILL** (SIGKILL) et **CANCEL** ; pour une ligne en mode App, la boîte
+liste tous les PID du groupe sur sa ligne PID et affiche le nom de
+l'app/processus au bout à droite de son titre. Quand l'infobulle est figée, cliquer sur un point de
 montage de l'infobulle DISK vérifie qu'on peut y entrer puis ouvre le
 gestionnaire de fichiers par défaut à cet emplacement, ou signale que l'accès
 est refusé. Chaque boîte de processus relève le PID, la ligne de commande et
@@ -287,9 +317,10 @@ pour les piles de bureau par défaut.
   lectures en dessous, dans la même encre, avec une marque W/R à droite et une
   échelle ±max propre à chaque moitié, comme le graphe NET (qui garde ↑/↓) ; usage
   uniquement pour les montages cochés dans Réglages → Données → Montages
-  (`/` est toujours actif et le seul coché par défaut ; les montages réseau
-  sont interrogés à l'ouverture de l'infobulle, un montage qui ne répond pas
-  en 2 s est omis). Sur la vue par défaut du widget de bureau, les montages
+  (`/` est toujours actif et le seul coché par défaut ; `/boot`, `/boot/efi`
+  et `/efi` restent toujours listés dans DONNÉES → Montages même sous 1 Gio ;
+  les montages réseau sont interrogés à l'ouverture de l'infobulle, un montage
+  qui ne répond pas en 2 s est omis). Sur la vue par défaut du widget de bureau, les montages
   tiennent deux par ligne en `utilisé/total`, sans le pourcentage, et l'unité
   suit la taille du montage : `/boot` affiche `200/1020 MiB`, pas `0/1 GiB`
   (les MiB s'arrondissent à la dizaine, les GiB et TiB restent entiers, et sous
@@ -337,6 +368,14 @@ pour les piles de bureau par défaut.
   appartient au widget qui ouvre l'infobulle : une autre instance de barre ou
   de bureau avec la recherche coupée ne lance pas la requête et n'affiche pas
   une adresse WAN partagée ;
+  Les données étendues affichent aussi un tableau **proc** du trafic TCP par
+  processus (débits descendant et montant) à partir des compteurs de sockets
+  `ss -tineH` et des inodes de sockets dans `/proc/<pid>/fd` ; un processus
+  illisible utilise le libellé de son cgroup et l'uid est déduit de
+  `user-<uid>.slice` / `user@<uid>.service` quand `ss` l'omet ; `< 1 KiB/s`
+  marque un débit non nul sous 1 Kio/s et `--` une direction nulle ; UDP/QUIC
+  n'est pas attribué ;
+
 - **Capteurs** : un graphe braille du **capteur le plus chaud** — échelle
   absolue de 0 à 100 °C, ou pic de la fenêtre — puis tous les
   capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
@@ -386,7 +425,11 @@ pour les piles de bureau par défaut.
   bloc batterie. Pendant que le pack se décharge ou se charge, le widget de
   bureau ne garde que le graphe batterie : l'en-tête machine reste, ses lignes
   restent appariées, mais son graphe s'efface jusqu'à ce que le pack soit au
-  repos sur secteur (une machine sans batterie le garde toujours) ;
+  repos sur secteur (une machine sans batterie le garde toujours) 
+  Lorsque la plateforme expose RAPL (`intel-rapl:0`), une ligne **Puissance CPU**
+  apparaît dans PUISSANCE indépendamment des données étendues ; le wrap-around
+  est géré et un rail illisible affiche `--` ;
+
 - **Paquets** : paquets pacman explicites, total et hors dépôt (`-Qm`, les
   paquets AUR et construits à la main, étoilés), flatpak (utilisateur et
   système, runtimes compris), outils mise (configs utilisateur et système) et
@@ -404,11 +447,12 @@ pour les piles de bureau par défaut.
   attend** dans Réglages → Widgets de barre) : il reste masqué tant que les
   trois écosystèmes sont à jour. Un outil absent affiche un tiret ; le clic ne
   fait rien.
-- **Uptime** : l'infobulle liste l'ancienneté de l'installation, la date
-  d'installation et la date de la dernière mise à jour des paquets, à
-  l'identique dans l'infobulle de barre et sur le widget de bureau ; le temps
-  depuis le démarrage est déjà affiché comme valeur du module. Les lignes
-  n'ont plus de deux-points et les valeurs sont alignées à droite ;
+- **Uptime** : l'infobulle commence par la **Date actuelle**, puis liste
+  l'ancienneté de l'installation, la date d'installation et la date de la
+  dernière mise à jour des paquets, à l'identique dans l'infobulle de barre et
+  sur le widget de bureau ; le temps depuis le démarrage est déjà affiché comme
+  valeur du module. Les lignes n'ont plus de deux-points et les valeurs sont
+  alignées à droite ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
   puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU
@@ -420,7 +464,13 @@ pour les piles de bureau par défaut.
   pilote partagent une seule ligne. Avec plusieurs GPU, chaque carte reçoit
   son nom (depuis `pci.ids`) et ses lignes utilisation, température, puissance
   et VRAM, tandis que la barre, le graphe et les alertes gardent la carte à la
-  plus grande VRAM ;
+  plus grande VRAM. Les données étendues ajoutent un tableau **proc** par carte
+  avec les principaux processus par usage des moteurs et mémoire depuis
+  `fdinfo` DRM (`drm-engine-*`, `drm-resident-*`, deltas de cycles conservés
+  dans l'état privé) et `nvidia-smi pmon` pour NVIDIA. Les lectures respectent
+  le runtime PM (fenêtre partagée de 500 ms, puis refroidissement
+  `autosuspend_delay_ms + 1 s` ; une carte NVIDIA en veille n'est pas
+  interrogée) ;
 - **Charge** : un graphe braille des cinq dernières minutes dont l'échelle part
   de 0-100 %, passe à 120 % quand la charge atteint 100 %, puis à 150 % quand
   elle atteint 120 %, sans jamais redescendre ni dépasser 150 % ; le bloc de
@@ -444,14 +494,20 @@ pour les piles de bureau par défaut.
   plus gourmands en CPU et en RAM, chacun avec le même tableau PID / Processus
   / CPU (ou RAM) / Utilisateur que les infobulles CPU et RAM — une ligne par
   PID, colonne PID en petit et en-tête — chaque liste derrière son interrupteur
-  (toutes désactivées par défaut). **Stats dans CHARGE** ajoute un tableau de
-  moyennes glissantes par minute — chaque tranche est une fenêtre glissante de
-  60 s se terminant à l'instant présent, donc chaque nouvel échantillon décale
-  les tranches d'un cran — pour les modules dont l'historique est gardé : CPU,
-  RAM, TEMP, GPU, CHARGE et PUISSANCE. Les lignes vont de `-1m` à
-  `-5m`/`-10m`/`-15m` selon la fenêtre d'historique ; l'interrupteur n'est
-  activable que si au moins un de ces modules existe et le tableau ne liste que
-  ceux-là (désactivé par défaut) ;
+  (toutes désactivées par défaut). **Stats dans CHARGE** ajoute une section pour les modules dont l'historique
+  est gardé : CHARGE, CPU, RAM, TEMP (libellé `Temp`), GPU et PUISSANCE, dans
+  cet ordre sur le graphe. **Affichage des stats** choisit **Graphe** (par
+  défaut, intitulé **trends**) ou **Tableau** (moyennes glissantes par minute ;
+  chaque tranche est une fenêtre glissante de 60 s se terminant à l'instant
+  présent, donc chaque nouvel échantillon décale les tranches d'un cran). Le
+  graphe trace une ligne par métrique — aux couleurs de la palette du thème,
+  auto-échelonnée sur sa courbe lissée par paquets pour que les minuscules
+  libellés min/max à gauche correspondent à la ligne tracée — avec la dernière
+  moyenne par minute à droite, une largeur fixe libellé/graphe/valeur, six
+  ticks façon braille sous la grille et seuls `-Nm` / `0` en libellés de l'axe
+  du temps. Le tableau va de `-1m` à `-5m`/`-10m`/`-15m` selon la fenêtre
+  d'historique. L'interrupteur n'est activable que si au moins un de ces
+  modules existe et ne liste que ceux-là (désactivé par défaut) ;
   **Alertes** :
   résumé court, ou liste des alertes (unités en échec, zombies avec leur
   parent, disque/RAM/CPU/charge au-delà de leurs seuils, santé de la batterie
@@ -493,8 +549,11 @@ mouvement rapide. Les graphes de débit (NET, DISK) restent stables sous
 
 Les graphes peuvent être désactivés, et leur échelle choisie, dans
 **Réglages → Infobulles de barre** et **Réglages → Widgets de bureau** (une
-paire chacun ; les graphes de débit NET et DISK y choisissent aussi
-logarithmique ou linéaire, par surface).
+paire chacun ; les graphes de débit NET et DISK y choisissent chacun
+logarithmique ou linéaire séparément, par surface). Le graphe en lignes
+**trends** de CHARGE est un graphe à part, en rectangles simples : sa propre
+échelle automatique par métrique, ses libellés min/max à gauche, la dernière
+moyenne par minute à droite et des ticks façon braille sur l'axe du temps.
 
 Les historiques sont conservés dans `~/.local/state/yassm/history.json` :
 un redémarrage du shell ne les vide plus. Le fichier note le démarrage auquel
@@ -546,10 +605,13 @@ ajoute ses icônes et ses boîtes.*
 Les chiffres portent l'accent du thème quand **Chiffres en accent** est coché
 pour la surface — un interrupteur dans THÈME → Thème des infobulles de barre,
 un dans THÈME → Thème des widgets de bureau — et une ligne atténuée ou estompée
-garde son retrait. Le même
-interrupteur couvre les valeurs de la barre ; là, **Couleurs adaptatives** garde la main
-tant qu'elle est cochée : les seuils l'emportent (vert/orange/rouge), et le
-compte de paquets garde son rouge tant qu'une mise à jour attend. Les seuils
+garde son retrait. Le rôle **Graphe braille** pointe par défaut sur le jeton
+**Accent** (opacité 100) ; modifiez-le dans THÈME pour recolorer les graphes
+braille. Le même interrupteur couvre les valeurs de la barre ; là,
+**Couleurs adaptatives** est désactivée par défaut (y compris à l'installation
+et après Réinitialiser tous les réglages) et garde la main tant qu'elle est
+cochée : les seuils l'emportent (vert/orange/rouge), et le compte de paquets
+garde son rouge tant qu'une mise à jour attend. Les seuils
 s'appliquent à la valeur arrondie affichée :
 
 | Module | Normale | Verte | Orange | Rouge |
@@ -601,8 +663,9 @@ quand c'est utile :
   non. La décocher masque son segment de barre et son widget de bureau
   jusqu'à ce qu'elle soit recochée, en conservant leur ordre et leur coin.
   Puis les données étendues des infobulles de barre et des widgets de
-  bureau ; une paire Graphiques / Échelle par surface, avec une échelle NET et
-  DISK sur chacune, plus un interrupteur **Adresse publique (ipinfo.io)**,
+  bureau ; une paire Graphiques / Échelle par surface, avec des choix séparés
+  **Échelle réseau** et **Échelle disque** (logarithmique ou linéaire) sur
+  chacune, plus un interrupteur **Adresse publique (ipinfo.io)**,
   désactivé par défaut, seul chemin vers la requête WAN, et un interrupteur
   **Sonde de latence externe (omarchy.org)**, également désactivé par défaut,
   qui remplace la latence de la passerelle par un ping externe ; plus
@@ -613,30 +676,42 @@ quand c'est utile :
   boîtes ont la même largeur ; c'est le libellé qui compte, donc un
   périphérique qui revient sous
   un autre chemin hwmon reste masqué), **Montages** (les lignes listées dans l'infobulle Disque ; `/`
-  est toujours actif et le seul coché par défaut), **Intervalles**
+  est toujours actif et le seul coché par défaut ; `/boot`, `/boot/efi` et
+  `/efi` restent toujours listés même sous 1 Gio), **Intervalles**
   (échantillonnage rapide 1–5 s, lent 5–30 s, et la **Fenêtre d'historique**
-  gardée par les graphes : 5, 10 ou 15 min) et **Décompte CPU** (CPU global
+  gardée par les graphes : 5, 10 ou 15 min), **Décompte CPU** (CPU global
   et CPU des processus choisissent chacun **Par machine** ou **Par cœur** ;
-  le CPU global est Par machine par défaut, le CPU des processus Par cœur) ;
+  le CPU global est Par machine par défaut, le CPU des processus Par cœur) et
+  **Enregistreur** (flux `CSV.zst` long terme opt-in sous
+  `~/.local/state/yassm/recorder/`, indépendants des modules affichés, avec
+  rétention par jours et taille ; nécessite `zstd`) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
   l'ordre, croix pour retirer et + pour ajouter (dont **Tout ajouter** pour
   ajouter tous les modules manquants, et un glyphe **Réglages** réservé à la
-  barre, installé par défaut, dont le clic ouvre ce panneau, avec sa case **Pas de cadre pour le widget Réglages** quand Cadres est actif) ; le segment NET unique ; puis
-  cadres, couleurs, fond des widgets, bordure, rayon des coins, espacements et
-  écart icône/valeur,
+  barre, installé par défaut, dont le clic ouvre ce panneau, dont le survol
+  affiche la version de YASSM et **Enregistrement ON/OFF**, avec sa case **Pas
+  de cadre pour le widget Réglages** quand Cadres est actif ; **Pas de cadre
+  pour le widget Alertes** fait de même pour Alertes) ; le segment NET unique ;
+  puis cadres, couleurs (Couleurs adaptatives est désactivée par défaut pour la
+  barre ; activez-la ici), fond des widgets, bordure, rayon des coins,
+  espacements et écart icône/valeur,
   et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
   disque, charge, réseau, la batterie et température ; il reste visible quel que
   soit **Couleurs adaptatives**) ;
 - **Infobulles de barre** : données étendues, afficher le graphique avec son
-  échelle, le graphe NET (empilé ou miroir) et l'échelle réseau et disque, masquer les adresses (seulement tant que la barre
-  a NET), séparateurs de sections (aucun, plein, pointillés ou points),
-  affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, l'icône du module et la valeur dans le
-  titre, opacité, opacité du texte secondaire, processus affichés et capteurs
-  affichés ;
+  échelle, le graphe NET (empilé ou miroir), les échelles **Échelle réseau** et
+  **Échelle disque** séparées, **Affichage des stats** de CHARGE (Graphe ou
+  Tableau), masquer les adresses (seulement tant que la barre a NET),
+  séparateurs de sections (aucun, plein, pointillés ou points), affichage des
+  cœurs (Texte ou Pulse), tableau de pression LOAD, l'icône du module et la
+  valeur dans le titre, opacité, opacité du texte secondaire, processus
+  affichés et capteurs affichés ;
 - **Widgets de bureau** : données étendues, afficher le graphique avec son
-  échelle, le graphe NET (empilé ou miroir) et l'échelle réseau et disque, écran, empilement, les widgets avec leur poignée de
-  glissement et leur coin, puis marge, espacement, masquage des adresses,
-  affichage des cœurs (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
+  échelle, le graphe NET (empilé ou miroir), les échelles **Échelle réseau** et
+  **Échelle disque** séparées, **Affichage des stats** de CHARGE (Graphe ou
+  Tableau), écran, empilement, les widgets avec leur poignée de glissement et
+  leur coin, puis marge, espacement, masquage des adresses, affichage des cœurs
+  (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
   opacité du texte secondaire et capteurs affichés.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Double-cliquez
@@ -646,19 +721,26 @@ n'est pas 1 l'arrondit au pas le plus proche. Une
 poignée en haut du panneau permet de le déplacer ; la position revient à sa
 place à la réouverture.
 
-**Exporter les réglages** et **Importer les réglages** sont en haut à droite du
-panneau. L'export écrit l'entrée du plugin dans un fichier JSON choisi ;
-l'import le valide et demande confirmation avant de remplacer quoi que ce soit.
-L'import n'exécute jamais une commande de clic : celles du fichier sont
-listées et ignorées sauf confirmation séparée. Chaque valeur est vérifiée
-contre son réglage : les nombres sont ramenés dans leurs bornes, les choix
-inconnus et les mauvais types sont ignorés, les cartes et listes imbriquées
-sont filtrées, et les clés de prototype n'atteignent jamais les réglages. Une
-clé que cette version ne connaît pas est quand même importée telle quelle,
-pour qu'un export d'une version plus récente garde ses réglages ; la
-confirmation et le dialogue final indiquent combien de valeurs ont été
-ajustées, ignorées ou filtrées. Les deux chemins sont limités à un fichier
-régulier de 256 Kio, et l'import n'exécute jamais ce qu'il lit.
+**Exporter les réglages**, **Importer les réglages** et **Réinitialiser tous
+les réglages** sont en haut à droite du panneau. L'export écrit l'entrée du
+plugin dans un fichier JSON choisi dans un sélecteur de fichier intégré au
+panneau et thémé (liste de dossiers, champ chemin, champ Nom, filtre JSON) ;
+l'import utilise le même sélecteur, valide le fichier et demande confirmation
+avant de remplacer quoi que ce soit. L'import n'exécute jamais une commande de
+clic : celles du fichier sont listées et ignorées sauf confirmation séparée.
+Chaque valeur est vérifiée contre son réglage : les nombres sont ramenés dans
+leurs bornes, les choix inconnus et les mauvais types sont ignorés, les cartes
+et listes imbriquées sont filtrées, et les clés de prototype n'atteignent
+jamais les réglages. Une clé que cette version ne connaît pas est quand même
+importée telle quelle, pour qu'un export d'une version plus récente garde ses
+réglages ; la confirmation et le dialogue final indiquent combien de valeurs
+ont été ajustées, ignorées ou filtrées. Les deux chemins sont limités à un
+fichier régulier de 256 Kio, et l'import n'exécute jamais ce qu'il lit.
+**Réinitialiser tous les réglages** demande confirmation puis réduit l'entrée
+du plugin dans `shell.json` à son id, ce qui remet toutes les options par
+défaut (y compris les clés inconnues ou anciennes). Les confirmations, erreurs
+et avis sont dessinés dans le panneau avec le thème Omarchy actif au lieu de
+fenêtres zenity externes.
 
 ### Ouvrir les réglages
 
@@ -700,10 +782,10 @@ Omarchy 4.5+, `bash`, `python3`, `awk`, coreutils, `findmnt`, `ps` et `systemd`.
 `btop` ou `htop` (cible du clic gauche), `ip` (adresses réseau), `curl`
 uniquement pour la recherche WAN optionnelle (adresse publique et drapeau),
 `iw` ou `nmcli` (détails Wi-Fi), `ping` (latence NET), `nvidia-smi` (GPU NVIDIA),
-`less` (rapports des alertes et des capteurs), `sensors` (rapport des
-capteurs), `zenity` (sélecteur de fichier pour exporter/importer les réglages),
-UPower et NetworkManager (batterie et SSID). Un outil optionnel manquant masque
-simplement le champ correspondant.
+`less` (rapport des alertes), `sensors` (rapport des capteurs), `grc`
+(couleurs du rapport des capteurs), `ss` (trafic TCP par processus dans NET
+étendu), `zstd` (enregistreur long terme), UPower et NetworkManager (batterie
+et SSID). Un outil optionnel manquant masque simplement le champ correspondant.
 
 ## Mise à jour
 

@@ -1,6 +1,6 @@
 # YASSM — custom widgets
 
-**Status:** design, R0 v2. Branch `2.2beta`. No code written yet.
+**Status:** design archive, R0 v2 (branch `2.2beta`). Not implemented in 2.5beta; code line references below date from the design and may be stale.
 **Audience:** the repository's maintainer and the coding agent implementing it.
 
 v2 integrates the adversarial review of v1 and two rulings of the maintainer: custom

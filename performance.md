@@ -37,6 +37,12 @@ in the original run.
   (extended data): 13 ms per sample for ≈120 readable processes, at each
   Fast tick, and nothing once the tooltip closes. The CPU and RAM process
   tables follow the same cadence while their tooltip is open.
+- **New collectors are on-demand or opt-in.** Per-process NET (`net-procs.py`,
+  ≈ 52 ms per run) runs only while extended NET is open; per-process GPU
+  (`gpu-procs.py`, ≈ 55 ms per run) only while extended GPU is open; the
+  long-term recorder is off by default and runs only when enabled. GPU reads
+  follow runtime PM and skip a suspended card, so they do not wake a sleeping
+  GPU.
 - **No battery polling**: UPower and NetworkManager are event-driven over
   D-Bus; only the cycle count is re-read once an hour.
 
@@ -127,6 +133,11 @@ On demand only:
 | `/sys/class/drm/*/device/agx_stats` | < 1 ms | GPU source checked, Fast (Apple Silicon) |
 | `ps -eo … rss` | ~13 ms | RAM tooltip open, at the bar cadence |
 | `disk-io.sh` | 12 ms | DISK tooltip open, at the bar cadence |
+| `detect-gpu.sh` | < 5 ms | once at startup when the GPU source is enabled |
+| `disk-devices.sh` | < 1 ms | once/startup when the DISK source is enabled |
+| `net-procs.py` | ~52 ms | extended NET tooltip open, 250 ms warm-up then at the bar cadence |
+| `gpu-procs.py` | ~55 ms | extended GPU tooltip open, 250 ms warm-up then at the bar cadence |
+| `record-write.sh` | bounded zstd append | only while the opt-in recorder is enabled (fast/30 s streams) |
 | `ip -4 -o addr` | 1 ms | each NET tooltip open |
 | `wifi-freq.sh` | 9 ms | NET tooltip open, Fast (wireless) |
 | `/proc/net/wireless` | < 1 ms | NET tooltip open, Fast (wireless) |

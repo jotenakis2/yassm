@@ -40,6 +40,13 @@ lors de la mesure d'origine.
   lisibles, à chaque tick rapide, et rien une fois l'infobulle fermée. Les
   tableaux de processus CPU et RAM suivent la même cadence tant que leur
   infobulle est ouverte.
+- **Les nouveaux collecteurs sont à la demande ou opt-in.** Le NET par
+  processus (`net-procs.py`, ≈ 52 ms par passage) ne tourne que lorsque NET
+  étendu est ouvert ; le GPU par processus (`gpu-procs.py`, ≈ 55 ms par
+  passage) seulement lorsque GPU étendu est ouvert ; l'enregistreur long terme
+  est désactivé par défaut et ne tourne que s'il est activé. Les lectures GPU
+  suivent le runtime PM et sautent une carte en veille, donc ne réveillent pas
+  un GPU endormi.
 - **Aucun polling batterie** : UPower et NetworkManager sont événementiels via
   D-Bus ; seul le nombre de cycles est relu une fois par heure.
 
@@ -129,6 +136,11 @@ Aucun de ces processus ne survit entre deux exécutions.
 | `/sys/class/drm/*/device/agx_stats` | < 1 ms | source GPU cochée, Fast (Apple Silicon) |
 | `ps -eo … rss` | ~13 ms | tooltip RAM ouvert, à la cadence de la barre |
 | `disk-io.sh` | 12 ms | tooltip DISK ouvert, à la cadence de la barre |
+| `detect-gpu.sh` | < 5 ms | une fois au démarrage quand la source GPU est active |
+| `disk-devices.sh` | < 1 ms | une fois/démarrage quand la source DISK est active |
+| `net-procs.py` | ~52 ms | tooltip NET étendu ouvert, chauffe 250 ms puis cadence de la barre |
+| `gpu-procs.py` | ~55 ms | tooltip GPU étendu ouvert, chauffe 250 ms puis cadence de la barre |
+| `record-write.sh` | ajout zstd borné | seulement tant que l'enregistreur opt-in est actif (flux rapide/30 s) |
 | `ip -4 -o addr` | 1 ms | à chaque ouverture du tooltip NET |
 | `wifi-freq.sh` | 9 ms | tooltip NET ouvert, Fast (sans fil) |
 | `/proc/net/wireless` | < 1 ms | tooltip NET ouvert, Fast (sans fil) |

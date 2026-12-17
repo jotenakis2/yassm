@@ -17,6 +17,31 @@ A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
 sensors, power (battery and machine rails), uptime, package counts and alerts,
 each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
+## What's new in 2.5 beta
+
+- **GPU runtime-PM gate and per-process collectors.** GPU readers follow the
+  kernel autosuspend state (500 ms shared read window, `autosuspend_delay_ms`
+  cooldown, no NVIDIA polling while suspended). Extended NET lists per-process
+  TCP throughput without root (`ss` byte counters + socket inodes, cgroup
+  fallback); extended GPU lists per-process engine use and GPU memory from DRM
+  `fdinfo` and `nvidia-smi pmon`. CPU/disk warm-up samples arrive after 250 ms.
+- **Long-term recorder and CPU power.** Opt-in Settings → Data → Recorder
+  writes private `CSV.zst` streams under `~/.local/state/yassm/recorder/`
+  with age/size retention. POWER shows a CPU power row from RAPL when the
+  platform exposes it.
+- **LOAD trends.** **Stats in LOAD** can draw a line chart named **trends**
+  per kept metric — Load first, then CPU, RAM, Temp, GPU, Power — with tiny
+  min/max labels, fixed columns and its own scale, or the per-minute
+  sliding-average **Table**. **Stats display** chooses **Graph** or **Table**
+  per surface.
+- **Settings and theme polish.** Adaptive bar colours are off by default on
+  fresh installs and reset; **Network scale** and **Disk scale** are separate
+  log/linear settings; **No box for alerts widget** joins the settings option;
+  **Reset all settings** sits beside export/import; the braille plot role
+  defaults to **Accent**; confirmations and the settings file picker are
+  themed inside the panel instead of using zenity; the Settings glyph tooltip
+  shows Recording ON/OFF.
+
 ## What's new in 2.4
 
 - **Frozen tooltip actions.** Pin a tooltip and pause it to freeze its display;
@@ -215,7 +240,9 @@ state, and a second press releases it. On a pinned tooltip, a pause button
 centred on the title row freezes its display; the same button resumes live
 updates. While frozen, clicking a PID in a process table opens a confirmation
 dialog showing the PID and the process's full command line, with **TERM**
-(SIGTERM), **KILL** (SIGKILL) and **CANCEL**. While frozen, clicking a mountpoint in the DISK
+(SIGTERM), **KILL** (SIGKILL) and **CANCEL**; for an App-mode row, the
+dialog lists every PID of the group on its PID line and shows the app/process
+name at the right of its title. While frozen, clicking a mountpoint in the DISK
 tooltip checks that it can be entered and opens the default file manager there,
 or reports that permission is denied. Each process dialog records the PID,
 command line and start time from `/proc/<pid>/stat`; TERM or KILL opens a
@@ -263,9 +290,10 @@ stacks by default.
   under a burst; **Mirror** puts writes above the zero line and reads below,
   both in the same ink, with a W/R mark at the right and a ±max scale of its
   own on each half, like the NET plot (which keeps ↑/↓); usage for only the mounts checked in Settings → Data →
-  Mounts (`/` is always on and is the only one checked by default; network
-  mounts are queried when the tooltip opens, a mount that does not answer
-  within 2 s is omitted). On the desktop widget's default view the mounts sit
+  Mounts (`/` is always on and is the only one checked by default; `/boot`,
+  `/boot/efi` and `/efi` always stay listed in DATA → Mounts even when under
+  1 GiB; network mounts are queried when the tooltip opens, a mount that does
+  not answer within 2 s is omitted). On the desktop widget's default view the mounts sit
   two per line as `used/total`, without the percentage, and the unit follows
   the mount's size: `/boot` reads `200/1020 MiB`, not `0/1 GiB` (MiB sizes round
   to the nearest ten, GiB and TiB sizes stay whole, and anything under ten
@@ -305,6 +333,12 @@ stacks by default.
   default, swaps that row for a ping to `omarchy.org`; the latency line
   keeps the host at
   the left edge and the reading at the right edge, on both surfaces;
+  extended data also shows a **proc** table of per-process TCP traffic (down
+  and up rates) from `ss -tineH` socket counters and socket inodes in
+  `/proc/<pid>/fd`; a process that cannot be read uses its cgroup label and
+  the uid is recovered from `user-<uid>.slice` / `user@<uid>.service` when `ss`
+  omits it; `< 1 KiB/s` marks a non-zero rate below 1 KiB/s and `--` a zero
+  direction; UDP/QUIC is not attributed;
 - **Sensors**: a graph of the **hottest sensor** — absolute
   scale from 0 to 100 °C, or the peak of the window — then every sensor kept in
   the settings and fan
@@ -350,7 +384,9 @@ stacks by default.
   crossing a digit (9.9 → 14.6 W) does not resize it. The
   widget's title value is then the machine's draw (one decimal), falling back
   to the battery level only when no rail measures it, since the level already
-  reads in the battery block. While the pack discharges or charges, the desktop
+  reads in the battery block. Where the platform exposes RAPL
+  (`intel-rapl:0`), a **CPU power** row is shown in POWER independently of
+  Extended data; wrap-around is handled and an unreadable rail reads `--`. While the pack discharges or charges, the desktop
   widget keeps only the battery plot: the machine heading stays, its rows stay
   paired, but its graph yields until the pack rests on mains (a machine with no
   battery always keeps it);
@@ -370,10 +406,11 @@ stacks by default.
   are pending** in Settings → Bar widgets), so it stays hidden while every
   ecosystem is up to date. A missing tool shows a dash. The click is inert:
   nothing to open.
-- **Uptime**: the tooltip lists the time since install, the installation date
-  and the date of the last package update, identically in the bar tooltip and
-  on the desktop widget; the time since boot is already shown as the module's
-  value. The rows drop the colon and right-align their values;
+- **Uptime**: the tooltip starts with the **Current date**, then lists the
+  time since install, the installation date and the date of the last package
+  update, identically in the bar tooltip and on the desktop widget; the time
+  since boot is already shown as the module's value. The rows drop the colon
+  and right-align their values;
 - **GPU**: a braille graph, utilisation (from `gpu_busy_percent`, or
   derived from the AGX busy counter on Apple Silicon), power draw (extended;
   when the GPU exposes it), and the GPU memory breakdown when the kernel
@@ -384,7 +421,12 @@ stacks by default.
   objects and driver share one line at the widget edges. With several GPUs,
   each card gets its own name (from `pci.ids`) and its usage, temperature,
   power and VRAM rows, while the bar, graph and alerts keep the card with the
-  largest VRAM;
+  largest VRAM. Extended data adds a per-card **proc** table with the top
+  processes by engine use and memory from DRM `fdinfo` (`drm-engine-*`,
+  `drm-resident-*`, cycle deltas kept in private state) and `nvidia-smi pmon`
+  for NVIDIA. Readers respect runtime PM (500 ms shared read window, then
+  `autosuspend_delay_ms + 1 s` cooldown; a suspended NVIDIA card is not
+  polled);
 - **Load**: a braille graph whose frame starts at 0-100 %, steps up to 120 %
   once the load reaches 100 %, then to 150 % once it reaches 120 %, and never
   steps back down or past 150 %; the data block uses the pressure
@@ -406,12 +448,19 @@ stacks by default.
   five processes** by CPU and by RAM, each list using the same PID / Process /
   CPU (or RAM) / User table as the CPU and RAM tooltips — one row per PID, a
   small PID column and a header — each list behind its own switch (all off by
-  default). **Stats in LOAD** adds a per-minute sliding-average table — each
-  bucket is a rolling 60 s window ending now, so every new sample shifts the
-  slices by one — for the modules whose history is kept: CPU, RAM, TEMP, GPU,
-  LOAD and POWER. Rows run from `-1m` to `-5m`/`-10m`/`-15m` according to the
-  history window; the switch only activates when at least one of those modules
-  exists and the table only lists those (off by default);
+  default). **Stats in LOAD** adds a section for the modules whose history is
+  kept: LOAD, CPU, RAM, TEMP (labelled `Temp`), GPU and POWER, in that order
+  in the graph. **Stats display** chooses **Graph** (default, titled
+  **trends**) or **Table** (per-minute sliding-average table; each bucket is a
+  rolling 60 s window ending now, so every new sample shifts the slices by
+  one). The graph draws one line per metric — with the theme palette colours,
+  auto-scaled to its smoothed bucket-averaged curve so the tiny min/max labels
+  at the left match the drawn line — with the latest per-minute average at
+  the right, a fixed label/plot/value width, six braille-style ticks under
+  the grid and only `-Nm` / `0` labelling the time axis. The table rows run
+  from `-1m` to `-5m`/`-10m`/`-15m` according to the history window. The switch
+  only activates when at least one of those modules exists and only lists
+  those (off by default);
   **Alerts**: a short
   summary, or the alert list (failed units, zombies with their parent,
   disk/RAM/CPU/load over their thresholds, battery health under its threshold).
@@ -452,8 +501,11 @@ it reaches 50 %, the straight arrows marking a fast move. The rate graphs
 follow the noise.
 The graphs can be switched off, and their scale chosen, in
 **Settings → Bar tooltips** and **Settings → Desktop widgets** (one pair each;
-the NET and DISK throughput graphs also choose logarithmic or linear there,
-per surface).
+the NET and DISK throughput graphs each choose logarithmic or linear
+separately there, per surface). The LOAD **trends** line chart is a separate
+plain-item chart: its own auto-scale per metric, min/max labels on the left,
+the latest minute average on the right and braille-style ticks on the time
+axis.
 
 | Tooltip | Series | Scale | Colour |
 | --- | --- | --- | --- |
@@ -497,8 +549,11 @@ and widget boxes.*
 Numbers wear the theme accent when **Accent figures** is checked for the
 surface — one switch in THEME → Bar tooltips theming, one in THEME → Desktop
 widgets theming — and a dim or
-faint line keeps its receded tone. The same switch covers the bar's own values;
-there, **Adaptive colors** owns the colour while it is on: the thresholds win
+faint line keeps its receded tone. The **Braille plot** role defaults to the
+**Accent** token (opacity 100); change it in THEME to recolour the braille
+graphs. The same switch covers the bar's own values;
+there, **Adaptive colors** is off by default (including fresh installs and
+Reset all settings), and owns the colour while it is on: the thresholds win
 (green/orange/red), and the packages count keeps its red while an upgrade
 waits. Thresholds apply to the rounded value shown in the bar:
 
@@ -549,8 +604,9 @@ groups, one open at a time, with collapsible sub-sections where useful:
   turns its sampling on, whether or not a widget consumes it. Unchecking one
   hides its bar segment and desktop widget until it is checked again, while
   keeping their order and corner. Then extended data for the bar tooltips and
-  for the desktop widgets; one Graphs / Scale pair per surface, with a NET &
-  DISK scale on each; plus a **Public address lookup (ipinfo.io)** toggle,
+  for the desktop widgets; one Graphs / Scale pair per surface, with separate
+  **Network scale** and **Disk scale** (logarithmic or linear) choices on
+  each; plus a **Public address lookup (ipinfo.io)** toggle,
   off by default, the only path to the WAN query, and an **External latency
   probe (omarchy.org)** toggle, also off by default, that swaps the gateway
   latency row for an external ping; plus
@@ -560,26 +616,33 @@ groups, one open at a time, with collapsible sub-sections where useful:
   unit, so hiding it also covers a device that comes back under a new hwmon
   path), **Mounts** (the
   rows listed in the DISK tooltip; `/` is always on and the only one on by
-  default), **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s,
-  and the **History window** the graphs keep: 5, 10 or 15 min) and **CPU
+  default; `/boot`, `/boot/efi` and `/efi` always stay listed even under 1 GiB),
+  **Intervals** (fast sampling 1–5 s, slow sampling 5–30 s,
+  and the **History window** the graphs keep: 5, 10 or 15 min), **CPU
   accounting** (Global CPU and Process CPU each choose **Per machine** or
-  **Per core**; Global CPU defaults to Per machine, Process CPU to Per core);
+  **Per core**; Global CPU defaults to Per machine, Process CPU to Per core)
+  and **Recorder** (opt-in long-term `CSV.zst` streams under
+  `~/.local/state/yassm/recorder/`, independent of displayed modules, with
+  retention by days and size; needs `zstd`);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
   + to add (including **Add all** to append every missing module, and a
-  bar-only **Settings** glyph, installed by default, whose click opens this panel, with its own **No box for settings widget** option when Boxes is on); the single NET segment; then boxes, colors, widget background,
+  bar-only **Settings** glyph, installed by default, whose click opens this panel, whose hover shows the YASSM version and **Recording ON/OFF**, with its own **No box for settings widget** option when Boxes is on; **No box for alerts widget** does the same for Alerts); the single NET segment; then boxes, colors (Adaptive colors is off by default for the bar; you can turn it on here), widget background,
   border width, corner radius, spacing and icon gap, and the **Clicks** and **Thresholds**
   sub-sections (Thresholds covers usage, disk, load, network, the battery and
   temperature, and stays visible whatever **Adaptive colors** is set to);
 - **Bar tooltips**: extended data, show plot with its scale, the NET plot
-  (stacked or mirrored) and network & disk scale, mask addresses (only while the bar has NET), section
-  separators (none, solid, dashed or dots), core display (Text or Pulse; Pulse hides the per-core frequency),
-  the module icon and the value in the title, opacity, secondary text opacity,
-  processes shown and sensors shown;
+  (stacked or mirrored), separate **Network scale** and **Disk scale**, LOAD
+  **Stats display** (Graph or Table), mask addresses (only while the bar has
+  NET), section separators (none, solid, dashed or dots), core display (Text or
+  Pulse; Pulse hides the per-core frequency), the module icon and the value in
+  the title, opacity, secondary text opacity, processes shown and sensors
+  shown;
 - **Desktop widgets**: extended data, show plot with its scale, the NET plot
-  (stacked or mirrored) and network & disk scale, screen, stacking, the widgets with their drag handle
-  and corner, then margin, spacing, address mask, core display (Text or
-  Pulse), section separators, opacity, secondary text opacity and sensors
-  shown.
+  (stacked or mirrored), separate **Network scale** and **Disk scale**, LOAD
+  **Stats display** (Graph or Table), screen, stacking, the widgets with their
+  drag handle and corner, then margin, spacing, address mask, core display
+  (Text or Pulse), section separators, opacity, secondary text opacity and
+  sensors shown.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.
@@ -587,17 +650,23 @@ Double-click a value next to a slider to type it: Enter (or leaving the field)
 commits, Escape cancels, the value is clamped to the slider's range, and a
 slider with a step other than 1 rounds it to the nearest step.
 
-**Export settings** and **Import settings** sit at the top right of the panel.
-Export writes the plugin entry to a JSON file you choose; import validates it
-and asks before replacing anything. The import never runs a click command: the
-file's commands are listed and skipped unless you confirm them separately.
-Every value is checked against its setting: numbers are brought back within
-their bounds, unknown choices and wrong types are ignored, nested maps and
-lists are filtered, and prototype keys never reach the settings. A key this
-build does not know is still imported as-is, so an export from a newer version
-keeps its settings; the confirmation and the final dialog say how many values
-were adjusted, ignored or filtered. Both paths are limited to a regular
-256 KiB file, and the importer never executes what it reads.
+**Export settings**, **Import settings** and **Reset all settings** sit at the
+top right of the panel. Export writes the plugin entry to a JSON file chosen in
+an in-panel themed file picker (folder list, path field, Name field, JSON
+filter); import uses the same picker and validates the file before asking
+before replacing anything. The import never runs a click command: the file's
+commands are listed and skipped unless you confirm them separately. Every
+value is checked against its setting: numbers are brought back within their
+bounds, unknown choices and wrong types are ignored, nested maps and lists are
+filtered, and prototype keys never reach the settings. A key this build does
+not know is still imported as-is, so an export from a newer version keeps its
+settings; the confirmation and the final dialog say how many values were
+adjusted, ignored or filtered. Both paths are limited to a regular 256 KiB
+file, and the importer never executes what it reads. **Reset all settings**
+asks for confirmation and reduces the plugin entry in `shell.json` to its id,
+so every option returns to its default (including removing unknown/legacy
+keys). Confirmations, errors and notices are drawn inside the settings panel
+using the active Omarchy theme instead of external zenity windows.
 
 ### Opening the settings
 
@@ -637,9 +706,9 @@ Omarchy 4.5+, `bash`, `python3`, `awk`, coreutils, `findmnt`, `ps` and `systemd`
 `btop` or `htop` (left-click target), `ip` (network addresses), `curl` only for
 the opt-in WAN lookup (public address and country flag),
 `iw` or `nmcli` (Wi-Fi detail), `ping` (NET latency), `nvidia-smi` (NVIDIA GPU),
-`less` (alerts and sensors reports), `sensors` (sensors report), `zenity`
-(settings export/import file picker), UPower and NetworkManager (battery and
-SSID). A missing
+`less` (alerts report), `sensors` (sensors report), `grc` (colours in the
+sensors report), `ss` (per-process TCP traffic in extended NET), `zstd`
+(long-term recorder), UPower and NetworkManager (battery and SSID). A missing
 optional tool simply hides the corresponding field.
 
 ## Update

@@ -1,6 +1,6 @@
 # YASSM — widgets personnalisés
 
-**Statut :** conception, R0 v2. Branche `2.2beta`. Aucune ligne de code écrite.
+**Statut :** archive de conception, R0 v2 (branche `2.2beta`). Non implémenté en 2.5beta ; les références de lignes ci-dessous datent de la conception et peuvent être obsolètes.
 **Public :** le mainteneur du dépôt et l'agent qui l'implémentera.
 **Miroir français de `design-custom-widgets.md`.** En cas d'écart entre les deux
 versions, **l'anglais fait référence** ; ce fichier existe pour la lecture, pas pour

@@ -3,12 +3,13 @@
 **English** | [Français](scripts-fr.md)
 
 This document describes the role, the input/output contract and the guarantees
-of every shell script in the plugin. It complements `performance.md` (cost) and
+of every helper script (shell and Python) in the plugin. It complements `performance.md` (cost) and
 the `README` (visible behaviour).
 
-All scripts are launched **through the interpreter** (`bash script.sh` or
-`timeout N bash script.sh`) from QML: the executable bit is not required to
-work, even though it is kept on most files.
+All scripts are launched **through the interpreter** (`bash script.sh`,
+`timeout N bash script.sh`, or `/usr/bin/python3 -I script.py` for the Python
+helpers) from QML: the executable bit is not required to work, even though it
+is kept on most files.
 
 ---
 
@@ -19,7 +20,10 @@ Quickshell (QML)
 ├── SystemMetrics.qml ── periodic and on-demand collection
 │   ├── temperature.sh        sensors and fans
 │   ├── cpu-freq.sh           per-core frequencies
-│   ├── detect-gpu.sh         GPU detection (once)
+│   ├── detect-gpu.sh         GPU detection (once, cards JSON)
+│   ├── disk-devices.sh       whole disks + fake/ignored flag
+│   ├── net-procs.py          per-process TCP traffic (extended NET)
+│   ├── gpu-procs.py          per-process GPU engine/memory (extended GPU)
 │   ├── wifi-freq.sh          SSID / frequency / signal
 │   ├── power-rails.sh        Apple power rail paths
 │   ├── brightness-paths.sh   screen/keyboard backlight paths
@@ -37,15 +41,19 @@ Quickshell (QML)
 │   ├── alerts-log.sh         append an alert (lock + rotation)
 │   ├── proc-snapshot.sh      process table (CPU)
 │   ├── disk-io.sh            per-process I/O (DISK)
+│   ├── pid-action.py         inspect PID/group, pidfd-checked signals
+│   ├── record-write.sh       CSV.zst recorder append (opt-in)
 │   ├── list-apps.sh          .desktop entries for the picker
 │   ├── launch-app.sh         launch an application
 │   ├── command-open.sh       custom command in a terminal
 │   ├── command-view.sh       run it, then "Press Enter"
 │   ├── sensors-open.sh       open the sensors report
 │   └── alerts-view.sh        alerts report in a pager
-├── SettingsPanel.qml ── settings transfer
+├── SettingsPanel.qml ── settings transfer and themed dialogs
 │   ├── settings-export.sh    writes a chosen settings JSON
-│   └── settings-import.sh    reads a chosen settings JSON
+│   ├── settings-import.sh    reads a chosen settings JSON
+│   ├── open-settings.sh      IPC launcher for the settings panel
+│   └── install-open-settings.sh  installs CLI/desktop launchers
 ├── sensors-view.sh           (launched by sensors-open.sh)
 └── check.sh                  local quality gate (not used at runtime)
 ```
@@ -62,6 +70,8 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 ├── power             battery timestamps
 ├── alerts.log        short alert history
 ├── alerts.lock       flock lock file (contents ignored)
+├── gpu-procs-state.json  last DRM engine counters (private, 600)
+├── recorder/         opt-in long-term CSV.zst streams (private)
 ├── history.XXXXXX    save-history.sh temporary
 ├── .alerts.log.XXXXXX  rotation temporary
 ├── .power.XXXXXX     power-state.sh temporary
@@ -76,7 +86,10 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | --- | --- | --- | --- | --- |
 | `temperature.sh` | °C sensors and fans | `SystemMetrics` | fast (sampling loop) | tab-separated lines |
 | `cpu-freq.sh` | MHz per core | `SystemMetrics` | fast (CPU tooltip) | `index MHz` |
-| `detect-gpu.sh` | GPU detection | `SystemMetrics` | once | one-line JSON |
+| `detect-gpu.sh` | GPU detection (all DRM cards) | `SystemMetrics` | once | one-line JSON `{primary,cards[]}` |
+| `disk-devices.sh` | whole disks + ignored flag | `SystemMetrics` | once/startup | `name<TAB>0|1` |
+| `net-procs.py` | per-process TCP traffic | `SystemMetrics` | NET extended open, 250 ms warm-up + fast tick | JSON socket rows |
+| `gpu-procs.py` | per-process GPU use/memory | `SystemMetrics` | GPU extended open, 250 ms + fast tick | JSON `{slots}` |
 | `wifi-freq.sh` | SSID / frequency / signal | `SystemMetrics` | fast (NET tooltip) | `key value` |
 | `power-rails.sh` | Apple rail paths | `SystemMetrics` | at startup | `total/ac<TAB>path` |
 | `brightness-paths.sh` | backlight paths | `SystemMetrics` | once | `screen/keyboard<TAB>brightness<TAB>max` |
@@ -93,6 +106,10 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | `settings-import.sh` | reads the settings file | `SettingsPanel` | on import | JSON |
 | `proc-snapshot.sh` | process table | `BarWidget` | CPU or LOAD tooltip | two sections |
 | `disk-io.sh` | per-process I/O | `BarWidget` | DISK tooltip | `pid<TAB>comm<TAB>read<TAB>write` |
+| `pid-action.py` | inspect PID/group, signal via pidfds | `BarWidget` | PID dialog open/action | JSON / exit code |
+| `record-write.sh` | append one zstd CSV frame | `BarWidget` | opt-in recorder tick | — |
+| `open-settings.sh` | open the settings panel via IPC | CLI/desktop/keybinding | click | — |
+| `install-open-settings.sh` | install CLI/desktop launchers | manual | once | installed paths |
 | `list-apps.sh` | installed applications | `SettingsPanel` | picker opened | `id<TAB>name` |
 | `launch-app.sh` | launches an application | `BarWidget` | click | — |
 | `command-open.sh` | command terminal | `BarWidget` | click | — |
@@ -170,19 +187,24 @@ cpufreq) and no error.
 
 ### 3.3 `detect-gpu.sh`
 
-**Purpose**: find a GPU utilisation source and how to read it.
+**Purpose**: discover every DRM GPU card (up to 4) and the sources to read
+usage, memory, temperature, power and runtime-PM state.
 
 **Input**: none.
 
-**Output**: one JSON object on a single line:
+**Output**: one JSON object on a single line; the legacy top-level fields of
+the primary card are kept, and `cards` lists each card:
 
 ```json
-{"kind":"sysfs","path":"/sys/class/drm/card0/device/gpu_busy_percent","command":"","memory":""}
+{"kind":"agx","path":"/sys/class/drm/card1/device/agx_stats","command":"","memory":"/sys/class/drm/card1/device/gpu_memory","primary":"gpu","cards":[{"id":"gpu","card":"card1","driver":"aurora","slot":"","name":"aurora","kind":"agx","path":"...","command":"","memory":"...","vramUsed":"","vramTotal":"","vramTotalBytes":"0","temperature":"","power":"","sysfs":"/sys/class/drm/card1/device"}]}
 ```
 
-`kind` is `sysfs`, `nvidia`, `agx` or `none`.
+Each card carries `id`, `card`, `driver`, `slot`, `name`, `kind`, `path`,
+`command`, `memory`, `vramUsed`, `vramTotal`, `vramTotalBytes`, `temperature`,
+`power` and `sysfs`; `kind` is `sysfs`, `nvidia`, `agx` or `none`. `primary`
+is the card id with the largest VRAM (or the first usable one).
 
-**Preference order**
+**Preference order per card**
 
 1. `gpu_busy_percent` in sysfs (free read, does not wake a suspended NVIDIA
    GPU);
@@ -192,8 +214,9 @@ cpufreq) and no error.
 4. `none`: the tooltip shows `--`, but `gpu_memory` stays available when
    present.
 
-**Guarantees**: the JSON is escaped (`\` and `"`), one line only, and the sysfs
-symlink graph is never traversed with `find -L` (which can block).
+**Guarantees**: the JSON is escaped (`\` and `"`), one line only, and the
+sysfs symlink graph is never traversed with `find -L` (which can block).
+Runtime-PM gating happens in QML (`gpuGate`), not in this discovery script.
 
 ### 3.4 `wifi-freq.sh`
 
@@ -399,25 +422,26 @@ as a duration.
 
 ### 3.12 `proc-snapshot.sh`
 
-**Purpose**: raw material for the CPU/RAM columns and the LOAD top lists
-(CPU time, RSS, owner, per PID).
+**Purpose**: compact process snapshot for the CPU/RAM/DISK tables and the
+LOAD top lists (ticks, RSS read separately, owner, per PID).
 
 **Output**:
 
 ```text
---uids--
-<pid> <uid>
-...
---stats--
-<line from /proc/<pid>/stat>
-...
+--proc-snapshot-v2--
+<pid>\t<uid>\t<ppid>\t<threads>\t<utime+stime>\t<comm>
 ```
 
-**Flow**: `find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n'`
-for the owner table, then one single-line read per `/proc/<pid>/stat`.
+**Flow**: one `find /proc` for owners, one batched `cat /proc/[0-9]*/stat` and
+one `awk` pass that validates every row and emits the compact v2 format. The
+script enforces the same caps as the QML parser (`8192` processes, `1 MiB`
+total, `4096` byte lines, `64` byte names): duplicate PIDs, malformed rows or
+an exceeded cap make the whole snapshot fail so QML keeps its previous
+baseline.
 
-**Guarantees**: the first separator opens the owner table and the second
-closes it, so a process name cannot forge them; each file is read once.
+**Guarantees**: one pass, bounded work, no partial snapshot reaches the CPU
+percentage calculation; QML re-checks the marker, row count, fields and
+bounds.
 
 ### 3.13 `disk-io.sh`
 
@@ -507,6 +531,42 @@ keyboard	/sys/class/leds/kbd_backlight/brightness	/sys/class/leds/kbd_backlight/
 the three paths. A missing device prints nothing, which is a normal answer.
 
 ---
+
+### 3.17 `disk-devices.sh`
+
+**Purpose**: list whole disks for the per-disk I/O table and flag fake or
+ignored devices (`name<TAB>0` real, `name<TAB>1` ignored).
+
+**Flow**: read `/proc/diskstats`, keep whole-disk names (`nvmeXnY`, `sdX`,
+`vdX`, `mmcblkX`, `xvdX`, `dasdX`), check sysfs `hidden=1` and the udev data
+file `/run/udev/data/b<major>:<minor>` for `UDISKS_IGNORE=1` or
+`SYSTEMD_READY=0`. Test hooks `YASSM_SYSFS_ROOT`, `YASSM_UDEV_ROOT` and
+`YASSM_DISKSTATS` let the fixture tests run without touching the host.
+
+### 3.18 `net-procs.py`
+
+**Purpose**: extend NET with per-process TCP throughput without root.
+
+**Output**: one JSON array of socket rows `{inode, pid, uid, name, sent,
+recv, established}` (bounded to 16 384 sockets, 16 384 processes, 4096 fds per
+process). Uses `ss -tineH` byte counters and `bytes_sent`/`bytes_received`
+continuation lines; maps socket inodes through `/proc/<pid>/fd`; unreadable
+sockets fall back to the cgroup label and the owner uid is recovered from
+`user-<uid>.slice` / `user@<uid>.service` when `ss` omits it. QML differences
+successive samples into rates and displays the `proc` table; UDP/QUIC is not
+attributed. Test hooks `YASSM_PROC_ROOT` and a fake `ss` on `PATH`.
+
+### 3.19 `gpu-procs.py`
+
+**Purpose**: per-process GPU engine usage and memory for extended GPU.
+
+**Output**: one JSON object `{"slots":{"<pci-slot>":[{"name","pid","count",
+"util","memKb"}]}}` (top 5 per slot). Reads DRM client counters and
+`drm-resident-*` memory from `/proc/<pid>/fdinfo/<fd>` and differences engine
+cycles against the previous run stored privately in
+`~/.local/state/yassm/gpu-procs-state.json` (0600, atomic replace);
+`nvidia-smi pmon` covers NVIDIA. Test hooks `YASSM_SYSFS_ROOT`,
+`YASSM_PROC_ROOT`, `XDG_STATE_HOME` and a fake `nvidia-smi`.
 
 ## 4. Persistent state
 
@@ -606,6 +666,17 @@ guardrail changed, and never executes imported commands.
 
 ---
 
+### 4.6 `record-write.sh`
+
+**Purpose**: opt-in long-term recorder. Called by `BarWidget` as
+`record-write.sh <samples|processes> <session> <header> <max_bytes>
+<retention_days>`; stdin carries CSV lines (≤ 1 MiB). Requires `zstd`, runs it
+single-threaded at level 1 (`-q -1 -T1 --no-check -c`), appends an independent
+compressed frame to a private file under
+`~/.local/state/yassm/recorder/` with `O_APPEND|O_NOFOLLOW` + fsync, and
+rotates/removes old files according to age and size caps. Refuses linked state
+paths and invalid arguments.
+
 ## 5. Reports and actions
 
 ### 5.1 `alerts-view.sh`
@@ -631,9 +702,9 @@ otherwise `less -R +G`, otherwise `cat`).
 
 **Purpose**: `sensors` report in a floating terminal.
 
-**Flow**: take focus (`hyprctl`), run `sensors` (coloured by `grc` when
-present), wait for Enter. When `sensors` is missing, print the installation
-hint.
+**Flow**: take focus (`hyprctl`), run `grc --colour=on sensors` when `grc` is
+present (falling back to raw `sensors` if grc fails), wait for Enter. When
+`sensors` is missing, print the installation hint.
 
 ### 5.3 `sensors-open.sh`
 
@@ -695,6 +766,30 @@ shell. The text comes from Settings, never from an external source.
 
 ---
 
+### 5.8 `pid-action.py`
+
+**Purpose**: inspect a process or an App-mode PID group and signal it safely.
+
+**Commands**: `inspect <pid>` returns JSON `{uid,name,command,starttime}`;
+`inspect-group <pid>...` returns `{uid,members:[...],gone:[...]}`;
+`signal <pid> <starttime> <TERM|KILL>` opens a pidfd, verifies the start time
+and current-user ownership and calls `pidfd_send_signal`;
+`signal-group <TERM|KILL> <pid> <starttime>...` verifies every member before
+signalling any. Exit codes: 0 success, 2 gone or reused PID, 3 invalid
+arguments, 1 other failure. No elevation path.
+
+### 5.9 `open-settings.sh`
+
+**Purpose**: open the YASSM settings panel through the running shell's IPC
+(`omarchy-shell io.github.jotenakis2.yassm open`). Installed as
+`~/.local/bin/yassm-settings`.
+
+### 5.10 `install-open-settings.sh`
+
+**Purpose**: install the CLI launcher (`~/.local/bin/yassm-settings`), the
+desktop entry `yassm-settings.desktop` and the YASSM icon. It never edits the
+Hyprland configuration; it prints the keybinding example instead.
+
 ## 6. Quality: `check.sh`
 
 `check.sh` is the local (and CI) gate. It runs, in order:
@@ -703,8 +798,10 @@ shell. The text comes from Settings, never from an external source.
 2. `bash -n` on every script;
 3. the **real** ShellCheck (`--enable=all`, `-x`, `-P SCRIPTDIR`), with an
    explicit refusal of a compatibility-mode ShellCheck;
-4. the Node tests: graphs, history restore, block widths, sensors, desktop
-   geometry, settings panel, i18n tables, regression guards;
+4. the Node tests: graphs, history restore, stats, process mode, hardening,
+   GPU detection/multi-card, mounts, disk devices/filter, power RAPL, recorder,
+   net/gpu per-process fixtures, block widths, sensors, desktop geometry,
+   settings panel, i18n tables, PID actions and regression guards;
 5. version consistency (`manifest.json`, `README.md`, `README-fr.md`) and the
    id matching the directory name;
 6. script contracts: `detect-gpu.sh` JSON, `temperature.sh` format, no sensor

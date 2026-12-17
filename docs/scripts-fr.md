@@ -3,12 +3,13 @@
 [English](scripts.md) | **Français**
 
 Ce document décrit le rôle, le contrat d'entrée/sortie et les garanties de
-chaque script shell du plugin. Il complète `performance.md` (coûts) et le
+chaque script auxiliaire (shell et Python) du plugin. Il complète `performance.md` (coûts) et le
 `README` (comportement visible).
 
-Tous les scripts sont lancés **par l'interpréteur** (`bash script.sh` ou
-`timeout N bash script.sh`) depuis QML : le bit exécutable n'est pas requis
-pour fonctionner, même s'il est conservé sur la majorité des fichiers.
+Tous les scripts sont lancés **par l'interpréteur** (`bash script.sh`,
+`timeout N bash script.sh`, ou `/usr/bin/python3 -I script.py` pour les
+auxiliaires Python) depuis QML : le bit exécutable n'est pas requis pour
+fonctionner, même s'il est conservé sur la majorité des fichiers.
 
 ---
 
@@ -19,7 +20,10 @@ Quickshell (QML)
 ├── SystemMetrics.qml ── collecte périodique et à la demande
 │   ├── temperature.sh        capteurs et ventilateurs
 │   ├── cpu-freq.sh           fréquences par cœur
-│   ├── detect-gpu.sh         détection GPU (une fois)
+│   ├── detect-gpu.sh         détection GPU (une fois, JSON cartes)
+│   ├── disk-devices.sh       disques entiers + drapeau factice/ignoré
+│   ├── net-procs.py          trafic TCP par processus (NET étendu)
+│   ├── gpu-procs.py          moteurs/mémoire GPU par processus (GPU étendu)
 │   ├── wifi-freq.sh          SSID / fréquence / signal
 │   ├── power-rails.sh        chemins des rails d'alimentation (Apple)
 │   ├── brightness-paths.sh    chemins écran / rétroéclairage clavier
@@ -37,15 +41,19 @@ Quickshell (QML)
 │   ├── alerts-log.sh         ajout d'une alerte (verrou + rotation)
 │   ├── proc-snapshot.sh      table des processus (CPU)
 │   ├── disk-io.sh            E/S par processus (DISK)
+│   ├── pid-action.py         inspecter PID/groupe, signaux via pidfd
+│   ├── record-write.sh       ajout CSV.zst de l'enregistreur (opt-in)
 │   ├── list-apps.sh          entrées .desktop pour le sélecteur
 │   ├── launch-app.sh         lancement d'une application
 │   ├── command-open.sh       commande personnalisée en terminal
 │   ├── command-view.sh       exécution + « Appuyez sur Entrée »
 │   ├── sensors-open.sh       ouvre le rapport capteurs
 │   └── alerts-view.sh        rapport d'alertes dans un pager
-├── SettingsPanel.qml ── transfert des réglages
+├── SettingsPanel.qml ── transfert des réglages et dialogues thémés
 │   ├── settings-export.sh    écrit le fichier de réglages choisi
-│   └── settings-import.sh    lit le fichier de réglages choisi
+│   ├── settings-import.sh    lit le fichier de réglages choisi
+│   ├── open-settings.sh      lanceur IPC du panneau de réglages
+│   └── install-open-settings.sh  installe les lanceurs CLI/bureau
 ├── sensors-view.sh           (lancé par sensors-open.sh)
 └── check.sh                  qualité locale (hors exécution du plugin)
 ```
@@ -62,6 +70,8 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 ├── power             horodatages batterie
 ├── alerts.log        journal court des alertes
 ├── alerts.lock       verrou flock (contenu ignoré)
+├── gpu-procs-state.json  derniers compteurs de moteurs DRM (privé, 600)
+├── recorder/         flux CSV.zst long terme opt-in (privé)
 ├── history.XXXXXX    temporaire de save-history.sh
 ├── .alerts.log.XXXXXX  temporaire de rotation
 ├── .power.XXXXXX     temporaire de power-state.sh
@@ -76,7 +86,10 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | --- | --- | --- | --- | --- |
 | `temperature.sh` | capteurs °C et ventilateurs | `SystemMetrics` | rapide (cadence d'échantillonnage) | lignes tabulées |
 | `cpu-freq.sh` | MHz par cœur | `SystemMetrics` | rapide (tooltip CPU) | `index MHz` |
-| `detect-gpu.sh` | détection GPU | `SystemMetrics` | une fois | JSON sur une ligne |
+| `detect-gpu.sh` | détection GPU (toutes cartes DRM) | `SystemMetrics` | une fois | JSON sur une ligne `{primary,cards[]}` |
+| `disk-devices.sh` | disques entiers + drapeau ignoré | `SystemMetrics` | une fois/démarrage | `nom<TAB>0|1` |
+| `net-procs.py` | trafic TCP par processus | `SystemMetrics` | NET étendu ouvert, chauffe 250 ms + tick rapide | lignes JSON de sockets |
+| `gpu-procs.py` | usage/mémoire GPU par processus | `SystemMetrics` | GPU étendu ouvert, 250 ms + tick rapide | JSON `{slots}` |
 | `wifi-freq.sh` | SSID / fréquence / signal | `SystemMetrics` | rapide (tooltip NET) | `clé valeur` |
 | `power-rails.sh` | chemins des rails Apple | `SystemMetrics` | au démarrage | `total/ac <TAB> chemin` |
 | `brightness-paths.sh` | chemins des rétroéclairages | `SystemMetrics` | une fois | `screen/keyboard <TAB> brightness <TAB> max` |
@@ -93,6 +106,10 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | `settings-import.sh` | lit le fichier de réglages | `SettingsPanel` | à l'import | JSON |
 | `proc-snapshot.sh` | table des processus | `BarWidget` | tooltip CPU ou LOAD | 2 sections |
 | `disk-io.sh` | E/S par processus | `BarWidget` | tooltip DISK | `pid<TAB>comm<TAB>lire<TAB>écrire` |
+| `pid-action.py` | inspecte PID/groupe, signale via pidfds | `BarWidget` | ouverture/action boîte PID | JSON / code de sortie |
+| `record-write.sh` | ajoute une trame CSV zstd | `BarWidget` | tick de l'enregistreur opt-in | — |
+| `open-settings.sh` | ouvre le panneau de réglages via IPC | CLI/bureau/raccourci | clic | — |
+| `install-open-settings.sh` | installe les lanceurs CLI/bureau | manuel | une fois | chemins installés |
 | `list-apps.sh` | applications installées | `SettingsPanel` | ouverture du sélecteur | `id<TAB>nom` |
 | `launch-app.sh` | lance une application | `BarWidget` | clic | — |
 | `command-open.sh` | terminal de commande | `BarWidget` | clic | — |
@@ -170,30 +187,38 @@ cpufreq) sans erreur.
 
 ### 3.3 `detect-gpu.sh`
 
-**Rôle** : trouver une source d'utilisation GPU et son mode de lecture.
+**Rôle** : découvrir chaque carte GPU DRM (jusqu'à 4) et les sources pour lire
+utilisation, mémoire, température, puissance et état runtime PM.
 
 **Entrée** : aucune.
 
-**Sortie** : un objet JSON sur une ligne :
+**Sortie** : un objet JSON sur une ligne ; les champs historiques de la carte
+principale restent en tête et `cards` liste chaque carte :
 
 ```json
-{"kind":"sysfs","path":"/sys/class/drm/card0/device/gpu_busy_percent","command":"","memory":""}
+{"kind":"agx","path":"/sys/class/drm/card1/device/agx_stats","command":"","memory":"/sys/class/drm/card1/device/gpu_memory","primary":"gpu","cards":[{"id":"gpu","card":"card1","driver":"aurora","slot":"","name":"aurora","kind":"agx","path":"...","command":"","memory":"...","vramUsed":"","vramTotal":"","vramTotalBytes":"0","temperature":"","power":"","sysfs":"/sys/class/drm/card1/device"}]}
 ```
 
-`kind` vaut `sysfs`, `nvidia`, `agx` ou `none`.
+Chaque carte porte `id`, `card`, `driver`, `slot`, `name`, `kind`, `path`,
+`command`, `memory`, `vramUsed`, `vramTotal`, `vramTotalBytes`, `temperature`,
+`power` et `sysfs` ; `kind` vaut `sysfs`, `nvidia`, `agx` ou `none`.
+`primary` est l'id de la carte avec la plus grande VRAM (ou la première
+utilisable).
 
-**Ordre de préférence**
+**Ordre de préférence par carte**
 
-1. `gpu_busy_percent` dans sysfs (lecture gratuite, ne réveille pas un GPU
+1. `gpu_busy_percent` en sysfs (lecture gratuite, ne réveille pas un GPU
    NVIDIA suspendu) ;
-2. `nvidia-smi` s'il est installé (le JSON contient la commande complète,
-   exécutée ensuite par QML) ;
+2. `nvidia-smi` si installé (le JSON porte la commande complète, lancée plus
+   tard par QML) ;
 3. `agx_stats` (Apple Silicon) ;
-4. `none` : le tooltip affiche `--`, mais `gpu_memory` reste disponible si
+4. `none` : l'infobulle affiche `--`, mais `gpu_memory` reste disponible quand
    présent.
 
-**Garanties** : le JSON est échappé (`\` et `"`), une seule ligne, aucun
-traversée de liens sysfs (`find -L` est volontairement évité, il peut bloquer).
+**Garanties** : le JSON est échappé (`\` et `"`), sur une ligne, et le graphe
+de liens sysfs n'est jamais parcouru avec `find -L` (qui peut bloquer). Le
+gating runtime PM se fait dans QML (`gpuGate`), pas dans ce script de
+découverte.
 
 ### 3.4 `wifi-freq.sh`
 
@@ -405,27 +430,26 @@ comme une durée.
 
 ### 3.12 `proc-snapshot.sh`
 
-**Rôle** : matière première des colonnes CPU/RAM et des listes Top LOAD
-(temps CPU, RSS, propriétaire, par PID).
+**Rôle** : instantané compact des processus pour les tables CPU/RAM/DISK et les
+tops LOAD (ticks, RSS lu séparément, propriétaire, par PID).
 
 **Sortie** :
 
 ```text
---uids--
-<pid> <uid>
-...
---stats--
-<ligne /proc/<pid>/stat>
-...
+--proc-snapshot-v2--
+<pid>\t<uid>\t<ppid>\t<threads>\t<utime+stime>\t<comm>
 ```
 
-**Déroulé** : `find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n'`
-pour la table des propriétaires, puis une lecture d'une ligne par
-`/proc/<pid>/stat`.
+**Déroulé** : un `find /proc` pour les propriétaires, un `cat /proc/[0-9]*/stat`
+groupé et une passe `awk` qui valide chaque ligne et émet le format compact v2.
+Le script applique les mêmes plafonds que le parseur QML (`8192` processus,
+`1 Mio` au total, lignes de `4096` octets, noms de `64` octets) : PID en
+double, ligne malformée ou plafond dépassé font échouer tout l'instantané pour
+que QML garde sa base précédente.
 
-**Garanties** : le premier séparateur ouvre la table des propriétaires et le
-second la ferme, donc un nom de processus ne peut pas les forger ; chaque
-fichier est lu une seule fois.
+**Garanties** : une passe, travail borné, aucun instantané partiel n'atteint le
+calcul des pourcentages CPU ; QML revérifie le marqueur, le nombre de lignes,
+les champs et les bornes.
 
 ### 3.13 `disk-io.sh`
 
@@ -519,6 +543,45 @@ positif, et imprime les trois chemins. Un périphérique absent n'imprime rien,
 ce qui est une réponse normale.
 
 ---
+
+### 3.17 `disk-devices.sh`
+
+**Rôle** : lister les disques entiers pour la table d'E/S par disque et
+marquer les périphériques factices/ignorés (`nom<TAB>0` réel, `nom<TAB>1`
+ignoré).
+
+**Déroulé** : lire `/proc/diskstats`, garder les noms de disques entiers
+(`nvmeXnY`, `sdX`, `vdX`, `mmcblkX`, `xvdX`, `dasdX`), vérifier `hidden=1` en
+sysfs et le fichier udev `/run/udev/data/b<major>:<minor>` pour
+`UDISKS_IGNORE=1` ou `SYSTEMD_READY=0`. Les crochets de test `YASSM_SYSFS_ROOT`,
+`YASSM_UDEV_ROOT` et `YASSM_DISKSTATS` permettent aux fixtures de tourner sans
+toucher l'hôte.
+
+### 3.18 `net-procs.py`
+
+**Rôle** : ajouter à NET le débit TCP par processus sans root.
+
+**Sortie** : un tableau JSON de lignes de sockets `{inode, pid, uid, name,
+sent, recv, established}` (plafonné à 16 384 sockets, 16 384 processus et 4096
+descripteurs par processus). Utilise les compteurs d'octets `ss -tineH` et les
+lignes de continuation `bytes_sent`/`bytes_received` ; relie les inodes de
+sockets via `/proc/<pid>/fd` ; les sockets illisibles retombent sur le libellé
+du cgroup et l'uid est déduit de `user-<uid>.slice` / `user@<uid>.service`
+quand `ss` l'omet. QML transforme les relevés successifs en débits et affiche
+la table `proc` ; UDP/QUIC n'est pas attribué. Crochets de test
+`YASSM_PROC_ROOT` et faux `ss` dans `PATH`.
+
+### 3.19 `gpu-procs.py`
+
+**Rôle** : usage des moteurs et mémoire GPU par processus pour GPU étendu.
+
+**Sortie** : un objet JSON `{"slots":{"<slot-pci>":[{"name","pid","count",
+"util","memKb"}]}}` (top 5 par carte). Lit les compteurs de clients DRM et la
+mémoire `drm-resident-*` dans `/proc/<pid>/fdinfo/<fd>` et différencie les
+cycles par rapport au relevé précédent stocké dans
+`~/.local/state/yassm/gpu-procs-state.json` (0600, remplacement atomique) ;
+`nvidia-smi pmon` couvre NVIDIA. Crochets de test `YASSM_SYSFS_ROOT`,
+`YASSM_PROC_ROOT`, `XDG_STATE_HOME` et faux `nvidia-smi`.
 
 ## 4. État persistant
 
@@ -625,6 +688,17 @@ importées.
 
 ---
 
+### 4.6 `record-write.sh`
+
+**Rôle** : enregistreur long terme opt-in. Appelé par `BarWidget` comme
+`record-write.sh <samples|processes> <session> <header> <max_bytes>
+<retention_days>` ; stdin porte les lignes CSV (≤ 1 Mio). Nécessite `zstd`,
+lancé en mono-thread au niveau 1 (`-q -1 -T1 --no-check -c`), ajoute une trame
+compressée indépendante à un fichier privé sous
+`~/.local/state/yassm/recorder/` avec `O_APPEND|O_NOFOLLOW` + fsync, et
+applique la rétention par âge et taille. Refuse les chemins d'état liés et les
+arguments invalides.
+
 ## 5. Rapports et actions
 
 ### 5.1 `alerts-view.sh`
@@ -650,9 +724,9 @@ Kio avant `tail` ; une ligne mal formée est ignorée, pas interprétée.
 
 **Rôle** : rapport `sensors` dans un terminal flottant.
 
-**Déroulé** : prend le focus (`hyprctl`), lance `sensors` (colorisé par `grc`
-si présent), attend Entrée. Si `sensors` manque, affiche la consigne
-d'installation.
+**Déroulé** : prend le focus (`hyprctl`), lance `grc --colour=on sensors` quand
+`grc` est présent (repli sur `sensors` brut si grc échoue), attend Entrée. Si
+`sensors` manque, affiche la consigne d'installation.
 
 ### 5.3 `sensors-open.sh`
 
@@ -713,6 +787,32 @@ exécutée par un shell. Le texte vient des Réglages, pas d'une source externe.
 
 ---
 
+### 5.8 `pid-action.py`
+
+**Rôle** : inspecter un processus ou un groupe PID en mode App et le signaler
+sûrement.
+
+**Commandes** : `inspect <pid>` renvoie JSON `{uid,name,command,starttime}` ;
+`inspect-group <pid>...` renvoie `{uid,members:[...],gone:[...]}` ;
+`signal <pid> <starttime> <TERM|KILL>` ouvre un pidfd, vérifie le temps de
+démarrage et l'appartenance à l'utilisateur courant puis appelle
+`pidfd_send_signal` ; `signal-group <TERM|KILL> <pid> <starttime>...` vérifie
+chaque membre avant d'en signaler un seul. Codes : 0 succès, 2 processus
+disparu ou PID réutilisé, 3 arguments invalides, 1 autre échec. Aucun chemin
+d'élévation.
+
+### 5.9 `open-settings.sh`
+
+**Rôle** : ouvrir le panneau de réglages YASSM via l'IPC du shell
+(`omarchy-shell io.github.jotenakis2.yassm open`). Installé sous
+`~/.local/bin/yassm-settings`.
+
+### 5.10 `install-open-settings.sh`
+
+**Rôle** : installer le lanceur CLI (`~/.local/bin/yassm-settings`), l'entrée
+bureau `yassm-settings.desktop` et l'icône YASSM. Ne modifie jamais la
+configuration Hyprland ; imprime l'exemple de raccourci à la place.
+
 ## 6. Qualité : `check.sh`
 
 `check.sh` est le garde-fou local (et CI). Il exécute, dans l'ordre :
@@ -721,9 +821,11 @@ exécutée par un shell. Le texte vient des Réglages, pas d'une source externe.
 2. `bash -n` sur tous les scripts ;
 3. **vrai** ShellCheck (`--enable=all`, `-x`, `-P SCRIPTDIR`), avec refus
    explicite d'un ShellCheck en mode compatibilité ;
-4. les tests Node : graphes, restauration d'historique, largeurs de blocs,
-   capteurs, géométrie desktop, panneau de réglages, tables i18n, garde-fous
-   de régression ;
+4. les tests Node : graphes, restauration d'historique, stats, mode de
+   processus, durcissement, détection/multi-cartes GPU, montages, disques,
+   RAPL, enregistreur, fixtures réseaux/GPU par processus, largeurs de blocs,
+   capteurs, géométrie desktop, panneau de réglages, tables i18n, actions PID
+   et garde-fous de régression ;
 5. la cohérence des versions (`manifest.json`, `README.md`, `README-fr.md`) et
    de l'id avec le nom du répertoire ;
 6. les contrats de scripts : JSON de `detect-gpu.sh`, format de

@@ -5,7 +5,7 @@
 **Purpose:** reference inventory of all information added or changed by
 **Extended data** (`showExtended`), for the **12 `dataModules` sources**.
 
-**Verified on:** `main` (`9535aaa`, 2.3.1, per-module extended choices), 14 December 2026.
+**Verified on:** `2.5beta`, 17 December 2026.
 **Reference files:** `TooltipContent.qml`, `lib/SystemMetrics.qml`,
 `BarWidget.qml`, `SettingsPanel.qml`, `DesktopWindow.qml`, `lib/Format.qml`,
 `lib/I18n.qml`, `scripts/*.sh`.
@@ -80,7 +80,7 @@ armed when a module is extended and hovered/exposed:
 | `coreFreqMhz[]` | `scripts/cpu-freq.sh` → `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` (kHz ÷ 1000 → MHz) | fast tick (`fastIntervalMs`, 1 s default) while `cpuFreqEnabled` (`wants("cpu", hover)`) |
 | `cpuPressure10/60/300`, `memoryPressure*`, `memoryPressureFull*`, `ioPressure*`, `ioPressureFull*` | `/proc/pressure/cpu`, `/proc/pressure/memory`, `/proc/pressure/io` (`some` / `full`, `avg10`, `avg60`, `avg300`) | fast tick while `pressureEnabled` (`wants` of `load`, `cpu`, `memory` or `disk`) |
 | `diskReadKib`, `diskWriteKib` (+ histories) | `/proc/diskstats`, whole disks only (nvmeXnY, sdX, vdX, mmcblkX, xvdX, dasdX), 512-byte sectors ÷ elapsed time → KiB/s | fast tick while `diskEnabled` (the `disk` source collected) |
-| `diskProcesses[]` | `scripts/disk-io.sh` → `/proc/<pid>/io` (`read_bytes`, `write_bytes`), `/proc/<pid>/comm` and the effective UID from `/proc/<pid>/status`; deltas ÷ elapsed time, one row per PID, sorted by total rate, capped at `maxProcesses` (10 by default) | Process launched on hovering the bar DISK tooltip when disk extended is active; refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 1 s), plus a second baseline reading after 1 s |
+| `diskProcesses[]` | `scripts/disk-io.sh` → `/proc/<pid>/io` (`read_bytes`, `write_bytes`), `/proc/<pid>/comm` and the effective UID from `/proc/<pid>/status`; deltas ÷ elapsed time, one row per PID, sorted by total rate, capped at `maxProcesses` (10 by default) | Process launched on hovering the bar DISK tooltip when disk extended is active; refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 1 s), plus a second baseline reading after 250 ms |
 | `swapDevices[]` | `/proc/swaps`: name, type, KiB size, KiB used; `zram = name.startsWith("/dev/zram")` | slow tick (`slowIntervalMs`, 10 s default) while `swapDetailEnabled` |
 | `zramStats{name}` | `/sys/block/<zram>/mm_stat`: `orig_data_size`, `compr_data_size`, `mem_used_total` (bytes ÷ 1024 → KiB; rendering uses `memKb` as compressed) | slow tick while `swapDetailEnabled` |
 | `zswapOriginalKb`, `zswapCompressedKb`, `zswapEnabled` | `/proc/meminfo` (`Zswapped:`, `Zswap:`) and `/sys/module/zswap/parameters/enabled` | `/proc/meminfo` on the fast tick; zswap parameter re-read on the slow tick / on arming |
@@ -221,6 +221,7 @@ are disabled by default.
 | `Power` / `Puissance` row in the consumption section | `gpuPowerMw` | `x.x W` (one decimal), `gpuPowerMw / 1000` | `agx_stats`: `power_mw` field (milliwatts) read by `applyAgxStats` on `/sys/class/drm/card*/device/agx_stats` | Added only if `showExtended` **and** `gpuKind === "agx"` **and** `gpuPowerMw > 0`. No power row for `sysfs`/`nvidia` GPUs without that reading. Bar and desktop. |
 | Section title | — | `consumption` / `consommation` if the section has two rows (usage + power), otherwise `usage` / `utilisation` | `gpuSectionTitle(rowCount)` | The power row shares one spread line with `Usage` (left edge / right edge) on both surfaces. |
 | Visibility of the consumption/usage section on desktop | `gpu` (usage), `gpuPowerMw` | — | `skipUsage = desktop && !showExtended` | On **desktop**, the `usage` section (and thus power) is **entirely hidden** when extended is off, since the usage value is already in the widget title. With extended on, it reappears, with power if available. On the **bar**, usage is always present by default. |
+| `proc` section — per-process GPU use and memory | `gpuProcessRows` (`{slot: [{name,pid,count,util,memKb}]}`, top 5 per card) | `Proc` heading, `Process / GPU / memory` columns (same PID / Process / value / User grid with `Process`, `GPU`, `memory` headings), percentage one decimal, memory `formatKib(memKb)` | `scripts/gpu-procs.py`: DRM `/proc/<pid>/fdinfo/<fd>` (`drm-engine-*`, `drm-total-cycles-*`, `drm-resident-*`, `drm-client-id`, `drm-pdev`), engine cycle deltas against `~/.local/state/yassm/gpu-procs-state.json`, plus `nvidia-smi pmon` for NVIDIA mapped by PCI slot | Shown if `showExtended` and rows exist, after each card's rows; one table per card. Collectors run only while extended GPU is hovered/exposed (250 ms warm-up then fast tick). Bar and desktop. |
 
 **Not extended:**
 
@@ -282,9 +283,10 @@ are extracted from `/proc/meminfo` already read for RAM/Swap.
 
 | Displayed item | `SystemMetrics` property/properties | Format / unit | Source / calculation | Conditions and surface |
 | --- | --- | --- | --- | --- |
-| `io` / `e/s` section — rates row | `diskReadKib`, `diskWriteKib` | `R` + `formatRateField(diskReadKib)` and dim `W` + `formatRateField(diskWriteKib)`; fixed 12-character field, `KiB/s`, `MiB/s`, `GiB/s` units (one decimal above 1 MiB/s) | `/proc/diskstats`: sectors read (`field 5`) and written (`field 9`), whole disks filtered by regular expression, delta × 512 / 1024 / elapsed seconds → KiB/s | Shown if `showExtended`, before the mounts table. Bar and desktop. Usage and width rows align on the same right edge. |
+| `disks` section — per-disk I/O table | `diskDeviceRows` (`name,read,write,busy`), `diskReadKib`, `diskWriteKib` | `disk` heading; columns `disk / R / W / Busy`; one row per whole disk (`R`/`W` rate fields, `busy` integer %, `Total` row hidden when only one disk is listed) | `/proc/diskstats` per whole disk + `scripts/disk-devices.sh` mark fake devices (udev `UDISKS_IGNORE=1`/`SYSTEMD_READY=0`, sysfs `hidden=1`) which are omitted | Shown if `showExtended`, before the pressure table and mounts. Bar and desktop. |
+| `io` / `e/s` section — aggregate rates (kept when the table collapses) | `diskReadKib`, `diskWriteKib` | `R` + `formatRateField(diskReadKib)` and dim `W` + `formatRateField(diskWriteKib)`; fixed 12-character field, `KiB/s`, `MiB/s`, `GiB/s` units (one decimal above 1 MiB/s) | `/proc/diskstats`: sectors read (`field 5`) and written (`field 9`), whole disks filtered by regular expression, delta × 512 / 1024 / elapsed seconds → KiB/s | Feeds the per-disk table and the DISK graph; the reserved-width rate fields remain available for the aggregate row. Bar and desktop. |
 | `pressure` section — I/O PSI table | `ioPressure10/60/300`, `ioPressureFull10/60/300` | Wide table: `10s / 60s / 300s` columns, `some` / `full` rows, values `x.x%` (one decimal) | `/proc/pressure/io`: `some` and `full` lines, `avg10`, `avg60`, `avg300` | Shown if `showExtended`, after the mounts. Bar and desktop. |
-| `proc (user)` / `processus (user)` section — per-process I/O | `diskProcesses[]` (`pid`, `name`, `read`, `write`, `uid`) | The table reuses the PID / Process / value / User grid of the CPU and RAM tables: one row per PID, name truncated to 15 cells (`14 + …`), value `R` + `formatRateField(read / 1024)` + `W` + `formatRateField(write / 1024)` in a fixed 28-cell field, then the owner; if the list is empty: `No I/O` / `Aucune E/S` in small dim text with reserved width | `scripts/disk-io.sh` reads `/proc/[0-9]*/io` (`read_bytes`, `write_bytes`), `/proc/[0-9]*/comm` and the effective UID from `/proc/[0-9]*/status` for processes readable by the current user; `BarWidget.applyDiskIo` computes deltas between two readings divided by time (`elapsed >= 0.5 s`), keeps one row per PID with its effective UID, sorts by descending `read + write`, keeps the first `maxProcesses` (10 by default). The first reading is a baseline, a second reading is triggered after 1 s | Shown if `showExtended` **and** `withProcesses` (bar only: desktop does not show the process table). The process is launched on hovering the bar DISK tooltip when disk extended is active, then refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 1 s). |
+| `proc (user)` / `processus (user)` section — per-process I/O | `diskProcesses[]` (`pid`, `name`, `read`, `write`, `uid`) | The table reuses the PID / Process / value / User grid of the CPU and RAM tables: one row per PID, name truncated to 15 cells (`14 + …`), value `R` + `formatRateField(read / 1024)` + `W` + `formatRateField(write / 1024)` in a fixed 28-cell field, then the owner; if the list is empty: `No I/O` / `Aucune E/S` in small dim text with reserved width | `scripts/disk-io.sh` reads `/proc/[0-9]*/io` (`read_bytes`, `write_bytes`), `/proc/[0-9]*/comm` and the effective UID from `/proc/[0-9]*/status` for processes readable by the current user; `BarWidget.applyDiskIo` computes deltas between two readings divided by time (`elapsed >= 0.5 s`), keeps one row per PID with its effective UID, sorts by descending `read + write`, keeps the first `maxProcesses` (10 by default). The first reading is a baseline, a second reading is triggered after 250 ms | Shown if `showExtended` **and** `withProcesses` (bar only: desktop does not show the process table). The process is launched on hovering the bar DISK tooltip when disk extended is active, then refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 1 s). |
 
 **Not extended:** the throughput graph (`diskReadHistory`, `diskWriteHistory`,
 log/linear scale and mirror/stacked choices), per-mount usage
@@ -304,6 +306,7 @@ is gated.
 | `Power` / `Puissance` (Wi-Fi) row | `wifiLevel` | `NN dBm` (rounded integer) if `wifiLevel < 0`, otherwise `--` | `/proc/net/wireless`: active interface level (3rd field after `:`), with fallback to `iw dev <iface> link` `signal` field in `wifi-freq.sh` | Shown if `showExtended && metrics.activeWifi` (Wi-Fi link carried by the default interface). Bar and desktop. |
 | WAN row country flag on desktop | `wanCountry` via WAN / `wanIp` | Flag emoji before the WAN address; on desktop only, it appears only in the extended view (`wanPlain = wanEnabled && !(desktop && !showExtended) ? wanFlag : ""`) | `scripts/wan-lookup.sh` (ipinfo.io) only if `wanLookup` enabled and the widget requested it; 5 min cache | The WAN row itself is default on both surfaces; only the flag is added by extended mode on desktop. |
 | Desktop interface table layout | — | Extended view: one entry per line, label at the left edge, value at the right edge (table spread to the block width); default view: two-column grid (LAN/WAN paired, SSID/Band paired) | `netTooltip` branch `desktop && !showExtended` vs extended `desktop` | Bar: one entry per line in both views. |
+| `proc` section — per-process TCP traffic | `networkProcRows` (`name,pid,uid,count,connections,rxKib,txKib`, top 8) | `Proc` heading; same PID / Process / down / up / User grid as DISK's `proc (user)` table; `< 1 KiB/s` (fixed space for non-zero under 1 KiB/s), `--` for zero; name clipped to 15 cells | `scripts/net-procs.py`: `ss -tineH` socket byte counters (`bytes_sent`/`bytes_received`) + socket inodes in `/proc/<pid>/fd`; unreadable sockets fall back to cgroup label and uid from `user-<uid>.slice` / `user@<uid>.service`; QML differences samples into KiB/s; UDP/QUIC not attributed | Shown if `showExtended` and rows exist, after the interface rows; collector runs only while extended NET is hovered/exposed (250 ms warm-up then fast tick). Bar and desktop. |
 
 **Not extended (and differences from older summaries):**
 
@@ -382,6 +385,8 @@ either surface.
   (`On batt. for … (N%)` / `Runtime …` or `Full in …`), whereas the extended
   view displays the full rows described above.
 
+**Not extended — CPU power:** where `/sys/class/powercap/intel-rapl:0/energy_uj` is readable, POWER shows a **CPU power** / **Puissance CPU** row (`raplPowerW`, one decimal W, `--` before the first baseline) in the machine block, independently of Extended data; wrap-around is handled via `max_energy_range_uj`.
+
 **Not extended:** battery state, time remaining, duration since the last
 charger/charging change, pack flow graph, machine rails `Total`
 (`systemPowerW`) and `Charger` (`acInputPowerW`, read by FileView in
@@ -424,7 +429,7 @@ in `alertsTooltip`). No extended fields on any surface.
 | `gpu` | `gpuKind`, `gpuPowerMw` (and `gpu` for the usage section on desktop) |
 | `memory` | `memoryBuffersKb`, `memorySharedKb`, `memoryTotalKb`, `memoryFreeKb`, `memoryCacheKb`, `memoryPressure*`, `memoryPressureFull*`, `kernelTotalKb` |
 | `swap` | `swapDevices`, `zramStats`, `hasZswap`, `zswapOriginalKb`, `zswapCompressedKb`, `swapUsedKb`, `swapTotalKb` |
-| `disk` | `diskReadKib`, `diskWriteKib`, `ioPressure*`, `ioPressureFull*`, `diskProcesses` |
+| `disk` | `diskReadKib`, `diskWriteKib`, `diskDeviceRows`, `ioPressure*`, `ioPressureFull*`, `diskProcesses` |
 | `net` | `gatewayV4`, `networkInterface`, `wifiLevel`, `activeWifi`, `wanCountry`/`wanIp` (flag only) |
 | `temp` | — |
 | `power` | `powerAverageW`, `batteryEnergyWh`, `batteryEstimateHours`, `batteryTemperatureC`, `temperatures`, `batteryEnergyCapacityWh`, `batteryCycles`, `batteryHealth`, `screenBrightnessRaw/Max/Percent`, `keyboardBrightnessRaw/Max/Percent`, `hasScreenBrightness`, `hasKeyboardBrightness`, `hasBattery`, `hasPowerRail`, `batteryPlugged`, `batteryCharging` |
@@ -441,15 +446,17 @@ Points to keep in mind when reviewing `README*` or comments:
    is obsolete.
 2. **`uptime`, `temp` and `alerts` have no extended fields** and do not appear
    in the Extended data submenu. The `uptime` tooltip is the same on both
-   surfaces: `Time since install`, `Install date`, `Last update`; time since
-   boot is already in the module's value/title.
+   surfaces: `Current date`, `Time since install`, `Install date`, `Last
+   update`; time since boot is already in the module's value/title.
 3. **NET:** the Wi-Fi band (`Band`) and the latency row (`gateway` /
    `omarchy.org`) are **default** in the current code; extended adds
-   `IP Gateway`, `iface` and `Power` (Wi-Fi dBm), plus the WAN country flag on
-   extended desktop and the desktop one-entry-per-line layout. WAN and its
-   address remain default (separate `wanLookup` option).
+   `IP Gateway`, `iface` and `Power` (Wi-Fi dBm), the per-process `proc`
+   table (TCP only), plus the WAN country flag on extended desktop and the
+   desktop one-entry-per-line layout. WAN and its address remain default
+   (separate `wanLookup` option).
 4. **GPU:** `Driver` / `Pilote` and `Objects` / `Objets` are in the default
-   view; extended only adds `Power` (AGX exposing `power_mw`) and makes the
+   view; extended adds `Power` (when the card exposes it), the per-card
+   per-process `proc` table (DRM `fdinfo`/`nvidia-smi pmon`), and makes the
    consumption section visible on desktop (it is hidden without extended on
    desktop).
 5. **RAM:** the `htop` column is **bar-only**; extended desktop shows
