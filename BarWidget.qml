@@ -791,6 +791,7 @@ BarWidget {
     // Keep the settings glyph frameless even while Boxes stays on for the
     // other bar widgets.
     property bool settingsNoBox: setting("settingsNoBox", false)
+    property bool alertsNoBox: setting("alertsNoBox", false)
     // CPU accounting: global readings are per machine by default (a share of
     // every core, 0-100 %); process readings are per core by default (the top
     // convention, 100 % per core, so a process can exceed 100 %).
@@ -2252,7 +2253,9 @@ BarWidget {
     }
 
     function segmentBoxVisible(key) {
-        return root.showBoxes && !(String(key) === "settings" && root.settingsNoBox);
+        return root.showBoxes
+            && !(String(key) === "settings" && root.settingsNoBox)
+            && !(String(key) === "alerts" && root.alertsNoBox);
     }
 
     // The host bar's ink. On an opaque or glassy bar it is the theme
@@ -3458,6 +3461,7 @@ BarWidget {
         entry.showColors = root.showColors;
         entry.showBoxes = root.showBoxes;
         entry.settingsNoBox = root.settingsNoBox;
+        entry.alertsNoBox = root.alertsNoBox;
         entry.iconGap = root.iconGap;
         entry.spacing = root.moduleSpacing;
         entry.refreshInterval = root.refreshInterval;
@@ -4687,7 +4691,7 @@ BarWidget {
                     // hidden so the glyph stays on the same baseline, but drop
                     // the horizontal box padding: without a box it only adds
                     // empty space between the glyph and its neighbours.
-                    readonly property int paddingX: metricKey === "settings" && !boxed ? 0 : (metricKey === "alerts" || metricKey === "settings" ? (root.showBoxes ? Style.space(8) : Style.space(4)) : (root.showBoxes ? Style.space(4) : 0))
+                    readonly property int paddingX: (metricKey === "settings" || metricKey === "alerts") && !boxed ? 0 : (metricKey === "alerts" || metricKey === "settings" ? (root.showBoxes ? Style.space(8) : Style.space(4)) : (root.showBoxes ? Style.space(4) : 0))
                     readonly property int paddingY: root.showBoxes ? Style.space(2) : 0
 
                     visible: root.segmentVisible(metricKey)

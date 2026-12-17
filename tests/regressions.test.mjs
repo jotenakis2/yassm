@@ -313,7 +313,7 @@ const recentExports = [
     "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
     "loadStats", "desktopLoadStats", "loadStatsDisplay", "desktopLoadStatsDisplay", "sensorCount",
-    "globalCpuAccounting", "processCpuAccounting", "processMode", "desktopProcessMode", "showSettings", "settingsNoBox",
+    "globalCpuAccounting", "processCpuAccounting", "processMode", "desktopProcessMode", "showSettings", "settingsNoBox", "alertsNoBox",
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay"
 ];
@@ -1059,12 +1059,16 @@ checkFor("A Default bar role follows the ink when the thresholds are off", bar, 
 checkFor("A Default bar role keeps its opacity slider", bar, "ink.a * Yassm.Roles.opacity(name, \"bar\")");
 checkFor("The bar icons read the bar ink", bar, 'return root.barRoleColor("icon");');
 checkFor("The bar boxes read the bar ink", bar, 'boxed ? root.barRoleColor("box") : "transparent"');
-checkFor("The settings widget can drop its box", bar, 'return root.showBoxes && !(String(key) === "settings" && root.settingsNoBox);');
-checkFor("The boxless settings glyph keeps the boxed baseline padding", bar, 'readonly property int paddingY: root.showBoxes ? Style.space(2) : 0');
-checkFor("The boxless settings glyph drops the horizontal box padding", bar, 'metricKey === "settings" && !boxed ? 0 :');
+checkFor("The settings widget can drop its box", bar, 'return root.showBoxes\n            && !(String(key) === "settings" && root.settingsNoBox)\n            && !(String(key) === "alerts" && root.alertsNoBox);');
+checkFor("The alerts widget can drop its box", bar, '(String(key) === "alerts" && root.alertsNoBox)');
+checkFor("The boxless widgets keep the boxed baseline padding", bar, 'readonly property int paddingY: root.showBoxes ? Style.space(2) : 0');
+checkFor("The boxless glyphs drop the horizontal box padding", bar, '(metricKey === "settings" || metricKey === "alerts") && !boxed ? 0 :');
 checkFor("The boxless settings option is in Bar widgets", panel, 'label: Yassm.I18n.t("settings.no_box_settings")');
 checkFor("The boxless settings option needs Boxes and the widget", panel, 'visible: root.hostWidget ? root.hostWidget.setting("showBoxes", true) && root.hostWidget.showSettings : false');
 checkFor("The boxless settings toggle updates its setting", panel, 'root.hostWidget.updateSetting("settingsNoBox", !checked)');
+checkFor("The boxless alerts option is in Bar widgets", panel, 'label: Yassm.I18n.t("settings.no_box_alerts")');
+checkFor("The boxless alerts option needs Boxes and the widget", panel, 'visible: root.hostWidget ? root.hostWidget.setting("showBoxes", true) && root.hostWidget.showAlerts : false');
+checkFor("The boxless alerts toggle updates its setting", panel, 'root.hostWidget.updateSetting("alertsNoBox", !checked)');
 checkFor("The role table knows a Default role", rolesFile, "function isDefault(name, surface)");
 checkFor("Text is the bar ink on the bar surface", rolesFile, 'if (String(surface) === "bar" && barInk !== undefined && barInk !== null) {');
 checkFor("The bar Default swatch shows the ink", roleTable, 'return Yassm.Roles.swatchColor("foreground", "bar", root.barInk);');

@@ -4552,6 +4552,38 @@ PanelWindow {
                     }
 
                     RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+                        visible: root.hostWidget ? root.hostWidget.setting("showBoxes", true) && root.hostWidget.showAlerts : false
+
+                        HoverHandler {
+                            id: alertsNoBoxHover
+                        }
+
+                        YassmToolTip {
+                            visible: alertsNoBoxHover.hovered
+                            text: Yassm.I18n.t("settings.no_box_alerts_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.no_box_alerts")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.alertsNoBox : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("alertsNoBox", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
                         visible: root.hostWidget ? root.hostWidget.setting("showBoxes", true) : false
 
                         Layout.fillWidth: true
