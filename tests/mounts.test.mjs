@@ -90,6 +90,16 @@ list = parse(lines);
 check("root is kept even if it is the shortest path", list.some((row) => row.target === "/"));
 check("oversized findmnt output is refused", parse("x".repeat(600000)) === null);
 
+const efiLines = [
+    "/ /dev/nvme0n1p2 ext4 100000000000 50000000000 50000000000",
+    "/boot/efi /dev/nvme0n1p1 vfat 1046396928 288022528 758374400",
+    "/tiny /dev/sdb1 ext4 500000000 100000000 400000000"
+].join("\n");
+const efiList = parse(efiLines);
+
+check("a sub-1GiB EFI partition stays listed unselected", efiList.some((row) => row.target === "/boot/efi"));
+check("other tiny mounts are still filtered", !efiList.some((row) => row.target === "/tiny"));
+
 if (failures > 0) {
     process.exit(1);
 }

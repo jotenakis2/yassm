@@ -2643,8 +2643,12 @@ Singleton {
             }
 
             // Tiny pseudo storage entries are noise unless the user chose
-            // them explicitly; "/" stays visible in every case.
-            if (totalBytes < smallLimit && target !== "/" && selection[target] !== true) {
+            // them explicitly; "/" and the boot filesystems (an EFI partition
+            // is often 100-512 MiB) always stay listed so they can be picked
+            // in DATA -> Mounts.
+            const bootTarget = target === "/boot" || target === "/boot/efi" || target === "/efi";
+
+            if (totalBytes < smallLimit && target !== "/" && !bootTarget && selection[target] !== true) {
                 continue;
             }
 
