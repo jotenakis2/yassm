@@ -1999,7 +1999,7 @@ QtObject {
 
         if (present.temp === true) {
             columns.push({
-                label: Yassm.I18n.t("head.temp"),
+                label: Yassm.I18n.t("title.temp"),
                 color: "orange",
                 format: temperature,
                 values: Stats.minuteAverages(metrics.tempHistory, fast, minutes),

@@ -847,6 +847,7 @@ checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
 checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");
 checkFor("LOAD stats only lists present RAM", tooltip, "if (present.memory === true) {");
 checkFor("LOAD stats only lists present TEMP", tooltip, "if (present.temp === true) {");
+checkFor("LOAD trends labels TEMP with its title case", tooltip, 'label: Yassm.I18n.t("title.temp"),');
 checkFor("LOAD stats only lists present GPU", tooltip, "if (present.gpu === true) {");
 checkFor("LOAD stats only lists present LOAD", tooltip, "if (present.load === true) {");
 checkFor("LOAD stats only lists present POWER", tooltip, "if (present.power === true) {");
