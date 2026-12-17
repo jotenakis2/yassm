@@ -16,6 +16,12 @@ QtObject {
     // settings it honours, the process tables, the GPU reading and the icons.
     property var ctx: ({})
 
+    // Structured chart payloads stay as JS objects for the current content
+    // build: the line carries only a short numeric token, so the trends chart
+    // no longer round-trips all histories through JSON on every tick.
+    property var chartCache: ({})
+    property int chartSerial: 0
+
     // The desktop columns give every bubble of a stack the same width. The
     // block is measured on its own lines, so a narrow module (GPU, swap) kept
     // a short section rule while its bubble was widened to the stack: set the
@@ -120,7 +126,11 @@ QtObject {
             context = Object.assign({}, context, { showExtended: modules[module] === true });
         }
 
-        return parseContent(moduleTooltip(segment, withProcesses, context));
+        model.chartCache = ({});
+        const parsed = parseContent(moduleTooltip(segment, withProcesses, context));
+        model.chartCache = ({});
+
+        return parsed;
     }
 
     function safeText(value) {
@@ -153,7 +163,10 @@ QtObject {
                     const payload = line.slice(chartMark.length).replace(/\u00A0+$/, "");
                     const separator = payload.indexOf(":");
                     const chartWidth = separator > 0 ? Number(payload.slice(0, separator)) : 0;
-                    const chartJson = separator >= 0 ? payload.slice(separator + 1) : "";
+                    const chartToken = separator >= 0 ? payload.slice(separator + 1) : "";
+                    const chartData = Object.prototype.hasOwnProperty.call(model.chartCache, chartToken)
+                        ? model.chartCache[chartToken]
+                        : null;
 
                     lines.push({
                         text: " ".repeat(Number.isFinite(chartWidth) ? Math.max(0, Math.round(chartWidth)) : 0),
@@ -162,7 +175,8 @@ QtObject {
                         italic: false,
                         plot: false,
                         ruler: false,
-                        chart: chartJson
+                        chart: chartData !== null ? "1" : "",
+                        chartData: chartData
                     });
                     continue;
                 }
@@ -2213,10 +2227,14 @@ QtObject {
         const targetWidth = Math.max(36, graphBlockWidth(), Number(model.blockWidthChars) || 0);
         const chart = { rows: rows, minutes: minutes };
 
+        model.chartSerial += 1;
+        const token = String(model.chartSerial);
+        model.chartCache[token] = chart;
+
         return [
             "",
             centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends"),
-            chartMark + String(targetWidth) + ":" + JSON.stringify(chart)
+            chartMark + String(targetWidth) + ":" + token
         ];
     }
 

@@ -17,6 +17,10 @@ Item {
     property string titleIcon: ""
     // [{ text, heading, bold }], as produced by BarWidget.parseContent().
     property var lines: []
+    // Structured chart objects indexed like `lines`, passed directly from the
+    // content builder (no JSON round-trip).
+    property var chartObjects: []
+    readonly property var emptyChart: ({ rows: [], minutes: 5 })
     property string fontFamily: Style.font.family
     // The desktop stacks have a common bubble width: the title stays flush
     // with the bubble's left edge, while the content block stays centred in
@@ -399,20 +403,6 @@ Item {
         return false;
     }
 
-    function parseChart(json) {
-        const text = String(json || "");
-
-        if (text === "") {
-            return ({ rows: [], minutes: 5 });
-        }
-
-        try {
-            return JSON.parse(text);
-        } catch (error) {
-            return ({ rows: [], minutes: 5 });
-        }
-    }
-
     // A ListModel keeps the delegates stable: the content changes every tick,
     // and rebuilding the Repeater would make the bubble flicker.
     ListModel {
@@ -421,10 +411,17 @@ Item {
 
     function sync() {
         const next = root.lines || [];
+        const charts = [];
 
         while (lineModel.count > next.length) {
             lineModel.remove(lineModel.count - 1);
         }
+
+        for (let i = 0; i < next.length; i++) {
+            charts.push(next[i].chartData || null);
+        }
+
+        root.chartObjects = charts;
 
         for (let i = 0; i < next.length; i++) {
             if (i >= lineModel.count) {
@@ -523,6 +520,7 @@ Item {
             Item {
                 id: tooltipLine
 
+                required property int index
                 required property string lineText
                 required property bool lineHeading
                 required property bool lineBold
@@ -531,7 +529,7 @@ Item {
                 required property bool lineRuler
                 required property string lineChart
                 readonly property bool isChart: lineChart !== ""
-                readonly property var chartData: root.parseChart(lineChart)
+                readonly property var chartData: isChart ? (root.chartObjects[tooltipLine.index] || root.emptyChart) : root.emptyChart
 
                 // Lines with a dim run are drawn as several Texts in a Row;
                 // plain lines stay one Text. The run model is updated in place
