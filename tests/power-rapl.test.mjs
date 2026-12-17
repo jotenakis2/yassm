@@ -89,12 +89,13 @@ const context = vm.createContext({
 });
 
 vm.runInContext(
-    ["applyPowerRails", "applyRaplMax", "applyRaplEnergy"].map(extractFunction).join("\n")
-        + "\nthis.api = { applyPowerRails, applyRaplMax, applyRaplEnergy };",
+    ["boundedLines", "applyPowerRails", "applyRaplMax", "applyRaplEnergy"].map(extractFunction).join("\n")
+        + "\nthis.api = { boundedLines, applyPowerRails, applyRaplMax, applyRaplEnergy };",
     context
 );
 
 const api = context.api;
+metrics.boundedLines = api.boundedLines;
 
 api.applyPowerRails("total\t/sys/rail\nrapl\t/sys/energy_uj\t/sys/max_uj\n");
 

@@ -2931,7 +2931,11 @@ Singleton {
         const systemUnits = [];
         const userUnits = [];
         const zombies = [];
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 1048576, 16384, 1024);
+
+        if (!lines) {
+            return;
+        }
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i];
@@ -3597,7 +3601,12 @@ Singleton {
     }
 
     function applyWifiFreq(content) {
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 16384, 128, 512);
+
+        if (!lines) {
+            return;
+        }
+
         let freq = 0;
         let ssid = "";
         let signal = 0;
@@ -3612,7 +3621,9 @@ Singleton {
                     freq = value;
                 }
             } else if (line.startsWith("ssid ")) {
-                ssid = line.slice(5).trim();
+                ssid = line.slice(5).trim()
+                    .replace(/[\u0000-\u001F\u007F-\u009F\uE000-\uE00F\u202A-\u202E\u2066-\u2069]/g, " ")
+                    .slice(0, 128);
             } else if (line.startsWith("signal ")) {
                 const value = Number(line.slice(7).trim());
 
@@ -3634,7 +3645,12 @@ Singleton {
     }
 
     function applyPowerRails(content) {
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 65536, 512, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const next = {};
 
         for (let i = 0; i < lines.length; i++) {
@@ -3661,7 +3677,12 @@ Singleton {
     }
 
     function applyBrightnessPaths(content) {
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 65536, 512, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const next = {};
 
         for (let i = 0; i < lines.length; i++) {
@@ -3844,7 +3865,11 @@ Singleton {
 
     function applyDeps(content) {
         const missing = [];
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 262144, 1024, 1024);
+
+        if (!lines) {
+            return;
+        }
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].split("\t");
@@ -3871,7 +3896,12 @@ Singleton {
     function applyInstallDate(content) {
         // system-age.sh prints four lines: installation date, its timestamp,
         // last upgrade date, its timestamp (e.g. "9 sept. 2026", 1788904800).
-        const parts = String(content || "").split("\n");
+        const parts = metrics.boundedLines(content, 16384, 16, 512);
+
+        if (!parts) {
+            return;
+        }
+
         const value = (parts[0] || "").trim();
         const stamp = Number((parts[1] || "").trim());
         const update = (parts[2] || "").trim();
@@ -3884,7 +3914,12 @@ Singleton {
     function applyPackages(content) {
         // packages.sh prints "<key>\t<count>", one line per reading, with -1
         // for a missing tool.
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 131072, 1024, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const next = {
             pacman_explicit: -1,
             pacman_total: -1,
@@ -3925,7 +3960,12 @@ Singleton {
         // updates.sh prints "<key>\t<count>", one line per ecosystem, with -1
         // when the check could not be made, then "<key>_name\t<name>" lines
         // for the packages behind those counts.
-        const lines = String(content || "").split("\n");
+        const lines = metrics.boundedLines(content, 262144, 4096, 512);
+
+        if (!lines) {
+            return;
+        }
+
         const next = {
             pacman: -1,
             flatpak: -1,
@@ -3952,7 +3992,10 @@ Singleton {
             if (Object.prototype.hasOwnProperty.call(nameKeys, fields[0])) {
                 // A package name is shown as text: drop the control characters
                 // that would otherwise be read as tooltip type markers.
-                const clean = String(fields[1] || "").replace(/[\u0000-\u001F]/g, "").trim().slice(0, 120);
+                const clean = String(fields[1] || "")
+                    .replace(/[\u0000-\u001F\u007F-\u009F\uE000-\uE00F\u202A-\u202E\u2066-\u2069]/g, " ")
+                    .trim()
+                    .slice(0, 120);
                 const list = names[nameKeys[fields[0]]];
 
                 if (clean !== "" && list.length < 200) {

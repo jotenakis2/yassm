@@ -993,7 +993,7 @@ checkFor("Pacman names come from the same listing", updatesScript, 'print "pacma
 checkFor("Flatpak names come from the same listing", updatesScript, 'print "flatpak_name\\t" $1');
 checkFor("Mise names come from the same JSON", updatesScript, 'print "mise_name\\t" $2');
 checkFor("The upgrade names are parsed", metrics, 'pacman_name: "pacman"');
-checkFor("Upgrade names drop control characters", metrics, '.replace(/[\\u0000-\\u001F]/g, "")');
+checkFor("Upgrade names drop control characters", metrics, '.replace(/[\\u0000-\\u001F\\u007F-\\u009F\\uE000-\\uE00F\\u202A-\\u202E\\u2066-\\u2069]/g, " ")');
 checkFor("The extended packages list their names", tooltip, "const nameLimit = 20;");
 checkFor("The package names stop at twenty", tooltip, "shownCount < nameLimit");
 checkFor("The rest of the packages get a count", tooltip, 'smallMark + "  … +" + moreNames + smallEndMark');
