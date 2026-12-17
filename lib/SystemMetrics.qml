@@ -5266,11 +5266,19 @@ Singleton {
                 }
             }
 
+            // With preload: false, reload() alone schedules nothing until the
+            // FileView is touched: calling text() starts the read and lets the
+            // existing onLoaded handler publish the value.
+            function kick(file) {
+                file.reload();
+                file.text();
+            }
+
             function reloadMain() {
                 if (cardKind === "sysfs") {
-                    cardBusyFile.reload();
+                    kick(cardBusyFile);
                 } else if (cardKind === "agx") {
-                    cardAgxFile.reload();
+                    kick(cardAgxFile);
                 } else if (cardKind === "nvidia" && metrics.gpuActive) {
                     cardNvidiaProcess.running = true;
                 }
@@ -5278,23 +5286,23 @@ Singleton {
 
             function reloadDetails() {
                 if (memoryPath !== "") {
-                    cardMemoryFile.reload();
+                    kick(cardMemoryFile);
                 }
 
                 if (vramUsedPath !== "") {
-                    cardVramUsedFile.reload();
+                    kick(cardVramUsedFile);
                 }
 
                 if (vramTotalPath !== "") {
-                    cardVramTotalFile.reload();
+                    kick(cardVramTotalFile);
                 }
 
                 if (temperaturePath !== "") {
-                    cardTemperatureFile.reload();
+                    kick(cardTemperatureFile);
                 }
 
                 if (powerPath !== "") {
-                    cardPowerFile.reload();
+                    kick(cardPowerFile);
                 }
             }
 
