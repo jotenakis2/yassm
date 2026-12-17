@@ -1978,6 +1978,8 @@ QtObject {
                 label: Yassm.I18n.t("title.cpu"),
                 color: "cyan",
                 format: percent,
+                decimals: 0,
+                unit: "%",
                 values: Stats.minuteAverages(metrics.cpuHistory, fast, minutes).map(function (value) {
                     return value === null ? null : globalCpuPercent(value);
                 }),
@@ -1992,6 +1994,8 @@ QtObject {
                 label: Yassm.I18n.t("title.ram"),
                 color: "magenta",
                 format: percent,
+                decimals: 0,
+                unit: "%",
                 values: Stats.minuteAverages(metrics.memoryHistory, fast, minutes),
                 history: windowSeries(metrics.memoryHistory, fastWindow)
             });
@@ -2002,6 +2006,8 @@ QtObject {
                 label: Yassm.I18n.t("title.temp"),
                 color: "orange",
                 format: temperature,
+                decimals: 0,
+                unit: "°C",
                 values: Stats.minuteAverages(metrics.tempHistory, fast, minutes),
                 history: windowSeries(metrics.tempHistory, fastWindow)
             });
@@ -2012,6 +2018,8 @@ QtObject {
                 label: Yassm.I18n.t("title.gpu"),
                 color: "green",
                 format: percent,
+                decimals: 0,
+                unit: "%",
                 values: Stats.minuteAverages(metrics.gpuHistory, gpuFast, minutes),
                 history: windowSeries(metrics.gpuHistory, gpuWindow)
             });
@@ -2022,6 +2030,8 @@ QtObject {
                 label: Yassm.I18n.t("title.load"),
                 color: "blue",
                 format: percent,
+                decimals: 0,
+                unit: "%",
                 values: Stats.minuteAverages(metrics.loadHistory, fast, minutes),
                 history: windowSeries(metrics.loadHistory, fastWindow)
             });
@@ -2039,6 +2049,8 @@ QtObject {
                 label: Yassm.I18n.t("title.power"),
                 color: "yellow",
                 format: power,
+                decimals: 1,
+                unit: " W",
                 values: values,
                 history: windowSeries(history, fastWindow)
             });
@@ -2154,6 +2166,8 @@ QtObject {
                 label: String(columns[i].label),
                 color: String(columns[i].color),
                 values: columns[i].history,
+                decimals: columns[i].decimals,
+                unit: columns[i].unit,
                 minText: columns[i].format(minValue),
                 maxText: columns[i].format(maxValue),
                 valueText: latest === null || latest === undefined ? "--" : columns[i].format(latest)

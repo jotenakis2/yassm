@@ -818,8 +818,8 @@ checkFor("LOAD stats reserves the chart width in cells", tooltip, "const targetW
 checkFor("LOAD stats chart is drawn by its own component", view, "StatsChart {");
 checkFor("LOAD stats chart has the six series colours", statsChart, "Yassm.ThemePalette.cyan");
 checkFor("LOAD stats chart maps series keys to colours", statsChart, "function seriesColor(key) {");
-checkFor("LOAD stats chart builds plain rectangle segments", statsChart, "Graph.lineSegments(values || [], root.plotWidth, root.graphHeight, 0.12, root.segmentCount)");
-checkFor("LOAD stats chart end point uses the pure scaler", statsChart, "Graph.linePoints(values || [], root.plotWidth, root.graphHeight, 0.12)");
+checkFor("LOAD stats chart builds one pure series per row", statsChart, "Graph.lineSeries(values || [], root.plotWidth, root.graphHeight, 0.12, root.segmentCount)");
+checkFor("LOAD stats chart scale follows the smoothed curve", statsChart, "root.formatReading(series.max, rowData)");
 checkNotFor("LOAD stats chart avoids Canvas (Quickshell renderer crash)", statsChart, "Canvas {");
 checkNotFor("LOAD stats chart avoids QtQuick.Shapes", statsChart, "import QtQuick.Shapes");
 checkNotFor("LOAD stats chart avoids ShapePath", statsChart, "ShapePath {");
@@ -840,7 +840,8 @@ checkFor("LOAD stats axis labels use body size", statsChart, 'font.pixelSize: St
 checkFor("LOAD stats chart follows accent figures", view, "accentFigures: root.accentFigures");
 checkFor("LOAD stats rows share one equal cell height", statsChart, "height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0");
 checkFor("LOAD stats payload carries each box min and max", tooltip, "minText: columns[i].format(minValue),");
-checkFor("LOAD stats chart prints tiny min/max at the left", statsChart, "text: String(rowItem.rowData.maxText || \"\")");
+checkFor("LOAD stats payload carries the metric format", tooltip, "decimals: columns[i].decimals,");
+checkFor("LOAD stats chart prints tiny min/max at the left", statsChart, "text: rowItem.maxText");
 checkFor("LOAD stats value column has a fixed minimum width", statsChart, "return Math.max(7, width);");
 checkFor("LOAD stats min/max column has a fixed minimum width", statsChart, "return width > 0 ? Math.max(6, width) : 0;");
 checkFor("LOAD stats min/max labels use the legend role", statsChart, 'readonly property color legendColor: Yassm.Roles.color("legend", root.surface)');

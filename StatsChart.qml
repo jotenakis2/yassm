@@ -144,20 +144,25 @@ Item {
         };
     }
 
-    function lineSegments(values) {
-        return Graph.lineSegments(values || [], root.plotWidth, root.graphHeight, 0.12, root.segmentCount);
+    function lineSeries(values) {
+        return Graph.lineSeries(values || [], root.plotWidth, root.graphHeight, 0.12, root.segmentCount);
     }
 
-    function endPoint(values) {
-        const points = Graph.linePoints(values || [], root.plotWidth, root.graphHeight, 0.12);
+    function formatReading(value, row) {
+        const number = Number(value);
 
-        for (let i = points.length - 1; i >= 0; i--) {
-            if (points[i]) {
-                return Qt.point(points[i].x, points[i].y);
-            }
+        if (!Number.isFinite(number)) {
+            return "--";
         }
 
-        return null;
+        const decimals = Number.isFinite(Number(row && row.decimals)) ? Math.max(0, Math.round(Number(row.decimals))) : 0;
+        const unit = String(row && row.unit !== undefined && row.unit !== null ? row.unit : "");
+
+        if (decimals === 0) {
+            return String(Math.round(number)) + unit;
+        }
+
+        return number.toFixed(decimals) + unit;
     }
 
     // Top border of the grid above the first row: with the vertical minute
@@ -196,8 +201,11 @@ Item {
 
             readonly property var rowData: root.rows[index] || ({})
             readonly property color stroke: root.seriesColor(rowData.color)
-            readonly property var segments: root.lineSegments(rowData.values || [])
-            readonly property var end: root.endPoint(rowData.values || [])
+            readonly property var series: root.lineSeries(rowData.values || [])
+            readonly property var segments: series.segments || []
+            readonly property var end: series.end || null
+            readonly property string minText: series.min === null || series.min === undefined ? "" : root.formatReading(series.min, rowData)
+            readonly property string maxText: series.max === null || series.max === undefined ? "" : root.formatReading(series.max, rowData)
 
             x: 0
             y: root.topGap + index * root.rowHeight
@@ -275,7 +283,7 @@ Item {
                 height: root.rowHeight
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignTop
-                text: String(rowItem.rowData.maxText || "")
+                text: rowItem.maxText
                 color: root.legendColor
                 font.family: root.fontFamily
                 font.pixelSize: root.tinySize
@@ -290,7 +298,7 @@ Item {
                 height: root.rowHeight
                 horizontalAlignment: Text.AlignRight
                 verticalAlignment: Text.AlignBottom
-                text: String(rowItem.rowData.minText || "")
+                text: rowItem.minText
                 color: root.legendColor
                 font.family: root.fontFamily
                 font.pixelSize: root.tinySize

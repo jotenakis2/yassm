@@ -13,11 +13,11 @@ const source = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
 const context = vm.createContext({});
 
 vm.runInContext(
-    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints, lineSegments };`,
+    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints, lineSegments, lineSeries };`,
     context,
 );
 
-const { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints, lineSegments } = context.api;
+const { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints, lineSegments, lineSeries } = context.api;
 
 let failures = 0;
 
@@ -216,7 +216,8 @@ console.log("line segments");
     check("a gap splits the line", gap.length < 3, true);
 
     // A one-sample spike is averaged into its time bucket instead of blinking
-    // in and out as the history shifts past the bucket boundaries.
+    // in and out as the history shifts past the bucket boundaries. The scale
+    // follows the averaged curve, not the hidden raw spike.
     const spikes = [new Array(600).fill(0), new Array(600).fill(0), new Array(600).fill(0)];
 
     spikes[0][400] = 100;
@@ -224,17 +225,10 @@ console.log("line segments");
     spikes[2][411] = 100;
 
     for (let k = 0; k < spikes.length; k++) {
-        const segs = lineSegments(spikes[k], 100, 20, 0.1, 50);
-        let peakY = 20;
+        const series = lineSeries(spikes[k], 100, 20, 0.1, 50);
 
-        for (let i = 0; i < segs.length; i++) {
-            const s = segs[i];
-            const endY = s.y + Math.sin(s.angle * Math.PI / 180) * s.length;
-
-            peakY = Math.min(peakY, s.y, endY);
-        }
-
-        check(`spike ${k} stays a smoothed hump, not a full-height flash`, peakY > 12, true);
+        check(`spike ${k} keeps a smoothed range below the raw peak`, series.max !== null && series.max > 0 && series.max < 100, true);
+        check(`spike ${k} still draws its bucket`, series.segments.length > 0, true);
     }
 }
 
