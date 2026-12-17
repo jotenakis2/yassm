@@ -178,7 +178,8 @@ check("a failed AGX read clears busy and power", metrics.gpu === null && metrics
     check("the card is queried after the cooldown", api.gpuGate("nvidia", "nvidia", true, "active", 5000, start, start + 6000).reopen === true);
     check("an always-on amdgpu is not gated", api.gpuGate("sysfs", "amdgpu", false, "active", 5000, start, start + 1000).allowed === true);
     check("an awake auto amdgpu is gated", api.gpuGate("sysfs", "amdgpu", true, "active", 5000, start, start + 3000).allowed === false);
-    check("a suspended amdgpu is read normally", api.gpuGate("sysfs", "amdgpu", true, "suspended", 5000, start, start + 3000).allowed === true);
+    const amdAsleep = api.gpuGate("sysfs", "amdgpu", true, "suspended", 5000, start, start + 3000);
+    check("a suspended amdgpu is skipped", amdAsleep.allowed === false && amdAsleep.asleep === true);
     check("agx is never runtime-gated", api.gpuGate("agx", "apple", true, "active", 5000, start, start + 3000).allowed === true);
 }
 

@@ -1270,6 +1270,10 @@ Singleton {
                 return { allowed: true, reopen: false, asleep: false };
             }
         } else if (kind === "sysfs" && driver === "amdgpu") {
+            if (controlAuto && (status === "suspended" || status === "suspending")) {
+                return { allowed: false, reopen: false, asleep: true };
+            }
+
             if (!controlAuto || status !== "active") {
                 return { allowed: true, reopen: false, asleep: false };
             }
@@ -4988,6 +4992,7 @@ Singleton {
             property real readOpenedAt: 0
             property bool pendingMain: false
             property bool pendingDetails: false
+            property int gatePending: 0
 
             function requestRead(mainPart, detailPart) {
                 if (mainPart) {
@@ -4999,17 +5004,32 @@ Singleton {
                 }
 
                 if ((cardKind === "sysfs" || cardKind === "nvidia") && sysfsPath !== "") {
+                    gatePending = 3;
+                    gateDecision.restart();
                     gateControlFile.reload();
                     gateStatusFile.reload();
                     gateDelayFile.reload();
-                    gateDecision.restart();
                     return;
                 }
 
                 finishRead();
             }
 
+            function gateSettled() {
+                if (gatePending <= 0) {
+                    return;
+                }
+
+                gatePending -= 1;
+
+                if (gatePending === 0) {
+                    gateDecision.stop();
+                    finishRead();
+                }
+            }
+
             function finishRead() {
+                gatePending = 0;
                 const now = Date.now();
                 let allowed = true;
                 let reopen = false;
@@ -5095,16 +5115,28 @@ Singleton {
                 id: gateControlFile
                 path: gpuCardDelegate.sysfsPath !== "" ? gpuCardDelegate.sysfsPath + "/power/control" : ""
                 printErrors: false
-                onLoaded: gpuCardDelegate.gateAuto = String(text()).trim() === "auto"
-                onLoadFailed: gpuCardDelegate.gateAuto = false
+                onLoaded: {
+                    gpuCardDelegate.gateAuto = String(text()).trim() === "auto";
+                    gpuCardDelegate.gateSettled();
+                }
+                onLoadFailed: {
+                    gpuCardDelegate.gateAuto = false;
+                    gpuCardDelegate.gateSettled();
+                }
             }
 
             FileView {
                 id: gateStatusFile
                 path: gpuCardDelegate.sysfsPath !== "" ? gpuCardDelegate.sysfsPath + "/power/runtime_status" : ""
                 printErrors: false
-                onLoaded: gpuCardDelegate.gateStatus = String(text()).trim()
-                onLoadFailed: gpuCardDelegate.gateStatus = ""
+                onLoaded: {
+                    gpuCardDelegate.gateStatus = String(text()).trim();
+                    gpuCardDelegate.gateSettled();
+                }
+                onLoadFailed: {
+                    gpuCardDelegate.gateStatus = "";
+                    gpuCardDelegate.gateSettled();
+                }
             }
 
             FileView {
@@ -5114,21 +5146,34 @@ Singleton {
                 onLoaded: {
                     const value = Number(String(text()).trim());
                     gpuCardDelegate.gateDelayMs = Number.isFinite(value) && value >= 0 ? value : 5000;
+                    gpuCardDelegate.gateSettled();
                 }
-                onLoadFailed: gpuCardDelegate.gateDelayMs = 5000
+                onLoadFailed: {
+                    gpuCardDelegate.gateDelayMs = 5000;
+                    gpuCardDelegate.gateSettled();
+                }
             }
 
+            // Fallback only: normally the three load handlers above call
+            // finishRead() as soon as all gate files have answered.
             Timer {
                 id: gateDecision
-                interval: 100
+                interval: 500
                 repeat: false
-                onTriggered: gpuCardDelegate.finishRead()
+                onTriggered: {
+                    if (gpuCardDelegate.gatePending > 0) {
+                        gpuCardDelegate.finishRead();
+                    }
+                }
             }
 
+            // preload: false keeps the runtime-PM gate authoritative: no GPU
+            // data file is read until requestRead() has allowed it.
             FileView {
                 id: cardBusyFile
 
                 path: gpuCardDelegate.cardKind === "sysfs" ? String(gpuCardDelegate.modelData.path || "") : ""
+                preload: false
                 printErrors: false
                 onLoaded: metrics.applyGpuBusy(gpuCardDelegate.cardId, text())
                 onLoadFailed: metrics.clearGpuBusy(gpuCardDelegate.cardId)
@@ -5138,6 +5183,7 @@ Singleton {
                 id: cardAgxFile
 
                 path: gpuCardDelegate.cardKind === "agx" ? String(gpuCardDelegate.modelData.path || "") : ""
+                preload: false
                 printErrors: false
                 onLoaded: metrics.applyGpuAgx(gpuCardDelegate.cardId, text())
                 onLoadFailed: metrics.clearGpuBusy(gpuCardDelegate.cardId)
@@ -5147,6 +5193,7 @@ Singleton {
                 id: cardMemoryFile
 
                 path: gpuCardDelegate.memoryPath
+                preload: false
                 printErrors: false
                 onLoaded: metrics.applyGpuMemory(gpuCardDelegate.cardId, text())
                 onLoadFailed: metrics.clearGpuMemory(gpuCardDelegate.cardId)
@@ -5156,6 +5203,7 @@ Singleton {
                 id: cardVramUsedFile
 
                 path: gpuCardDelegate.vramUsedPath
+                preload: false
                 printErrors: false
                 onLoaded: metrics.applyGpuVram(gpuCardDelegate.cardId, "used", text())
             }
@@ -5164,6 +5212,7 @@ Singleton {
                 id: cardVramTotalFile
 
                 path: gpuCardDelegate.vramTotalPath
+                preload: false
                 printErrors: false
                 onLoaded: metrics.applyGpuVram(gpuCardDelegate.cardId, "total", text())
             }
@@ -5172,6 +5221,7 @@ Singleton {
                 id: cardTemperatureFile
 
                 path: gpuCardDelegate.temperaturePath
+                preload: false
                 printErrors: false
                 onLoaded: metrics.applyGpuTemperature(gpuCardDelegate.cardId, text())
             }
@@ -5180,6 +5230,7 @@ Singleton {
                 id: cardPowerFile
 
                 path: gpuCardDelegate.powerPath
+                preload: false
                 printErrors: false
                 onLoaded: metrics.applyGpuPower(gpuCardDelegate.cardId, text())
             }
