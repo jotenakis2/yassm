@@ -1298,7 +1298,7 @@ PanelWindow {
         }
 
         if (surface === "bar") {
-            root.hostWidget.updateSetting("showColors", true);
+            root.hostWidget.updateSetting("showColors", false);
             root.hostWidget.updateSetting("themeRoles", {});
         } else if (surface === "tooltip") {
             root.hostWidget.updateSetting("accentFigures", true);
@@ -8713,7 +8713,7 @@ PanelWindow {
                             fontFamily: Style.font.family
                             titleSize: Style.font.body
                             foreground: Commons.Color.popups.text
-                            checked: root.hostWidget ? root.hostWidget.setting("showColors", true) : true
+                            checked: root.hostWidget ? root.hostWidget.showColors : false
 
                             HoverHandler {
                                 id: adaptiveColorsHover

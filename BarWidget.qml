@@ -784,7 +784,9 @@ BarWidget {
     property bool showTemp: setting("showTemp", true)
     property bool showLoad: setting("showLoad", true)
     property bool showDisk: setting("showDisk", true)
-    property bool showColors: setting("showColors", true)
+    // Threshold colours (adaptive bar colours) are opt-in: fresh installs
+    // keep the plain bar colour until the user turns them on.
+    property bool showColors: setting("showColors", false)
     property bool showBoxes: setting("showBoxes", true)
     // Keep the settings glyph frameless even while Boxes stays on for the
     // other bar widgets.

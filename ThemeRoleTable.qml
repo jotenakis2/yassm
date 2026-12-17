@@ -116,7 +116,7 @@ ColumnLayout {
 
         // With the threshold colours off, Default is the bar ink for every bar
         // role, whatever its built-in token, so the swatch shows the ink.
-        if (root.surface === "bar" && root.hostWidget && root.hostWidget.setting("showColors", true) !== true) {
+        if (root.surface === "bar" && root.hostWidget && root.hostWidget.showColors !== true) {
             return Yassm.Roles.swatchColor("foreground", "bar", root.barInk);
         }
 
