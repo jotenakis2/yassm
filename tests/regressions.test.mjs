@@ -261,7 +261,8 @@ checkFor("Recorder exports its switch", bar, "entry.recordingEnabled = root.reco
 checkFor("Recorder has its settings subsection", panel, 'Yassm.I18n.t("settings.recording")');
 checkFor("Recorder opens its folder", panel, 'root.hostWidget.openRecorderFolder()');
 checkFor("Recorder prompt is copyable", panel, 'Quickshell.clipboardText = Yassm.I18n.t("recording.prompt")');
-checkFor("Recorder script uses the cheapest zstd mode", readFileSync(new URL("../scripts/record-write.sh", import.meta.url), "utf8"), "zstd -q -1 -T1 --no-check -c");
+checkFor("Recorder script uses a checked zstd frame", readFileSync(new URL("../scripts/record-write.sh", import.meta.url), "utf8"), "zstd -q -1 -T1 -c");
+checkFor("Recorder rolls back a failed append", readFileSync(new URL("../scripts/record-write.sh", import.meta.url), "utf8"), 'truncate -s "${original_size}"');
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");
 checkFor("CPU warm-up uses the 250 ms window", bar, "id: cpuWarmupTimer\n        interval: 250");
 checkFor("Disk warm-up uses the 250 ms window", bar, "id: diskWarmupTimer\n        interval: 250");

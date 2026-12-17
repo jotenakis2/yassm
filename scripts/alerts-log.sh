@@ -27,6 +27,9 @@ key=${key:0:32}
 label=${label//$'\t'/ }
 label=${label//$'\r'/ }
 label=${label//$'\n'/ }
+# Strip all remaining C0 controls and DEL (including ESC/ANSI sequences): the
+# label comes from process names and is later printed in a terminal report.
+label=$(printf '%s' "${label}" | tr -d '\000-\010\013\014\016-\037\177') || true
 label=${label:0:512}
 
 umask 077

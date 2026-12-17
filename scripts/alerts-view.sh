@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck enable=all
 set -euo pipefail
+shopt -s inherit_errexit
 
 # Opened by the alerts click: the last hour of warnings/errors, then the units
 # that are currently failed (system and user), then the zombie processes with
@@ -81,16 +82,35 @@ readonly c_service=$'\033[1;31m' # hard failures
 readonly c_zombie=$'\033[1;35m'
 readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
 
+# Drop C0 controls (including ESC/ANSI from process names or journal fields)
+# while keeping tabs and newlines; the report colours are added by this script
+# after this filter.
+sanitize_stream() {
+	tr -d '\000-\010\013\014\016-\037\177'
+}
+
+sanitize_text() {
+	printf '%s' "$1" | sanitize_stream
+}
+
+zombies=$(sanitize_text "${zombies}")
+
 # The rule runs to the edge of the terminal, not to a fixed 80: the report is
 # shown in the same window it was built in. tput sees the terminal before the
 # report is redirected; COLUMNS is the fallback for a pager started elsewhere.
 columns=$(tput cols 2>/dev/null || true)
 
-if [[ ! ${columns} =~ ^[0-9]+$ ]] || ((columns < 40)); then
+if [[ ! ${columns} =~ ^[0-9]{1,4}$ ]]; then
 	columns=${COLUMNS:-80}
 fi
 
-if [[ ! ${columns} =~ ^[0-9]+$ ]] || ((columns < 40)); then
+if [[ ! ${columns} =~ ^[0-9]{1,4}$ ]]; then
+	columns=80
+fi
+
+columns=$((10#${columns}))
+
+if ((columns < 40 || columns > 4096)); then
 	columns=80
 fi
 
@@ -113,25 +133,27 @@ section() {
 
 {
 	section "${journal_title}"
-	${GRC} journalctl -b -p 3 --since=-1h --no-pager || true
+	{ ${GRC} journalctl -b -p 3 --since=-1h --no-pager 2>&1 || true; } | sanitize_stream
 	section "${system_title}"
-	${GRC} systemctl --failed --no-pager || true
+	{ ${GRC} systemctl --failed --no-pager 2>&1 || true; } | sanitize_stream
 
 	# The failed units are worth their own log: the state says "failed", the
 	# journal says why.
 	while read -r unit; do
 		[[ -n ${unit} ]] || continue
-		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
-		${GRC} journalctl -b -u "${unit}" -n 20 --no-pager || true
+		clean_unit=$(sanitize_text "${unit}")
+		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${clean_unit}"
+		{ ${GRC} journalctl -b -u "${unit}" -n 20 --no-pager 2>&1 || true; } | sanitize_stream
 	done < <(systemctl --failed --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
 
 	section "${user_title}"
-	${GRC} systemctl --failed --user --no-pager || true
+	{ ${GRC} systemctl --failed --user --no-pager 2>&1 || true; } | sanitize_stream
 
 	while read -r unit; do
 		[[ -n ${unit} ]] || continue
-		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${unit}"
-		${GRC} journalctl -b --user -u "${unit}" -n 20 --no-pager || true
+		clean_unit=$(sanitize_text "${unit}")
+		printf '\n-- %s : %s --\n\n' "${unit_journal}" "${clean_unit}"
+		{ ${GRC} journalctl -b --user -u "${unit}" -n 20 --no-pager 2>&1 || true; } | sanitize_stream
 	done < <(systemctl --failed --user --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}' || true)
 	section "${zombie_title}"
 	printf '%s\n' "${zombies}"
@@ -145,7 +167,8 @@ section() {
 		# ignore a row whose timestamp is not a short epoch.
 		timeout 5 dd if="${history_file}" iflag=nofollow bs=65536 count=4 status=none 2>/dev/null | tail -c 262144 | tail -n 10 | while IFS=$'\t' read -r epoch key message; do
 			[[ ${epoch} =~ ^[0-9]{1,12}$ ]] || continue
-			message=${message:0:512}
+			key=$(sanitize_text "${key}")
+			message=$(sanitize_text "${message:0:512}")
 			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M' 2>/dev/null) || stamp="?"
 			# Colour by what the key means, not by position: a failed unit
 			# and a leaked zombie are failures, the rest are thresholds.

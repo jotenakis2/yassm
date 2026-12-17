@@ -149,6 +149,11 @@ add_card() {
 
 	read_uevent "${uevent}"
 	slot=${uevent_slot}
+	# The slot ends up in the nvidia-smi command string executed by QML:
+	# accept only the canonical PCI address format.
+	if [[ -n ${slot} && ! ${slot} =~ ^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]$ ]]; then
+		slot=""
+	fi
 	driver=${uevent_driver}
 	vendor=${uevent_vendor}
 	device_id=${uevent_device}
