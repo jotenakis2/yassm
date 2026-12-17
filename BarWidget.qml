@@ -2577,6 +2577,7 @@ BarWidget {
         }
 
         const rows = [];
+        let pending = "";
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
@@ -2585,11 +2586,19 @@ BarWidget {
                 continue;
             }
 
-            const parts = line.split(/\s+/);
+            // `ps` prints comm literally: a newline in the process name splits
+            // its record across lines. Reassemble it until the trailing rss
+            // field makes a complete five-field row instead of rejecting the
+            // whole RAM table.
+            const joined = pending === "" ? line : pending + " " + line;
+            const parts = joined.split(/\s+/);
 
             if (parts.length < 5) {
-                return null;
+                pending = joined;
+                continue;
             }
+
+            pending = "";
 
             const uid = Number(parts[0]);
             const pid = Number(parts[1]);
@@ -2616,6 +2625,10 @@ BarWidget {
                 value: value,
                 uid: uid
             });
+        }
+
+        if (pending !== "") {
+            return null;
         }
 
         return rows;
@@ -4038,6 +4051,7 @@ BarWidget {
         }
 
         const rows = [];
+        let pending = "";
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
@@ -4046,11 +4060,17 @@ BarWidget {
                 continue;
             }
 
-            const parts = line.split(/\s+/);
+            // Same reassembly as memoryProcessRows: a newline in comm must
+            // not drop the recorder's RAM snapshot.
+            const joined = pending === "" ? line : pending + " " + line;
+            const parts = joined.split(/\s+/);
 
             if (parts.length < 5) {
-                return null;
+                pending = joined;
+                continue;
             }
+
+            pending = "";
 
             const uid = Number(parts[0]);
             const pid = Number(parts[1]);
@@ -4076,6 +4096,10 @@ BarWidget {
                 uid: uid,
                 rssKb: Math.round(rssKb)
             });
+        }
+
+        if (pending !== "") {
+            return null;
         }
 
         rows.sort(function (left, right) {

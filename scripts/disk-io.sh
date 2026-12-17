@@ -24,6 +24,11 @@ for pid in /proc/[0-9]*; do
 
 	name=""
 	IFS= read -r name <"${pid}/comm" || continue
+	# Keep the TSV contract: a tab or newline in comm must not create
+	# extra columns or split the record.
+	name=${name//$'\t'/ }
+	name=${name//$'\r'/ }
+	name=${name//$'\n'/ }
 
 	uid=""
 	while read -r key real effective _; do

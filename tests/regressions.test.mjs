@@ -246,13 +246,13 @@ checkFor("The snapshot row cap matches the script", bar, "property int procSnaps
 checkFor("The process snapshot rejects malformed rows", bar, "if (parts.length !== 6) {");
 checkFor("The process snapshot rejects duplicate PIDs", bar, "|| current[pid]) {");
 checkFor("The process snapshot keeps the previous baseline on rejection", bar, "if (rejected) {\n            return;\n        }");
-checkFor("The process snapshot script batches the stat reads", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "cat /proc/[0-9]*/stat");
+checkFor("The process snapshot script reads each stat safely", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "for stat_file in /proc/[0-9]*/stat; do");
 checkFor("The process snapshot script caps the process count", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "max_processes=8192");
 checkFor("The process snapshot script marks the compact format", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "--proc-snapshot-v2--");
 checkFor("The disk I/O script output is bounded", bar, "text.length === 0 || text.length > 2 * 1024 * 1024");
 checkFor("The disk-io process parser rejects malformed rows", bar, "if (parts.length !== 5) {\n                rejected = true;");
 checkFor("The RAM process sweep is bounded", bar, "text.length > 2 * 1024 * 1024");
-checkFor("The RAM process sweep rejects malformed rows", bar, "if (parts.length < 5) {\n                return null;");
+checkFor("The RAM process sweep rejects malformed rows", bar, "if (parts.length < 5) {\n                pending = joined;\n                continue;");
 checkFor("A failed RAM process sweep keeps the previous rows", bar, "if (!perPid || perPid.length === 0) {\n            return;\n        }");
 checkFor("Recorder is opt-in", bar, 'property bool recordingEnabled: setting("recordingEnabled", false) === true');
 checkFor("Recorder writes CSV sample rows", bar, "function recordingSampleLine() {");

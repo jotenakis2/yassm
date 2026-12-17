@@ -55,7 +55,10 @@ $0 == "--stats--" {
 }
 {
 	line = $0
-	if (length(line) == 0 || length(line) > max_line) {
+	if (length(line) == 0) {
+		next
+	}
+	if (length(line) > max_line) {
 		fail()
 	}
 
@@ -122,5 +125,14 @@ END {
 ' < <({
 	find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n' 2>/dev/null || true
 	printf '%s\n' '--stats--'
-	cat /proc/[0-9]*/stat 2>/dev/null || true
+	# Read each stat separately and flatten control characters in comm: a
+	# process name may contain a newline, which would otherwise split one
+	# record across two lines and make the whole snapshot fail.
+	for stat_file in /proc/[0-9]*/stat; do
+		stat_line=$(<"${stat_file}" 2>/dev/null) || true
+		stat_line=${stat_line//$'\n'/ }
+		stat_line=${stat_line//$'\r'/ }
+		stat_line=${stat_line//$'\t'/ }
+		printf '%s\n' "${stat_line}"
+	done
 })
