@@ -2540,19 +2540,28 @@ Singleton {
             const txDelta = (tx - previous.tx) / 1024;
             metrics.networkRxKib = rxDelta / seconds;
             metrics.networkTxKib = txDelta / seconds;
-            metrics.networkRxSessionKb += rxDelta;
-            metrics.networkTxSessionKb += txDelta;
-            // The interface counters are the reference the Omarchy network
-            // panel reads: keep the total at least equal to them, so a sample
-            // missed across a shell restart cannot leave the bubble behind.
-            // A counter that rewound (link reset) never lowers the total.
-            metrics.networkRxSessionKb = Math.max(metrics.networkRxSessionKb, rx / 1024);
-            metrics.networkTxSessionKb = Math.max(metrics.networkTxSessionKb, tx / 1024);
+
+            // Session totals are strictly incremental and start from the
+            // persisted file; never compare them with the boot-wide interface
+            // counters, which have a different origin.
+            if (metrics.netSessionLoaded) {
+                metrics.networkRxSessionKb += rxDelta;
+                metrics.networkTxSessionKb += txDelta;
+            }
+
             metrics.pushRateHistory("netRxHistory", metrics.networkRxKib);
             metrics.pushRateHistory("netTxHistory", metrics.networkTxKib);
         } else {
             metrics.networkRxKib = 0;
             metrics.networkTxKib = 0;
+
+            // A short outage (>30 s) is not a drop to zero: the interface
+            // counters are cumulative, so the traffic since the last sample
+            // can still be credited to the session when they did not rewind.
+            if (previous && metrics.netSessionLoaded && previous.iface === iface && rx >= previous.rx && tx >= previous.tx) {
+                metrics.networkRxSessionKb += (rx - previous.rx) / 1024;
+                metrics.networkTxSessionKb += (tx - previous.tx) / 1024;
+            }
         }
 
         metrics.networkPrevious = {
@@ -4468,10 +4477,10 @@ Singleton {
         }
 
         onExited: function (exitCode, exitStatus) {
-            // A missing file is a valid fresh session, not a failed load.
-            if (exitCode === 0) {
-                metrics.netSessionLoaded = true;
-            }
+            // A missing file is a valid fresh session, not a failed load. A
+            // timeout or read error still unlocks the incremental counters so
+            // the session does not stay frozen forever.
+            metrics.netSessionLoaded = true;
         }
     }
 
