@@ -66,53 +66,21 @@ if ((${#payload} > max_payload)); then
 fi
 
 umask 077
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=state-dir.sh
+source "${script_dir}/state-dir.sh"
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 
-if [[ -L ${state_dir} ]]; then
-	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
-	exit 1
-fi
-
-mkdir -p -- "${state_dir}"
-
-if [[ -L ${state_dir} || ! -d ${state_dir} ]]; then
-	printf 'refusing non-directory state path %s\n' "${state_dir}" >&2
-	exit 1
-fi
-
-if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
-	printf 'cannot make %s private\n' "${state_dir}" >&2
-	exit 1
-fi
+yassm_prepare_state_dir "${state_dir}"
 
 recorder_dir="${state_dir}/recorder"
 
-if [[ -L ${recorder_dir} ]]; then
-	printf 'refusing linked recorder directory %s\n' "${recorder_dir}" >&2
-	exit 1
-fi
+yassm_prepare_state_dir "${recorder_dir}"
 
-mkdir -p -- "${recorder_dir}"
-
-if [[ -L ${recorder_dir} || ! -d ${recorder_dir} ]]; then
-	printf 'refusing non-directory recorder path %s\n' "${recorder_dir}" >&2
-	exit 1
-fi
-
-if ! chmod 700 -- "${recorder_dir}" 2>/dev/null; then
-	printf 'cannot make %s private\n' "${recorder_dir}" >&2
-	exit 1
-fi
-
-lock="${recorder_dir}/.lock"
-
-if [[ -L ${lock} ]] || { [[ -e ${lock} ]] && [[ ! -f ${lock} ]]; }; then
-	printf 'refusing non-regular recorder lock %s\n' "${lock}" >&2
-	exit 1
-fi
-
+# Lock the directory fd itself instead of a lock file that could be swapped
+# for a symlink between the check and the open.
 if command -v flock >/dev/null 2>&1; then
-	exec 9>>"${lock}" || exit 1
+	exec 9<"${recorder_dir}" || exit 1
 	flock -x -w 5 9 || exit 1
 fi
 

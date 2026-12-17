@@ -11,15 +11,16 @@ shopt -s inherit_errexit
 # reading a FIFO would block the caller, and a link would read or write another
 # file.
 
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=state-dir.sh
+source "${script_dir}/state-dir.sh"
+
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 state_file=${state_dir}/net-session
 boot_id=""
 IFS= read -r boot_id </proc/sys/kernel/random/boot_id || true
 
-if [[ -L ${state_dir} ]]; then
-	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
-	exit 1
-fi
+yassm_prepare_state_dir "${state_dir}"
 
 case ${1:-read} in
 read)
@@ -55,24 +56,15 @@ write)
 	fi
 
 	umask 077
-	mkdir -p -- "${state_dir}"
 
-	if [[ -L ${state_dir} || ! -d ${state_dir} ]]; then
-		printf 'refusing non-directory state path %s\n' "${state_dir}" >&2
-		exit 1
-	fi
-
-	if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
-		printf 'cannot make %s private\n' "${state_dir}" >&2
-		exit 1
-	fi
+	yassm_prepare_state_dir "${state_dir}"
 
 	tmp=$(mktemp -- "${state_dir}/.net-session.XXXXXX")
 	trap 'rm -f -- "${tmp}"' EXIT
 
 	printf '%s %s %s\n' "${boot_id}" "${rx}" "${tx}" >"${tmp}"
 	chmod 600 -- "${tmp}"
-	mv -f -- "${tmp}" "${state_file}"
+	mv -fT -- "${tmp}" "${state_file}"
 	trap - EXIT
 	;;
 *)

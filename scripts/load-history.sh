@@ -21,6 +21,18 @@ if [[ -z ${path} || -L ${path} || ! -f ${path} ]]; then
 	exit 1
 fi
 
+# Reject a state directory reached through a symlink: the file itself is
+# opened with O_NOFOLLOW, but a linked parent would redirect the whole path.
+path_dir=$(dirname -- "${path}")
+
+if [[ ! -d ${path_dir} || -L ${path_dir} ]]; then
+	exit 1
+fi
+
+logical=$(realpath -s -e -- "${path_dir}") || exit 1
+physical=$(realpath -e -- "${path_dir}") || exit 1
+[[ ${logical} == "${physical}" ]] || exit 1
+
 size=$(stat -c %s -- "${path}") || exit 1
 
 if [[ ! ${size} =~ ^[0-9]+$ ]] || ((size > limit)); then

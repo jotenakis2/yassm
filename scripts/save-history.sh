@@ -37,29 +37,17 @@ if ((${#payload} > max_payload)); then
 fi
 
 umask 077
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=state-dir.sh
+source "${script_dir}/state-dir.sh"
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 
-if [[ -L ${state_dir} ]]; then
-	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
-	exit 1
-fi
-
-mkdir -p -- "${state_dir}"
-
-if [[ -L ${state_dir} || ! -d ${state_dir} ]]; then
-	printf 'refusing non-directory state path %s\n' "${state_dir}" >&2
-	exit 1
-fi
-
-if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
-	printf 'cannot make %s private\n' "${state_dir}" >&2
-	exit 1
-fi
+yassm_prepare_state_dir "${state_dir}"
 
 tmp=$(mktemp -- "${state_dir}/history.XXXXXX")
 trap 'rm -f -- "${tmp}"' EXIT
 
 printf '%s' "${payload}" >"${tmp}"
 chmod 600 -- "${tmp}"
-mv -f -- "${tmp}" "${state_dir}/history.json"
+mv -fT -- "${tmp}" "${state_dir}/history.json"
 trap - EXIT

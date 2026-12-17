@@ -33,38 +33,21 @@ label=$(printf '%s' "${label}" | tr -d '\000-\010\013\014\016-\037\177') || true
 label=${label:0:512}
 
 umask 077
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# shellcheck source=state-dir.sh
+source "${script_dir}/state-dir.sh"
 state_dir=${XDG_STATE_HOME:-${HOME}/.local/state}/yassm
 
-if [[ -L ${state_dir} ]]; then
-	printf 'refusing linked state directory %s\n' "${state_dir}" >&2
-	exit 1
-fi
-
-mkdir -p -- "${state_dir}"
-
-if [[ -L ${state_dir} || ! -d ${state_dir} ]]; then
-	printf 'refusing non-directory state path %s\n' "${state_dir}" >&2
-	exit 1
-fi
-
-if ! chmod 700 -- "${state_dir}" 2>/dev/null; then
-	printf 'cannot make %s private\n' "${state_dir}" >&2
-	exit 1
-fi
+yassm_prepare_state_dir "${state_dir}"
 
 log=${state_dir}/alerts.log
-lock=${state_dir}/alerts.lock
 
-if [[ -L ${lock} ]]; then
-	printf 'refusing linked lock %s\n' "${lock}" >&2
-	exit 1
-fi
-
-# Serialise append+rotation: two bar instances can log at the same time on a
-# multi-monitor setup, and an append that lands between another writer's read
-# and rename would be lost.
+# Serialise append+rotation on the directory fd itself: no lock file path to
+# race with a symlink. Two bar instances can log at the same time on a
+# multi-monitor setup, and an append between another writer's read and rename
+# would be lost.
 if command -v flock >/dev/null 2>&1; then
-	exec 9>>"${lock}" || exit 1
+	exec 9<"${state_dir}" || exit 1
 	flock -x -w 5 9 || exit 1
 fi
 
@@ -91,5 +74,5 @@ trap 'rm -f -- "${tmp}"' EXIT
 # a planted or runaway log cannot be pulled into the shell whole.
 timeout 5 dd if="${log}" iflag=nofollow status=none 2>/dev/null | tail -c 262144 | tail -n 200 >"${tmp}"
 chmod 600 -- "${tmp}"
-mv -f -- "${tmp}" "${log}"
+mv -fT -- "${tmp}" "${log}"
 trap - EXIT

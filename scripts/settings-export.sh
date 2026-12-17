@@ -44,5 +44,5 @@ trap 'rm -f -- "${tmp}"' EXIT
 
 printf '%s' "${payload}" >"${tmp}"
 chmod 600 -- "${tmp}"
-mv -f -- "${tmp}" "${path}"
+mv -fT -- "${tmp}" "${path}"
 trap - EXIT
