@@ -419,6 +419,7 @@ checkFor("Desktop tooltip carries its rate scale", bar, "rateScale: root.desktop
 checkFor("NET graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear"');
 checkFor("DISK graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear"');
 checkFor("The disks table closes with a Total row", tooltip, 'diskLine(Yassm.I18n.t("row.total"), Yassm.Format.formatRateField(metrics.diskReadKib), Yassm.Format.formatRateField(metrics.diskWriteKib), "")');
+checkFor("A single disk hides the Total row", tooltip, "if (diskDeviceRows.length !== 1) {");
 checkFor("Linear rate graphs snap to the rate ceiling", tooltip, "stateScale = Graph.rateCeiling(peakValue);");
 checkFor("Rate graphs pass the linear flag", tooltip, 'baseline, window, unit === "rate", mirror === true)');
 checkFor("Graphs carry the window peak", tooltip, "out.peakValue = peak;");
@@ -599,7 +600,8 @@ checkFor("The DISK plot reaches the desktop context", bar, "diskPlot: root.deskt
 checkFor("The DISK graph honours the mirror choice", tooltip, '"rate", undefined, ctx.diskPlot === "mirror", ["W", "R"], Math.max(diskFloor');
 checkFor("DISK process table reuses the processTable grid", tooltip, "function diskProcessTable(entries) {");
 checkFor("DISK process table shows the owner", tooltip, 'processTable(entries || [], false, valueWidth, function (entry) {');
-checkFor("DISK process table uses the I/O header", tooltip, 'Yassm.I18n.t("row.io"), diskTableFloor');
+checkFor("DISK process table uses R and W column headers", tooltip, '"R".padStart(12) + "  " + "W".padStart(12), diskTableFloor');
+checkFor("DISK process rows drop the inline R and W letters", tooltip, 'Yassm.Format.formatRateField(entry.read / 1024) + "  " + Yassm.Format.formatRateField(entry.write / 1024)');
 checkFor("DISK width measurement ignores PID markers", tooltip, 'let width = visible(Yassm.I18n.t("title.disk"));');
 checkFor("DISK width uses the shared visibleCells measure", diskBody, "return visibleCells(text);");
 checkNotFor("DISK width never counts markers with an ad-hoc replace", diskBody, 'return text.replace(/[\\u0001-\\u001F]/g, "")');

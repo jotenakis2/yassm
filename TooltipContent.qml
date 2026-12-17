@@ -796,9 +796,9 @@ QtObject {
     // The DISK table uses the same PID / Process / value / User grid as CPU
     // and RAM; its value cell carries the fixed-width read and write rates.
     function diskProcessTable(entries) {
-        const valueWidth = 28;
+        const valueWidth = 26;
         const table = processTable(entries || [], false, valueWidth, function (entry) {
-            return "R" + Yassm.Format.formatRateField(entry.read / 1024) + "  W" + Yassm.Format.formatRateField(entry.write / 1024);
+            return Yassm.Format.formatRateField(entry.read / 1024) + "  " + Yassm.Format.formatRateField(entry.write / 1024);
         }, true, "disk");
 
         table.valueWidth = Math.max(table.valueWidth, valueWidth);
@@ -1437,7 +1437,10 @@ QtObject {
                 lines.push(diskLine(diskDeviceRows[i].name, diskDeviceRows[i].read, diskDeviceRows[i].write, diskDeviceRows[i].busy));
             }
 
-            lines.push(diskLine(Yassm.I18n.t("row.total"), Yassm.Format.formatRateField(metrics.diskReadKib), Yassm.Format.formatRateField(metrics.diskWriteKib), ""));
+            if (diskDeviceRows.length !== 1) {
+                lines.push(diskLine(Yassm.I18n.t("row.total"), Yassm.Format.formatRateField(metrics.diskReadKib), Yassm.Format.formatRateField(metrics.diskWriteKib), ""));
+            }
+
             lines.push("");
         }
 
@@ -1460,7 +1463,7 @@ QtObject {
 
                 lines.push("");
                 lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc_user"));
-                appendTableHeader(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, Yassm.I18n.t("row.io"), diskTableFloor);
+                appendTableHeader(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, "R".padStart(12) + "  " + "W".padStart(12), diskTableFloor);
 
                 if (diskTable.rows.length === 0) {
                     // Keep the row width so the bubble does not shrink when the

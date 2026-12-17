@@ -9,8 +9,10 @@ the current HEAD; pick a tag to stay on a version.
   on the 2.5beta branch.
 - **Per-disk I/O and busy.** Extended DISK tooltips replace the bare I/O
   line with a Disks table (Disk / R / W / Busy header, one row per whole disk,
-  and a Total row). `% busy` comes from `/proc/diskstats` `io_ticks`. The
-  aggregate graph is unchanged. Fake/ignored block devices (udev
+  and a Total row, hidden when only one disk is listed). `% busy` comes from
+  `/proc/diskstats` `io_ticks`. The aggregate graph is unchanged. The proc
+  (user) table likewise uses R/W column headers instead of inline R/W
+  prefixes. Fake/ignored block devices (udev
   `UDISKS_IGNORE=1`, `SYSTEMD_READY=0`, or sysfs `hidden=1`; for example
   Apple's auxiliary NVMe namespaces) are probed once and left out.
 - **Mount deduplication.** Mounts pointing to the same filesystem
