@@ -14,9 +14,11 @@ Outputs one JSON array of socket rows:
 import json
 import os
 import re
+import selectors
 import shutil
 import subprocess
 import sys
+import time
 
 PROCESS_LIMIT = 16384
 FD_LIMIT = 4096
@@ -207,24 +209,74 @@ def socket_owners(inodes):
     return owners
 
 
+def run_bounded(cmd, timeout=2, limit=2 * 1024 * 1024):
+    """Run a helper and read at most `limit` bytes before `timeout`."""
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+    chunks = []
+    total = 0
+    timed_out = False
+    selector = selectors.DefaultSelector()
+    if proc.stdout is not None:
+        selector.register(proc.stdout, selectors.EVENT_READ)
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                break
+            if not selector.select(remaining):
+                timed_out = True
+                break
+            try:
+                chunk = os.read(proc.stdout.fileno(), 65536)
+            except OSError:
+                break
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+            if total > limit:
+                break
+    finally:
+        selector.close()
+        if proc.stdout is not None:
+            try:
+                proc.stdout.close()
+            except OSError:
+                pass
+        if proc.poll() is None:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        try:
+            proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
+    if timed_out or total > limit:
+        return None
+    return b"".join(chunks).decode("utf-8", "replace")
+
+
 def main():
     ss_bin = shutil.which("ss")
     if ss_bin is None:
         print("[]")
         return 0
-    try:
-        result = subprocess.run(
-            [ss_bin, "-tineH"],
-            capture_output=True,
-            text=True,
-            timeout=2,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
+    output = run_bounded([ss_bin, "-tineH"])
+    if output is None:
         print("[]")
         return 0
 
-    sockets = parse_ss(result.stdout)[:SOCKET_LIMIT]
+    sockets = parse_ss(output)[:SOCKET_LIMIT]
     inodes = set()
     unique = []
     for socket in sockets:
