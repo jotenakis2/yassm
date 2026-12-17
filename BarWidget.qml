@@ -4143,7 +4143,10 @@ BarWidget {
         metrics.setWanLookupUser(root, root.wanLookup);
         metrics.setBatteryUser(root, root.collects("power") || rec("power"));
         metrics.setUptimeUser(root, root.collects("uptime"));
-        metrics.setPackagesUser(root, root.collects("packages"));
+        // Package and update checks are expensive (pacman, flatpak, mise) and
+        // stay idle until the bar segment, the desktop bubble or a hover
+        // actually needs them.
+        metrics.setPackagesUser(root, (root.collects("packages") && (root.showPackages || root.hoveredSegment === "packages" || desktop("packages"))) || rec("packages"));
         metrics.setGpuUser(root, root.collects("gpu") || rec("gpu"));
         metrics.setGpuActiveUser(root, (root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
         metrics.setGpuMemoryUser(root, (root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
@@ -4185,6 +4188,7 @@ BarWidget {
         metrics.setWanLookupUser(root, false);
         metrics.setBatteryUser(root, false);
         metrics.setUptimeUser(root, false);
+        metrics.setPackagesUser(root, false);
         metrics.setGpuUser(root, false);
         metrics.setGpuActiveUser(root, false);
         metrics.setGpuMemoryUser(root, false);
