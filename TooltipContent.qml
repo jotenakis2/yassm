@@ -96,6 +96,9 @@ QtObject {
     // default file manager at that path.
     readonly property string mountMark: "\uE002"
     readonly property string mountEndMark: "\uE003"
+    // A structured chart line: width in cells, a colon, then the JSON payload
+    // drawn by TooltipView's StatsChart instead of text.
+    readonly property string chartMark: "\uE00B"
 
     function content(segment, withProcesses) {
         if (!segment) {
@@ -141,6 +144,25 @@ QtObject {
 
             for (let i = 0; i < raw.length; i++) {
                 const line = raw[i];
+
+                if (line.startsWith(chartMark)) {
+                    const payload = line.slice(chartMark.length).replace(/\u00A0+$/, "");
+                    const separator = payload.indexOf(":");
+                    const chartWidth = separator > 0 ? Number(payload.slice(0, separator)) : 0;
+                    const chartJson = separator >= 0 ? payload.slice(separator + 1) : "";
+
+                    lines.push({
+                        text: " ".repeat(Number.isFinite(chartWidth) ? Math.max(0, Math.round(chartWidth)) : 0),
+                        heading: false,
+                        bold: false,
+                        italic: false,
+                        plot: false,
+                        ruler: false,
+                        chart: chartJson
+                    });
+                    continue;
+                }
+
                 const ruler = line.indexOf(rulerMark) >= 0;
                 const plot = line.startsWith(plotMark);
                 const heading = !plot && (line.startsWith(sectionMark) || line.startsWith(centeredMark));
@@ -174,6 +196,15 @@ QtObject {
     // lines all land on the same width, which the renderer can size before a
     // single delegate exists.
     function visibleCells(text) {
+        const chartText = String(text);
+
+        if (chartText.startsWith(chartMark)) {
+            const separator = chartText.indexOf(":", chartMark.length);
+            const chartWidth = separator > 0 ? Number(chartText.slice(chartMark.length, separator)) : 0;
+
+            return Number.isFinite(chartWidth) ? Math.max(0, chartWidth) : 0;
+        }
+
         const smallFactor = Number(model.smallRatio) || 0.78;
         let cells = 0;
         let small = false;
@@ -1166,6 +1197,13 @@ QtObject {
                 return line;
             }
 
+            // A chart line carries JSON after a control marker: any trailing
+            // padding would corrupt the payload (the chart fills the width by
+            // itself).
+            if (line.startsWith(chartMark)) {
+                return line;
+            }
+
             if (line.startsWith(centeredMark) || line.startsWith(plotMark)) {
                 const body = line.slice(1);
                 const prefix = line.startsWith(plotMark) ? plotMark : centeredMark;
@@ -1839,10 +1877,11 @@ QtObject {
         return "";
     }
 
-    // Trend graph per kept metric for the Stats section of the LOAD bubble:
-    // one line-only braille sparkline per selected module, each on its own
-    // scale, with the latest per-minute average at the right. The geometry is
-    // fixed (labels, plot, value) so the bubble does not resize between ticks.
+    // Line charts of the kept histories for the Stats section of the LOAD
+    // bubble. Each selected metric keeps its own auto-scale and colour, and
+    // the latest per-minute average is printed at the right. The payload is
+    // drawn by TooltipView's StatsChart; the width in cells reserves the final
+    // bubble width before the first sample of the chart lands.
     function loadStatsLines(ctx) {
         if (ctx.loadStats !== true) {
             return [];
@@ -1883,7 +1922,9 @@ QtObject {
                 if (!Number.isFinite(value)) {
                     series.push(null);
                 } else {
-                    series.push(transform ? transform(value) : value);
+                    const scaled = transform ? transform(value) : value;
+
+                    series.push(Math.round(scaled * 100) / 100);
                 }
             }
 
@@ -1922,6 +1963,7 @@ QtObject {
         if (present.cpu === true) {
             columns.push({
                 label: Yassm.I18n.t("title.cpu"),
+                color: "cyan",
                 format: percent,
                 values: Stats.minuteAverages(metrics.cpuHistory, fast, minutes).map(function (value) {
                     return value === null ? null : globalCpuPercent(value);
@@ -1935,6 +1977,7 @@ QtObject {
         if (present.memory === true) {
             columns.push({
                 label: Yassm.I18n.t("title.ram"),
+                color: "magenta",
                 format: percent,
                 values: Stats.minuteAverages(metrics.memoryHistory, fast, minutes),
                 history: windowSeries(metrics.memoryHistory, fastWindow)
@@ -1944,6 +1987,7 @@ QtObject {
         if (present.temp === true) {
             columns.push({
                 label: Yassm.I18n.t("head.temp"),
+                color: "orange",
                 format: temperature,
                 values: Stats.minuteAverages(metrics.tempHistory, fast, minutes),
                 history: windowSeries(metrics.tempHistory, fastWindow)
@@ -1953,6 +1997,7 @@ QtObject {
         if (present.gpu === true) {
             columns.push({
                 label: Yassm.I18n.t("title.gpu"),
+                color: "green",
                 format: percent,
                 values: Stats.minuteAverages(metrics.gpuHistory, gpuFast, minutes),
                 history: windowSeries(metrics.gpuHistory, gpuWindow)
@@ -1962,6 +2007,7 @@ QtObject {
         if (present.load === true) {
             columns.push({
                 label: Yassm.I18n.t("title.load"),
+                color: "blue",
                 format: percent,
                 values: Stats.minuteAverages(metrics.loadHistory, fast, minutes),
                 history: windowSeries(metrics.loadHistory, fastWindow)
@@ -1978,6 +2024,7 @@ QtObject {
 
             columns.push({
                 label: Yassm.I18n.t("title.power"),
+                color: "yellow",
                 format: power,
                 values: values,
                 history: windowSeries(history, fastWindow)
@@ -1988,8 +2035,7 @@ QtObject {
             return [];
         }
 
-        const prepared = [];
-        let labelWidth = 0;
+        const rows = [];
 
         for (let i = 0; i < columns.length; i++) {
             let hasValue = false;
@@ -2005,50 +2051,28 @@ QtObject {
                 continue;
             }
 
-            prepared.push(columns[i]);
-            labelWidth = Math.max(labelWidth, String(columns[i].label).length);
+            const latest = columns[i].values.length > 0 ? columns[i].values[0] : null;
+
+            rows.push({
+                label: String(columns[i].label),
+                color: String(columns[i].color),
+                values: columns[i].history,
+                valueText: latest === null || latest === undefined ? "--" : columns[i].format(latest)
+            });
         }
 
-        if (prepared.length === 0) {
+        if (rows.length === 0) {
             return [];
         }
 
         const targetWidth = Math.max(36, graphBlockWidth(), Number(model.blockWidthChars) || 0);
-        const valueWidth = 7;
-        const graphWidth = Math.max(12, targetWidth - labelWidth - valueWidth - 2);
-        const lines = [
+        const chart = { rows: rows, minutes: minutes };
+
+        return [
             "",
-            centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.stats")
+            centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.stats"),
+            chartMark + String(targetWidth) + ":" + JSON.stringify(chart)
         ];
-
-        for (let i = 0; i < prepared.length; i++) {
-            const column = prepared[i];
-            const graph = Graph.lineSparkline(column.history, graphWidth, 2, { pad: 0.12 });
-
-            if (graph.length === 0) {
-                continue;
-            }
-
-            const latest = column.values.length > 0 ? column.values[0] : null;
-            const valueText = latest === null || latest === undefined ? "--" : column.format(latest);
-            const valueRun = valueText === "--"
-                ? dimMark + valueText.padStart(valueWidth) + dimEndMark
-                : valueText.padStart(valueWidth);
-
-            lines.push(plotMark + labelRun(String(column.label).padEnd(labelWidth)) + " " + graph[0] + " " + valueRun);
-
-            for (let row = 1; row < graph.length; row++) {
-                lines.push(plotMark + " ".repeat(labelWidth + 1) + graph[row] + " ".repeat(valueWidth + 1));
-            }
-        }
-
-        if (lines.length <= 2) {
-            return [];
-        }
-
-        lines.push(" ".repeat(labelWidth + 1) + axisMark + Graph.graphRuler(graphWidth, minutes) + axisEndMark + " ".repeat(valueWidth + 1));
-
-        return lines;
     }
 
     function loadTooltip(withProcesses, ctx) {

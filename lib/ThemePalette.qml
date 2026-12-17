@@ -15,6 +15,9 @@ Singleton {
     property color orange: "#c17158"
     property color red: "#a55555"
     property color blue: "#7aa2f7"
+    property color cyan: "#5fb3b3"
+    property color magenta: "#bb9af7"
+    property color yellow: "#e0af68"
     property int retryCount: 0
 
     function apply(raw) {
@@ -36,9 +39,12 @@ Singleton {
         }
 
         root.green = values.green || values.bright_green || values.color2 || "#76946a";
-        root.orange = values.orange || values.yellow || values.bright_yellow || values.color3 || "#c17158";
+        root.orange = values.orange || values.bright_orange || values.color3 || "#c17158";
         root.red = values.red || values.bright_red || values.color1 || Commons.Color.urgent;
         root.blue = values.blue || values.bright_blue || values.color4 || "#7aa2f7";
+        root.cyan = values.cyan || values.bright_cyan || values.color6 || "#5fb3b3";
+        root.magenta = values.magenta || values.bright_magenta || values.color5 || Commons.Color.accent;
+        root.yellow = values.yellow || values.bright_yellow || values.color7 || "#e0af68";
     }
 
     FileView {

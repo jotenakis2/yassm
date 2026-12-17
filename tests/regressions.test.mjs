@@ -10,6 +10,7 @@ const tooltip = readFileSync(new URL("../TooltipContent.qml", import.meta.url), 
 const metrics = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
 const desktop = readFileSync(new URL("../DesktopWindow.qml", import.meta.url), "utf8");
 const view = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
+const statsChart = readFileSync(new URL("../StatsChart.qml", import.meta.url), "utf8");
 const pidDialog = readFileSync(new URL("../PidConfirmDialog.qml", import.meta.url), "utf8");
 const roleTable = readFileSync(new URL("../ThemeRoleTable.qml", import.meta.url), "utf8");
 const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.meta.url), "utf8");
@@ -812,9 +813,12 @@ checkFor("LOAD stats requires a temp sensor", bar, "temp: root.historyScope.temp
 checkFor("LOAD stats requires a detected GPU", bar, 'gpu: root.historyScope.gpu === true && root.collects("gpu") && Yassm.SystemMetrics.gpuKind !== "none",');
 checkFor("LOAD stats requires a power source", bar, "power: root.historyScope.power === true && root.collects(\"power\") && (Yassm.SystemMetrics.hasBattery || Yassm.SystemMetrics.hasPowerRail)");
 checkFor("LOAD stats availability needs one module", bar, "readonly property bool loadStatsAvailable:");
-checkFor("LOAD stats draws a braille sparkline per module", tooltip, "Graph.lineSparkline(column.history, graphWidth, 2, { pad: 0.12 })");
-checkFor("LOAD stats fixes the label/plot/value width", tooltip, "const targetWidth = Math.max(36, graphBlockWidth(), Number(model.blockWidthChars) || 0);");
-checkFor("LOAD stats keeps the minute ruler", tooltip, "Graph.graphRuler(graphWidth, minutes)");
+checkFor("LOAD stats builds a structured chart payload", tooltip, "chartMark + String(targetWidth) + \":\" + JSON.stringify(chart)");
+checkFor("LOAD stats reserves the chart width in cells", tooltip, "const targetWidth = Math.max(36, graphBlockWidth(), Number(model.blockWidthChars) || 0);");
+checkFor("LOAD stats chart is drawn by its own component", view, "StatsChart {");
+checkFor("LOAD stats chart has the six series colours", statsChart, "Yassm.ThemePalette.cyan");
+checkFor("LOAD stats chart maps series keys to colours", statsChart, "function seriesColor(key) {");
+checkFor("LOAD stats chart scales points purely", statsChart, "Graph.linePoints(row.values || [], plotWidth, graphHeight, 0.12)");
 checkFor("LOAD stats table uses the shared helper", tooltip, 'import "lib/Stats.js" as Stats');
 checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
 checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");

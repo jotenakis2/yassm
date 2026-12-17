@@ -42,6 +42,7 @@ const dimMark = "\u0004";
 const dimEndMark = "\u0005";
 const smallMark = "\u0006";
 const smallEndMark = "\u0007";
+const chartMark = "\uE00B";
 const plain = (line) => line.replace(/[\u0001-\u0012\u0013\u0014\u0016-\u001F\uE004\uE005]/g, "");
 const visible = (line) => plain(line).length;
 
@@ -64,6 +65,7 @@ function build(blockWidthChars, ruleStyle, historySeconds) {
         linkEndMark: "\uE009",
         mountMark: "\uE002",
         mountEndMark: "\uE003",
+        chartMark: "\uE00B",
         rightMark: "\u000E",
         plotMark: "\u001B",
         rulerMark: "\u000D",
@@ -103,6 +105,7 @@ console.log("marker width");
     check("visibleCells ignores the hidden PID action payload", measure("\uE006app:cpu:1000:firefox\uE007\uE000  multi\uE001"), 7);
     check("visibleCells ignores a linked WAN run", measure("\uE008\uE006wan:203.0.113.7\uE007  203.0.113.7\uE009"), 13);
     check("visibleCells keeps control markers invisible", measure("\u0004abc\u0005"), 3);
+    check("visibleCells reads the reserved chart width, not its payload", measure(`\uE00B${42}:${JSON.stringify({ rows: [{ label: "CPU", values: [1, 2, 3] }] })}`), 42);
 }
 
 console.log("natural width");

@@ -399,6 +399,20 @@ Item {
         return false;
     }
 
+    function parseChart(json) {
+        const text = String(json || "");
+
+        if (text === "") {
+            return ({ rows: [], minutes: 5 });
+        }
+
+        try {
+            return JSON.parse(text);
+        } catch (error) {
+            return ({ rows: [], minutes: 5 });
+        }
+    }
+
     // A ListModel keeps the delegates stable: the content changes every tick,
     // and rebuilding the Repeater would make the bubble flicker.
     ListModel {
@@ -420,7 +434,8 @@ Item {
                     lineBold: false,
                     lineItalic: false,
                     linePlot: false,
-                    lineRuler: false
+                    lineRuler: false,
+                    lineChart: ""
                 });
             }
 
@@ -450,6 +465,10 @@ Item {
 
             if (row.lineRuler !== (next[i].ruler === true)) {
                 lineModel.setProperty(i, "lineRuler", next[i].ruler === true);
+            }
+
+            if (row.lineChart !== (next[i].chart || "")) {
+                lineModel.setProperty(i, "lineChart", next[i].chart || "");
             }
         }
     }
@@ -510,6 +529,9 @@ Item {
                 required property bool lineItalic
                 required property bool linePlot
                 required property bool lineRuler
+                required property string lineChart
+                readonly property bool isChart: lineChart !== ""
+                readonly property var chartData: root.parseChart(lineChart)
 
                 // Lines with a dim run are drawn as several Texts in a Row;
                 // plain lines stay one Text. The run model is updated in place
@@ -530,11 +552,11 @@ Item {
                 readonly property var runs: split ? root.splitRuns(body) : []
                 readonly property color textColor: lineHeading ? Yassm.Roles.color("heading", root.surface) : (linePlot ? Yassm.Roles.color("braille", root.surface) : Yassm.Roles.color("label", root.surface))
 
-                implicitWidth: split ? runRow.implicitWidth : plainLine.implicitWidth
+                implicitWidth: isChart ? Math.max(1, root.contentWidth > 0 ? root.contentWidth : 320) : (split ? runRow.implicitWidth : plainLine.implicitWidth)
                 // A plot row advances by the glyphs' ink height only: the
                 // empty leading of the line box is not drawn, so the graph's
                 // rows meet. Other rows keep their full line box.
-                implicitHeight: lineRuler ? root.rulerRowHeight : (linePlot ? root.plotRowHeight : (split ? runRow.implicitHeight : plainLine.implicitHeight))
+                implicitHeight: isChart ? chartItem.implicitHeight : (lineRuler ? root.rulerRowHeight : (linePlot ? root.plotRowHeight : (split ? runRow.implicitHeight : plainLine.implicitHeight)))
                 // Never size the line from the Column: a right-aligned line
                 // that feeds column.width back into its own width makes the
                 // Column grow-only, so its footer keeps the width of the
@@ -603,10 +625,21 @@ Item {
                 onRunsChanged: syncRuns()
                 Component.onCompleted: syncRuns()
 
+                StatsChart {
+                    id: chartItem
+
+                    visible: tooltipLine.isChart
+                    width: tooltipLine.width
+                    height: implicitHeight
+                    chart: tooltipLine.chartData
+                    fontFamily: root.fontFamily
+                    surface: root.surface
+                }
+
                 Text {
                     id: plainLine
 
-                    visible: !tooltipLine.split
+                    visible: !tooltipLine.isChart && !tooltipLine.split
                     y: tooltipLine.lineRuler ? root.rulerInkOffset : (tooltipLine.linePlot ? root.plotInkOffset : 0)
                     textFormat: Text.PlainText
                     text: tooltipLine.body
@@ -621,7 +654,7 @@ Item {
                 Row {
                     id: runRow
 
-                    visible: tooltipLine.split
+                    visible: !tooltipLine.isChart && tooltipLine.split
                     x: tooltipLine.alignRight ? column.width - runRow.implicitWidth : 0
                     y: tooltipLine.lineRuler ? root.rulerInkOffset : (tooltipLine.linePlot ? root.plotInkOffset : 0)
 

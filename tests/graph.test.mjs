@@ -13,11 +13,11 @@ const source = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
 const context = vm.createContext({});
 
 vm.runInContext(
-    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, lineSparkline };`,
+    `${source}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints };`,
     context,
 );
 
-const { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, lineSparkline } = context.api;
+const { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints } = context.api;
 
 let failures = 0;
 
@@ -168,37 +168,33 @@ console.log("longer windows");
     check("15 min leaves a blank after the label", fifteen[4], " ");
 }
 
-console.log("line sparkline");
+console.log("line points");
 {
-    const empty = lineSparkline([], 12, 1);
+    check("empty series has no points", linePoints([], 100, 30).length, 0);
+    check("all-null series has no points", linePoints([null, undefined, NaN], 100, 30).length, 0);
 
-    check("empty series has no rows", empty.length, 0);
-    check("all-null series has no rows", lineSparkline([null, undefined, NaN], 12, 1).length, 0);
+    const rising = linePoints([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 100, 40, 0.1);
 
-    const rising = lineSparkline([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 20, 1);
+    check("one point per sample", rising.length, 11);
+    check("horizontal span is the requested width", rising[0].x, 0);
+    check("the last point reaches the right edge", rising[10].x, 100);
+    check("the first point is at the bottom (padded)", rising[0].y > 30, true);
+    check("the last point is near the top (padded)", rising[10].y < 10, true);
+    check("a rising series goes up", rising[10].y < rising[0].y, true);
 
-    check("one requested text row", rising.length, 1);
-    check("line width is the requested glyph width", rising[0].length, 20);
-    check("only braille and spaces", /^[ \u2800-\u28FF]+$/.test(rising[0]), true);
-    check("a rising series is drawn", rising[0].trim().length > 4, true);
+    const gaps = linePoints([1, null, 3], 100, 20, 0);
 
-    const twoRows = lineSparkline([0, 5, 10, 5, 0], 16, 2);
+    check("a null gap stays null", gaps[1], null);
+    check("points around a gap keep the x grid", gaps[2].x, 100);
 
-    check("two requested text rows", twoRows.length, 2);
-    check("both rows keep the width", twoRows.every((row) => row.length === 16), true);
-    check("two rows use dots in both halves", twoRows[0].trim().length > 0 && twoRows[1].trim().length > 0, true);
+    const flat = linePoints(new Array(20).fill(42), 100, 20, 0.1);
 
-    const flat = lineSparkline(new Array(60).fill(42), 12, 1);
+    check("a flat series is centered", Math.round(flat[0].y), 10);
+    check("every flat point is at the same height", flat.every((point) => Math.round(point.y) === 10), true);
 
-    check("a flat series still draws a line", flat.length === 1 && flat[0].trim().length > 0, true);
+    const single = linePoints([5], 100, 20, 0.1);
 
-    const leading = lineSparkline([null, null, null, null, 1, 2, 3], 20, 1);
-
-    check("leading gaps keep the left of the plot blank", leading[0].slice(0, 9).trim(), "");
-
-    const constantStart = lineSparkline([5, 5, 5, 5], 10, 1);
-
-    check("a constant series keeps a fixed width", constantStart[0].length, 10);
+    check("a single sample sits at the left", single.length === 1 && single[0].x === 0, true);
 }
 
 if (failures > 0) {

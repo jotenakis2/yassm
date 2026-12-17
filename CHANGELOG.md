@@ -27,10 +27,10 @@ the current HEAD; pick a tag to stay on a version.
   DRM `fdinfo` + `nvidia-smi pmon`. CPU and disk warm-up samples now arrive
   after 250 ms instead of 1 s.
 - **LOAD Stats as line graphs.** The optional STATS section of LOAD now draws
-  a line-only braille sparkline per kept metric (CPU, RAM, TEMP, GPU, LOAD,
-  power), each auto-scaled with its own unit and the latest per-minute average
-  on the right, over the shared time ruler. Fixed label/plot/value widths keep
-  the bubble from resizing between ticks.
+  a real smooth line chart per kept metric (CPU, RAM, TEMP, GPU, LOAD, power)
+  with the theme palette colours, each auto-scaled with its own unit, labels
+  left, the latest per-minute average right, and the shared minute ruler
+  underneath. A fixed cell width keeps the bubble from resizing between ticks.
 - **Long-term recorder.** Settings → Data → Recorder (opt-in) writes private
   `CSV.zst` streams under `~/.local/state/yassm/recorder/`: one fast sample
   stream and one 30 s top-5 CPU/RAM process stream with UID and summable
