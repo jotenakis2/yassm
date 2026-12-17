@@ -365,7 +365,8 @@ BarWidget {
         showGraphs: root.showGraphs,
         graphScale: root.graphScale,
         graphRows: root.graphRows,
-        rateScale: root.rateScale,
+        netRateScale: root.netRateScale,
+        diskRateScale: root.diskRateScale,
         netPlot: root.netPlot,
         diskPlot: root.diskPlot,
         loadOtherCpu: root.loadOtherCpu,
@@ -502,7 +503,8 @@ BarWidget {
 
         return Math.max(2, Math.min(10, value % 2 === 0 ? value : value - 1));
     }
-    readonly property string desktopRateScale: root.setting("desktopRateScale", "log") === "linear" ? "linear" : "log"
+    readonly property string desktopNetRateScale: root.setting("desktopNetRateScale", root.setting("desktopRateScale", "log")) === "linear" ? "linear" : "log"
+    readonly property string desktopDiskRateScale: root.setting("desktopDiskRateScale", root.setting("desktopRateScale", "log")) === "linear" ? "linear" : "log"
     // Accent figures are a per-surface choice: a desktop bubble can keep its
     // numbers in the normal tone while the bar tooltip accents them.
     readonly property bool desktopAccentFigures: root.setting("desktopAccentFigures", true) === true
@@ -520,7 +522,8 @@ BarWidget {
         showGraphs: root.desktopShowGraphs,
         graphScale: root.desktopGraphScale,
         graphRows: root.desktopGraphRows,
-        rateScale: root.desktopRateScale,
+        netRateScale: root.desktopNetRateScale,
+        diskRateScale: root.desktopDiskRateScale,
         netPlot: root.desktopNetPlot,
         diskPlot: root.desktopDiskPlot,
         loadOtherCpu: root.desktopLoadOtherCpu,
@@ -823,8 +826,10 @@ BarWidget {
 
         return value === 10 || value === 15 ? value : 5;
     }
-    // NET and DISK are rates: logarithmic by default, linear on request.
-    readonly property string rateScale: setting("rateScale", "log") === "linear" ? "linear" : "log"
+    // NET and DISK are rates: logarithmic by default, linear on request,
+    // each with its own choice; the legacy shared rateScale is the fallback.
+    readonly property string netRateScale: setting("netRateScale", setting("rateScale", "log")) === "linear" ? "linear" : "log"
+    readonly property string diskRateScale: setting("diskRateScale", setting("rateScale", "log")) === "linear" ? "linear" : "log"
     // NET alone can mirror its plot: upload above the zero line, download
     // below. The stacked plot (total, second series dimmed) stays the default.
     readonly property string netPlot: setting("netPlot", "stacked") === "mirror" ? "mirror" : "stacked"
@@ -3506,6 +3511,10 @@ BarWidget {
         entry.desktopNetPlot = root.desktopNetPlot;
         entry.diskPlot = root.diskPlot;
         entry.desktopDiskPlot = root.desktopDiskPlot;
+        entry.netRateScale = root.netRateScale;
+        entry.diskRateScale = root.diskRateScale;
+        entry.desktopNetRateScale = root.desktopNetRateScale;
+        entry.desktopDiskRateScale = root.desktopDiskRateScale;
         entry.loadOtherCpu = root.loadOtherCpu;
         entry.loadOtherGpu = root.loadOtherGpu;
         entry.loadOtherDisk = root.loadOtherDisk;

@@ -1569,7 +1569,7 @@ QtObject {
         // (see brailleGraph).
         // The plain "trend" label: the title already says this is I/O, and the
         // section arrow sits next to the plot it describes.
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror", ["W", "R"], Math.max(diskFloor, graphBlockWidth()));
+        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.diskRateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror", ["W", "R"], Math.max(diskFloor, graphBlockWidth()));
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
@@ -3415,7 +3415,7 @@ QtObject {
             appendTableRows(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, netProcFloor);
         }
 
-        insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror", undefined, netBlock);
+        insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.netRateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror", undefined, netBlock);
 
         return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
     }

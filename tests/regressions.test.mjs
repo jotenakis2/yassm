@@ -309,6 +309,7 @@ checkFor("The import applies any setting key", panel, "host.updateSetting(key, p
 const recentExports = [
     "swapInRam", "desktopSwapInRam",
     "diskPlot", "desktopDiskPlot", "netPlot", "desktopNetPlot",
+    "netRateScale", "diskRateScale", "desktopNetRateScale", "desktopDiskRateScale",
     "loadOtherCpu", "loadOtherGpu", "loadOtherDisk", "loadOtherRam", "loadOtherSwap", "loadOtherNet", "loadOtherTasks",
     "desktopLoadOtherCpu", "desktopLoadOtherGpu", "desktopLoadOtherDisk", "desktopLoadOtherRam", "desktopLoadOtherSwap", "desktopLoadOtherNet", "desktopLoadOtherTasks",
     "loadTopCpu", "loadTopRam", "desktopLoadTopCpu", "desktopLoadTopRam",
@@ -459,10 +460,18 @@ checkFor("The tooltip context carries the WAN opt-in", bar, "wanLookup: root.wan
 checkFor("WAN lookup is gated", metrics, "if (!metrics.wanLookupEnabled)");
 checkFor("WAN lookup users are released", metrics, "setWanLookupUser(widget, enabled)");
 checkFor("The lookup setting names ipinfo.io", i18n, "Public address lookup (ipinfo.io)");
-checkFor("Bar tooltip carries its rate scale", bar, "rateScale: root.rateScale,");
-checkFor("Desktop tooltip carries its rate scale", bar, "rateScale: root.desktopRateScale,");
-checkFor("NET graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear"');
-checkFor("DISK graph honours the rate scale", tooltip, 'Yassm.I18n.t("title.disk"), 0, ctx.rateScale !== "linear"');
+checkFor("Bar tooltip carries its network rate scale", bar, "netRateScale: root.netRateScale,");
+checkFor("Bar tooltip carries its disk rate scale", bar, "diskRateScale: root.diskRateScale,");
+checkFor("Desktop tooltip carries its network rate scale", bar, "netRateScale: root.desktopNetRateScale,");
+checkFor("Desktop tooltip carries its disk rate scale", bar, "diskRateScale: root.desktopDiskRateScale,");
+checkFor("NET graph honours its own rate scale", tooltip, 'Yassm.I18n.t("title.net"), 0, ctx.netRateScale !== "linear"');
+checkFor("DISK graph honours its own rate scale", tooltip, 'Yassm.I18n.t("title.disk"), 0, ctx.diskRateScale !== "linear"');
+checkFor("Bar has separate net and disk scale settings", bar, 'readonly property string netRateScale: setting("netRateScale", setting("rateScale", "log")) === "linear" ? "linear" : "log"');
+checkFor("Desktop has separate disk scale settings", bar, 'readonly property string desktopDiskRateScale: root.setting("desktopDiskRateScale", root.setting("desktopRateScale", "log")) === "linear" ? "linear" : "log"');
+checkFor("The bar network scale dropdown is wired", panel, 'root.hostWidget.updateSetting("netRateScale", value);');
+checkFor("The bar disk scale dropdown is wired", panel, 'root.hostWidget.updateSetting("diskRateScale", value);');
+checkFor("The desktop network scale dropdown is wired", panel, 'root.hostWidget.updateSetting("desktopNetRateScale", value);');
+checkFor("The desktop disk scale dropdown is wired", panel, 'root.hostWidget.updateSetting("desktopDiskRateScale", value);');
 checkFor("The disks table closes with a Total row", tooltip, 'diskLine(Yassm.I18n.t("row.total"), Yassm.Format.formatRateField(metrics.diskReadKib), Yassm.Format.formatRateField(metrics.diskWriteKib), "")');
 checkFor("A single disk hides the Total row", tooltip, "if (diskDeviceRows.length !== 1) {");
 checkFor("The disks table columns are centred like pressure", tooltip, "const diskColumnStart = Math.max(diskNameWidth + 1, Math.floor((diskTableTarget - diskBlockWidth) / 2));");
