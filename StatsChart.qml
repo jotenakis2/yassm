@@ -109,6 +109,17 @@ Item {
         return null;
     }
 
+    // Top border of the grid above the first row: with the vertical minute
+    // lines and the per-row baselines it closes the cells like a tiled grid.
+    Rectangle {
+        visible: root.rowCount > 0
+        x: root.plotLeft
+        y: root.graphInset
+        width: root.plotWidth
+        height: 1
+        color: root.gridColor
+    }
+
     // Vertical minute grid behind every row.
     Repeater {
         model: 6
