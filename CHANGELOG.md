@@ -42,7 +42,9 @@ the current HEAD; pick a tag to stay on a version.
   the confirmation dialog for every PID of the group, with pidfd-checked
   TERM / KILL and copy commands for another user. Desktop widgets have their
   own Process list choice for the LOAD top CPU and RAM lists; those rows stay
-  display-only.
+  display-only. The bar LOAD top CPU/RAM rows follow the bar's Process list
+  mode too, and their grouped `(xN)` rows are clickable like the other
+  process tables.
 
 ## 2.4.4
 

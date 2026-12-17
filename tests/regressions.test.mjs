@@ -670,12 +670,16 @@ checkFor("CPU accounting has its settings submenu", panel, 'Yassm.I18n.t("settin
 checkFor("The Global CPU dropdown updates its setting", panel, 'root.hostWidget.updateSetting("globalCpuAccounting", value)');
 checkFor("The Process CPU dropdown updates its setting", panel, 'root.hostWidget.updateSetting("processCpuAccounting", value)');
 checkFor("The import accepts the CPU accounting modes", panel, 'globalCpuAccounting: ["machine", "core"],\n        processCpuAccounting: ["machine", "core"],');
-checkFor("The top CPU rows read per core", tooltip, "processTable(topCpuRows, false, 7)");
+checkFor("The top CPU rows read per core", tooltip, 'processTable(topCpuRows, false, 7, undefined, undefined, "cpu")');
 checkFor("A process cannot exceed its thread budget", bar, "percent = Math.min(100 * (Number(entry.threads) || 1) / cores, 100 * seconds / elapsed / cores);");
 checkFor("The top RAM list is capped at five", tooltip, "(ctx.topRamPids || []).slice(0, 5)");
 checkFor("The top lists are labels, not sections", tooltip, 'boldMark + Yassm.I18n.t("head.top_cpu")');
 checkFor("The top rows use the shared PID field", tooltip, "rowPidField(row, pw)");
-checkFor("The top RAM list uses the shared table", tooltip, "processTable(topRamRows, true, 10)");
+checkFor("The top RAM list uses the shared table", tooltip, 'processTable(topRamRows, true, 10, undefined, undefined, "memory")');
+checkFor("The bar LOAD top CPU list follows the process mode", bar, 'topCpuPids: root.processMode === "app" ? root.processCpuApps : root.processCpuPids,');
+checkFor("The bar LOAD top RAM list follows the process mode", bar, 'topRamPids: root.processMode === "app" ? root.processMemoryApps : root.processMemoryPids,');
+checkFor("The LOAD top lists carry their app action source", tooltip, 'processTable(topCpuRows, false, 7, undefined, undefined, "cpu")');
+checkFor("The LOAD top RAM list carries its app action source", tooltip, 'processTable(topRamRows, true, 10, undefined, undefined, "memory")');
 checkFor("The top lists are per process", bar, "property var processCpuPids: []");
 checkFor("The CPU table follows the process mode", tooltip, 'const cpuRows = ctx.processMode === "app" ? (ctx.processCpuApps || []) : (ctx.processCpuPids || []);\n        const table = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu") : [];');
 checkFor("The RAM table follows the process mode", tooltip, 'const ramRows = ctx.processMode === "app" ? (ctx.processMemoryApps || []) : (ctx.processMemoryPids || []);\n        const table = withProcesses ? processTable(ramRows, true, 10, undefined, undefined, "memory") : [];');

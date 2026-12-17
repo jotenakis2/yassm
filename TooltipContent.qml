@@ -2185,8 +2185,8 @@ QtObject {
         // then the process, the value and the owner, under the same header.
         const topCpuRows = ctx.loadTopCpu === true ? (ctx.topCpuPids || []).slice(0, 5) : [];
         const topRamRows = ctx.loadTopRam === true ? (ctx.topRamPids || []).slice(0, 5) : [];
-        const topCpuTable = topCpuRows.length > 0 ? processTable(topCpuRows, false, 7) : null;
-        const topRamTable = topRamRows.length > 0 ? processTable(topRamRows, true, 10) : null;
+        const topCpuTable = topCpuRows.length > 0 ? processTable(topCpuRows, false, 7, undefined, undefined, "cpu") : null;
+        const topRamTable = topRamRows.length > 0 ? processTable(topRamRows, true, 10, undefined, undefined, "memory") : null;
 
         if (otherRows.length > 0 || topCpuTable !== null || topRamTable !== null) {
             lines.push("");
