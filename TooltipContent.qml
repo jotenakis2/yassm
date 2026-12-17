@@ -3220,7 +3220,7 @@ QtObject {
             const netProcFloor = Math.max(netBlock, netProcTable.rowWidth, linesFloor(lines));
 
             lines.push("");
-            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc_user"));
+            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
             appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, "↓".padStart(12) + "  " + "↑".padStart(12), netProcFloor);
             appendTableRows(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, netProcFloor);
         }

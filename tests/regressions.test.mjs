@@ -272,7 +272,7 @@ checkFor("GPU runtime PM follows the OmaStats gate", metrics, "function gpuGate(
 checkFor("GPU timers pass through the runtime gate", metrics, "gpuCardDelegate.requestRead(true, false)");
 checkFor("Network per-process collector exists", metrics, "function applyNetworkProcs(content) {");
 checkFor("NET process table uses DISK's PID/Process/User grid", tooltip, "function netProcessTable(entries) {");
-checkFor("NET tooltip uses the proc (user) heading", tooltip, 'appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth');
+checkFor("NET tooltip uses the proc heading", tooltip, 'lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));\n            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth');
 checkFor("Network process rows keep their uid", metrics, "const key = name + \"\\u0000\" + String(uid);");
 checkFor("Tiny process traffic reads < 1 KiB/s with a fixed space", tooltip, 'text = value < 1 ? "<\\u00A01 KiB/s" : Yassm.Format.formatRateField(value);');
 checkFor("Zero process traffic reads --", tooltip, 'let text = "--";');
