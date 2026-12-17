@@ -69,7 +69,7 @@ Item {
         onClicked: root.clicked()
     }
 
-    PanelToolTip {
+    YassmToolTip {
         visible: mouse.containsMouse && root.tip !== ""
         text: root.tip
     }

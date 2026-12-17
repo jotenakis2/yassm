@@ -2588,7 +2588,7 @@ PanelWindow {
                 hoverEnabled: true
             }
 
-            PanelToolTip {
+            YassmToolTip {
                 parent: settingsPanel
                 visible: gearArea.containsMouse
                 text: root.pluginVersion !== "" ? Yassm.I18n.t("settings.gear") + " · " + root.pluginVersion : Yassm.I18n.t("settings.gear")
@@ -2687,7 +2687,7 @@ PanelWindow {
                         id: depsHover
                     }
 
-                    PanelToolTip {
+                    YassmToolTip {
                         visible: depsHover.hovered
                         text: root.depsTooltip()
                     }
@@ -2736,7 +2736,7 @@ PanelWindow {
                             id: modulesHeaderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: modulesHeaderHover.hovered
                             text: Yassm.I18n.t("settings.data_tip")
                         }
@@ -2847,7 +2847,7 @@ PanelWindow {
                         id: wanLookupHover
                     }
 
-                    PanelToolTip {
+                    YassmToolTip {
                         visible: wanLookupHover.hovered
                         text: Yassm.I18n.t("settings.wan_lookup_tip")
                     }
@@ -2882,7 +2882,7 @@ PanelWindow {
                         id: externalPingHover
                     }
 
-                    PanelToolTip {
+                    YassmToolTip {
                         visible: externalPingHover.hovered
                         text: Yassm.I18n.t("settings.external_ping_tip")
                     }
@@ -2949,7 +2949,7 @@ PanelWindow {
                             id: sensorsHeaderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: sensorsHeaderHover.hovered
                             text: Yassm.I18n.t("settings.sensors_tip")
                         }
@@ -3053,7 +3053,7 @@ PanelWindow {
                                             onClicked: root.startSensorRename(sensorRow.modelData.key)
                                         }
 
-                                        PanelToolTip {
+                                        YassmToolTip {
                                             visible: renameArea.containsMouse
                                             text: Yassm.I18n.t("settings.sensors_rename")
                                         }
@@ -3170,7 +3170,7 @@ PanelWindow {
                             id: mountsHeaderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: mountsHeaderHover.hovered
                             text: Yassm.I18n.t("settings.mounts_tip")
                         }
@@ -3319,7 +3319,7 @@ PanelWindow {
                             id: refreshHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: refreshHover.hovered
                             text: Yassm.I18n.t("settings.refresh_tip")
                         }
@@ -3383,7 +3383,7 @@ PanelWindow {
                             id: slowHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: slowHover.hovered
                             text: Yassm.I18n.t("settings.slow_tip")
                         }
@@ -3447,7 +3447,7 @@ PanelWindow {
                             id: historyWindowHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: historyWindowHover.hovered
                             text: Yassm.I18n.t("settings.history_window_tip")
                         }
@@ -3529,7 +3529,7 @@ PanelWindow {
                             id: cpuAccountingHeaderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: cpuAccountingHeaderHover.hovered
                             text: Yassm.I18n.t("settings.cpu_accounting_tip")
                         }
@@ -3564,7 +3564,7 @@ PanelWindow {
                             id: globalCpuAccountingHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: globalCpuAccountingHover.hovered
                             text: Yassm.I18n.t("settings.cpu_accounting_global_tip")
                         }
@@ -3623,7 +3623,7 @@ PanelWindow {
                             id: processCpuAccountingHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: processCpuAccountingHover.hovered
                             text: Yassm.I18n.t("settings.cpu_accounting_process_tip")
                         }
@@ -3711,7 +3711,7 @@ PanelWindow {
                             id: recorderHeaderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: recorderHeaderHover.hovered
                             text: Yassm.I18n.t("settings.recording_tip")
                         }
@@ -3737,7 +3737,7 @@ PanelWindow {
                             id: recordingEnabledHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: recordingEnabledHover.hovered
                             text: Yassm.I18n.t("settings.recording_enabled_tip")
                         }
@@ -3777,7 +3777,7 @@ PanelWindow {
                             id: recordingDaysHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: recordingDaysHover.hovered
                             text: Yassm.I18n.t("settings.recording_days_tip")
                         }
@@ -3840,7 +3840,7 @@ PanelWindow {
                             id: recordingMaxHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: recordingMaxHover.hovered
                             text: Yassm.I18n.t("settings.recording_max_tip")
                         }
@@ -4363,7 +4363,7 @@ PanelWindow {
                             id: netSingleHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: netSingleHover.hovered
                             text: Yassm.I18n.t("settings.net_single_tip")
                         }
@@ -4404,7 +4404,7 @@ PanelWindow {
                                 id: packagesDisplayHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: packagesDisplayHover.hovered
                                 text: Yassm.I18n.t("settings.packages_display_tip")
                             }
@@ -4446,7 +4446,7 @@ PanelWindow {
                             id: packagesPendingHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: packagesPendingHover.hovered
                             text: Yassm.I18n.t("settings.packages_pending_only_tip")
                         }
@@ -4500,7 +4500,7 @@ PanelWindow {
                             id: settingsNoBoxHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: settingsNoBoxHover.hovered
                             text: Yassm.I18n.t("settings.no_box_settings_tip")
                         }
@@ -4542,7 +4542,7 @@ PanelWindow {
                             id: boxBorderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: boxBorderHover.hovered
                             text: Yassm.I18n.t("settings.box_border_tip")
                         }
@@ -4608,7 +4608,7 @@ PanelWindow {
                             id: boxRadiusHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: boxRadiusHover.hovered
                             text: Yassm.I18n.t("settings.box_radius_tip")
                         }
@@ -4672,7 +4672,7 @@ PanelWindow {
                             id: modulesGapHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: modulesGapHover.hovered
                             text: Yassm.I18n.t("settings.modules_gap_tip")
                         }
@@ -4735,7 +4735,7 @@ PanelWindow {
                             id: iconGapHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: iconGapHover.hovered
                             text: Yassm.I18n.t("settings.icon_gap_tip")
                         }
@@ -4854,7 +4854,7 @@ PanelWindow {
                                 id: settingsButtonHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: settingsButtonHover.hovered
                                 text: Yassm.I18n.t("settings.settings_button_tip")
                             }
@@ -4909,7 +4909,7 @@ PanelWindow {
                                 id: pinButtonHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: pinButtonHover.hovered
                                 text: Yassm.I18n.t("settings.pin_button_tip")
                             }
@@ -5401,7 +5401,7 @@ PanelWindow {
                             id: alertHeaderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: alertHeaderHover.hovered
                             text: Yassm.I18n.t("settings.alert_tip")
                         }
@@ -5817,7 +5817,7 @@ PanelWindow {
                             id: tooltipCoreDisplayHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: tooltipCoreDisplayHover.hovered
                             text: Yassm.I18n.t("settings.core_display_tip")
                         }
@@ -5875,7 +5875,7 @@ PanelWindow {
                             id: sectionRuleHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: sectionRuleHover.hovered
                             text: Yassm.I18n.t("settings.section_rules_tip")
                         }
@@ -5942,7 +5942,7 @@ PanelWindow {
                             id: processModeHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: processModeHover.hovered
                             text: Yassm.I18n.t("settings.process_mode_tip")
                         }
@@ -6000,7 +6000,7 @@ PanelWindow {
                             id: maxProcessesHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: maxProcessesHover.hovered
                             text: Yassm.I18n.t("settings.processes_shown_tip")
                         }
@@ -6063,7 +6063,7 @@ PanelWindow {
                             id: barSensorsHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: barSensorsHover.hovered
                             text: Yassm.I18n.t("settings.bar_sensors_tip")
                         }
@@ -6152,7 +6152,7 @@ PanelWindow {
                                 id: extendedBarHeaderHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: extendedBarHeaderHover.hovered
                                 text: Yassm.I18n.t("settings.extended_modules_tip")
                             }
@@ -6254,7 +6254,7 @@ PanelWindow {
                             id: graphRowsHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: graphRowsHover.hovered
                             text: Yassm.I18n.t("settings.graph_rows_tip")
                         }
@@ -6310,7 +6310,7 @@ PanelWindow {
                             id: netPlotHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: netPlotHover.hovered
                             text: Yassm.I18n.t("settings.net_plot_tip")
                         }
@@ -6363,7 +6363,7 @@ PanelWindow {
                             id: diskPlotHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: diskPlotHover.hovered
                             text: Yassm.I18n.t("settings.disk_plot_tip")
                         }
@@ -6418,7 +6418,7 @@ PanelWindow {
                             id: graphScaleHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: graphScaleHover.hovered
                             text: Yassm.I18n.t("settings.graphs_tip")
                         }
@@ -6480,7 +6480,7 @@ PanelWindow {
                             id: rateScaleHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: rateScaleHover.hovered
                             text: Yassm.I18n.t("settings.rate_scale_tip")
                         }
@@ -6562,7 +6562,7 @@ PanelWindow {
                                 id: loadOtherHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: loadOtherHover.hovered
                                 text: Yassm.I18n.t("settings.load_other_tip")
                             }
@@ -6697,7 +6697,7 @@ PanelWindow {
                                 id: loadStatsHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: loadStatsHover.hovered
                                 text: Yassm.I18n.t("settings.load_stats_tip")
                             }
@@ -6729,7 +6729,7 @@ PanelWindow {
                                 id: loadStatsDisplayHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: loadStatsDisplayHover.hovered
                                 text: Yassm.I18n.t("settings.load_stats_display_tip")
                             }
@@ -6810,7 +6810,7 @@ PanelWindow {
                             id: swapInRamHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: swapInRamHover.hovered
                             text: Yassm.I18n.t("settings.swap_in_ram_tip")
                         }
@@ -6841,7 +6841,7 @@ PanelWindow {
                             id: compactHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: compactHover.hovered
                             text: Yassm.I18n.t("settings.compact_tip")
                         }
@@ -6872,7 +6872,7 @@ PanelWindow {
                             id: titleValueHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: titleValueHover.hovered
                             text: Yassm.I18n.t("settings.title_value_tip")
                         }
@@ -6903,7 +6903,7 @@ PanelWindow {
                             id: titleIconHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: titleIconHover.hovered
                             text: Yassm.I18n.t("settings.title_icon_tip")
                         }
@@ -6977,7 +6977,7 @@ PanelWindow {
                             id: desktopHeaderHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopHeaderHover.hovered
                             text: Yassm.I18n.t("settings.desktop_tip")
                         }
@@ -7526,7 +7526,7 @@ PanelWindow {
                             id: desktopSectionRuleHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopSectionRuleHover.hovered
                             text: Yassm.I18n.t("settings.section_rules_tip")
                         }
@@ -7584,7 +7584,7 @@ PanelWindow {
                             id: desktopCoreDisplayHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopCoreDisplayHover.hovered
                             text: Yassm.I18n.t("settings.core_display_tip")
                         }
@@ -7644,7 +7644,7 @@ PanelWindow {
                                 id: desktopPackagesDisplayHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: desktopPackagesDisplayHover.hovered
                                 text: Yassm.I18n.t("settings.packages_display_tip")
                             }
@@ -7694,7 +7694,7 @@ PanelWindow {
                             id: desktopProcessModeHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopProcessModeHover.hovered
                             text: Yassm.I18n.t("settings.desktop_process_mode_tip")
                         }
@@ -7753,7 +7753,7 @@ PanelWindow {
                             id: desktopSensorsHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopSensorsHover.hovered
                             text: Yassm.I18n.t("settings.desktop_sensors_tip")
                         }
@@ -7842,7 +7842,7 @@ PanelWindow {
                                 id: extendedDesktopHeaderHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: extendedDesktopHeaderHover.hovered
                                 text: Yassm.I18n.t("settings.extended_modules_tip")
                             }
@@ -7948,7 +7948,7 @@ PanelWindow {
                             id: desktopGraphRowsHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopGraphRowsHover.hovered
                             text: Yassm.I18n.t("settings.graph_rows_tip")
                         }
@@ -8004,7 +8004,7 @@ PanelWindow {
                             id: desktopNetPlotHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopNetPlotHover.hovered
                             text: Yassm.I18n.t("settings.net_plot_tip")
                         }
@@ -8057,7 +8057,7 @@ PanelWindow {
                             id: desktopDiskPlotHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopDiskPlotHover.hovered
                             text: Yassm.I18n.t("settings.disk_plot_tip")
                         }
@@ -8115,7 +8115,7 @@ PanelWindow {
                             id: desktopGraphScaleHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopGraphScaleHover.hovered
                             text: Yassm.I18n.t("settings.graphs_desktop_tip")
                         }
@@ -8180,7 +8180,7 @@ PanelWindow {
                             id: desktopRateScaleHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopRateScaleHover.hovered
                             text: Yassm.I18n.t("settings.rate_scale_tip")
                         }
@@ -8262,7 +8262,7 @@ PanelWindow {
                                 id: desktopLoadOtherHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: desktopLoadOtherHover.hovered
                                 text: Yassm.I18n.t("settings.load_other_tip")
                             }
@@ -8397,7 +8397,7 @@ PanelWindow {
                                 id: desktopLoadStatsHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: desktopLoadStatsHover.hovered
                                 text: Yassm.I18n.t("settings.load_stats_tip")
                             }
@@ -8429,7 +8429,7 @@ PanelWindow {
                                 id: desktopLoadStatsDisplayHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: desktopLoadStatsDisplayHover.hovered
                                 text: Yassm.I18n.t("settings.load_stats_display_tip")
                             }
@@ -8510,7 +8510,7 @@ PanelWindow {
                             id: desktopSwapInRamHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopSwapInRamHover.hovered
                             text: Yassm.I18n.t("settings.swap_in_ram_tip")
                         }
@@ -8541,7 +8541,7 @@ PanelWindow {
                             id: desktopCompactHover
                         }
 
-                        PanelToolTip {
+                        YassmToolTip {
                             visible: desktopCompactHover.hovered
                             text: Yassm.I18n.t("settings.compact_tip")
                         }
@@ -8603,7 +8603,7 @@ PanelWindow {
                         id: themeHeaderHover
                     }
 
-                    PanelToolTip {
+                    YassmToolTip {
                         visible: themeHeaderHover.hovered
                         text: Yassm.I18n.t("settings.theme_tip")
                     }
@@ -8676,7 +8676,7 @@ PanelWindow {
                                 id: themeBarHeaderHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: themeBarHeaderHover.hovered
                                 text: Yassm.I18n.t("settings.theme_bar_tip")
                             }
@@ -8719,7 +8719,7 @@ PanelWindow {
                                 id: adaptiveColorsHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: adaptiveColorsHover.hovered
                                 text: Yassm.I18n.t("settings.colors_tip")
                             }
@@ -8788,7 +8788,7 @@ PanelWindow {
                                 id: themeTooltipHeaderHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: themeTooltipHeaderHover.hovered
                                 text: Yassm.I18n.t("settings.theme_tooltip_tip")
                             }
@@ -8843,7 +8843,7 @@ PanelWindow {
                                 id: themeTooltipAccentHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: themeTooltipAccentHover.hovered
                                 text: Yassm.I18n.t("settings.accent_figures_tip")
                             }
@@ -8912,7 +8912,7 @@ PanelWindow {
                                 id: themeDesktopHeaderHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: themeDesktopHeaderHover.hovered
                                 text: Yassm.I18n.t("settings.theme_desktop_tip")
                             }
@@ -8967,7 +8967,7 @@ PanelWindow {
                                 id: themeDesktopAccentHover
                             }
 
-                            PanelToolTip {
+                            YassmToolTip {
                                 visible: themeDesktopAccentHover.hovered
                                 text: Yassm.I18n.t("settings.accent_figures_tip")
                             }

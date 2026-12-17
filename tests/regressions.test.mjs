@@ -522,7 +522,13 @@ checkFor("The compact toggle picks a readable knob", compactToggle, "accentLumin
 checkFor("The compact toggle owns the row click", compactToggle, "root.clicked();");
 checkFor("Reset and copy are pill buttons", panel, 'text: Yassm.I18n.t("settings.reset")\n                            tip:');
 checkFor("The pill button has a rounded wash", pillButton, "radius: height / 2");
-checkFor("The pill button carries its tooltip", pillButton, "PanelToolTip {");
+checkFor("The pill button carries its tooltip", pillButton, "YassmToolTip {");
+const yassmTooltip = readFileSync(new URL("../YassmToolTip.qml", import.meta.url), "utf8");
+checkFor("Yassm tooltips cap their text width", yassmTooltip, "property real maxTextWidth: 320");
+checkFor("Yassm tooltips wrap long text", yassmTooltip, "wrapMode: Text.WordWrap");
+checkFor("Yassm tooltips cap the bubble width", yassmTooltip, "implicitWidth: Math.min(contentItem.implicitWidth, root.maxTextWidth + root.textHorizontalPadding)");
+checkNotFor("Settings panel uses the capped tooltip", panel, "PanelToolTip {");
+checkNotFor("Threshold rows use the capped tooltip", readFileSync(new URL("../ThresholdRow.qml", import.meta.url), "utf8"), "PanelToolTip {");
 checkFor("The CLI opens the settings", openSettings, "io.github.jotenakis2.yassm open");
 checkFor("The desktop entry opens the settings", settingsDesktop, "Exec=omarchy-shell io.github.jotenakis2.yassm open");
 checkFor("The installer installs the desktop entry", installOpeners, "yassm-settings.desktop");

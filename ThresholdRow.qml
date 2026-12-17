@@ -71,7 +71,7 @@ RowLayout {
             id: titleHover
         }
 
-        PanelToolTip {
+        YassmToolTip {
             visible: titleHover.hovered && root.tooltip !== ""
             text: root.tooltip
         }
