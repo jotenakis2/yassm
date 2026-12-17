@@ -80,7 +80,12 @@ def read_stat(pid):
     if len(fields) <= 19:
         raise OSError("malformed stat")
 
-    return name, int(fields[19], 10)
+    try:
+        starttime = int(fields[19], 10)
+    except ValueError:
+        raise OSError("malformed stat") from None
+
+    return name, starttime
 
 
 def read_uid(pid):
@@ -184,7 +189,7 @@ def inspect_group(pids):
     for pid in pids:
         try:
             info = inspect_process(pid)
-        except Gone:
+        except (Gone, OSError):
             gone.append(pid)
             continue
 
@@ -213,6 +218,7 @@ def send_signal_group(signal_name, pairs):
 
     opened = []
     gone = 0
+    failed = 0
 
     try:
         for pid, expected in pairs:
@@ -221,45 +227,64 @@ def send_signal_group(signal_name, pairs):
             except (FileNotFoundError, ProcessLookupError):
                 gone += 1
                 continue
-
-            try:
-                _, actual = read_stat(pid)
-            except Gone:
-                os.close(pidfd)
-                gone += 1
-                continue
-
-            if actual != expected:
-                os.close(pidfd)
-                gone += 1
+            except OSError:
+                failed += 1
                 continue
 
             try:
-                uid = read_uid(pid)
-            except Gone:
-                os.close(pidfd)
-                gone += 1
-                continue
+                try:
+                    _, actual = read_stat(pid)
+                except Gone:
+                    gone += 1
+                    continue
+                except OSError:
+                    failed += 1
+                    continue
 
-            if uid != os.geteuid():
-                os.close(pidfd)
-                raise PermissionError("process belongs to another user")
+                if actual != expected:
+                    gone += 1
+                    continue
 
-            opened.append(pidfd)
+                try:
+                    uid = read_uid(pid)
+                except Gone:
+                    gone += 1
+                    continue
+                except OSError:
+                    failed += 1
+                    continue
+
+                if uid != os.geteuid():
+                    raise PermissionError("process belongs to another user")
+            except BaseException:
+                os.close(pidfd)
+                raise
+
+            opened.append((pid, pidfd))
+
+        if failed > 0:
+            # Refuse the group before sending anything when a member cannot
+            # be verified; partial verification is not safe enough.
+            raise OSError("could not verify every process in the group")
 
         sent = 0
 
-        for pidfd in opened:
+        for _pid, pidfd in opened:
             try:
                 signal.pidfd_send_signal(pidfd, number)
                 sent += 1
             except ProcessLookupError:
                 gone += 1
+            except OSError:
+                failed += 1
 
-        if sent == 0 and gone > 0:
+        if sent == 0 and gone > 0 and failed == 0:
             raise Gone("process gone")
+
+        if gone > 0 or failed > 0:
+            raise OSError(f"{sent} signalled, {gone} gone, {failed} failed")
     finally:
-        for pidfd in opened:
+        for _pid, pidfd in opened:
             try:
                 os.close(pidfd)
             except OSError:
