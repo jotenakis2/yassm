@@ -814,7 +814,7 @@ QtObject {
         let text = "--";
 
         if (Number.isFinite(value) && value > 0) {
-            text = value < 1 ? "<1 KiB/s" : Yassm.Format.formatRateField(value);
+            text = value < 1 ? "<\u00A01 KiB/s" : Yassm.Format.formatRateField(value);
         }
 
         return text.padStart(12);

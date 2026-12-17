@@ -274,7 +274,7 @@ checkFor("Network per-process collector exists", metrics, "function applyNetwork
 checkFor("NET process table uses DISK's PID/Process/User grid", tooltip, "function netProcessTable(entries) {");
 checkFor("NET tooltip uses the proc (user) heading", tooltip, 'appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth');
 checkFor("Network process rows keep their uid", metrics, "const key = name + \"\\u0000\" + String(uid);");
-checkFor("Tiny process traffic reads <1 KiB/s", tooltip, 'text = value < 1 ? "<1 KiB/s" : Yassm.Format.formatRateField(value);');
+checkFor("Tiny process traffic reads < 1 KiB/s with a fixed space", tooltip, 'text = value < 1 ? "<\\u00A01 KiB/s" : Yassm.Format.formatRateField(value);');
 checkFor("Zero process traffic reads --", tooltip, 'let text = "--";');
 checkFor("GPU per-process collector exists", metrics, "function applyGpuProcesses(content) {");
 checkFor("GPU tooltip lists per-process rows", tooltip, "function appendGpuProcs(lines, card, ctx) {");
