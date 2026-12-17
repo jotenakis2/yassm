@@ -124,6 +124,9 @@ Singleton {
     property real diskPercent: 0
     property var mounts: []
     property var networkMounts: []
+    // Selected mount targets from the bar settings: an explicitly checked
+    // alias survives deduplication and the sub-1 GiB filter.
+    property var mountSelection: ({})
     property var networkMountUsers: []
     readonly property bool networkMountEnabled: networkMountUsers.length > 0
 
@@ -255,6 +258,10 @@ Singleton {
         if (!metrics.temperatureEnabled) {
             metrics.tempHistory = [];
         }
+    }
+
+    function setMountSelection(selection) {
+        metrics.mountSelection = selection && typeof selection === "object" && !Array.isArray(selection) ? selection : ({});
     }
 
     function setDiskUser(widget, enabled) {
@@ -2491,8 +2498,15 @@ Singleton {
             devfs: true
         };
 
-        const lines = content.split("\n");
-        const bySource = Object.create(null);
+        const lines = metrics.boundedLines(content, 524288, 8192, 4096);
+
+        if (!lines) {
+            return null;
+        }
+
+        const selection = metrics.mountSelection && typeof metrics.mountSelection === "object" ? metrics.mountSelection : {};
+        const smallLimit = 1024 * 1024 * 1024;
+        const groups = Object.create(null);
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
@@ -2532,6 +2546,12 @@ Singleton {
                 continue;
             }
 
+            // Tiny pseudo storage entries are noise unless the user chose
+            // them explicitly; "/" stays visible in every case.
+            if (totalBytes < smallLimit && target !== "/" && selection[target] !== true) {
+                continue;
+            }
+
             const entry = {
                 target: target,
                 source: source,
@@ -2541,17 +2561,50 @@ Singleton {
                 availBytes: availBytes,
                 percent: percent
             };
+            // Btrfs subvolumes, bind mounts and device aliases point to one
+            // filesystem: size:used plus fstype identifies it without relying
+            // on the source path string.
+            const key = totalBytes + ":" + usedBytes + ":" + fstype;
 
-            // Btrfs subvolumes and bind mounts share a source. Keep the
-            // mount itself when it is "/", otherwise keep the first one.
-            if (!bySource[source] || target === "/") {
-                bySource[source] = entry;
+            if (!groups[key]) {
+                groups[key] = [];
             }
+
+            groups[key].push(entry);
         }
 
-        const list = Object.keys(bySource).map(function (key) {
-            return bySource[key];
-        });
+        const list = [];
+
+        for (const key in groups) {
+            const group = groups[key];
+            let canonical = group[0];
+
+            for (let i = 0; i < group.length; i++) {
+                const entry = group[i];
+
+                if (entry.target === "/") {
+                    canonical = entry;
+                    break;
+                }
+
+                if (entry.target.length < canonical.target.length
+                    || (entry.target.length === canonical.target.length && entry.target < canonical.target)) {
+                    canonical = entry;
+                }
+            }
+
+            list.push(canonical);
+
+            // A checked alias is an explicit user choice: keep it even when
+            // it would otherwise lose the shortest-path deduplication.
+            for (let i = 0; i < group.length; i++) {
+                const entry = group[i];
+
+                if (entry !== canonical && entry.target !== canonical.target && selection[entry.target] === true) {
+                    list.push(entry);
+                }
+            }
+        }
 
         list.sort(function (left, right) {
             return left.target < right.target ? -1 : (left.target > right.target ? 1 : 0);
@@ -2562,6 +2615,10 @@ Singleton {
 
     function applyMounts(content) {
         const list = metrics.parseMounts(content);
+
+        if (list === null) {
+            return;
+        }
 
         if (list.length === 0) {
             // Do not keep rows for a mount table that is now empty.
@@ -2587,7 +2644,11 @@ Singleton {
     // NFS/CIFS are queried separately with a hard timeout, so a dead server
     // can never delay the local mounts or the tooltip.
     function applyNetworkMounts(content) {
-        metrics.networkMounts = metrics.parseMounts(content);
+        const list = metrics.parseMounts(content);
+
+        if (list !== null) {
+            metrics.networkMounts = list;
+        }
     }
 
     function applyTemperatures(content) {

@@ -887,6 +887,8 @@ BarWidget {
         return map;
     }
 
+    onMountsChanged: Yassm.SystemMetrics.setMountSelection(root.mounts)
+
     function mountVisible(target) {
         return String(target) === "/" || root.mounts[String(target)] === true;
     }
@@ -3643,6 +3645,7 @@ BarWidget {
         // The battery reads its own pack temperature from sysfs now: only the
         // Sensors module needs the whole hwmon scan.
         metrics.setTemperatureUser(root, root.collects("temp"));
+        metrics.setMountSelection(root.mounts);
         metrics.setDiskUser(root, root.collects("disk"));
         metrics.setSwapUser(root, root.collects("swap"));
         metrics.setAlertsUser(root, root.collects("alerts"));

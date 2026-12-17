@@ -606,6 +606,10 @@ checkNotFor("DISK width never counts markers with an ad-hoc replace", diskBody, 
 checkFor("linesFloor ignores every private-use run marker", tooltip, "if (code < 0x0020 || (code >= 0xE000 && code <= 0xE009)) {");
 checkFor("linesFloor skips the hidden PID action payload", tooltip, "if (code === 0xE006) {\n                    skipAction = true;");
 checkFor("DISK process rows carry their PID and owner", bar, "pid: pid,\n                name: name,\n                read: 0,\n                write: 0,\n                uid: uid");
+checkFor("Mounts deduplicate by filesystem size and usage", metrics, 'const key = totalBytes + ":" + usedBytes + ":" + fstype;');
+checkFor("Mount deduplication keeps a checked alias", metrics, "selection[entry.target] === true");
+checkFor("Mount parsing is bounded", metrics, "metrics.boundedLines(content, 524288, 8192, 4096)");
+checkFor("A failed mount read keeps the previous rows", metrics, "if (list === null) {\n            return;\n        }");
 checkFor("The disk-io script prints the effective UID", diskIo, "${pid##*/}\" \"${name}\" \"${r}\" \"${w}\" \"${uid}\"");
 checkFor("The DISK mirror labels writes and reads", tooltip, '["W", "R"]');
 checkFor("The bar DISK plot dropdown is wired", panel, 'updateSetting("diskPlot", value)');
