@@ -3091,11 +3091,17 @@ Singleton {
                 continue;
             }
 
+            const uidValue = Number(row.uid);
+            const uid = Number.isInteger(uidValue) && uidValue >= 0 ? uidValue : -1;
+
             current[inode] = { sent: sent, recv: recv };
-            const key = name;
+            // Same process name under another user stays a separate row so
+            // the User column cannot mix two accounts.
+            const key = name + "\u0000" + String(uid);
             const group = groups[key] || {
                 name: name,
                 pid: Number.isInteger(Number(row.pid)) ? Number(row.pid) : 0,
+                uid: uid,
                 count: 0,
                 connections: 0,
                 rx: 0,
@@ -3142,13 +3148,18 @@ Singleton {
                 return rightTotal - leftTotal;
             }
 
-            return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
+            if (left.name !== right.name) {
+                return left.name < right.name ? -1 : 1;
+            }
+
+            return left.uid - right.uid;
         });
 
         metrics.networkProcRows = list.slice(0, 8).map(function (group) {
             return {
                 name: group.name,
                 pid: group.pid,
+                uid: group.uid,
                 count: group.count,
                 connections: group.connections,
                 rxKib: group.rx,

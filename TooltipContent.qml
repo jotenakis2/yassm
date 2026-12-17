@@ -809,6 +809,29 @@ QtObject {
         return table;
     }
 
+    function netRateField(kib) {
+        const value = Number(kib);
+        let text = "--";
+
+        if (Number.isFinite(value) && value > 0) {
+            text = value < 1 ? "<1 KiB/s" : Yassm.Format.formatRateField(value);
+        }
+
+        return text.padStart(12);
+    }
+
+    // The NET table mirrors DISK's PID / Process / value / User grid; the
+    // value cell carries the down and up rates.
+    function netProcessTable(entries) {
+        const valueWidth = 26;
+        const table = processTable(entries || [], false, valueWidth, function (entry) {
+            return netRateField(entry.rxKib) + "  " + netRateField(entry.txKib);
+        }, true, "net");
+
+        table.valueWidth = Math.max(table.valueWidth, valueWidth);
+        return table;
+    }
+
     function appendTableRows(lines, table, nameWidth, valueWidth, floorWidth) {
         const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
@@ -3047,27 +3070,9 @@ QtObject {
         );
         const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
         const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
-        const netRateText = function (kib) {
-            const value = Number(kib);
-
-            if (!Number.isFinite(value) || value <= 0) {
-                return "--";
-            }
-
-            if (value < 1) {
-                return "<1 KiB/s";
-            }
-
-            return Yassm.Format.formatRateField(value);
-        };
         const netProcRows = ctx.showExtended ? (Yassm.SystemMetrics.networkProcRows || []) : [];
-        let netProcNameWidth = Yassm.I18n.t("row.process").length;
-
-        for (let i = 0; i < netProcRows.length; i++) {
-            netProcNameWidth = Math.max(netProcNameWidth, Math.min(15, safeText(netProcRows[i].name).length));
-        }
-
-        const netProcWidth = netProcRows.length > 0 ? netProcNameWidth + 2 + 12 + 2 + 12 : 0;
+        const netProcTable = netProcRows.length > 0 ? netProcessTable(netProcRows) : null;
+        const netProcWidth = netProcTable ? netProcTable.rowWidth : 0;
         // The widest line wins the bubble; laying every bar row out on
         // this floor keeps the I/O rows, the latency and the interface
         // table flush with the same right edge.
@@ -3211,23 +3216,13 @@ QtObject {
             }
         }
 
-        if (ctx.showExtended && netProcRows.length > 0) {
-            const clipNetName = function (text) {
-                const value = safeText(text);
-
-                return value.length > 15 ? value.slice(0, 14) + "…" : value;
-            };
+        if (netProcTable) {
+            const netProcFloor = Math.max(netBlock, netProcTable.rowWidth, linesFloor(lines));
 
             lines.push("");
-            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
-            lines.push(headerMark + Yassm.I18n.t("row.process").padEnd(netProcNameWidth) + "  "
-                + "↓".padStart(12) + "  " + "↑".padStart(12) + headerEndMark);
-
-            for (let i = 0; i < netProcRows.length; i++) {
-                lines.push(labelRun(clipNetName(netProcRows[i].name).padEnd(netProcNameWidth)) + "  "
-                    + netRateText(netProcRows[i].rxKib).padStart(12) + "  "
-                    + netRateText(netProcRows[i].txKib).padStart(12));
-            }
+            lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc_user"));
+            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, "↓".padStart(12) + "  " + "↑".padStart(12), netProcFloor);
+            appendTableRows(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, netProcFloor);
         }
 
         insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.rateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror", undefined, netBlock);
