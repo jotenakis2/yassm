@@ -143,6 +143,7 @@ Singleton {
     property bool externalPingMeasured: false
     property real diskReadKib: 0
     property real diskWriteKib: 0
+    property var diskIoDevices: []
     property var diskIoPrevious: null
     property real diskIoPreviousTime: 0
 
@@ -2803,7 +2804,7 @@ Singleton {
 
             const fields = line.split(/\s+/);
 
-            if (fields.length < 10) {
+            if (fields.length < 14) {
                 return;
             }
 
@@ -2813,11 +2814,14 @@ Singleton {
 
             const read = Number(fields[5]);
             const write = Number(fields[9]);
+            const ioMs = Number(fields[12]);
 
-            if (Number.isFinite(read) && read >= 0 && Number.isFinite(write) && write >= 0) {
+            if (Number.isFinite(read) && read >= 0 && Number.isFinite(write) && write >= 0
+                && Number.isFinite(ioMs) && ioMs >= 0) {
                 current[fields[2]] = {
                     read: read,
-                    write: write
+                    write: write,
+                    ioMs: ioMs
                 };
             }
         }
@@ -2846,25 +2850,52 @@ Singleton {
 
             let readSectors = 0;
             let writeSectors = 0;
+            const devices = [];
+            const elapsedMs = now - previousTime;
 
             for (const name in current) {
                 const before = previous[name];
+                let readDelta = 0;
+                let writeDelta = 0;
+                let busyPercent = 0;
 
-                if (!before || current[name].read < before.read || current[name].write < before.write) {
-                    continue;
+                if (before) {
+                    if (current[name].read >= before.read) {
+                        readDelta = current[name].read - before.read;
+                    }
+
+                    if (current[name].write >= before.write) {
+                        writeDelta = current[name].write - before.write;
+                    }
+
+                    if (current[name].ioMs >= before.ioMs && elapsedMs > 0) {
+                        busyPercent = Math.max(0, Math.min(100, 100 * (current[name].ioMs - before.ioMs) / elapsedMs));
+                    }
                 }
 
-                readSectors += current[name].read - before.read;
-                writeSectors += current[name].write - before.write;
+                readSectors += readDelta;
+                writeSectors += writeDelta;
+                devices.push({
+                    name: name,
+                    readKib: readDelta * 512 / 1024 / elapsed,
+                    writeKib: writeDelta * 512 / 1024 / elapsed,
+                    busyPercent: busyPercent
+                });
             }
+
+            devices.sort(function (left, right) {
+                return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
+            });
 
             metrics.diskReadKib = readSectors * 512 / 1024 / elapsed;
             metrics.diskWriteKib = writeSectors * 512 / 1024 / elapsed;
+            metrics.diskIoDevices = devices;
             metrics.pushRateHistory("diskReadHistory", metrics.diskReadKib);
             metrics.pushRateHistory("diskWriteHistory", metrics.diskWriteKib);
         } else {
             metrics.diskReadKib = 0;
             metrics.diskWriteKib = 0;
+            metrics.diskIoDevices = [];
         }
 
         metrics.diskIoPrevious = current;

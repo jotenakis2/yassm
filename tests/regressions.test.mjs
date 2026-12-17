@@ -610,6 +610,10 @@ checkFor("Mounts deduplicate by filesystem size and usage", metrics, 'const key 
 checkFor("Mount deduplication keeps a checked alias", metrics, "selection[entry.target] === true");
 checkFor("Mount parsing is bounded", metrics, "metrics.boundedLines(content, 524288, 8192, 4096)");
 checkFor("A failed mount read keeps the previous rows", metrics, "if (list === null) {\n            return;\n        }");
+checkFor("Per-disk I/O readings are stored", metrics, "property var diskIoDevices: []");
+checkFor("Disk busy uses io_ticks over elapsed time", metrics, "100 * (current[name].ioMs - before.ioMs) / elapsedMs");
+checkFor("Extended DISK lists per-disk rows", tooltip, 'Yassm.I18n.t("head.disks")');
+checkFor("Per-disk rows show busy percent", tooltip, '"  " + writeText + "  " + busyText');
 checkFor("The disk-io script prints the effective UID", diskIo, "${pid##*/}\" \"${name}\" \"${r}\" \"${w}\" \"${uid}\"");
 checkFor("The DISK mirror labels writes and reads", tooltip, '["W", "R"]');
 checkFor("The bar DISK plot dropdown is wired", panel, 'updateSetting("diskPlot", value)');

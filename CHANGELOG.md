@@ -7,6 +7,9 @@ the current HEAD; pick a tag to stay on a version.
 
 - **2.5 beta snapshot.** Pre-release marker to identify the development build
   on the 2.5beta branch.
+- **Per-disk I/O and busy.** Extended DISK tooltips add a Disks section,
+  one row per whole disk with read/write rates and `% busy` derived from
+  `/proc/diskstats` `io_ticks`. The aggregate I/O row and graph are unchanged.
 - **Mount deduplication.** Mounts pointing to the same filesystem
   (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
   one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked

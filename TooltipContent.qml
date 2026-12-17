@@ -1316,11 +1316,34 @@ QtObject {
         const processWidth = diskTable ? diskTable.rowWidth : 0;
         const usageNatural = targetWidth + 2 + usedWidth + 3 + totalWidth + 1 + percentWidth;
         const usageFloor = Math.max(usageNatural, graphBlockWidth(), ctx.showExtended && withProcesses ? processWidth : 0, Number(ctx.mountsWidth) || 0);
-        // One target for the IO row, the mount rows and the pressure table:
-        // the bubble's shared width, or the widest row when it is larger.
+        const diskDeviceRows = [];
+        let diskDeviceWidth = 0;
+
+        if (ctx.showExtended) {
+            const devices = metrics.diskIoDevices || [];
+
+            for (let i = 0; i < devices.length; i++) {
+                const name = safeText(devices[i].name);
+                const readText = "R" + Yassm.Format.formatRateField(devices[i].readKib);
+                const writeText = "W" + Yassm.Format.formatRateField(devices[i].writeKib);
+                const busyText = String(Math.max(0, Math.min(100, Math.round(Number(devices[i].busyPercent) || 0)))).padStart(3, " ") + "%";
+                const value = readText + "  " + writeText + "  " + busyText;
+
+                diskDeviceWidth = Math.max(diskDeviceWidth, name.length + 3 + value.length);
+                diskDeviceRows.push({
+                    name: name,
+                    value: value
+                });
+            }
+        }
+
+        // One target for the IO row, the disk rows, the mount rows and the
+        // pressure table: the bubble's shared width, or the widest row when
+        // it is larger.
         const diskFloor = Math.max(
             usageFloor,
             Number(blockWidthChars) || 0,
+            diskDeviceWidth,
             ctx.showExtended ? ("R" + Yassm.Format.formatRateField(metrics.diskReadKib)).length + 3 + ("W" + Yassm.Format.formatRateField(metrics.diskWriteKib)).length : 0
         );
         const mountValueGroup = function (row) {
@@ -1393,6 +1416,16 @@ QtObject {
         if (ctx.showExtended) {
             lines.push(centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io"));
             lines.push(spreadCells("R" + Yassm.Format.formatRateField(metrics.diskReadKib), dimMark + "W" + dimEndMark + Yassm.Format.formatRateField(metrics.diskWriteKib), diskFloor));
+
+            if (diskDeviceRows.length > 0) {
+                lines.push("");
+                lines.push(centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.disks"));
+
+                for (let i = 0; i < diskDeviceRows.length; i++) {
+                    lines.push(spreadCells(labelRun(diskDeviceRows[i].name), diskDeviceRows[i].value, diskFloor));
+                }
+            }
+
             lines.push("");
         }
 
