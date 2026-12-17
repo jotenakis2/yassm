@@ -611,6 +611,10 @@ checkFor("Mount deduplication keeps a checked alias", metrics, "selection[entry.
 checkFor("Mount parsing is bounded", metrics, "metrics.boundedLines(content, 524288, 8192, 4096)");
 checkFor("A failed mount read keeps the previous rows", metrics, "if (list === null) {\n            return;\n        }");
 checkFor("Per-disk I/O readings are stored", metrics, "property var diskIoDevices: []");
+checkFor("Disk device status is probed once", metrics, "function applyDiskDeviceStatus(content) {");
+checkFor("Fake/ignored disks are filtered from I/O", metrics, 'metrics.diskDeviceStatus[fields[2]] === "fake"');
+checkFor("Unknown disks request a status probe", metrics, "metrics.requestDiskProbe();");
+
 checkFor("Disk busy uses io_ticks over elapsed time", metrics, "100 * (current[name].ioMs - before.ioMs) / elapsedMs");
 checkFor("Extended DISK lists per-disk rows", tooltip, 'Yassm.I18n.t("head.disks")');
 checkFor("Per-disk rows show busy percent", tooltip, '"  " + writeText + "  " + busyText');

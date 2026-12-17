@@ -144,6 +144,7 @@ Singleton {
     property real diskReadKib: 0
     property real diskWriteKib: 0
     property var diskIoDevices: []
+    property var diskDeviceStatus: ({})
     property var diskIoPrevious: null
     property real diskIoPreviousTime: 0
 
@@ -709,6 +710,7 @@ Singleton {
     // Emitted when the cached addresses no longer describe the current link.
     signal networkDetailsInvalidated
 
+    readonly property string diskDevicesScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/disk-devices.sh").toString().replace("file://", ""))
     readonly property string temperatureScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/temperature.sh").toString().replace("file://", ""))
     property bool hasTemperature: false
     property real temperatureC: 0
@@ -2780,6 +2782,48 @@ Singleton {
         metrics.zombieAlerts = zombies;
     }
 
+    function applyDiskDeviceStatus(content) {
+        const lines = metrics.boundedLines(content, 65536, 1024, 128);
+
+        if (!lines) {
+            return;
+        }
+
+        const status = {};
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+
+            if (line === "") {
+                continue;
+            }
+
+            const fields = line.split("\t");
+
+            if (fields.length !== 2 || !/^(nvme[0-9]+n[0-9]+|sd[a-z]+|vd[a-z]+|mmcblk[0-9]+|xvd[a-z]+|dasd[a-z]+)$/.test(fields[0])) {
+                continue;
+            }
+
+            if (fields[1] === "0") {
+                status[fields[0]] = "real";
+            } else if (fields[1] === "1") {
+                status[fields[0]] = "fake";
+            }
+        }
+
+        metrics.diskDeviceStatus = status;
+
+        if (metrics.diskEnabled || metrics.diskIoEnabled) {
+            procDiskStats.reload();
+        }
+    }
+
+    function requestDiskProbe() {
+        if (!diskDeviceFilter.running) {
+            diskDeviceFilter.running = true;
+        }
+    }
+
     function applyDiskIo(content) {
         if (String(content || "").length === 0) {
             return;
@@ -2810,6 +2854,14 @@ Singleton {
 
             if (!wholeDisk.test(fields[2])) {
                 continue;
+            }
+
+            if (metrics.diskDeviceStatus[fields[2]] === "fake") {
+                continue;
+            }
+
+            if (metrics.diskDeviceStatus[fields[2]] === undefined) {
+                metrics.requestDiskProbe();
             }
 
             const read = Number(fields[5]);
@@ -4054,6 +4106,18 @@ Singleton {
         running: metrics.networkEnabled
         repeat: true
         onTriggered: metrics.saveNetSession()
+    }
+
+    Process {
+        id: diskDeviceFilter
+
+        command: ["timeout", "5", "bash", metrics.diskDevicesScriptPath]
+
+        stdout: StdioCollector {
+            id: diskDeviceStatusOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyDiskDeviceStatus(diskDeviceStatusOutput.text)
+        }
     }
 
     Process {

@@ -44,6 +44,7 @@ const metrics = {
     diskReadKib: 0,
     diskWriteKib: 0,
     diskIoDevices: [],
+    diskDeviceStatus: { sda: "real", nvme0n1: "real" },
     diskIoPrevious: null,
     diskIoPreviousTime: 0,
     pushRateHistory: function () {}
@@ -103,6 +104,12 @@ now = 4000;
 context.api.applyDiskIo("8 0 sda 1 0 2 0\n");
 
 check("malformed diskstats is refused whole", metrics.diskIoDevices === previousDevices && metrics.diskIoPrevious === previousBaseline);
+
+now = 5000;
+metrics.diskDeviceStatus = { sda: "fake", nvme0n1: "real" };
+context.api.applyDiskIo(sample(2196, 1098, 700, 4196, 2700));
+
+check("fake/ignored block devices are filtered out", metrics.diskIoDevices.length === 1 && metrics.diskIoDevices[0].name === "nvme0n1");
 
 if (failures > 0) {
     process.exit(1);

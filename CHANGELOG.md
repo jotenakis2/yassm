@@ -10,6 +10,9 @@ the current HEAD; pick a tag to stay on a version.
 - **Per-disk I/O and busy.** Extended DISK tooltips add a Disks section,
   one row per whole disk with read/write rates and `% busy` derived from
   `/proc/diskstats` `io_ticks`. The aggregate I/O row and graph are unchanged.
+  Fake/ignored block devices (udev `UDISKS_IGNORE=1`, `SYSTEMD_READY=0`, or
+  sysfs `hidden=1`; for example Apple's auxiliary NVMe namespaces) are probed
+  once and left out.
 - **Mount deduplication.** Mounts pointing to the same filesystem
   (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
   one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked
