@@ -20,6 +20,9 @@ json_escape() {
 	escaped=${escaped//$'\n'/ }
 	escaped=${escaped//$'\r'/ }
 	escaped=${escaped//$'\t'/ }
+	# JSON forbids every other C0 control character unescaped.
+	escaped=${escaped//[$'\001'-$'\037']/ }
+	escaped=${escaped//$'\177'/ }
 }
 
 # Read DRIVER, PCI_SLOT_NAME and PCI_ID (vendor:device) from a uevent file.

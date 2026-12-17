@@ -59,6 +59,7 @@ fi
 if command -v flatpak >/dev/null 2>&1; then
 	flatpak_updates=0
 	flatpak_failed=0
+	flatpak_names_input=""
 
 	for scope in --user --system; do
 		scope_status=0
@@ -69,13 +70,14 @@ if command -v flatpak >/dev/null 2>&1; then
 		fi
 		count=$(count_lines "${listing}")
 		flatpak_updates=$((flatpak_updates + count))
-		awk 'NF >= 1 && seen < 200 { print "flatpak_name\t" $1; seen++ }' <<<"${listing}"
+		flatpak_names_input+="${listing}"$'\n'
 	done
 
 	if ((flatpak_failed == 1)); then
 		printf 'flatpak\t-1\n'
 	else
 		printf 'flatpak\t%s\n' "${flatpak_updates}"
+		awk 'NF >= 1 && seen < 200 { print "flatpak_name\t" $1; seen++ }' <<<"${flatpak_names_input}"
 	fi
 else
 	printf 'flatpak\t-1\n'
