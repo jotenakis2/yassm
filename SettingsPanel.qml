@@ -139,6 +139,8 @@ PanelWindow {
         historyWindow: [5, 15],
         maxProcesses: [1, 30],
         sensorCount: [0, 10],
+        recordingDays: [1, 30],
+        recordingMaxMb: [16, 2048],
         graphRows: [2, 10],
         desktopGraphRows: [2, 10],
         desktopSensorCount: [0, 10],
@@ -199,6 +201,7 @@ PanelWindow {
         extendedModules: "bool",
         desktopExtendedModules: "bool",
         dataModules: "bool",
+        recordingModules: "bool",
         sensorNames: "string",
         mounts: "bool",
         desktopWidgets: "widget",
@@ -847,6 +850,12 @@ PanelWindow {
         root.notify(done);
     }
 
+    Timer {
+        id: recorderCopiedTimer
+        interval: 1500
+        onTriggered: root.recorderCopied = false
+    }
+
     Process {
         id: exportPicker
 
@@ -1254,6 +1263,7 @@ PanelWindow {
     property real dragOffsetX: 0
     property real dragOffsetY: 0
     property string moduleHint: ""
+    property bool recorderCopied: false
 
     // Section disclosure state, kept for the session only.
     // Accordion: a single top-level section is expanded at a time (empty =
@@ -3648,6 +3658,408 @@ PanelWindow {
                                 if (root.hostWidget && value !== root.hostWidget.processCpuAccounting) {
                                     root.hostWidget.updateSetting("processCpuAccounting", value);
                                 }
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.leftMargin: Style.space(18)
+                    Layout.fillWidth: true
+                    visible: root.openSection === "data"
+                    Layout.topMargin: Style.space(10)
+                    Layout.bottomMargin: Style.space(2)
+                    spacing: Style.space(4)
+
+                    Text {
+                        id: recorderChevron
+
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.preferredWidth: Style.space(10)
+                        text: String.fromCodePoint(root.openSubsection === "recorder" ? 0xF0140 : 0xF0142)
+                        color: recorderChevronArea.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
+                        font.family: Style.font.family
+                        font.pixelSize: Style.font.body
+
+                        MouseArea {
+                            id: recorderChevronArea
+
+                            anchors.fill: parent
+                            anchors.margins: -Style.space(4)
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("recorder")
+                        }
+                    }
+
+                    PanelSectionHeader {
+                        text: Yassm.I18n.t("settings.recording")
+                        foreground: Commons.Color.popups.text
+                        fontFamily: Style.font.family
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: root.toggleSubsection("recorder")
+                        }
+
+                        HoverHandler {
+                            id: recorderHeaderHover
+                        }
+
+                        PanelToolTip {
+                            visible: recorderHeaderHover.hovered
+                            text: Yassm.I18n.t("settings.recording_tip")
+                        }
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                    }
+                }
+                ColumnLayout {
+                    objectName: "settingsSubmenu"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Style.space(18)
+                    spacing: Style.space(4)
+                    visible: root.openSection === "data" && root.openSubsection === "recorder"
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(6)
+
+                        HoverHandler {
+                            id: recordingEnabledHover
+                        }
+
+                        PanelToolTip {
+                            visible: recordingEnabledHover.hovered
+                            text: Yassm.I18n.t("settings.recording_enabled_tip")
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.recording_enabled")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingEnabled : false
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("recordingEnabled", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: recordingDaysHover
+                        }
+
+                        PanelToolTip {
+                            visible: recordingDaysHover.hovered
+                            text: Yassm.I18n.t("settings.recording_days_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.recording_days")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: recordingDaysSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "recordingDays"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: recordingDaysSlider
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 1
+                            maximum: 30
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.recordingDays : 7
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("recordingDays", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: recordingMaxHover
+                        }
+
+                        PanelToolTip {
+                            visible: recordingMaxHover.hovered
+                            text: Yassm.I18n.t("settings.recording_max_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.recording_max")
+                            elide: Text.ElideRight
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(38)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: recordingMaxSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "recordingMaxMb"
+                            unit: " MB"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: recordingMaxSlider
+                            Layout.preferredWidth: Style.space(154)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 16
+                            maximum: 2048
+                            step: 16
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.recordingMaxMb : 256
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("recordingMaxMb", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(4)
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.cpu")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("cpu") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("cpu", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.ram")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("memory") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("memory", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.swap")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("swap") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("swap", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("settings.recording_metric_temp")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("temp") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("temp", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.toggleRowHeight
+                        spacing: Style.space(4)
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.gpu")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("gpu") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("gpu", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.net")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("net") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("net", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.disk")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("disk") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("disk", !checked);
+                                }
+                            }
+                        }
+
+                        CompactToggle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.toggleRowHeight
+                            label: Yassm.I18n.t("title.power")
+                            fontFamily: Style.font.family
+                            titleSize: Style.font.body
+                            foreground: Commons.Color.popups.text
+                            checked: root.hostWidget ? root.hostWidget.recordingModuleOn("power") : true
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.setRecordingModule("power", !checked);
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        PillButton {
+                            text: Yassm.I18n.t("settings.recording_open")
+                            tip: Yassm.I18n.t("settings.recording_open_tip")
+                            foreground: Commons.Color.popups.text
+                            accent: Commons.Color.accent
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+
+                            onClicked: {
+                                if (root.hostWidget) {
+                                    root.hostWidget.openRecorderFolder();
+                                }
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+
+                        PillButton {
+                            text: root.recorderCopied ? Yassm.I18n.t("settings.recording_copied") : Yassm.I18n.t("settings.recording_copy_prompt")
+                            tip: Yassm.I18n.t("settings.recording_copy_prompt_tip")
+                            foreground: Commons.Color.popups.text
+                            accent: Commons.Color.accent
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+
+                            onClicked: {
+                                Quickshell.clipboardText = Yassm.I18n.t("recording.prompt");
+                                root.recorderCopied = true;
+                                recorderCopiedTimer.restart();
                             }
                         }
                     }

@@ -41,10 +41,12 @@ BarWidget {
     readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/list-apps.sh").toString().replace("file://", ""))
     readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/save-history.sh").toString().replace("file://", ""))
     readonly property string historyLoadScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/load-history.sh").toString().replace("file://", ""))
+    readonly property string recordScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/record-write.sh").toString().replace("file://", ""))
     readonly property string alertsLogScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/alerts-log.sh").toString().replace("file://", ""))
     readonly property string pidActionScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/pid-action.py").toString().replace("file://", ""))
     readonly property string pidPythonPath: "/usr/bin/python3"
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/yassm"
+    readonly property string recorderDirPath: root.stateDir + "/recorder"
     // Filled on demand for the click picker in Settings.
     property var clickAppChoices: []
 
@@ -729,6 +731,42 @@ BarWidget {
     // External latency probe: a second, separate opt-in. Off means the latency
     // row pings the local gateway and nothing leaves the machine.
     readonly property bool externalPing: setting("externalPing", false) === true
+    // Long-term recorder: opt-in, private CSV.zst streams, independent from
+    // what the bar or desktop shows.
+    readonly property bool recordingEnabled: setting("recordingEnabled", false) === true
+    readonly property int recordingDays: {
+        const value = Math.round(Number(setting("recordingDays", 7)));
+        return Number.isFinite(value) ? Math.max(1, Math.min(30, value)) : 7;
+    }
+    readonly property int recordingMaxMb: {
+        const value = Math.round(Number(setting("recordingMaxMb", 256)));
+        return Number.isFinite(value) ? Math.max(16, Math.min(2048, value)) : 256;
+    }
+    readonly property var recordingModules: {
+        const next = {
+            cpu: true,
+            memory: true,
+            swap: true,
+            temp: true,
+            gpu: true,
+            net: true,
+            disk: true,
+            power: true
+        };
+        const stored = root.setting("recordingModules", null);
+
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+            for (const key in next) {
+                if (Object.prototype.hasOwnProperty.call(stored, key)) {
+                    next[key] = stored[key] === true;
+                }
+            }
+        }
+
+        return next;
+    }
+    readonly property string recordingSampleHeader: "t_ms,uptime_s,cpu_avg_pct,cpu_max_pct,ram_used_kb,ram_total_kb,ram_pct,swap_used_kb,swap_total_kb,swap_pct,temp_c,gpu_pct,gpu_vram_used_kb,gpu_vram_total_kb,gpu_temp_c,gpu_power_w,net_rx_kib_s,net_tx_kib_s,disk_read_kib_s,disk_write_kib_s,disk_busy_pct,root_used_kb,root_total_kb,root_pct,system_power_w,cpu_power_w,battery_pct"
+    readonly property string recordingProcessHeader: "t_ms,window_s,kind,rank,pid,uid,name,cpu_s,rss_kb"
     // Cores as text (01 -> 18%) or as one vertical bar per core, per surface.
     // Numbers in the theme accent. The bar keeps the thresholds on top of it:
     // with Colors on, the state palette owns the colour.
@@ -1655,6 +1693,16 @@ BarWidget {
 
     // A pinned tooltip stays open when the pointer leaves, until the pin is
     // clicked again. Its pause button freezes the displayed content.
+    property string recordingSession: ""
+    property var recordingSampleLines: []
+    property var recordingProcessLines: []
+    property var recordingProcPrevious: null
+    property real recordingProcPreviousAt: 0
+    property var recordingCpuRows: []
+    property var recordingRamRows: []
+    property real recordingProcWindow: 0
+    property bool recordingCpuReady: false
+    property bool recordingRamReady: false
     property bool tooltipPinned: false
     property bool tooltipPaused: false
     property var tooltipFrozen: null
@@ -3409,6 +3457,10 @@ BarWidget {
         delete entry.processInterval;
         entry.maxProcesses = root.maxProcesses;
         entry.sensorCount = root.sensorCount;
+        entry.recordingEnabled = root.recordingEnabled;
+        entry.recordingDays = root.recordingDays;
+        entry.recordingMaxMb = root.recordingMaxMb;
+        entry.recordingModules = root.copyMap(root.recordingModules);
         entry.moduleOrder = root.moduleOrder;
         entry.tempWarm = root.temperatureWarm;
         entry.tempHot = root.temperatureHot;
@@ -3625,6 +3677,399 @@ BarWidget {
         root.launchMonitor();
     }
 
+    function recordingModuleOn(module) {
+        return root.recordingModules[String(module)] !== false;
+    }
+
+    function setRecordingModule(module, on) {
+        const next = root.copyMap(root.recordingModules);
+
+        next[String(module)] = on === true;
+        root.updateSetting("recordingModules", next);
+    }
+
+    function recordingNumber(value, digits) {
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+            return "";
+        }
+
+        return digits === undefined ? String(number) : number.toFixed(digits);
+    }
+
+    function recordingCsvField(value) {
+        let text = String(value === undefined || value === null ? "" : value)
+            .replace(/\r|\n/g, " ")
+            .replace(/\t/g, " ");
+
+        if (text.indexOf(",") >= 0 || text.indexOf("\"") >= 0) {
+            text = "\"" + text.replace(/"/g, "\"\"") + "\"";
+        }
+
+        return text;
+    }
+
+    function recordingMaxCore() {
+        const cores = Yassm.SystemMetrics.corePercents || [];
+        let maximum = null;
+
+        for (let i = 0; i < cores.length; i++) {
+            const value = Number(cores[i]);
+
+            if (Number.isFinite(value) && (maximum === null || value > maximum)) {
+                maximum = value;
+            }
+        }
+
+        return maximum;
+    }
+
+    function recordingSampleLine() {
+        const metrics = Yassm.SystemMetrics;
+        const modules = root.recordingModules;
+        const on = function (key) {
+            return modules[key] !== false;
+        };
+        let rootUsedKb = "";
+        let rootTotalKb = "";
+        let rootPct = "";
+        let diskBusy = "";
+
+        if (on("disk")) {
+            const mounts = metrics.mounts || [];
+
+            for (let i = 0; i < mounts.length; i++) {
+                if (mounts[i].target === "/") {
+                    rootUsedKb = root.recordingNumber(Number(mounts[i].usedBytes) / 1024, 0);
+                    rootTotalKb = root.recordingNumber(Number(mounts[i].totalBytes) / 1024, 0);
+                    rootPct = root.recordingNumber(mounts[i].percent, 0);
+                    break;
+                }
+            }
+
+            const devices = metrics.diskIoDevices || [];
+            let maximum = null;
+
+            for (let i = 0; i < devices.length; i++) {
+                const busy = Number(devices[i].busyPercent);
+
+                if (Number.isFinite(busy) && (maximum === null || busy > maximum)) {
+                    maximum = busy;
+                }
+            }
+
+            if (maximum !== null) {
+                diskBusy = root.recordingNumber(maximum, 0);
+            }
+        }
+
+        const fields = [
+            Date.now(),
+            root.recordingNumber(metrics.uptimeSeconds, 2),
+            on("cpu") ? root.recordingNumber(metrics.cpuPercent, 2) : "",
+            on("cpu") ? root.recordingNumber(root.recordingMaxCore(), 2) : "",
+            on("memory") ? root.recordingNumber(metrics.memoryUsedKb, 0) : "",
+            on("memory") ? root.recordingNumber(metrics.memoryTotalKb, 0) : "",
+            on("memory") ? root.recordingNumber(metrics.memoryPercent, 2) : "",
+            on("swap") ? root.recordingNumber(metrics.swapUsedKb, 0) : "",
+            on("swap") ? root.recordingNumber(metrics.swapTotalKb, 0) : "",
+            on("swap") ? root.recordingNumber(metrics.swapPercent, 2) : "",
+            on("temp") && metrics.hasTemperature ? root.recordingNumber(metrics.temperatureC, 2) : "",
+            on("gpu") && metrics.gpu !== null && metrics.gpu !== undefined ? root.recordingNumber(metrics.gpu, 2) : "",
+            on("gpu") && (metrics.gpuVramUsedKb > 0 || metrics.gpuVramTotalKb > 0) ? root.recordingNumber(metrics.gpuVramUsedKb, 0) : "",
+            on("gpu") && metrics.gpuVramTotalKb > 0 ? root.recordingNumber(metrics.gpuVramTotalKb, 0) : "",
+            on("gpu") && metrics.gpuTemperatureC > 0 ? root.recordingNumber(metrics.gpuTemperatureC, 1) : "",
+            on("gpu") && metrics.gpuPowerW > 0 ? root.recordingNumber(metrics.gpuPowerW, 2) : "",
+            on("net") && metrics.hasNetwork ? root.recordingNumber(metrics.networkRxKib, 2) : "",
+            on("net") && metrics.hasNetwork ? root.recordingNumber(metrics.networkTxKib, 2) : "",
+            on("disk") ? root.recordingNumber(metrics.diskReadKib, 2) : "",
+            on("disk") ? root.recordingNumber(metrics.diskWriteKib, 2) : "",
+            diskBusy,
+            rootUsedKb,
+            rootTotalKb,
+            rootPct,
+            on("power") && metrics.hasSystemRail ? root.recordingNumber(metrics.systemPowerW, 2) : "",
+            on("power") && metrics.hasRapl && metrics.raplMeasured ? root.recordingNumber(metrics.raplPowerW, 2) : "",
+            on("power") && metrics.hasBattery ? root.recordingNumber(metrics.batteryPercent, 0) : ""
+        ];
+
+        return fields.join(",");
+    }
+
+    function startRecordingSession() {
+        root.recordingSession = String(Date.now());
+        root.recordingSampleLines = [];
+        root.recordingProcessLines = [];
+        root.recordingProcPrevious = null;
+        root.recordingProcPreviousAt = 0;
+        root.recordingCpuRows = [];
+        root.recordingRamRows = [];
+        root.recordingProcWindow = 0;
+        root.recordingCpuReady = false;
+        root.recordingRamReady = false;
+    }
+
+    function flushRecorder() {
+        if (!root.primaryBar || root.recordingSession === "") {
+            return;
+        }
+
+        if (root.recordingSampleLines.length > 0 && !recordingSampleWrite.running) {
+            recordingSampleWrite.payload = root.recordingSampleLines.join("\n");
+            root.recordingSampleLines = [];
+            recordingSampleWrite.running = true;
+        }
+
+        if (root.recordingProcessLines.length > 0 && !recordingProcessWrite.running) {
+            recordingProcessWrite.payload = root.recordingProcessLines.join("\n");
+            root.recordingProcessLines = [];
+            recordingProcessWrite.running = true;
+        }
+    }
+
+    function parseRecordingProcSnapshot(content) {
+        const text = String(content || "");
+
+        if (text.length === 0 || text.length > 2 * 1024 * 1024) {
+            return null;
+        }
+
+        const lines = text.split("\n");
+
+        if (lines[0] !== "--proc-snapshot-v2--" || lines.length > 9000) {
+            return null;
+        }
+
+        const current = Object.create(null);
+
+        for (let i = 1; i < lines.length; i++) {
+            if (lines[i] === "") {
+                continue;
+            }
+
+            const parts = lines[i].split("\t");
+
+            if (parts.length !== 6) {
+                return null;
+            }
+
+            const pid = Number(parts[0]);
+            const uid = Number(parts[1]);
+            const ppid = Number(parts[2]);
+            const threads = Number(parts[3]);
+            const ticks = Number(parts[4]);
+            const name = parts[5];
+
+            if (!Number.isInteger(pid) || pid <= 0
+                || !Number.isInteger(uid) || uid < -1
+                || !Number.isInteger(ppid) || ppid < 0
+                || !Number.isInteger(threads) || threads < 1
+                || !Number.isInteger(ticks) || ticks < 0
+                || name.length === 0 || name.length > 64
+                || current[pid]) {
+                return null;
+            }
+
+            if (pid === 2 || ppid === 2) {
+                continue;
+            }
+
+            current[pid] = {
+                name: name,
+                uid: uid,
+                ticks: ticks
+            };
+        }
+
+        return current;
+    }
+
+    function flushRecordingProcessesIfReady() {
+        if (!root.recordingEnabled || !root.primaryBar || !root.recordingCpuReady || !root.recordingRamReady) {
+            return;
+        }
+
+        root.recordingCpuReady = false;
+        root.recordingRamReady = false;
+
+        const windowSec = Number(root.recordingProcWindow) || 0;
+
+        if (!(windowSec > 0)) {
+            return;
+        }
+
+        const now = Date.now();
+        const cpuRows = root.recordingCpuRows || [];
+        const ramRows = root.recordingRamRows || [];
+        const lines = [];
+
+        for (let i = 0; i < cpuRows.length; i++) {
+            const row = cpuRows[i];
+
+            lines.push([now, windowSec.toFixed(1), "cpu", i + 1, row.pid, row.uid, root.recordingCsvField(row.name), Number(row.cpuSeconds).toFixed(4), ""].join(","));
+        }
+
+        for (let i = 0; i < ramRows.length; i++) {
+            const row = ramRows[i];
+
+            lines.push([now, windowSec.toFixed(1), "mem", i + 1, row.pid, row.uid, root.recordingCsvField(row.name), "", row.rssKb].join(","));
+        }
+
+        if (lines.length > 0) {
+            root.recordingProcessLines = root.recordingProcessLines.concat(lines);
+        }
+    }
+
+    function applyRecordingProcSnapshot(content) {
+        if (!root.recordingEnabled || !root.primaryBar) {
+            root.recordingCpuReady = true;
+            return;
+        }
+
+        const current = root.parseRecordingProcSnapshot(content);
+        const now = Date.now();
+
+        if (!current) {
+            root.recordingCpuRows = [];
+            root.recordingProcWindow = 0;
+            root.recordingCpuReady = true;
+            root.flushRecordingProcessesIfReady();
+            return;
+        }
+
+        const previous = root.recordingProcPrevious;
+        const previousAt = root.recordingProcPreviousAt;
+
+        if (previous && previousAt > 0 && now > previousAt) {
+            const elapsed = (now - previousAt) / 1000;
+            const rows = [];
+
+            for (const key in current) {
+                const card = current[key];
+                const before = previous[key];
+                let seconds = 0;
+
+                if (before) {
+                    seconds = card.ticks >= before.ticks ? (card.ticks - before.ticks) / root.clkTck : card.ticks / root.clkTck;
+                } else {
+                    seconds = card.ticks / root.clkTck;
+                }
+
+                if (Number.isFinite(seconds) && seconds > 0) {
+                    rows.push({
+                        pid: Number(key),
+                        uid: card.uid,
+                        name: card.name,
+                        cpuSeconds: seconds
+                    });
+                }
+            }
+
+            rows.sort(function (left, right) {
+                if (right.cpuSeconds !== left.cpuSeconds) {
+                    return right.cpuSeconds - left.cpuSeconds;
+                }
+
+                return left.pid - right.pid;
+            });
+            root.recordingCpuRows = rows.slice(0, 5);
+            root.recordingProcWindow = elapsed;
+        } else {
+            root.recordingCpuRows = [];
+            root.recordingProcWindow = 0;
+        }
+
+        root.recordingProcPrevious = current;
+        root.recordingProcPreviousAt = now;
+        root.recordingCpuReady = true;
+        root.flushRecordingProcessesIfReady();
+    }
+
+    function parseRecordingPs(content) {
+        const text = String(content || "");
+
+        if (text.length === 0 || text.length > 2 * 1024 * 1024) {
+            return null;
+        }
+
+        const lines = text.split("\n");
+
+        if (lines.length > 9001) {
+            return null;
+        }
+
+        const rows = [];
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+
+            if (line === "") {
+                continue;
+            }
+
+            const parts = line.split(/\s+/);
+
+            if (parts.length < 5) {
+                return null;
+            }
+
+            const uid = Number(parts[0]);
+            const pid = Number(parts[1]);
+            const ppid = Number(parts[2]);
+            const rssKb = Number(parts[parts.length - 1]);
+            const name = parts.slice(3, -1).join(" ") || "?";
+
+            if (!Number.isInteger(uid) || uid < -1
+                || !Number.isInteger(pid) || pid <= 0
+                || !Number.isInteger(ppid) || ppid < 0
+                || !Number.isFinite(rssKb) || rssKb < 0
+                || name.length === 0 || name.length > 128) {
+                return null;
+            }
+
+            if (pid === 2 || ppid === 2 || name === "ps" || !(rssKb > 0)) {
+                continue;
+            }
+
+            rows.push({
+                name: name,
+                pid: pid,
+                uid: uid,
+                rssKb: Math.round(rssKb)
+            });
+        }
+
+        rows.sort(function (left, right) {
+            if (right.rssKb !== left.rssKb) {
+                return right.rssKb - left.rssKb;
+            }
+
+            return left.pid - right.pid;
+        });
+
+        return rows.slice(0, 5);
+    }
+
+    function applyRecordingRamSnapshot(content) {
+        if (!root.recordingEnabled || !root.primaryBar) {
+            root.recordingRamReady = true;
+            return;
+        }
+
+        const rows = root.parseRecordingPs(content);
+
+        root.recordingRamRows = rows === null ? [] : rows;
+        root.recordingRamReady = true;
+        root.flushRecordingProcessesIfReady();
+    }
+
+    function openRecorderFolder() {
+        if (!recorderDirProcess.running) {
+            recorderDirProcess.running = true;
+        }
+    }
+
     function syncMetricsSubscriptions() {
         const metrics = Yassm.SystemMetrics;
         // The desktop widget is a second consumer of the pinned module, but
@@ -3644,22 +4089,26 @@ BarWidget {
         // the matching surface toggle.
         // The battery reads its own pack temperature from sysfs now: only the
         // Sensors module needs the whole hwmon scan.
-        metrics.setTemperatureUser(root, root.collects("temp"));
+        const rec = function (module) {
+            return root.recordingEnabled && root.primaryBar && root.recordingModuleOn(module);
+        };
+
+        metrics.setTemperatureUser(root, root.collects("temp") || rec("temp"));
         metrics.setMountSelection(root.mounts);
-        metrics.setDiskUser(root, root.collects("disk"));
-        metrics.setSwapUser(root, root.collects("swap"));
+        metrics.setDiskUser(root, root.collects("disk") || rec("disk"));
+        metrics.setSwapUser(root, root.collects("swap") || rec("swap"));
         metrics.setAlertsUser(root, root.collects("alerts"));
-        metrics.setCpuUser(root, root.collects("cpu"));
-        metrics.setMemoryUser(root, root.collects("memory"));
+        metrics.setCpuUser(root, root.collects("cpu") || rec("cpu"));
+        metrics.setMemoryUser(root, root.collects("memory") || rec("memory"));
         metrics.setLoadUser(root, root.collects("load"));
-        metrics.setNetworkUser(root, root.collects("net"));
+        metrics.setNetworkUser(root, root.collects("net") || rec("net"));
         metrics.setWanLookupUser(root, root.wanLookup);
-        metrics.setBatteryUser(root, root.collects("power"));
+        metrics.setBatteryUser(root, root.collects("power") || rec("power"));
         metrics.setUptimeUser(root, root.collects("uptime"));
         metrics.setPackagesUser(root, root.collects("packages"));
-        metrics.setGpuUser(root, root.collects("gpu"));
-        metrics.setGpuActiveUser(root, root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu")));
-        metrics.setGpuMemoryUser(root, root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu")));
+        metrics.setGpuUser(root, root.collects("gpu") || rec("gpu"));
+        metrics.setGpuActiveUser(root, (root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
+        metrics.setGpuMemoryUser(root, (root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
         metrics.setPressureUser(root, wants("load", root.hoveredSegment === "load") || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
@@ -4647,6 +5096,159 @@ BarWidget {
         }
     }
 
+    Timer {
+        // The recorder keeps the metric samplers alive even when the bar and
+        // desktop show nothing, and only the primary bar writes the files.
+        interval: root.refreshInterval * 1000
+        running: root.primaryBar && root.recordingEnabled
+        repeat: true
+
+        onTriggered: {
+            if (!root.recordingEnabled) {
+                return;
+            }
+
+            const lines = root.recordingSampleLines.slice();
+
+            lines.push(root.recordingSampleLine());
+
+            if (lines.length > 4096) {
+                lines.splice(0, lines.length - 4096);
+            }
+
+            root.recordingSampleLines = lines;
+        }
+    }
+
+    Timer {
+        interval: 30000
+        running: root.primaryBar && root.recordingEnabled
+        repeat: true
+        triggeredOnStart: true
+
+        onTriggered: {
+            if (!root.recordingEnabled) {
+                return;
+            }
+
+            root.recordingCpuReady = false;
+            root.recordingRamReady = false;
+            root.recordingProcWindow = 0;
+
+            if (!recordingProcProcess.running) {
+                recordingProcProcess.running = true;
+            }
+
+            if (!recordingPsProcess.running) {
+                recordingPsProcess.running = true;
+            }
+        }
+    }
+
+    Timer {
+        interval: 30000
+        running: root.primaryBar && root.recordingEnabled
+        repeat: true
+
+        onTriggered: root.flushRecorder()
+    }
+
+    Process {
+        id: recordingProcProcess
+
+        command: ["timeout", "5", "bash", root.procSnapshotPath]
+        stdout: StdioCollector {
+            id: recordingProcOutput
+            waitForEnd: true
+            onStreamFinished: root.applyRecordingProcSnapshot(recordingProcOutput.text)
+        }
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode !== 0 && !root.recordingCpuReady) {
+                root.applyRecordingProcSnapshot("");
+            }
+        }
+    }
+
+    Process {
+        id: recordingPsProcess
+
+        command: ["timeout", "5", "ps", "-eo", "uid=,pid=,ppid=,comm=,rss=", "--sort=-rss"]
+        stdout: StdioCollector {
+            id: recordingPsOutput
+            waitForEnd: true
+            onStreamFinished: root.applyRecordingRamSnapshot(recordingPsOutput.text)
+        }
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode !== 0 && !root.recordingRamReady) {
+                root.applyRecordingRamSnapshot("");
+            }
+        }
+    }
+
+    Process {
+        id: recordingSampleWrite
+
+        property string payload: ""
+
+        command: ["timeout", "5", "bash", root.recordScriptPath, "samples", root.recordingSession, root.recordingSampleHeader, String(root.recordingMaxMb * 1024 * 1024), String(root.recordingDays)]
+        stdinEnabled: true
+        running: false
+
+        onStarted: {
+            if (recordingSampleWrite.payload !== "") {
+                recordingSampleWrite.write(recordingSampleWrite.payload);
+                recordingSampleWrite.payload = "";
+            }
+
+            recordingSampleWrite.stdinEnabled = false;
+        }
+        onExited: function (exitCode, exitStatus) {
+            recordingSampleWrite.stdinEnabled = true;
+
+            if (exitCode !== 0 && exitCode !== 124) {
+                console.warn("yassm: recorder samples exited with", exitCode);
+            }
+        }
+    }
+
+    Process {
+        id: recordingProcessWrite
+
+        property string payload: ""
+
+        command: ["timeout", "5", "bash", root.recordScriptPath, "processes", root.recordingSession, root.recordingProcessHeader, String(root.recordingMaxMb * 1024 * 1024), String(root.recordingDays)]
+        stdinEnabled: true
+        running: false
+
+        onStarted: {
+            if (recordingProcessWrite.payload !== "") {
+                recordingProcessWrite.write(recordingProcessWrite.payload);
+                recordingProcessWrite.payload = "";
+            }
+
+            recordingProcessWrite.stdinEnabled = false;
+        }
+        onExited: function (exitCode, exitStatus) {
+            recordingProcessWrite.stdinEnabled = true;
+
+            if (exitCode !== 0 && exitCode !== 124) {
+                console.warn("yassm: recorder processes exited with", exitCode);
+            }
+        }
+    }
+
+    Process {
+        id: recorderDirProcess
+
+        command: ["timeout", "2", "bash", "-c", "umask 077; mkdir -p -- \"$1\" && chmod 700 -- \"$1\"", "bash", root.recorderDirPath]
+
+        onExited: function (exitCode, exitStatus) {
+            if (exitCode === 0) {
+                Quickshell.execDetached(["xdg-open", root.recorderDirPath]);
+            }
+        }
+    }
+
     // The snapshot goes through stdin: ~32 KB of JSON every fifteen seconds.
     // A save still running skips the tick — the next one writes a fresh
     // snapshot anyway.
@@ -4824,6 +5426,11 @@ BarWidget {
         Yassm.SystemMetrics.setHistoryModules(root.historyScope);
         root.syncDesktopStacks();
         root.syncMetricsSubscriptions();
+
+        if (root.recordingEnabled && root.primaryBar) {
+            root.startRecordingSession();
+        }
+
         btopCheck.running = true;
         htopCheck.running = true;
         pingCheck.running = true;
@@ -4841,6 +5448,16 @@ BarWidget {
 
         root.releaseMetricsSubscriptions();
     }
+    onRecordingEnabledChanged: {
+        if (root.recordingEnabled && root.primaryBar) {
+            root.startRecordingSession();
+        } else if (!root.recordingEnabled) {
+            root.flushRecorder();
+        }
+
+        root.syncMetricsSubscriptions();
+    }
+    onRecordingModulesChanged: root.syncMetricsSubscriptions()
     onShowGpuChanged: root.syncMetricsSubscriptions()
     onShowCpuChanged: root.syncMetricsSubscriptions()
     onShowMemoryChanged: root.syncMetricsSubscriptions()

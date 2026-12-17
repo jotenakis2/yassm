@@ -19,6 +19,13 @@ the current HEAD; pick a tag to stay on a version.
   (`size:used:fstype`, covering btrfs subvolumes and bind mounts) collapse to
   one row: `/` wins, otherwise the shortest mountpoint. Explicitly checked
   aliases survive, and tiny unselected mounts are hidden.
+- **Long-term recorder.** Settings → Data → Recorder (opt-in) writes private
+  `CSV.zst` streams under `~/.local/state/yassm/recorder/`: one fast sample
+  stream and one 30 s top-5 CPU/RAM process stream with UID and summable
+  `cpu_s`. Metrics are independent of what the bar/desktop displays, zstd runs
+  single-threaded at level 1 (`-1 -T1 --no-check`) to stay cheap, frames are
+  appended with fsync, and retention is bounded by age and size. Settings
+  offer Open folder and Copy analysis prompt actions.
 - **CPU power via RAPL.** POWER gains an extended-independent CPU power row
   read from `/sys/class/powercap/intel-rapl:0/energy_uj`
   (`max_energy_range_uj` wrap-around handled, first sample baseline, periodic

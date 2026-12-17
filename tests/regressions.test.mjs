@@ -111,7 +111,7 @@ checkFor("Bar sensor slider writes its setting", panel, 'updateSetting("sensorCo
 checkFor("Desktop network title keeps its unit", bar, 'arrow + " " + value + "/s"');
 checkFor("Desktop disk title reads as an oriented I/O rate", bar, 'arrow + " " + Yassm.Format.formatRate(Math.max(read, write)).trim() + "/s"');
 checkFor("Battery temperature comes from the pack sysfs", metrics, '"/sys/class/power_supply/" + batteryDetailDevice.nativePath + "/temp"');
-checkFor("Battery does not keep the sensor scan alive", bar, 'setTemperatureUser(root, root.collects("temp"))');
+checkFor("Battery does not keep the sensor scan alive", bar, 'metrics.setTemperatureUser(root, root.collects("temp") || rec("temp"));');
 checkFor("Power rails are read without a process", metrics, "powerRailPaths");
 checkFor("Machine power has its own series", metrics, "systemPowerHistory");
 checkFor("The power module reads the legacy battery id", bar, 'key === "battery" ? "power"');
@@ -253,6 +253,14 @@ checkFor("The disk-io process parser rejects malformed rows", bar, "if (parts.le
 checkFor("The RAM process sweep is bounded", bar, "text.length > 2 * 1024 * 1024");
 checkFor("The RAM process sweep rejects malformed rows", bar, "if (parts.length < 5) {\n                return null;");
 checkFor("A failed RAM process sweep keeps the previous rows", bar, "if (!perPid || perPid.length === 0) {\n            return;\n        }");
+checkFor("Recorder is opt-in", bar, 'property bool recordingEnabled: setting("recordingEnabled", false) === true');
+checkFor("Recorder writes CSV sample rows", bar, "function recordingSampleLine() {");
+checkFor("Recorder snapshots top CPU/RAM", bar, "function applyRecordingProcSnapshot(content) {");
+checkFor("Recorder exports its switch", bar, "entry.recordingEnabled = root.recordingEnabled;");
+checkFor("Recorder has its settings subsection", panel, 'Yassm.I18n.t("settings.recording")');
+checkFor("Recorder opens its folder", panel, 'root.hostWidget.openRecorderFolder()');
+checkFor("Recorder prompt is copyable", panel, 'Quickshell.clipboardText = Yassm.I18n.t("recording.prompt")');
+checkFor("Recorder script uses the cheapest zstd mode", readFileSync(new URL("../scripts/record-write.sh", import.meta.url), "utf8"), "zstd -q -1 -T1 --no-check -c");
 checkFor("The snapshot filters on the history scope", metrics, "const scope = metrics.historyModules || {};");
 checkFor("GPU detection returns a cards array", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), '"cards":[%s]');
 checkFor("GPU discovery caps the card list", readFileSync(new URL("../scripts/detect-gpu.sh", import.meta.url), "utf8"), "readonly max_cards=4");
@@ -989,7 +997,7 @@ checkFor("The role table uses the swatch dropdown", roleTable, "ThemeColorDropdo
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
 checkFor("The theme opacity value is editable", roleTable, "slider: opacitySlider");
 checkFor("The theme opacity commits a typed value", roleTable, "root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);");
-checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 17);
+checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 19);
 checkFor("A slider value opens on double-click", editableValue, "onDoubleClicked: root.beginEdit()");
 checkFor("The value field commits on Enter", editableValue, "onAccepted: root.commit()");
 checkFor("Escape cancels the value edit", editableValue, "Keys.onEscapePressed");
