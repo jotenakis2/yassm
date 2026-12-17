@@ -84,7 +84,13 @@ Item {
     readonly property real labelGap: rangeChars > 0 ? Math.max(4, Math.round(Style.font.body * 0.35)) : 0
     readonly property real valueWidth: Math.ceil(valueChars * cellWidth)
     readonly property real plotLeft: labelWidth + labelGap + rangeWidth + columnGap
-    readonly property real plotWidth: Math.max(24, width - plotLeft - valueWidth - columnGap)
+    readonly property real rawPlotWidth: Math.max(25, width - plotLeft - valueWidth - columnGap)
+    // Five equal grid columns need a width divisible by five: the plot takes
+    // the largest such width that fits, so every box and tick is exact.
+    readonly property int columnWidth: Math.max(5, Math.floor(rawPlotWidth / 5))
+    readonly property real plotWidth: columnWidth * 5
+    readonly property real gridBottom: topGap + rowCount * rowHeight
+    readonly property real tickHeight: Math.max(4, Math.round(Style.font.body * 0.42))
     readonly property real topGap: Math.max(4, Math.round(Style.font.body * 0.65))
     readonly property real rowHeight: Math.max(34, Math.round(Style.font.body * 3.1))
     readonly property real axisHeight: Math.max(18, Math.round(Style.font.body * 1.8))
@@ -171,7 +177,7 @@ Item {
         visible: root.rowCount > 0
         x: root.plotLeft
         y: root.topGap
-        width: root.plotWidth
+        width: root.plotWidth + 1
         height: 1
         color: root.gridColor
     }
@@ -183,10 +189,10 @@ Item {
         Rectangle {
             required property int index
 
-            x: Math.round(root.plotLeft + root.plotWidth * index / 5)
+            x: root.plotLeft + index * root.columnWidth
             y: root.topGap
             width: 1
-            height: root.rowCount > 0 ? root.rowCount * root.rowHeight : 0
+            height: root.rowCount > 0 ? root.rowCount * root.rowHeight + 1 : 0
             color: root.gridColor
         }
     }
@@ -214,8 +220,8 @@ Item {
 
             Rectangle {
                 x: root.plotLeft
-                y: root.rowHeight - 1
-                width: root.plotWidth
+                y: root.rowHeight
+                width: root.plotWidth + 1
                 height: 1
                 color: root.gridColor
             }
@@ -332,23 +338,20 @@ Item {
         }
     }
 
-    // X axis like the braille graphs: six ticks under the grid lines, with
-    // only the window start (-Nm) and zero labelled at the ends.
+    // X axis like the braille graphs: six ticks centered on the grid lines,
+    // with only the window start (-Nm) and zero labelled at the ends. Ticks
+    // are 1 px rectangles on the same x as the vertical lines: exact pixels.
     Repeater {
         model: 6
 
-        Text {
+        Rectangle {
             required property int index
 
-            readonly property real position: root.plotLeft + root.plotWidth * index / 5
-
-            x: Math.round(position - implicitWidth / 2)
-            y: root.topGap + root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
-            text: "╵"
+            x: root.plotLeft + index * root.columnWidth
+            y: root.gridBottom + Math.round((root.axisHeight - root.tickHeight) / 2)
+            width: 1
+            height: root.tickHeight
             color: root.axisColor
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            renderType: Text.NativeRendering
         }
     }
 
@@ -356,7 +359,7 @@ Item {
         id: leftAxisLabel
 
         x: Math.round(root.plotLeft - root.cellWidth - implicitWidth)
-        y: root.topGap + root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
+        y: root.gridBottom + Math.round((root.axisHeight - implicitHeight) / 2)
         text: "-" + String(root.minutes) + "m"
         color: root.axisColor
         font.family: root.fontFamily
@@ -368,7 +371,7 @@ Item {
         id: rightAxisLabel
 
         x: Math.round(root.plotLeft + root.plotWidth + root.cellWidth)
-        y: root.topGap + root.rowCount * root.rowHeight + Math.round((root.axisHeight - implicitHeight) / 2)
+        y: root.gridBottom + Math.round((root.axisHeight - implicitHeight) / 2)
         text: "0"
         color: root.axisColor
         font.family: root.fontFamily
