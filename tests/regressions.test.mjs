@@ -238,10 +238,12 @@ checkFor("A failed diskstats read keeps the baseline", metrics, "if (Object.keys
 checkFor("A failed load read keeps the previous values", metrics, "if (!Number.isFinite(load1) || load1 < 0 || !Number.isFinite(load5) || load5 < 0 || !Number.isFinite(load15) || load15 < 0) {");
 checkFor("The process snapshot has a compact v2 marker", bar, '"--proc-snapshot-v2--"');
 checkFor("The process snapshot rejects oversized payloads", bar, "text.length === 0 || text.length > root.procSnapshotMaxChars");
+checkFor("The snapshot byte cap matches the script", bar, "property int procSnapshotMaxChars: 1048576");
+checkFor("The snapshot row cap matches the script", bar, "property int procSnapshotMaxProcesses: 8192");
 checkFor("The process snapshot rejects malformed rows", bar, "if (parts.length !== 6) {");
 checkFor("The process snapshot rejects duplicate PIDs", bar, "|| current[pid]) {");
 checkFor("The process snapshot keeps the previous baseline on rejection", bar, "if (rejected) {\n            return;\n        }");
-checkFor("The process snapshot script reduces rows in one pass", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "getline line < path");
+checkFor("The process snapshot script batches the stat reads", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "cat /proc/[0-9]*/stat");
 checkFor("The process snapshot script caps the process count", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "max_processes=8192");
 checkFor("The process snapshot script marks the compact format", readFileSync(new URL("../scripts/proc-snapshot.sh", import.meta.url), "utf8"), "--proc-snapshot-v2--");
 checkFor("The disk I/O script output is bounded", bar, "text.length === 0 || text.length > 2 * 1024 * 1024");

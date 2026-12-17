@@ -3,36 +3,46 @@
 set -euo pipefail
 
 # Compact process snapshot for the CPU/RAM/DISK process tables.
-# One find + one awk pass reduces the owner table and /proc/<pid>/stat lines
-# before QML sees them:
+# One find, one batched cat and one awk pass reduce the owner table and
+# /proc/<pid>/stat lines before QML sees them:
 #   --proc-snapshot-v2--
 #   pid <TAB> uid <TAB> ppid <TAB> threads <TAB> ticks <TAB> comm
-# The whole snapshot is refused (nothing printed, exit 1) when a cap is
-# exceeded or a stat line is malformed, so the widget keeps its previous
-# baseline instead of averaging against a truncated or forged read.
+# The script enforces the same caps as the QML parser (process count, total
+# bytes, line length, name length, duplicate PIDs) and refuses the whole
+# snapshot when one is exceeded, so the widget keeps its previous baseline.
 
-awk -v max_processes=8192 -v max_bytes=1048576 -v max_line=4096 -v max_name=64 '
+marker='--proc-snapshot-v2--'
+max_processes=8192
+max_bytes=1048576
+max_line=4096
+max_name=64
+
+awk -v marker="${marker}" -v max_processes="${max_processes}" -v max_bytes="${max_bytes}" -v max_line="${max_line}" -v max_name="${max_name}" '
 function fail() {
 	bad = 1
 	exit
 }
-function trim(text) {
-	sub(/^[ \t]+/, "", text)
-	sub(/[ \t]+$/, "", text)
-	return text
-}
 BEGIN {
 	bad = 0
 	owners = 0
-	total = 0
 	nrows = 0
+	total = length(marker) + 1
+	stats = 0
 }
-{
+$0 == "--stats--" {
+	stats = 1
+	next
+}
+!stats {
+	if (NF < 2) {
+		fail()
+	}
+
 	pid = $1
 	uid = $2
 
 	if (pid !~ /^[0-9]+$/ || uid !~ /^[0-9]+$/) {
-		next
+		fail()
 	}
 
 	owners++
@@ -40,59 +50,55 @@ BEGIN {
 		fail()
 	}
 
-	path = "/proc/" pid "/stat"
-	rc = (getline line < path)
-	close(path)
-
-	# A process can exit between find and the read: skip it, like the old
-	# per-file loop did. An empty or malformed line from a live process is
-	# a failed sweep instead.
-	if (rc <= 0) {
-		next
-	}
-
+	owner[pid] = uid
+	next
+}
+{
+	line = $0
 	if (length(line) == 0 || length(line) > max_line) {
 		fail()
 	}
 
 	opening = index(line, "(")
-	if (opening <= 1) {
-		fail()
-	}
-
 	closing = match(line, /\)[^)]*$/)
-
-	if (closing <= opening + 1) {
+	if (opening <= 1 || closing <= opening + 1) {
 		fail()
 	}
 
-	line_pid = trim(substr(line, 1, opening - 1))
-	if (line_pid != pid) {
+	pid = substr(line, 1, opening - 1)
+	sub(/^[ \t]+/, "", pid)
+	sub(/[ \t]+$/, "", pid)
+
+	if (pid !~ /^[0-9]+$/ || pid + 0 <= 0 || (pid in seen)) {
 		fail()
 	}
+	seen[pid] = 1
 
 	comm = substr(line, opening + 1, closing - opening - 1)
 	if (length(comm) == 0 || length(comm) > max_name) {
 		fail()
 	}
-	gsub(/\t|\r/, " ", comm)
+	if (comm ~ /[\t\r]/) {
+		gsub(/[\t\r]/, " ", comm)
+	}
 
-	rest = trim(substr(line, closing + 1))
+	rest = substr(line, closing + 1)
+	sub(/^[ \t]+/, "", rest)
 	nfields = split(rest, fields, /[ \t]+/)
 	if (nfields < 18) {
 		fail()
 	}
 
-	state = fields[1]
 	ppid = fields[2]
 	utime = fields[12]
 	stime = fields[13]
 	threads = fields[18]
 
-	if (state !~ /^[A-Za-z]$/ || ppid !~ /^[0-9]+$/ || utime !~ /^[0-9]+$/ || stime !~ /^[0-9]+$/ || threads !~ /^[0-9]+$/) {
+	if (ppid !~ /^[0-9]+$/ || utime !~ /^[0-9]+$/ || stime !~ /^[0-9]+$/ || threads !~ /^[0-9]+$/ || threads + 0 < 1) {
 		fail()
 	}
 
+	uid = (pid in owner) ? owner[pid] : -1
 	ticks = utime + stime
 	row = pid "\t" uid "\t" ppid "\t" threads "\t" ticks "\t" comm
 	total += length(row) + 1
@@ -108,9 +114,13 @@ END {
 		exit 1
 	}
 
-	print "--proc-snapshot-v2--"
+	print marker
 	for (i = 1; i <= nrows; i++) {
 		print rows[i]
 	}
 }
-' < <(find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n' 2>/dev/null || true)
+' < <({
+	find /proc -maxdepth 1 -type d -name '[0-9]*' -printf '%f %U\n' 2>/dev/null || true
+	printf '%s\n' '--stats--'
+	cat /proc/[0-9]*/stat 2>/dev/null || true
+})

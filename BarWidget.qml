@@ -56,10 +56,13 @@ BarWidget {
 
     // Linux USER_HZ is 100 on the supported architectures.
     readonly property int clkTck: 100
-    // Bounds for the compact proc-snapshot output: a truncated or oversized
-    // sweep is rejected whole so the previous baseline stays untouched.
-    readonly property int procSnapshotMaxChars: 2 * 1024 * 1024
-    readonly property int procSnapshotMaxLines: 9000
+    // Bounds for the compact proc-snapshot output, matching
+    // scripts/proc-snapshot.sh: a truncated or oversized sweep is rejected
+    // whole so the previous baseline stays untouched.
+    readonly property int procSnapshotMaxChars: 1048576
+    readonly property int procSnapshotMaxLines: 8194
+    readonly property int procSnapshotMaxProcesses: 8192
+    readonly property int procSnapshotMaxLine: 4096
     readonly property int procSnapshotMaxName: 64
 
     property var cpuSnapshot: null
@@ -2843,6 +2846,7 @@ BarWidget {
         const now = Date.now();
         const current = Object.create(null);
         let rejected = false;
+        let rowCount = 0;
 
         for (let i = 1; i < lines.length; i++) {
             const line = lines[i];
@@ -2851,7 +2855,9 @@ BarWidget {
                 continue;
             }
 
-            if (line.length > 4096) {
+            rowCount += 1;
+
+            if (line.length > root.procSnapshotMaxLine || rowCount > root.procSnapshotMaxProcesses) {
                 rejected = true;
                 break;
             }
@@ -2871,7 +2877,7 @@ BarWidget {
             const comm = parts[5];
 
             if (!Number.isInteger(pid) || pid <= 0
-                || !Number.isFinite(knownUid)
+                || !Number.isInteger(knownUid) || knownUid < -1
                 || !Number.isInteger(ppid) || ppid < 0
                 || !Number.isInteger(threads) || threads < 1
                 || !Number.isInteger(ticks) || ticks < 0
