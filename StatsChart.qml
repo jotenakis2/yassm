@@ -1,15 +1,16 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
 import qs.Commons
 import "lib" as Yassm
 import "lib/Graph.js" as Graph
 
 // Line chart of the LOAD Stats section: one smooth coloured stroke per kept
 // metric, its own auto-scale, labels on the left, latest minute average on
-// the right and the shared time ruler underneath. The geometry is fixed by
-// the cell grid, so the chart fills the bubble without jittering between
-// samples.
+// the right and the shared time ruler underneath. Drawn with plain items and
+// QtQuick.Shapes (no Canvas/FBO), keeping the shell renderer happy while the
+// fixed cell geometry keeps every row aligned between samples.
 Item {
     id: root
 
@@ -66,14 +67,6 @@ Item {
     readonly property color labelColor: Yassm.Roles.color("label", root.surface)
     readonly property color valueColor: Yassm.Roles.color("title", root.surface)
     readonly property color axisColor: Yassm.Roles.color("axis", root.surface)
-    readonly property var seriesPalette: [
-        Yassm.ThemePalette.cyan,
-        Yassm.ThemePalette.magenta,
-        Yassm.ThemePalette.orange,
-        Yassm.ThemePalette.green,
-        Yassm.ThemePalette.blue,
-        Yassm.ThemePalette.yellow
-    ]
 
     implicitWidth: 320
     implicitHeight: rowCount * rowHeight + axisHeight
@@ -99,129 +92,43 @@ Item {
         }
     }
 
-    function rgba(color, opacity) {
-        const alpha = Math.max(0, Math.min(1, (Number(color.a) || 0) * (opacity === undefined ? 1 : Number(opacity))));
+    function linePath(values) {
+        const points = Graph.linePoints(values || [], root.plotWidth, root.graphHeight, 0.12);
+        const path = [];
 
-        return "rgba(" + Math.round(Number(color.r) * 255) + ","
-            + Math.round(Number(color.g) * 255) + ","
-            + Math.round(Number(color.b) * 255) + ","
-            + alpha.toFixed(3) + ")";
+        for (let i = 0; i < points.length; i++) {
+            if (points[i]) {
+                path.push(Qt.point(points[i].x, points[i].y));
+            }
+        }
+
+        return path;
     }
 
-    onChartChanged: plotCanvas.requestPaint()
-    onRowsChanged: plotCanvas.requestPaint()
-    onWidthChanged: plotCanvas.requestPaint()
-    onHeightChanged: plotCanvas.requestPaint()
-    onSeriesPaletteChanged: plotCanvas.requestPaint()
-    onGridColorChanged: plotCanvas.requestPaint()
-    Component.onCompleted: plotCanvas.requestPaint()
+    function endPoint(values) {
+        const points = Graph.linePoints(values || [], root.plotWidth, root.graphHeight, 0.12);
 
-    Canvas {
-        id: plotCanvas
-
-        anchors.fill: parent
-        antialiasing: true
-        renderStrategy: Canvas.Cooperative
-
-        onPaint: {
-            const ctx = getContext("2d");
-
-            ctx.clearRect(0, 0, width, height);
-
-            const data = root.rows;
-
-            if (!data || data.length === 0) {
-                return;
+        for (let i = points.length - 1; i >= 0; i--) {
+            if (points[i]) {
+                return Qt.point(points[i].x, points[i].y);
             }
+        }
 
-            const left = root.plotLeft;
-            const plotWidth = root.plotWidth;
-            const topInset = root.graphInset;
-            const graphHeight = root.graphHeight;
-            const rowHeight = root.rowHeight;
-            const grid = root.rgba(root.gridColor, 1);
+        return null;
+    }
 
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = grid;
+    // Vertical minute grid behind every row.
+    Repeater {
+        model: 6
 
-            for (let step = 0; step <= 5; step++) {
-                const x = Math.round(left + plotWidth * step / 5) + 0.5;
+        Rectangle {
+            required property int index
 
-                ctx.beginPath();
-                ctx.moveTo(x, topInset);
-                ctx.lineTo(x, (data.length - 1) * rowHeight + topInset + graphHeight);
-                ctx.stroke();
-            }
-
-            for (let i = 0; i < data.length; i++) {
-                const row = data[i];
-                const top = i * rowHeight + topInset;
-
-                ctx.strokeStyle = grid;
-                ctx.beginPath();
-                ctx.moveTo(left, top + graphHeight + 0.5);
-                ctx.lineTo(left + plotWidth, top + graphHeight + 0.5);
-                ctx.stroke();
-
-                const color = root.seriesColor(row.color);
-                const points = Graph.linePoints(row.values || [], plotWidth, graphHeight, 0.12);
-                const stroke = function (lineWidth, alpha) {
-                    ctx.lineWidth = lineWidth;
-                    ctx.strokeStyle = root.rgba(color, alpha);
-                    ctx.lineJoin = "round";
-                    ctx.lineCap = "round";
-                    ctx.beginPath();
-
-                    let started = false;
-
-                    for (let j = 0; j < points.length; j++) {
-                        const point = points[j];
-
-                        if (!point) {
-                            started = false;
-                            continue;
-                        }
-
-                        const x = left + point.x;
-                        const y = top + point.y;
-
-                        if (!started) {
-                            ctx.moveTo(x, y);
-                            started = true;
-                        } else {
-                            ctx.lineTo(x, y);
-                        }
-                    }
-
-                    ctx.stroke();
-                };
-
-                stroke(5, 0.12);
-                stroke(2, 1);
-
-                let last = null;
-
-                for (let j = points.length - 1; j >= 0; j--) {
-                    if (points[j]) {
-                        last = points[j];
-                        break;
-                    }
-                }
-
-                if (last) {
-                    const x = left + last.x;
-                    const y = top + last.y;
-
-                    ctx.fillStyle = root.rgba(color, 0.18);
-                    ctx.beginPath();
-                    ctx.arc(x, y, 6, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = root.rgba(color, 1);
-                    ctx.beginPath();
-                    ctx.arc(x, y, 3, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
+            x: Math.round(root.plotLeft + root.plotWidth * index / 5)
+            y: root.graphInset
+            width: 1
+            height: root.rowCount > 0 ? (root.rowCount - 1) * root.rowHeight + root.graphHeight : 0
+            color: root.gridColor
         }
     }
 
@@ -229,19 +136,96 @@ Item {
         model: root.rowCount
 
         Item {
+            id: rowItem
+
             required property int index
 
             readonly property var rowData: root.rows[index] || ({})
+            readonly property color stroke: root.seriesColor(rowData.color)
+            readonly property var points: root.linePath(rowData.values || [])
+            readonly property var end: root.endPoint(rowData.values || [])
 
             x: 0
             y: index * root.rowHeight
             width: root.width
             height: root.rowHeight
 
+            Rectangle {
+                x: root.plotLeft
+                y: root.graphInset + root.graphHeight
+                width: root.plotWidth
+                height: 1
+                color: root.gridColor
+            }
+
+            Shape {
+                x: root.plotLeft
+                y: root.graphInset
+                width: root.plotWidth
+                height: root.graphHeight
+                opacity: 0.12
+
+                ShapePath {
+                    strokeColor: rowItem.stroke
+                    strokeWidth: 5
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+
+                    PathPolyline {
+                        path: rowItem.points
+                    }
+                }
+            }
+
+            Shape {
+                x: root.plotLeft
+                y: root.graphInset
+                width: root.plotWidth
+                height: root.graphHeight
+
+                ShapePath {
+                    strokeColor: rowItem.stroke
+                    strokeWidth: 2
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+
+                    PathPolyline {
+                        path: rowItem.points
+                    }
+                }
+            }
+
+            Item {
+                visible: rowItem.end !== null
+                x: root.plotLeft + (rowItem.end === null ? 0 : rowItem.end.x) - 6
+                y: root.graphInset + (rowItem.end === null ? 0 : rowItem.end.y) - 6
+                width: 12
+                height: 12
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 12
+                    height: 12
+                    radius: 6
+                    color: rowItem.stroke
+                    opacity: 0.18
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: rowItem.stroke
+                }
+            }
+
             Text {
                 x: 0
                 anchors.verticalCenter: parent.verticalCenter
-                text: String(parent.rowData.label || "")
+                text: String(rowItem.rowData.label || "")
                 color: root.labelColor
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.body
@@ -251,7 +235,7 @@ Item {
             Text {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: String(parent.rowData.valueText || "")
+                text: String(rowItem.rowData.valueText || "")
                 color: root.valueColor
                 font.family: root.fontFamily
                 font.pixelSize: Style.font.body

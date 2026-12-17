@@ -818,7 +818,9 @@ checkFor("LOAD stats reserves the chart width in cells", tooltip, "const targetW
 checkFor("LOAD stats chart is drawn by its own component", view, "StatsChart {");
 checkFor("LOAD stats chart has the six series colours", statsChart, "Yassm.ThemePalette.cyan");
 checkFor("LOAD stats chart maps series keys to colours", statsChart, "function seriesColor(key) {");
-checkFor("LOAD stats chart scales points purely", statsChart, "Graph.linePoints(row.values || [], plotWidth, graphHeight, 0.12)");
+checkFor("LOAD stats chart scales points purely", statsChart, "Graph.linePoints(values || [], root.plotWidth, root.graphHeight, 0.12)");
+checkFor("LOAD stats chart draws with QtQuick.Shapes", statsChart, "import QtQuick.Shapes");
+checkNotFor("LOAD stats chart avoids Canvas (Quickshell renderer crash)", statsChart, "Canvas {");
 checkFor("LOAD stats table uses the shared helper", tooltip, 'import "lib/Stats.js" as Stats');
 checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");
 checkFor("LOAD stats only lists present CPU", tooltip, "if (present.cpu === true) {");
