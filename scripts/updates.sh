@@ -45,12 +45,12 @@ elif command -v pacman >/dev/null 2>&1; then
 	# Local database only: it answers what the last real sync brought.
 	pacman_status=0
 	pacman_listing=$(timeout --kill-after=2 60 pacman -Qu 2>/dev/null) || pacman_status=$?
-	if ((pacman_status != 0)); then
-		printf 'pacman\t-1\n'
-	else
+	if ((pacman_status == 0)) || { ((pacman_status == 1)) && [[ -z ${pacman_listing} ]]; }; then
 		pacman_count=$(count_lines "${pacman_listing}")
 		printf 'pacman\t%s\n' "${pacman_count}"
 		awk 'NF >= 1 && seen < 200 { print "pacman_name\t" $1; seen++ }' <<<"${pacman_listing}"
+	else
+		printf 'pacman\t-1\n'
 	fi
 else
 	printf 'pacman\t-1\n'

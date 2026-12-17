@@ -50,7 +50,7 @@ if command -v pacman >/dev/null 2>&1; then
 	else
 		printf 'pacman_total\t-1\n'
 	fi
-	if ((foreign_status == 0)); then
+	if ((foreign_status == 0)) || { ((foreign_status == 1)) && [[ -z ${foreign_listing} ]]; }; then
 		foreign_count=$(count_lines "${foreign_listing}")
 		printf 'pacman_foreign\t%s\n' "${foreign_count}"
 	else
