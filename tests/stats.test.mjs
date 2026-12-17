@@ -62,6 +62,8 @@ console.log("two series");
 console.log("missing samples");
 {
     check("non-finite samples do not count", minuteAverages([10, NaN, 20], 3, 1), [15]);
+    check("null and empty strings are holes, not zeros", minuteAverages([10, null, "", 20], 4, 1), [15]);
+    check("mismatched second series aligns on the newest sample", minuteAverages([1, 1, 1], 3, 1, [9]), [4]);
     check("empty ring has no bucket", minuteAverages([], 60, 2), [null, null]);
 }
 

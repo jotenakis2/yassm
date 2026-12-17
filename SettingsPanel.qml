@@ -681,7 +681,10 @@ PanelWindow {
             const range = root.importRanges[key];
 
             if (range) {
-                const clamped = Math.max(range[0], Math.min(range[1], number));
+                const maximum = key === "alertCpu" && root.hostWidget && root.hostWidget.globalCpuAccounting === "core"
+                    ? Math.max(100, (Number(Yassm.SystemMetrics.nproc) || 1) * 100)
+                    : range[1];
+                const clamped = Math.max(range[0], Math.min(maximum, number));
 
                 if (clamped !== number) {
                     stats.adjusted += 1;
@@ -5834,7 +5837,7 @@ PanelWindow {
                             Layout.alignment: Qt.AlignVCenter
                             bar: root.hostBar
                             minimum: 1
-                            maximum: 100
+                            maximum: root.hostWidget && root.hostWidget.globalCpuAccounting === "core" ? Math.max(100, (Number(Yassm.SystemMetrics.nproc) || 1) * 100) : 100
                             step: 1
                             integer: true
                             value: root.hostWidget ? root.hostWidget.alertCpu : 95

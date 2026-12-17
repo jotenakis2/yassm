@@ -899,6 +899,7 @@ Singleton {
             memory: Number(value.memory) || 95,
             battery: Number(value.battery) || 20,
             cpu: Number(value.cpu) || 95,
+            cpuMode: value.cpuMode === "core" ? "core" : "machine",
             load: Number.isFinite(Number(value.load)) ? Math.max(0, Math.min(200, Number(value.load))) : 95,
             age: Math.max(0, Number(value.age) || 0)
         };
@@ -930,7 +931,7 @@ Singleton {
                 flag: "batteryHealthAlert"
             },
             {
-                active: metrics.cpuEnabled && Number(metrics.cpuPercent) >= (Number(settings.cpu) || 95),
+                active: metrics.cpuEnabled && metrics.accountCpuPercent(metrics.cpuPercent, settings.cpuMode) >= (Number(settings.cpu) || 95),
                 since: "cpuAlertSince",
                 flag: "cpuAlert"
             },
@@ -1183,6 +1184,29 @@ Singleton {
     function setHistoryModules(modules) {
         metrics.historyModules = modules || {};
     }
+
+    // The rings have no timestamps: when the tick or the window changes, old
+    // samples cannot be reinterpreted honestly. Start them empty.
+    function resetHistoryRanges() {
+        metrics.cpuHistory = [];
+        metrics.memoryHistory = [];
+        metrics.loadHistory = [];
+        metrics.diskReadHistory = [];
+        metrics.diskWriteHistory = [];
+        metrics.netRxHistory = [];
+        metrics.netTxHistory = [];
+        metrics.tempHistory = [];
+        metrics.powerOutHistory = [];
+        metrics.powerInHistory = [];
+        metrics.systemPowerHistory = [];
+        metrics.swapHistory = [];
+        metrics.gpuHistory = [];
+        metrics.networkPrevious = null;
+    }
+
+    onFastIntervalMsChanged: resetHistoryRanges()
+    onSlowIntervalMsChanged: resetHistoryRanges()
+    onHistorySecondsChanged: resetHistoryRanges()
 
     // CPU percentages in the two accounting modes: "machine" is a share of
     // every core (0-100 %), "core" counts 100 % per core. The stored metric
@@ -1855,10 +1879,35 @@ Singleton {
             return;
         }
 
+        const readSeries = function (source, length, minimum, maximum) {
+            if (!Array.isArray(source)) {
+                return null;
+            }
+
+            const values = [];
+
+            for (let i = Math.max(0, source.length - length); i < source.length; i++) {
+                const raw = source[i];
+
+                if (raw === null || raw === undefined || raw === "") {
+                    continue;
+                }
+
+                const value = Number(raw);
+
+                if (Number.isFinite(value) && value >= minimum && value <= maximum) {
+                    values.push(value);
+                }
+            }
+
+            return values.length > 0 ? values : null;
+        };
+
         // Slice before mapping: a truncated or tampered file must not cost a
         // full scan of an oversized array.
-        if (Array.isArray(data.gpu)) {
-            const gpuValues = data.gpu.slice(-metrics.gpuHistoryLength).map(Number).filter(Number.isFinite);
+        const gpuValues = readSeries(data.gpu, metrics.gpuHistoryLength, 0, 100);
+
+        if (gpuValues !== null) {
             const gpuGap = Math.round(age / Math.max(250, Number(data.gpuIntervalMs) || fastIntervalMs));
 
             metrics.gpuHistory = metrics.restoreSeries(gpuValues, metrics.gpuHistoryLength, gpuGap);
@@ -1870,18 +1919,19 @@ Singleton {
 
         const gap = Math.round(age / Math.max(250, fastIntervalMs));
         const pairs = [
-            ["cpu", "cpuHistory"], ["memory", "memoryHistory"], ["load", "loadHistory"],
-            ["diskRead", "diskReadHistory"], ["diskWrite", "diskWriteHistory"],
-            ["netRx", "netRxHistory"], ["netTx", "netTxHistory"], ["temp", "tempHistory"],
-            ["powerOut", "powerOutHistory"], ["powerIn", "powerInHistory"],
-            ["systemPower", "systemPowerHistory"], ["swap", "swapHistory"]
+            ["cpu", "cpuHistory", 0, 100], ["memory", "memoryHistory", 0, 100], ["load", "loadHistory", 0, 1000],
+            ["diskRead", "diskReadHistory", 0, 1e12], ["diskWrite", "diskWriteHistory", 0, 1e12],
+            ["netRx", "netRxHistory", 0, 1e12], ["netTx", "netTxHistory", 0, 1e12], ["temp", "tempHistory", -100, 300],
+            ["powerOut", "powerOutHistory", 0, 1e6], ["powerIn", "powerInHistory", 0, 1e6],
+            ["systemPower", "systemPowerHistory", 0, 1e6], ["swap", "swapHistory", 0, 100]
         ];
 
         for (let i = 0; i < pairs.length; i++) {
-            const source = data.series[pairs[i][0]];
-            const values = (Array.isArray(source) ? source.slice(-historyLength) : []).map(Number).filter(Number.isFinite);
+            const values = readSeries(data.series ? data.series[pairs[i][0]] : null, historyLength, pairs[i][2], pairs[i][3]);
 
-            metrics[pairs[i][1]] = metrics.restoreSeries(values, historyLength, gap);
+            if (values !== null) {
+                metrics[pairs[i][1]] = metrics.restoreSeries(values, historyLength, gap);
+            }
         }
 
         // A kept LOAD history can carry peaks above 100 %: start the sticky

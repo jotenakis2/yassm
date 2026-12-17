@@ -684,7 +684,11 @@ BarWidget {
     readonly property int alertDisk: Math.max(1, Math.min(100, Number(setting("alertDisk", 95)) || 95))
     readonly property int alertMemory: Math.max(1, Math.min(100, Number(setting("alertMemory", 95)) || 95))
     readonly property int alertBattery: Math.max(1, Math.min(100, Number(setting("alertBattery", 20)) || 20))
-    readonly property int alertCpu: Math.max(1, Math.min(100, Number(setting("alertCpu", 95)) || 95))
+    readonly property int alertCpu: {
+        const maximum = root.globalCpuAccounting === "core" ? Math.max(100, (Number(Yassm.SystemMetrics.nproc) || 1) * 100) : 100;
+
+        return Math.max(1, Math.min(maximum, Number(setting("alertCpu", 95)) || 95));
+    }
     // The normalised load can pass 100 % on an overloaded machine, so this
     // one runs to 200 %; 0 is a real choice (raise as soon as anything runs).
     readonly property int alertLoad: {
@@ -698,6 +702,7 @@ BarWidget {
     onAlertBatteryChanged: root.applyAlertSettings()
     onAlertCpuChanged: root.applyAlertSettings()
     onAlertLoadChanged: root.applyAlertSettings()
+    onGlobalCpuAccountingChanged: root.applyAlertSettings()
     property bool showUptime: setting("showUptime", true)
     property bool showPackages: setting("showPackages", false)
     // Which number the bar Packages segment shows: the installed total or the
@@ -3670,6 +3675,7 @@ BarWidget {
             memory: root.alertMemory,
             battery: root.alertBattery,
             cpu: root.alertCpu,
+            cpuMode: root.globalCpuAccounting,
             load: root.alertLoad
         });
     }

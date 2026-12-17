@@ -826,6 +826,7 @@ QtObject {
         }
 
         const pidCells = Math.ceil(pidWidth * (Number(model.smallRatio) || 0.78));
+        const effectiveValue = Math.max(Number(valueColumn) || 10, valueWidth);
 
         return {
             rows: rows,
@@ -833,11 +834,11 @@ QtObject {
             nameWidth: nameColumn,
             valueWidth: valueWidth,
             ownerWidth: hasOwner ? ownerColumn : 0,
-            // PID + gap + name + gap + value + optional gap and owner, exactly
-            // as the header and appendTableRows render it: the columns are
-            // fixed, so the reserve must be too. The PID is small, hence
-            // pidCells rather than pidWidth.
-            rowWidth: pidCells + 2 + nameColumn + 2 + (Number(valueColumn) || 10) + (hasOwner ? 2 + ownerColumn : 0)
+            // PID + gap + name + gap + value + optional spread gap (3) and
+            // owner, exactly as spreadCells() renders the row. Using the
+            // fractional small PID width avoids the one-cell growth when the
+            // process rows arrive.
+            rowWidth: Math.ceil(pidWidth * (Number(model.smallRatio) || 0.78) + 2 + nameColumn + 2 + effectiveValue + (hasOwner ? 3 + ownerColumn : 0))
         };
     }
 
@@ -1618,8 +1619,8 @@ QtObject {
 
     // The GPU block holds the power reading only when the GPU exposes one;
     // without it, "usage" describes the single row it has.
-    function gpuSectionTitle(rowCount) {
-        return String(Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage")).toLowerCase();
+    function gpuSectionTitle(hasPower) {
+        return String(Yassm.I18n.t(hasPower === true ? "gpu.consumption" : "gpu.usage")).toLowerCase();
     }
 
     // The rows of the Swap bubble, shared by the Swap tooltip and the optional
@@ -3091,7 +3092,9 @@ QtObject {
         };
 
         if (!skipUsage) {
-            lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(headRows.length));
+            const hasPower = ctx.showExtended && (Number(Yassm.SystemMetrics.gpuPowerW) > 0
+                || (Yassm.SystemMetrics.gpuKind === "agx" && Number(Yassm.SystemMetrics.gpuPowerMw) > 0));
+            lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(hasPower));
 
             if (headRows.length === 2) {
                 // Both surfaces, extended: usage and power as one
@@ -3359,7 +3362,7 @@ QtObject {
                 const valueText = row.link ? linkRun(padded, "wan:" + encodeURIComponent(String(row.link))) : typedValue(row, padded);
                 const text = row.label.padEnd(gridLabelWidth) + "  " + valueText;
 
-                return text;
+                return String(row.value) === "--" ? dimMark + text + dimEndMark : text;
             };
 
             const gridFloor = netBlock;
@@ -3390,7 +3393,9 @@ QtObject {
                     ? linkRun(padded, "wan:" + encodeURIComponent(String(ifaceRows[i].link)))
                     : typedValue(ifaceRows[i], padded);
 
-                lines.push(ifaceRows[i].label.padEnd(valueStart) + valueText);
+                const text = ifaceRows[i].label.padEnd(valueStart) + valueText;
+
+                lines.push(String(ifaceRows[i].value) === "--" ? dimMark + text + dimEndMark : text);
             }
         } else {
             // Desktop extended: one row per entry, the label at the left
@@ -3415,7 +3420,7 @@ QtObject {
                 // "--" means the value is not available on this link (no
                 // gateway, WAN lookup pending, radio details off): dim the
                 // row instead of letting it read like a real address.
-                lines.push(text);
+                lines.push(value === "--" ? dimMark + text + dimEndMark : text);
             }
         }
 
@@ -3497,7 +3502,7 @@ QtObject {
             for (let i = 0; i < rows.length; i++) {
                 const text = spreadCells(rows[i].label, rows[i].value, barFloor);
 
-                lines.push(text);
+                lines.push(rows[i].dim === true ? dimMark + text + dimEndMark : text);
             }
         };
 
@@ -4208,7 +4213,9 @@ QtObject {
         // Same label column as the table above, with the count meeting
         // the block's right edge.
         for (let i = 0; i < pending.length; i++) {
-            lines.push(spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth));
+            const pendingLine = spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth);
+
+            lines.push(Number(pending[i].value) > 0 ? pendingLine : dimMark + pendingLine + dimEndMark);
 
             if (ctx.showExtended) {
                 for (let j = 0; j < shownNames[i].length; j++) {
@@ -4362,8 +4369,8 @@ QtObject {
             lines.push(centeredMark + ctx.iconFan + " " + Yassm.I18n.t("head.fans"));
 
             if (desktopGrid) {
-                appendGrid(fanRows, "rpm", linesFloor(lines), function () {
-                    return false;
+                appendGrid(fanRows, "rpm", linesFloor(lines), function (row) {
+                    return row.dim === true;
                 }, true);
             } else {
                 const floor = barFloor();
@@ -4372,7 +4379,7 @@ QtObject {
                     const right = fanRows[i].value.padStart(valueWidth) + " " + "rpm";
                     const text = spreadCells(labelRun(fanRows[i].name), right, floor);
 
-                    lines.push(text);
+                    lines.push(fanRows[i].dim === true ? dimMark + text + dimEndMark : text);
                 }
             }
         }

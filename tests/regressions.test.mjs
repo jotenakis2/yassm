@@ -292,7 +292,7 @@ checkFor("A disabled source clears its history", metrics, "if (!metrics.cpuEnabl
 checkFor("An empty snapshot is not written", bar, "Object.keys(snapshot.series).length === 0");
 checkFor("Settings export uses the guarded script", panel, 'resolvedUrl("scripts/settings-export.sh")');
 checkFor("The export starts from the stored settings", bar, "const current = root.settings || {};");
-checkFor("The import clamps known numbers", panel, "const clamped = Math.max(range[0], Math.min(range[1], number));");
+checkFor("The import clamps known numbers", panel, "const clamped = Math.max(range[0], Math.min(maximum, number));");
 checkFor("The import checks enumerated choices", panel, "if (allowed && allowed.indexOf(value) < 0)");
 checkFor("The import filters prototype keys", panel, 'return String(key) !== "__proto__" && String(key) !== "constructor"');
 checkFor("The import rebuilds role maps", panel, "Yassm.Roles.tokens.indexOf(token) < 0");
@@ -799,7 +799,7 @@ checkFor("The PID column is small", tooltip, "smallMark + text.padStart(column) 
 checkFor("The PID header is a small column header", tooltip, 'smallMark + headerMark + Yassm.I18n.t("row.pid").padStart(pw) + headerEndMark + smallEndMark');
 checkTrue("The header role outranks the small type", view.indexOf(": runHeader ? Yassm.Roles.color(\"header\"") < view.indexOf(": runSmall ? Yassm.Roles.color(\"small\""));
 checkFor("The process table has a header", tooltip, "appendTableHeader(lines, table, nameWidth, valueWidth");
-checkFor("The PID column is reserved in the table width", tooltip, "pidCells + 2 + nameColumn + 2");
+checkFor("The PID column is reserved in the table width", tooltip, "pidWidth * (Number(model.smallRatio) || 0.78) + 2 + nameColumn + 2 + effectiveValue");
 checkFor("The multi PID column widens for its label", tooltip, "pidWidth = Math.max(pidWidth, multiPidLabel(multiCount).length);");
 checkFor("The owner column is eight cells", tooltip, "const ownerColumn = 8;");
 checkFor("The kernel row keeps its style at the line start", tooltip, 'lines.push(boldMark + pidField(0, table.pidWidth) + "  " + Yassm.I18n.t("row.kernel")');
@@ -896,7 +896,7 @@ checkTrue("LOAD trends list Load before CPU", loadStatsBody.indexOf("if (present
 checkFor("Adaptive bar colours default to off", bar, 'property bool showColors: setting("showColors", false)');
 checkFor("The bar adaptive colours toggle reads the default", panel, 'checked: root.hostWidget ? root.hostWidget.showColors : false');
 checkFor("Resetting the bar theme restores adaptive colours off", panel, 'root.hostWidget.updateSetting("showColors", false);');checkFor("LOAD stats graph is titled trends", tooltip, 'centeredMark + ctx.iconGraph + " " + Yassm.I18n.t("head.trends")');
-checkFor("GPU section title is lowercased", tooltip, 'return String(Yassm.I18n.t(Number(rowCount) > 1 ? "gpu.consumption" : "gpu.usage")).toLowerCase();');
+checkFor("GPU section title is lowercased", tooltip, 'return String(Yassm.I18n.t(hasPower === true ? "gpu.consumption" : "gpu.usage")).toLowerCase();');
 checkFor("SWAP section title is lowercased", tooltip, 'centeredMark + ctx.iconSwap + " " + String(Yassm.I18n.t("title.swap")).toLowerCase()');
 checkFor("GPU card heading is lowercased", tooltip, 'centeredMark + ctx.iconGpu + " " + String(sets[i].label).toLowerCase()');
 checkFor("LOAD stats table is gated", tooltip, "if (ctx.loadStats !== true) {");

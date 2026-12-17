@@ -114,14 +114,14 @@ console.log("outage");
     const window = [];
 
     for (let i = 1; i <= 300; i++) {
-        window.push(i);
+        window.push(1 + (i % 99));
     }
 
     api.restoreHistories({ savedAt: Date.now() - 20000, boot: "boot-a", series: { cpu: window } });
 
-    check("the newest sample survives the outage", metrics.cpuHistory[299], 300);
+    check("the newest sample survives the outage", metrics.cpuHistory[299], 4);
     check("the outage repeats the last sample", metrics.cpuHistory.slice(-20).filter(function (value) {
-        return value === 300;
+        return value === 4;
     }).length, 20);
     check("the outage holds no zero", metrics.cpuHistory.filter(function (value) {
         return value === 0;
