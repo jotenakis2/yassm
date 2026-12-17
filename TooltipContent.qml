@@ -773,6 +773,15 @@ QtObject {
             return pidActionMark + action + pidActionEndMark + pidMark + smallMark + multiPidLabel(row.multiCount).padStart(column) + smallEndMark + pidEndMark;
         }
 
+        // Carry the identity shown in the frozen row: the dialog refuses the
+        // action if the PID now names another process (same name and owner
+        // check before allowing TERM/KILL).
+        if (Number(row.pid) > 0 && row.actionName !== undefined && row.actionName !== null && String(row.actionName) !== "") {
+            const action = "pid:" + String(Math.round(Number(row.pid))) + ":" + String(Number(row.uid)) + ":" + encodeURIComponent(String(row.actionName));
+
+            return pidActionMark + action + pidActionEndMark + pidMark + smallMark + String(Math.round(Number(row.pid))).padStart(column) + smallEndMark + pidEndMark;
+        }
+
         return pidField(row.pid, column);
     }
 

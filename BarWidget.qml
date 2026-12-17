@@ -1170,21 +1170,49 @@ BarWidget {
             return;
         }
 
-        if (!/^[0-9]+$/.test(value) || Number(value) <= 0 || pidInspectProcess.running || pidGroupInspectProcess.running) {
+        let valuePid = value;
+        let expectedUid = -1;
+        let expectedName = "";
+
+        if (value.indexOf("pid:") === 0) {
+            const match = /^pid:([0-9]+):(-?[0-9]+):(.*)$/.exec(value);
+
+            if (!match) {
+                return;
+            }
+
+            valuePid = match[1];
+            expectedUid = Number(match[2]);
+            expectedName = String(match[3]);
+
+            try {
+                expectedName = decodeURIComponent(expectedName);
+            } catch (error) {
+                return;
+            }
+
+            if (!Number.isInteger(expectedUid) || expectedUid < -1 || expectedName.length > 512) {
+                return;
+            }
+        }
+
+        if (!/^[0-9]+$/.test(valuePid) || Number(valuePid) <= 0 || pidInspectProcess.running || pidGroupInspectProcess.running) {
             return;
         }
 
         root.pidDialogMulti = false;
-        root.pidDialogPid = value;
+        root.pidDialogPid = valuePid;
         root.pidDialogUid = -1;
+        root.pidDialogExpectedUid = expectedUid;
+        root.pidDialogExpectedName = expectedName;
         root.pidDialogName = "";
         root.pidDialogStartTime = "";
         root.pidDialogCommand = "";
         root.pidDialogError = "";
         root.pidDialogMembers = [];
-        root.pidDialogPids = [value];
-        pidInspectProcess.targetPid = value;
-        pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", value];
+        root.pidDialogPids = [valuePid];
+        pidInspectProcess.targetPid = valuePid;
+        pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", valuePid];
         pidInspectProcess.running = true;
     }
 
@@ -1259,6 +1287,8 @@ BarWidget {
         root.pidDialogMulti = true;
         root.pidDialogPid = "multi";
         root.pidDialogUid = uid;
+        root.pidDialogExpectedUid = uid;
+        root.pidDialogExpectedName = name;
         root.pidDialogName = name;
         root.pidDialogStartTime = "";
         root.pidDialogCommand = "";
@@ -1300,20 +1330,33 @@ BarWidget {
         }
 
         const members = [];
+        const expectedUid = root.pidDialogExpectedUid;
+        const expectedName = root.pidDialogExpectedName;
 
-        if (data && Array.isArray(data.members)) {
+        if (data && Array.isArray(data.members) && (expectedUid < 0 || data.uid === expectedUid)) {
             for (let i = 0; i < data.members.length; i++) {
                 const member = data.members[i];
                 const pid = Number(member && member.pid);
                 const uid = Number(member && member.uid);
+                const name = String(member && member.name !== undefined ? member.name : "");
                 const startTime = String(member && member.starttime !== undefined ? member.starttime : "");
+
+                // The frozen action remembered the app name and owner: a
+                // PID reused by another process is not part of the group.
+                if (expectedUid >= 0 && uid !== expectedUid) {
+                    continue;
+                }
+
+                if (expectedName !== "" && name !== expectedName) {
+                    continue;
+                }
 
                 if (Number.isInteger(pid) && pid > 0 && Number.isInteger(uid) && uid >= 0 && /^[0-9]+$/.test(startTime)) {
                     members.push({
                         pid: pid,
                         uid: uid,
                         starttime: startTime,
-                        name: String(member.name || ""),
+                        name: name,
                         command: String(member.command || "")
                     });
                 }
@@ -1368,7 +1411,9 @@ BarWidget {
             data = null;
         }
 
-        if (!data || !Number.isInteger(data.uid) || data.uid < 0 || !/^[0-9]+$/.test(String(data.starttime || ""))) {
+        if (!data || !Number.isInteger(data.uid) || data.uid < 0 || !/^[0-9]+$/.test(String(data.starttime || ""))
+            || (root.pidDialogExpectedUid >= 0 && data.uid !== root.pidDialogExpectedUid)
+            || (root.pidDialogExpectedName !== "" && String(data.name || "") !== root.pidDialogExpectedName)) {
             root.pidDialogUid = -1;
             root.pidDialogName = "";
             root.pidDialogStartTime = "";
@@ -1730,6 +1775,8 @@ BarWidget {
     property string pidDialogPid: ""
     property string pidDialogName: ""
     property int pidDialogUid: -1
+    property int pidDialogExpectedUid: -1
+    property string pidDialogExpectedName: ""
     property string pidDialogStartTime: ""
     property string pidDialogCommand: ""
     property string pidDialogError: ""

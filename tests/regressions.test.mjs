@@ -394,7 +394,8 @@ checkFor("Paused tooltips enable PID actions", bar, "pidClickEnabled: root.toolt
 checkFor("The tooltip forwards clicked PIDs", view, 'root.pidClicked(runAction !== "" ? runAction : runText.trim());');
 checkFor("A clicked PID opens the PID dialog", bar, "root.openPidDialog(pid);");
 checkFor("The tooltip hides while the PID modal is open", bar, "// The PID modal is an overlay, but a Wayland popup can still be\n            // stacked above it: hide the tooltip while the dialog is open so\n            // no part of the KILL/TERM card can ever be masked.\n            if (root.pidDialogOpen) {\n                return false;\n            }");
-checkFor("The dialog inspects the process identity", bar, 'pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", value];');
+checkFor("The dialog inspects the process identity", bar, 'pidInspectProcess.command = ["timeout", "2", root.pidPythonPath, "-I", root.pidActionScriptPath, "inspect", valuePid];');
+checkFor("Frozen PID actions carry the expected owner and name", tooltip, '"pid:" + String(Math.round(Number(row.pid)))');
 checkFor("The dialog keeps the process start time", bar, "root.pidDialogStartTime = String(data.starttime);");
 checkFor("The dialog shows the full command", pidDialog, 'Yassm.I18n.t("pid_dialog.command")');
 checkFor("The dialog shows the process name at the right of its title", pidDialog, "text: root.processName");
