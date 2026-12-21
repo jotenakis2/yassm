@@ -21,7 +21,10 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
 - **GPU runtime-PM gate and per-process collectors.** GPU readers follow the
   kernel autosuspend state (500 ms shared read window, `autosuspend_delay_ms`
-  cooldown, no NVIDIA polling while suspended). Extended NET lists per-process
+  cooldown, no NVIDIA polling while suspended); the GPU process collector
+  follows the same gate, so `nvidia-smi pmon` runs only for the cards the gate
+  allows, inside the shared read window; an asleep card has no process rows
+  and a cooling-down card keeps its previous rows. Extended NET lists per-process
   TCP throughput without root (`ss` byte counters + socket inodes, cgroup
   fallback); extended GPU lists per-process engine use and GPU memory from DRM
   `fdinfo` and `nvidia-smi pmon`. CPU/disk warm-up samples arrive after 250 ms.
@@ -118,7 +121,7 @@ vertical bar's slot width, and the tooltips open on the side of the bar.
 | RAM | used % |
 | Swap | used % (hidden without swap) |
 | Load | run-queue load, as a CPU-normalised % (can exceed 100) |
-| GPU | usage %; `--%` only when no counter exists; memory in the tooltip; power and driver (extended) |
+| GPU | usage %; `--%` only when no counter exists; memory in the tooltip; power and temperature (extended) |
 | Disk | root filesystem usage %, or the busier I/O rate in `/s` (Bar widgets → Disk → Value) |
 | Network | ↓ and ↑ rates in `/s`, or a crossed icon when offline |
 | Sensors | hottest sensor °C |
@@ -153,8 +156,11 @@ in the same floating terminal but closes with the program — `syswatch`, `htop`
 — or *Nothing* to make the click inert). A custom or interactive command
 opens its field on the dropdown's line, to its left, so the dropdown and its
 list keep the same place whichever target is chosen; the settings card is
-50 px wider to give it room. A custom command runs as your user, from the
-exact text you typed in Settings: the plugin runs no other shell command, and
+50 px wider to give it room. Choosing a custom or interactive target opens its
+command field without replacing the current target until a command is typed;
+an empty command leaves the previous click action in place. A custom command
+runs as your user, from the exact text you typed in Settings: the plugin runs
+no other shell command, and
 the network click hands off to Omarchy's own Network Speed Test, which is the
 external service it names. A click in the gap between modules does nothing;
 only a module's own box triggers its action.
@@ -247,9 +253,10 @@ dialog lists every PID of the group on its PID line and shows the app/process
 name at the right of its title. While frozen, clicking a mountpoint in the DISK
 tooltip checks that it can be entered and opens the default file manager there,
 or reports that permission is denied. Each process dialog records the PID,
-command line and start time from `/proc/<pid>/stat`; TERM or KILL opens a
-pidfd, verifies the start time and signals through `pidfd_send_signal`, so a
-process whose PID was reused is never
+command line and start time from `/proc/<pid>/stat`; the RAM and network
+process rows now carry that start time too, like the CPU and disk rows, so
+TERM or KILL opens a pidfd, verifies the start time and signals through
+`pidfd_send_signal`: a process whose PID was reused is never
 signalled by mistake. Only processes owned by the current user can be
 signalled: another user's process, including root, shows a notice, hides TERM
 and KILL and offers **COPY PID**, **COPY TERM** (`kill -TERM <pid>`) and
@@ -290,7 +297,7 @@ stacks by default.
   scale. **Stacked** (the default) keeps the total with reads in the normal
   colour and writes stacked on top in dim, so background traffic stays visible
   under a burst; **Mirror** puts writes above the zero line and reads below,
-  both in the same ink, with a W/R mark at the right and a ±max scale of its
+  writes dimmed and reads in the normal ink, with a W/R mark at the right and a ±max scale of its
   own on each half, like the NET plot (which keeps ↑/↓); usage for only the mounts checked in Settings → Data →
   Mounts (`/` is always on and is the only one checked by default; `/boot`,
   `/boot/efi` and `/efi` always stay listed in DATA → Mounts even when under
@@ -341,9 +348,11 @@ stacks by default.
   the uid is recovered from `user-<uid>.slice` / `user@<uid>.service` when `ss`
   omits it; `< 1 KiB/s` marks a non-zero rate below 1 KiB/s and `--` a zero
   direction; UDP/QUIC is not attributed;
-- **Sensors**: a graph of the **hottest sensor** — absolute
-  scale from 0 to 100 °C, or the peak of the window — then every sensor kept in
-  the settings and fan
+- **Sensors**: a graph of the **hottest sensor** — absolute frame from 0 to
+  100 °C, extended to the next 10 °C above 100 °C and down to the decade below
+  the coldest sub-zero reading, or the peak of the window (minimum 10 °C), so
+  sub-zero and above-100 °C readings are kept and plotted unclamped — then
+  every sensor kept in the settings and fan
   speed, hottest first (in the bar tooltip the label stays at the left edge and
   the reading on the graph's right edge; a desktop widget can keep only the
   hottest X, see Desktop widgets, and pairs the rows two per line with long
@@ -418,18 +427,23 @@ stacks by default.
   temperature (extended; on Apple Silicon from `agx_stats` `temperature_raw`
   / `temperature_scale`), and the GPU memory breakdown when the kernel
   exposes `gpu_memory`. The usage is already carried by the braille graph and
-  the bar/title value; the single `data` section under the graph shows the
-  remaining GPU readings (power, temperature, VRAM, VRAM UMA and VRAM UMA max)
-  in a two-column table. Unified memory is the sum of `user_resident` and
+  the bar/title value; when the graph is not drawn (plot off or fewer than two
+  samples), a usage row appears in the single `data` section as a fallback.
+  Otherwise that section shows the remaining GPU readings (power, temperature,
+  VRAM, VRAM UMA and VRAM UMA max) in a two-column table. Unified memory is
+  the sum of `user_resident` and
   `kernel_resident`, with `limit` as its maximum. With several GPUs,
   each card gets its own name (from `pci.ids`) and its usage, temperature,
   power and VRAM rows, while the bar, graph and alerts keep the card with the
   largest VRAM. Extended data adds a per-card **proc** table with the top
-  processes by engine use and memory from DRM `fdinfo` (`drm-engine-*`,
+  processes by engine use and memory (up to the Processes shown cap, 10 by
+  default) from DRM `fdinfo` (`drm-engine-*`,
   `drm-resident-*`, cycle deltas kept in private state) and `nvidia-smi pmon`
-  for NVIDIA. Readers respect runtime PM (500 ms shared read window, then
-  `autosuspend_delay_ms + 1 s` cooldown; a suspended NVIDIA card is not
-  polled);
+  for NVIDIA. Readers and the per-process collector respect runtime PM
+  (500 ms shared read window, then `autosuspend_delay_ms + 1 s` cooldown; a
+  suspended NVIDIA card is not polled and has no process rows, a cooling-down
+  card keeps its previous rows, and `nvidia-smi pmon` runs only for the cards
+  the gate allows, inside the shared read window);
 - **Load**: a braille graph whose frame starts at 0-100 %, steps up to 120 %
   once the load reaches 100 %, then to 150 % once it reaches 120 %, and never
   steps back down or past 150 %; the data block uses the pressure
@@ -471,7 +485,7 @@ stacks by default.
 Extended data adds per-core frequencies and PSI,
 disk and per-process I/O, swap/zram/zswap details, Wi-Fi power and band,
 the gateway and WAN IPs (with their country flag), the NET latency ping, GPU
-power and driver, and the pack power, temperature, cycles and health.
+power and temperature, and the pack power, temperature, cycles and health.
 
 The small "htop" value in the RAM tooltip applies htop's definition of used
 memory (MemTotal - MemFree - Buffers - Cache + Shmem). The first column of
@@ -482,8 +496,9 @@ MemAvailable (like the `free` CLI tool).
 
 Nine tooltips open on a braille history of the window set in Data (five
 minutes by default, 10 or 15 in **History window**): one sample per fast tick,
-300 of them at the default interval and window. Every graph has the same width
-(250 px at the default font, 36 characters), centred in its tooltip, so the
+150 of them at the default 2 s interval and 5-minute window (300 at 1 s).
+Every graph has the same width (250 px at the default font, 36 characters),
+centred in its tooltip, so the
 same window looks the same everywhere. The scale sits at the block's left
 edge and the window's peak, marked `max`, ends at its right edge; either may
 run over the plot when the label is long; a ruler under each graph marks the
@@ -514,7 +529,7 @@ axis.
 | --- | --- | --- | --- |
 | CPU, RAM, swap, GPU | one | absolute 0-100 %, or the peak of the window | normal |
 | Load | one | sticky 100 %, then 120 %, then 150 % when the load reaches the current ceiling (never steps down) | normal |
-| Sensors | hottest sensor | 0–100 °C, or the peak | normal |
+| Sensors | hottest sensor | 0–100 °C frame (extends above 100 °C and below 0 °C when needed), or the peak (minimum 10 °C) | normal |
 | Disk | reads + writes | logarithmic from 64 KiB/s to the next power of two (default), or linear | reads normal, writes stacked on top and dimmed |
 | Network | download + upload | logarithmic (default) or linear | download normal, upload stacked on top and dimmed |
 | Power (battery) | flow in watts | peak of the window | discharge normal, charge dimmed |
@@ -653,7 +668,8 @@ groups, one open at a time, with collapsible sub-sections where useful:
   restricted to other workspaces (staying on the current workspace when they
   are allowed everywhere), with no effect when no desktop widget is
   configured; **Other metrics in LOAD** gains **Systemd units** (active and
-  running service/timer counts for system and `systemctl --user`);
+  running service/timer counts for system and `systemctl --user`; a count that
+  could not be read shows `--` rather than `0`);
 - **Bar tooltips**: **Show tooltips** is the master switch for bar hover and
   pinned tooltips; off disables those tooltip-only samplers while desktop
   widgets keep their own bubbles and required samples if enabled. The bar

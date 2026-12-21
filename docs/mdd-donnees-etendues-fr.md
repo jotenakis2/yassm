@@ -26,8 +26,9 @@ widget de bureau) lorsque le drapeau étendu du module est actif. Le contenu est
 construit par `TooltipContent.content(segment, withProcesses)` :
 
 - **barre** : `withProcesses = true` — les tableaux de processus sont inclus ;
-- **bureau** : `withProcesses = false` (`DesktopWindow.qml`) — les tableaux de
-  processus disparaissent (mais les autres lignes étendues restent).
+- **bureau** : `withProcesses = true` (`DesktopWindow.qml`) — les tableaux de
+  processus sont inclus sur les deux surfaces (les autres lignes étendues
+  restent).
 
 Les graphes, les seuils, les couleurs, les ticks et l'échantillonnage de base
 d'une source ne sont pas des données étendues : ils ont leurs propres réglages.
@@ -71,17 +72,18 @@ ne sont armés que par un module étendu et survolé/exposé :
 - `wants(module, hovered)` = `collects(module) && ((extendedFor(module) && hovered) || (desktopExtendedFor(module) && desktop(module)))`.
   Il arme : fréquences CPU, pression PSI (si n'importe lequel de `load`,
   `cpu`, `memory`, `disk` est étendu et actif) et détails Swap (`swapDetailEnabled`).
-- `setDiskIoUser` est armé par `extendedFor("disk") && collects("disk") && hovered`
-  (barre uniquement pour les E/S par processus).
+- `setDiskIoUser` est armé par `wants("disk", hovered)` : infobulle DISK
+  étendue survolée dans la barre ou bulle DISK de bureau exposée (E/S par
+  processus).
 - D'autres valeurs existent dès que la source est collectée, ou dès qu'une
   option dédiée est active, même si leur **affichage** est réservé à l'étendu.
 
 | Propriété / échantillon | Provenance | Cadence / armement |
 | --- | --- | --- |
-| `coreFreqMhz[]` | `scripts/cpu-freq.sh` → `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` (kHz ÷ 1000 → MHz) | tick rapide (`fastIntervalMs`, 1 s par défaut) tant que `cpuFreqEnabled` (`wants("cpu", survol)`) |
+| `coreFreqMhz[]` | `scripts/cpu-freq.sh` → `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` (kHz ÷ 1000 → MHz) | tick rapide (`fastIntervalMs`, 2 s par défaut) tant que `cpuFreqEnabled` (`wants("cpu", survol)`) |
 | `cpuPressure10/60/300`, `memoryPressure*`, `memoryPressureFull*`, `ioPressure*`, `ioPressureFull*` | `/proc/pressure/cpu`, `/proc/pressure/memory`, `/proc/pressure/io` (`some` / `full`, `avg10`, `avg60`, `avg300`) | tick rapide tant que `pressureEnabled` (`wants` de `load`, `cpu`, `memory` ou `disk`) |
 | `diskReadKib`, `diskWriteKib` (+ historiques) | `/proc/diskstats`, disques entiers seulement (nvmeXnY, sdX, vdX, mmcblkX, xvdX, dasdX), secteurs 512 octets ÷ temps écoulé → KiB/s | tick rapide tant que `diskEnabled` (la source `disk` collectée) |
-| `diskProcesses[]` | `scripts/disk-io.sh` → `/proc/<pid>/io` (`read_bytes`, `write_bytes`), `/proc/<pid>/comm` et l’UID effectif de `/proc/<pid>/status` ; différences ÷ temps écoulé, une ligne par PID, triées par débit total, plafonnées à `maxProcesses` (10 par défaut) | Processus lancé au survol de l’infobulle DISK de barre quand l’étendu du disque est actif ; rafraîchi toutes les `refreshInterval` secondes (réglage Échantillonnage rapide, 1–5 s, défaut 1 s), plus un second relevé de base après 250 ms |
+| `diskProcesses[]` | `scripts/disk-io.sh` → `/proc/<pid>/io` (`read_bytes`, `write_bytes`), `/proc/<pid>/comm` et l’UID effectif de `/proc/<pid>/status` ; différences ÷ temps écoulé, une ligne par PID, triées par débit total, plafonnées à `maxProcesses` / `desktopMaxProcesses` (10 par défaut) | Processus lancé au survol de l’infobulle DISK de barre ou à l’exposition d’une bulle DISK de bureau quand l’étendu du disque est actif ; rafraîchi toutes les `refreshInterval` secondes (réglage Échantillonnage rapide, 1–5 s, défaut 2 s), plus un second relevé de base après 250 ms |
 | `swapDevices[]` | `/proc/swaps` : nom, type, taille KiB, utilisé KiB ; `zram = nom.startsWith("/dev/zram")` | tick lent (`slowIntervalMs`, 10 s par défaut) tant que `swapDetailEnabled` |
 | `zramStats{nom}` | `/sys/block/<zram>/mm_stat` : `orig_data_size`, `compr_data_size`, `mem_used_total` (octets ÷ 1024 → KiB ; le rendu utilise `memKb` comme compressé) | tick lent tant que `swapDetailEnabled` |
 | `zswapOriginalKb`, `zswapCompressedKb`, `zswapEnabled` | `/proc/meminfo` (`Zswapped:`, `Zswap:`) et `/sys/module/zswap/parameters/enabled` | `/proc/meminfo` au tick rapide ; paramètre zswap relu au tick lent / à l'armement |
@@ -95,7 +97,7 @@ ne sont armés que par un module étendu et survolé/exposé :
 | `batteryEnergyCapacityWh`, `batteryHealth`, `batteryEnergyWh` | UPower : `energyCapacity` (`EnergyFull`), `healthPercentage`, `energy` | propriétés réactives du périphérique batterie |
 | `screenBrightness*`, `keyboardBrightness*` | `scripts/brightness-paths.sh` découvre une fois les chemins et maxima (`/sys/class/backlight/*`, `/sys/class/leds/*kbd*backlight*`) ; FileViews les relisent | découverte au démarrage ; relecture toutes les 5 s tant que `hasBrightness` |
 | `updatesPacmanNames[]`, `updatesFlatpakNames[]`, `updatesMiseNames[]` | `scripts/updates.sh` (mêmes listings que les compteurs) | timer horaire tant que `packagesEnabled`, rafraîchi à l'ouverture de la bulle PAQUETS (délai anti-rafale 60 s), et forcé après une transaction pacman / `pacman.log` stabilisé (debounce 4 s) |
-| `installDate`, `installEpoch`, `updateDate` | `scripts/system-age.sh` : première transaction `pacman.log` / naissance de `/` / `INSTALLDATE` de `base` pour l'installation ; dernière ligne `[ALPM] starting full system upgrade` ou `[ALPM] upgraded …` pour la mise à jour | une fois au démarrage (`Component.onCompleted`) et relancé après une transaction pacman (`pacman.log` modifié, debounce 4 s) |
+| `installDate`, `installEpoch`, `updateDate` | `scripts/system-age.sh` : première transaction `pacman.log` / naissance de `/` / `INSTALLDATE` de `base` pour l'installation ; dernière ligne `[ALPM] starting full system upgrade` ou `[ALPM] upgraded …` pour la mise à jour | au premier usage (première infobulle Uptime ou bulle de bureau exposée) et relancé après une transaction pacman (`pacman.log` modifié, debounce 4 s) |
 | `gatewayV4`, `networkInterface` | `/proc/net/route` (route par défaut IPv4, drapeau UP, plus petite métrique, hors `lo`, hex little-endian) et `/proc/net/ipv6_route` (repli IPv6) | relecture sur changement de lien NetworkManager, au tick lent si `networkEnabled`, et à l'ouverture de l'infobulle NET |
 | `wifiLevel` | `/proc/net/wireless` (niveau de l'interface active), repli sur `signal` de `iw` dans `wifi-freq.sh` | tick rapide tant que `wifiDetailEnabled && activeWifi` (armé dès que NET est survolé/exposé, indépendamment de l'étendu) |
 
@@ -141,9 +143,10 @@ Le mode normal affiche toujours trois lignes, dans cet ordre :
   `formatUptime(metrics.uptimeSeconds)` et valeur du titre du widget de bureau
   via `moduleValue("uptime")`).
 - `installDate`, `installEpoch` et `updateDate` proviennent de
-  `scripts/system-age.sh`, lancé une fois au démarrage puis relancé après une
-  transaction pacman ; `installDate` est aussi utilisé par le bloc PAQUETS
-  (`Dernière mise à jour pacman`).
+  `scripts/system-age.sh`, lancé au premier usage (première infobulle Uptime
+  ou bulle de bureau exposée) puis relancé après une transaction pacman ;
+  `installDate` est aussi utilisé par le bloc PAQUETS (`Dernière mise à jour
+  pacman`).
 - Les valeurs sont alignées à droite, sans deux-points, sur les deux surfaces.
 
 ### 3.2 `packages` — Paquets / Packages
@@ -183,7 +186,7 @@ Le mode normal affiche toujours trois lignes, dans cet ordre :
 | Fréquence par cœur, à côté de l'usage du cœur | `coreFreqMhz[]` | `NNN MHz`, valeur arrondie, alignée à droite dans une colonne de largeur fixe, en texte secondaire ; `-- MHz` si MHz ≤ 0/non fini (cœur hors ligne) | `scripts/cpu-freq.sh` : `scaling_cur_freq` (kHz) ÷ 1000 → MHz, tableau dense indexé par cœur (0 pour les cœurs hors ligne) | **Mode d'affichage Texte** (`coreDisplay !== "pulse"`) uniquement, si `showExtended`. En mode Pulse, les fréquences ne sont pas dessinées. Barre et bureau. L'affichage `01 → 4% 2600 MHz` remplace la cellule sans MHz. |
 | Disposition des cœurs en mode Texte | — | Colonnes : `max(2, ceil(nbCœurs / 10))` si étendu, contre `min(4, nbCœurs)` sans étendu ; écart entre colonnes 3 espaces avec étendu, 2 sans ; séparateur `│ ` avec étendu, `│` sans | Choix de mise en page dans `cpuTooltip` | Barre et bureau, mode Texte. Permet de loger la colonne MHz. |
 | Section `pression` — `some` CPU | `cpuPressure10`, `cpuPressure60`, `cpuPressure300` | Trois colonnes `10s`, `60s`, `300s` ; chaque valeur `x.x%` (une décimale) ; étalées gauche/centre/droite sur la largeur du bloc | `/proc/pressure/cpu`, ligne `some avg10=… avg60=… avg300=…` | Affiché si `showExtended`. Le CPU n'a **pas** de ligne `full` (le noyau n'en expose pas). Barre et bureau. |
-| Ligne `noyau` / `kernel` du tableau `proc` | `kernelPercent` | `0.0%` (une décimale), PID `0`, ligne en gras, dans le tableau `PID / Processus / CPU / Utilisateur` | `/proc/stat` : `kernel = values[2] + values[5] + values[6]` (system + irq + softirq) ; `kernelPercent = 100 × deltaKernel / deltaTotal`, borné 0–100 | Affiché si `showExtended` **et** `withProcesses` (barre seule). Le tableau `proc` (et son en-tête) est créé dès que `showKernel` ou des processus sont présents. Bureau : pas de tableau `proc`. |
+| Ligne `noyau` / `kernel` du tableau `proc` | `kernelPercent` | `0.0%` (une décimale), PID `0`, ligne en gras, dans le tableau `PID / Processus / CPU / Utilisateur` | `/proc/stat` : `kernel = values[2] + values[5] + values[6]` (system + irq + softirq) ; `kernelPercent = 100 × deltaKernel / deltaTotal`, borné 0–100 | Affiché si `showExtended` **et** `withProcesses`, sur la barre et le bureau. Le tableau `proc` (et son en-tête) est créé dès que `showKernel` ou des processus sont présents. |
 
 **Échantillonnage :** `coreFreqMhz` est armé par `setCpuFreqUser` via
 `wants("cpu", survol)` ; PSI par `setPressureUser` via `wants("cpu", …)` (ou
@@ -192,7 +195,8 @@ dès que `cpuEnabled`.
 
 **Non étendu :** graphe CPU, usage par cœur (`corePercents`), répartition
 vous/root/autres et table des processus utilisateur (hors ligne noyau) sont
-déjà présents par défaut (la table des processus dépend du survol en barre).
+déjà présents par défaut (la table des processus dépend d'un survol en barre
+ou d'une bulle de bureau exposée).
 
 ### 3.4 `load` — Charge / Load
 
@@ -213,9 +217,13 @@ construction, pas par filtre d'affichage.
 **Non étendu — « Autres mesures » :** les lectures de `loadTooltip` dans la
 section `Autres mesures` / `Other metrics` viennent de réglages indépendants
 (`loadOtherCpu`, `loadOtherGpu`, `loadOtherRam`, `loadOtherSwap`,
-`loadOtherDisk`, `loadOtherNet`, `loadOtherTasks`, `loadTopCpu`, `loadTopRam`,
-et leurs équivalents `desktopLoad*`). Elles ne font pas partie de Données
-étendues et sont désactivées par défaut.
+`loadOtherDisk`, `loadOtherNet`, `loadOtherTasks`, `loadOtherSystemd`,
+`loadTopCpu`, `loadTopRam`, et leurs équivalents `desktopLoad*`). Elles ne font
+pas partie de Données étendues et sont désactivées par défaut.
+`loadOtherSystemd` lance `scripts/systemd-stats.sh` à l'intervalle lent tant
+qu'une infobulle LOAD ou une bulle de bureau exposée affiche les compteurs ;
+un scope illisible (requête en échec, `systemctl` absent, ou scope tué par le
+timeout de 5 s avant d'avoir imprimé) s'affiche `--` plutôt que `0`.
 
 ### 3.5 `gpu` — GPU
 
@@ -226,8 +234,8 @@ et leurs équivalents `desktopLoad*`). Elles ne font pas partie de Données
 | Ligne `Puissance` / `Power` dans la section `data` | `gpuPowerMw` | `x.x W` (une décimale), `gpuPowerMw / 1000` | `agx_stats` : champ `power_mw` (milliwatts) lu par `applyAgxStats` sur `/sys/class/drm/card*/device/agx_stats` | Ajoutée seulement si `showExtended` **et** `gpuKind === "agx"` **et** `gpuPowerMw > 0`. Pas de ligne puissance pour les GPU `sysfs`/`nvidia` sans cette mesure. Barre et bureau. |
 | Ligne `Température` / `Temperature` | `gpuTemperatureC` pour la carte primaire, `card.tempC` en multi-GPU | `x °C` arrondi | AGX : champs `agx_stats` `temperature_raw` / (`temperature_scale` × 64), retenus seulement dans `[0, 150]` °C, lus par `applyGpuAgx` ; les autres cartes gardent la voie hwmon `temp*_input / 1000` | Ajoutée seulement si `showExtended` **et** lecture > 0. L'AGX n'a pas de voie température hwmon ; barre et bureau. |
 | Titre de section | — | `data` / `données` | `Yassm.I18n.t("head.data")` | Une seule section regroupe les mesures GPU hors utilisation (puissance, température, VRAM, VRAM UMA, VRAM UMA max) dans un tableau à deux colonnes : les lignes consécutives sont appariées avec `spreadCells()` et une dernière ligne orpheline reste seule ; plus de titres consommation ou mémoire séparés. |
-| Ligne utilisation | `gpu` | — | L'utilisation est déjà portée par le graphe braille et la valeur de barre/titre | Le tooltip mono-GPU omet la ligne utilisation sur la barre comme sur le bureau. |
-| Section `proc` — usage et mémoire GPU par processus | `gpuProcessRows` (`{slot: [{name,pid,count,util,memKb}]}`, top 5 par carte) | Titre `Proc` ; tableau PID / Process (colonnes `Process`, `GPU`, `memory`), pourcentage à une décimale, mémoire `formatKib(memKb)` | `scripts/gpu-procs.py` : `/proc/<pid>/fdinfo/<fd>` DRM (`drm-engine-*`, `drm-total-cycles-*`, `drm-resident-*`, `drm-client-id`, `drm-pdev`), deltas de cycles contre `~/.local/state/yassm/gpu-procs-state.json`, plus `nvidia-smi pmon` pour NVIDIA associé par slot PCI | Affichée si `showExtended` et lignes présentes, après les lignes de chaque carte ; une table par carte. Collecteurs lancés seulement quand GPU étendu est survolé/exposé (chauffe 250 ms puis tick rapide). Barre et bureau. |
+| Ligne utilisation | `gpu` | `x.x %` ou `--` | L'utilisation est déjà portée par le graphe braille et la valeur de barre/titre | Le tooltip mono-GPU omet la ligne utilisation de la section `data` quand le graphe est dessiné ; quand le graphe est désactivé ou compte moins de deux échantillons, une ligne utilisation y figure en repli pour que l'infobulle ne soit jamais vide. |
+| Section `proc` — usage et mémoire GPU par processus | `gpuProcessRows` (`{slot: [{name,pid,uid,pids,count,util,memKb,starttimes}]}`, plafonné à `processLimit` : 1–30, 10 par défaut) | Titre `Proc` ; colonnes `Processus / GPU / mémoire` (clés i18n `row.process`, `title.gpu`, `gpu.memory`), plus `Utilis.` seulement quand au moins une ligne a un propriétaire ; pas de colonne PID et aucune action au clic. Nom du processus tronqué à 15 cellules, pourcentage à une décimale, mémoire `formatKib(memKb)` | `scripts/gpu-procs.py` : `/proc/<pid>/fdinfo/<fd>` DRM (`drm-engine-*`, `drm-total-cycles-*`, `drm-resident-*`, `drm-client-id`, `drm-pdev`), deltas de cycles contre `~/.local/state/yassm/gpu-procs-state.json`, plus `nvidia-smi pmon` pour NVIDIA associé par slot PCI ; le collecteur suit le gate runtime PM du GPU, donc une carte endormie n'a aucune ligne, une carte en refroidissement garde ses lignes précédentes, et `nvidia-smi pmon` ne tourne que pour les cartes autorisées par le gate, à l'intérieur de la fenêtre partagée de lecture | Affichée si `showExtended` et lignes présentes, après les lignes de chaque carte ; une table par carte. Collecteurs lancés seulement quand GPU étendu est survolé/exposé (chauffe 250 ms puis tick rapide). Barre et bureau. |
 
 **Non étendu :**
 
@@ -250,7 +258,7 @@ et leurs équivalents `desktopLoad*`). Elles ne font pas partie de Données
 | Ligne `Partagée` / `Shared` | `memorySharedKb` | Même format `formatKibAsGib` | `/proc/meminfo` : `Shmem:` (kB) | Affichée si `showExtended`, même placement que Tampon. |
 | Colonne `htop` sur la ligne `Utilisée` | `memoryTotalKb`, `memoryFreeKb`, `memoryCacheKb`, `memoryBuffersKb`, `memorySharedKb` | Deuxième valeur en GiB à droite de la ligne `Utilisée`, avec petite légende `htop` centrée au-dessus de la colonne | `htopUsedKb = max(0, total − free − cache − buffers + shared)` ; `memoryCacheKb = Cached + SReclaimable` ; `formatKibAsGib` | **Barre uniquement** : condition `showExtended && desktop !== true`. Le bureau étendu garde sa grille deux colonnes **sans** colonne htop. |
 | Section `pression` — RAM | `memoryPressure10/60/300`, `memoryPressureFull10/60/300` | Tableau large : colonnes `10s / 60s / 300s`, lignes `some` / `full`, valeurs `x.x%` (une décimale), chaque ligne étalée sur la largeur du bloc | `/proc/pressure/memory` lignes `some` et `full`, champs `avg10`, `avg60`, `avg300` | Affichée si `showExtended`. Barre et bureau. |
-| Ligne `noyau` / `kernel` du tableau `proc` | `kernelTotalKb` | `formatKib` (unité adaptative KiB/MiB/GiB/TiB selon la taille, arrondi `roundSize`), PID `0`, ligne en gras, dans le tableau `PID / Processus / RAM / Utilisateur` | `/proc/meminfo` : `max(0, Slab − SReclaimable) + KernelStack + PageTables + VmallocUsed + Percpu` (kB) ; `SReclaimable` est déjà dans Cache donc exclu | Affichée si `showExtended && kernelTotalKb > 0 && withProcesses` (barre seule). Le bureau n'a pas de tableau `proc`. |
+| Ligne `noyau` / `kernel` du tableau `proc` | `kernelTotalKb` | `formatKib` (unité adaptative KiB/MiB/GiB/TiB selon la taille, arrondi `roundSize`), PID `0`, ligne en gras, dans le tableau `PID / Processus / RAM / Utilisateur` | `/proc/meminfo` : `max(0, Slab − SReclaimable) + KernelStack + PageTables + VmallocUsed + Percpu` (kB) ; `SReclaimable` est déjà dans Cache donc exclu | Affichée si `showExtended && kernelTotalKb > 0 && withProcesses`, sur la barre et le bureau. |
 
 **Note `SWAP en RAM` (`swapInRam` / `desktopSwapInRam`) :** ce réglage
 indépendant ajoute sous le widget RAM les lignes Swap (`usage`, périphériques,
@@ -294,7 +302,7 @@ pour la RAM/Swap.
 | Section `disks` — tableau d'E/S par disque | `diskDeviceRows` (`name,read,write,busy`), `diskReadKib`, `diskWriteKib` | Titre `disk` ; colonnes `disk / R / W / Busy` ; une ligne par disque entier (débits `R`/`W`, `busy` entier %, ligne `Total` masquée s'il n'y a qu'un disque) | `/proc/diskstats` par disque entier + `scripts/disk-devices.sh` marque les périphériques factices (udev `UDISKS_IGNORE=1`/`SYSTEMD_READY=0`, sysfs `hidden=1`) qui sont omis | Affichée si `showExtended`, avant la table de pression et les montages. Barre et bureau. |
 | Section `e/s` / `io` — débits agrégés (conservés quand la table se replie) | `diskReadKib`, `diskWriteKib` | `R` + `formatRateField(diskReadKib)` et `W` atténué + `formatRateField(diskWriteKib)` ; champ fixe de 12 caractères, unités `KiB/s`, `MiB/s`, `GiB/s` (une décimale au-delà de 1 MiB/s) | `/proc/diskstats` : secteurs lus (`field 5`) et écrits (`field 9`), disques entiers filtrés par expression régulière, delta × 512 / 1024 / secondes écoulées → KiB/s | Alimente la table par disque et le graphe DISK ; les champs de débit à largeur réservée restent disponibles pour la ligne agrégée. Barre et bureau. |
 | Section `pression` — table PSI E/S | `ioPressure10/60/300`, `ioPressureFull10/60/300` | Tableau large : colonnes `10s / 60s / 300s`, lignes `some` / `full`, valeurs `x.x%` (une décimale) | `/proc/pressure/io` : lignes `some` et `full`, `avg10`, `avg60`, `avg300` | Affichée si `showExtended`, après les montages. Barre et bureau. |
-| Section `processus (user)` / `proc (user)` — E/S par processus | `diskProcesses[]` (`pid`, `name`, `read`, `write`, `uid`) | Le tableau reprend la grille PID / Processus / valeur / Utilisateur des tables CPU et RAM : une ligne par PID, nom tronqué à 15 cellules (`14 + …`), valeur `R` + `formatRateField(read / 1024)` + `W` + `formatRateField(write / 1024)` dans un champ fixe de 28 cellules, puis l’utilisateur ; si la liste est vide : `Aucune E/S` / `No I/O` en petit texte atténué avec largeur réservée | `scripts/disk-io.sh` lit `/proc/[0-9]*/io` (`read_bytes`, `write_bytes`), `/proc/[0-9]*/comm` et l’UID effectif de `/proc/[0-9]*/status` pour les processus lisibles de l’utilisateur courant ; `BarWidget.applyDiskIo` calcule les deltas entre deux relevés divisés par le temps (`elapsed >= 0.5 s`), conserve une ligne par PID avec son UID effectif, trie par `read + write` décroissant, garde les `maxProcesses` premiers (10 par défaut). Le premier relevé est une base, un second relevé est déclenché après 250 ms | Affichée si `showExtended` **et** `withProcesses` (barre seule : le bureau n’affiche pas la table des processus). Le processus est lancé au survol de l’infobulle DISK de barre quand l’étendu disque est actif, puis rafraîchi toutes les `refreshInterval` secondes (réglage Échantillonnage rapide, 1–5 s, défaut 1 s). |
+| Section `processus (user)` / `proc (user)` — E/S par processus | `diskProcesses[]` (`pid`, `name`, `read`, `write`, `uid`) | Le tableau reprend la grille PID / Processus / valeur / Utilisateur des tables CPU et RAM : une ligne par PID, nom tronqué à 15 cellules (`14 + …`), valeur `R` + `formatRateField(read / 1024)` + `W` + `formatRateField(write / 1024)` dans un champ fixe de 28 cellules, puis l’utilisateur ; si la liste est vide : `Aucune E/S` / `No I/O` en petit texte atténué avec largeur réservée | `scripts/disk-io.sh` lit `/proc/[0-9]*/io` (`read_bytes`, `write_bytes`), `/proc/[0-9]*/comm` et l’UID effectif de `/proc/[0-9]*/status` pour les processus lisibles de l’utilisateur courant ; `BarWidget.applyDiskIo` calcule les deltas entre deux relevés divisés par le temps (`elapsed >= 0.5 s`), conserve une ligne par PID avec son UID effectif, trie par `read + write` décroissant, garde les `maxProcesses` / `desktopMaxProcesses` premiers (10 par défaut). Le premier relevé est une base, un second relevé est déclenché après 250 ms | Affichée si `showExtended` **et** `withProcesses`, sur la barre et le bureau. Le processus est lancé au survol de l’infobulle DISK de barre ou à l’exposition d’une bulle DISK de bureau quand l’étendu disque est actif, puis rafraîchi toutes les `refreshInterval` secondes (réglage Échantillonnage rapide, 1–5 s, défaut 2 s). |
 
 **Non étendu :** le graphe de débit (`diskReadHistory`, `diskWriteHistory`,
 échelle log/linéaire et miroir/empilé réglables), l'usage par montage
@@ -314,7 +322,7 @@ processus est conditionné.
 | Ligne `Puissance` / `Power` (Wi-Fi) | `wifiLevel` | `NN dBm` (entier arrondi) si `wifiLevel < 0`, sinon `--` | `/proc/net/wireless` : niveau de l'interface active (3e champ après le `:`), avec repli sur le champ `signal` de `iw dev <iface> link` dans `wifi-freq.sh` | Affichée si `showExtended && metrics.activeWifi` (lien Wi-Fi porté par l'interface par défaut). Barre et bureau. |
 | Drapeau pays de la ligne WAN sur bureau | `wanCountry` via `WAN` / `wanIp` | Drapeau emoji avant l'adresse WAN ; sur bureau seul, il n'apparaît qu'en vue étendue (`wanPlain = wanEnabled && !(desktop && !showExtended) ? wanFlag : ""`) | `scripts/wan-lookup.sh` (ipinfo.io) seulement si `wanLookup` activé et widget demandeur ; cache 5 min | La ligne WAN elle-même est par défaut sur les deux surfaces ; seul le drapeau est ajouté par l'étendu sur bureau. |
 | Disposition de la table d'interface sur bureau | — | Vue étendue : une entrée par ligne, libellé au bord gauche, valeur au bord droit (table étalée à la largeur du bloc) ; vue par défaut : grille deux colonnes (LAN/WAN appariés, SSID/Bande appariés) | `netTooltip` branche `desktop && !showExtended` vs `desktop` étendu | Barre : une entrée par ligne dans les deux vues. |
-| Section `proc` — trafic TCP par processus | `networkProcRows` (`name,pid,uid,count,connections,rxKib,txKib`, top 8) | Titre `Proc` ; même grille PID / Processus / descendant / montant / Utilisateur que la table `proc (user)` de DISK ; `< 1 KiB/s` (espace fixe pour un débit non nul sous 1 Kio/s), `--` pour zéro ; nom tronqué à 15 cellules | `scripts/net-procs.py` : compteurs d'octets des sockets `ss -tineH` (`bytes_sent`/`bytes_received`) + inodes de sockets dans `/proc/<pid>/fd` ; les sockets illisibles retombent sur le libellé de cgroup et l'uid de `user-<uid>.slice` / `user@<uid>.service` ; QML transforme les relevés en Kio/s ; UDP/QUIC non attribué | Affichée si `showExtended` et lignes présentes, après les lignes d'interface ; collecteur lancé seulement quand NET étendu est survolé/exposé (chauffe 250 ms puis tick rapide). Barre et bureau. |
+| Section `proc` — trafic TCP par processus | `networkProcRows` (`name,pid,uid,count,connections,rxKib,txKib`, plafonné à `processLimit` : 1–30, 10 par défaut) | Titre `Proc` ; même grille PID / Processus / descendant / montant / Utilisateur que la table `proc (user)` de DISK ; `< 1 KiB/s` (espace fixe pour un débit non nul sous 1 Kio/s), `--` pour zéro ; nom tronqué à 15 cellules | `scripts/net-procs.py` : compteurs d'octets des sockets `ss -tineH` (`bytes_sent`/`bytes_received`) + inodes de sockets dans `/proc/<pid>/fd` ; les sockets illisibles retombent sur le libellé de cgroup et l'uid de `user-<uid>.slice` / `user@<uid>.service` ; QML transforme les relevés en Kio/s ; UDP/QUIC non attribué | Affichée si `showExtended` et lignes présentes, après les lignes d'interface ; collecteur lancé seulement quand NET étendu est survolé/exposé (chauffe 250 ms puis tick rapide). Barre et bureau. |
 
 **Non étendu (et écarts avec d'anciens résumés) :**
 
@@ -344,8 +352,16 @@ ajoutée par Données étendues, sur aucune des deux surfaces.
 
 **Rappel de ce que la source affiche par défaut (non étendu) :**
 
-- Graphe du capteur le plus chaud (`tempHistory`, échelle absolue 0–100 °C ou
-  pic de fenêtre selon `graphScale`).
+- Graphe du capteur le plus chaud (`tempHistory`, échelle absolue ou pic de
+  fenêtre selon `graphScale` ; l'historique conserve les lectures sous zéro
+  et au-dessus de 100 °C, bornées à -200..300 °C, et les trace plutôt que de
+  les écrêter à l'échelle). En mode signé, le cadre part de 0–100 °C : le
+  plancher descend à la dizaine sous la lecture la plus froide quand elle est
+  négative (`min(0, floor(min / 10) * 10)`), le haut absolu s'étend à la
+  dizaine suivante quand une lecture dépasse 100 °C
+  (`max(100, ceil(peak / 10) * 10)`), et le haut automatique vaut
+  `max(10, ceil(peak / 10) * 10)`, ou 0 pour un pic non positif puis relevé à
+  plancher + 10.
 - Liste des températures `temperatures[]` (`celsius`, `sensor`, `key`), triée
   du plus chaud au plus froid, après filtrage par capteurs masqués
   (`hiddenSensors`) et renommage (`sensorNames`), provenant de
@@ -467,14 +483,14 @@ Points à garder en tête lors d'une relecture de `README*` ou de commentaires :
    (TCP seulement), plus le drapeau pays WAN sur bureau étendu et la
    disposition bureau une ligne par entrée. Le WAN et son adresse restent par
    défaut (option `wanLookup` séparée).
-4. **GPU :** toutes les mesures GPU (utilisation, puissance, température,
-   VRAM, objets, pilote) tiennent dans une seule section `data` ; l'étendu
+4. **GPU :** toutes les mesures GPU (puissance, température, VRAM, VRAM UMA,
+   VRAM UMA max) tiennent dans une seule section `data` ; l'étendu
    ajoute `Power` et `Température` (quand exposées) et la table `proc` par
    carte (DRM `fdinfo`/`nvidia-smi pmon`).
 5. **RAM :** la colonne `htop` est **réservée à la barre** ; le bureau étendu
    affiche Tampon/Partagée et PSI mais pas de colonne htop. Les lignes noyau
-   CPU/RAM et la table E/S par processus sont aussi réservées à la barre
-   (`withProcesses`).
+   CPU/RAM et la table E/S par processus sont affichées sur les deux surfaces
+   (`withProcesses` vaut vrai pour la barre et le bureau).
 6. **CPU :** les fréquences par cœur ne sont dessinées qu'en mode d'affichage
    **Texte** ; le mode **Pulse** affiche les barres de cœur sans les MHz, même
    étendu activé.

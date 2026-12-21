@@ -8,7 +8,12 @@ labelled from their cgroup. UDP/QUIC carries no socket byte counters and is
 not attributed.
 
 Outputs one JSON array of socket rows:
-    inode, pid, uid, name, sent, recv, state, established, cgroup
+    inode, pid, uid, name, start, sent, recv, established
+`start` is the start time of the owning process (field 22 of
+/proc/<pid>/stat, in clock ticks since boot, including "0"). Together with
+`pid` it names one process run, so a signal never reaches a process that
+reused the PID; it is "" for a row without a process or when it could not
+be read.
 """
 
 import json
@@ -76,11 +81,54 @@ def proc_root():
 
 def read_comm(pid):
     try:
-        with open(os.path.join(proc_root(), str(pid), "comm"), "r", encoding="utf-8", errors="replace") as handle:
-            name = handle.read().strip()
+        with open(os.path.join(proc_root(), str(pid), "comm"), "r", encoding="utf-8", errors="replace", newline="") as handle:
+            # /proc/<pid>/comm ends with the line terminator, not part of the
+            # name: drop that one newline, then flatten the name like the
+            # other collectors (no trimming of the name itself). newline=""
+            # keeps a lone CR as CR; universal newlines would turn it into the
+            # terminator and drop it.
+            name = handle.read()
+
+            if name.endswith("\n"):
+                name = name[:-1]
+
+            name = name.replace("\t", " ").replace("\r", " ").replace("\n", " ")
             return name[:512] if name else f"pid {pid}"
     except OSError:
         return f"pid {pid}"
+
+
+def read_starttime(pid):
+    """Return field 22 of /proc/<pid>/stat, "" when it cannot be read.
+
+    Like pid-action.py, the fields are counted after the last ")": the name
+    sits between the first "(" and the last ")" and may hold spaces and ")".
+    """
+    try:
+        with open(os.path.join(proc_root(), str(pid), "stat"), "r", encoding="utf-8", errors="replace") as handle:
+            data = handle.read(8192)
+    except OSError:
+        return ""
+
+    close = data.rfind(")")
+    opening = data.find("(")
+
+    if opening < 0 or close <= opening:
+        return ""
+
+    fields = data[close + 1:].split()
+
+    if len(fields) <= 19:
+        return ""
+
+    start = fields[19]
+
+    # Reported as read, including "0": PID 1 and kernel threads start at
+    # tick 0, which is a legitimate identity alongside the PID.
+    if not start.isascii() or not start.isdigit():
+        return ""
+
+    return start
 
 
 def parse_ss(text):
@@ -175,6 +223,7 @@ def socket_owners(inodes):
                 pids.append(int(entry.name))
     pids.sort()
     budget = FD_BUDGET
+    starts = {}
 
     for pid in pids:
         if budget <= 0:
@@ -203,7 +252,10 @@ def socket_owners(inodes):
                     uid = os.stat(os.path.join(proc, str(pid))).st_uid
                 except OSError:
                     uid = -1
-                owners[inode] = (pid, uid, read_comm(pid))
+                if pid not in starts:
+                    # Once per owning process, however many sockets it holds.
+                    starts[pid] = read_starttime(pid)
+                owners[inode] = (pid, uid, read_comm(pid), starts[pid])
         if len(owners) == len(wanted):
             break
     return owners
@@ -294,18 +346,19 @@ def main():
     for socket in sockets:
         owner = owners.get(socket["inode"])
         if owner is not None:
-            pid, uid, name = owner
+            pid, uid, name, start = owner
         else:
             uid = socket["uid"]
             if uid < 0:
                 uid = uid_from_cgroup(socket["cgroup"])
-            pid, name = 0, cgroup_label(socket["cgroup"])
+            pid, name, start = 0, cgroup_label(socket["cgroup"]), ""
         rows.append(
             {
                 "inode": socket["inode"],
                 "pid": pid,
                 "uid": uid,
                 "name": name,
+                "start": start,
                 "sent": socket["sent"],
                 "recv": socket["recv"],
                 "established": socket["established"],

@@ -1,7 +1,6 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
-import qs.Ui
 
 // Small pill button for the theme headers: a rounded accent wash, a thin
 // accent border and a compact bold label. It reads as a button next to the

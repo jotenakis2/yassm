@@ -7,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import Quickshell.Networking
 import "Graph.js" as Graph
+import "Sanitize.js" as Sanitize
 
 // One sampler for the whole shell. Every bar widget instance reads this
 // singleton, so multi-monitor setups don't duplicate /proc reads or findmnt
@@ -166,6 +167,10 @@ Singleton {
     property var gpuProcUsers: []
     readonly property bool gpuProcEnabled: gpuProcUsers.length > 0
     property var gpuProcessRows: ({})
+    // Live runtime-PM gate inputs per card, keyed by the card's sysfs path.
+    // A card missing from this map is unknown to the gate (treated as in
+    // cooldown by gpu-procs.py).
+    property var gpuGateInputs: ({})
     // User-facing cap ("Processes shown"), bound from the bar widget's
     // maxProcesses setting. Both NET and GPU extended process tables follow
     // it instead of fixed row limits.
@@ -250,8 +255,8 @@ Singleton {
     property var systemdStatsUsers: []
     readonly property bool systemdStatsEnabled: systemdStatsUsers.length > 0
     property var systemdStats: ({
-        system: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 },
-        user: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 }
+        system: { serviceActive: -1, serviceRunning: -1, timerActive: -1, timerRunning: -1 },
+        user: { serviceActive: -1, serviceRunning: -1, timerActive: -1, timerRunning: -1 }
     })
     property var networkProcRows: []
     property var networkProcPrevious: ({})
@@ -440,6 +445,8 @@ Singleton {
             procNetRoute.reload();
             procNetIpv6Route.reload();
         }
+
+        metrics.ensureNetSessionLoaded();
     }
 
     function setBatteryUser(widget, enabled) {
@@ -505,7 +512,7 @@ Singleton {
 
         if (enabled && !wasEnabled) {
             metrics.gpuProcessRows = ({});
-            gpuProcProcess.running = true;
+            metrics.launchGpuProc();
             gpuProcWarmup.restart();
         } else if (!metrics.gpuProcEnabled) {
             metrics.gpuProcessRows = ({});
@@ -591,15 +598,18 @@ Singleton {
 
     function applySystemdStats(content) {
         const lines = metrics.boundedLines(content, 65536, 8, 256);
+        const unknown = function () {
+            return { serviceActive: -1, serviceRunning: -1, timerActive: -1, timerRunning: -1 };
+        };
+        const next = {
+            system: unknown(),
+            user: unknown()
+        };
 
         if (!lines) {
+            metrics.systemdStats = next;
             return;
         }
-
-        const next = {
-            system: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 },
-            user: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 }
-        };
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].trim().split("\t");
@@ -611,7 +621,9 @@ Singleton {
             const values = fields.slice(1, 5).map(function (value) {
                 const number = Number(value);
 
-                return Number.isFinite(number) && number >= 0 ? Math.round(number) : 0;
+                // A -1 line (or any unreadable count) is unknown, never zero
+                // and never carried over from a previous reading.
+                return Number.isFinite(number) && number >= 0 ? Math.round(number) : -1;
             });
 
             next[fields[0]] = {
@@ -625,23 +637,25 @@ Singleton {
         metrics.systemdStats = next;
     }
 
+    function ensureNetSessionLoaded() {
+        if (metrics.networkEnabled && !metrics.netSessionLoaded && !netSessionProcess.running) {
+            netSessionProcess.running = true;
+        }
+    }
+
     function setNetSessionUser(widget, enabled) {
         const wasEnabled = metrics.netSessionEnabled;
         const remaining = withUser(metrics.netSessionUsers, widget, false);
 
-        // Flush the session file when the last NET consumer goes away; while
-        // none is active the 60 s write timer stays stopped.
+        // Flush the session file when the last NET consumer goes away; force
+        // the write because network collection may already be disabled. The
+        // periodic write timer keeps running while network collection is on.
         if (wasEnabled && !enabled && remaining.length === 0) {
-            metrics.saveNetSession();
+            metrics.saveNetSession(true);
         }
 
         metrics.netSessionUsers = withUser(metrics.netSessionUsers, widget, enabled);
-
-        // The saved session totals are only read when a NET tooltip or
-        // exposed desktop NET bubble first consumes them.
-        if (metrics.netSessionEnabled && !metrics.netSessionLoaded && !netSessionProcess.running) {
-            netSessionProcess.running = true;
-        }
+        metrics.ensureNetSessionLoaded();
     }
 
     function setWifiDetailUser(widget, enabled) {
@@ -671,9 +685,16 @@ Singleton {
     property real netSessionSavedRxKb: 0
     property real netSessionSavedTxKb: 0
     property bool netSessionLoaded: false
+    // Set once the persisted baseline has been applied: a repeated load must
+    // not add the same totals again.
+    property bool netSessionBaselineApplied: false
     readonly property string netSessionScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/net-session.sh").toString().replace("file://", ""))
 
     function applyNetSession(content) {
+        if (metrics.netSessionBaselineApplied) {
+            return;
+        }
+
         const fields = String(content || "").trim().split(/\s+/);
 
         if (fields.length < 2 || fields[0] === "") {
@@ -684,16 +705,19 @@ Singleton {
         const tx = Number(fields[1]);
 
         if (Number.isFinite(rx) && Number.isFinite(tx) && rx >= 0 && tx >= 0) {
-            metrics.networkRxSessionKb = rx;
-            metrics.networkTxSessionKb = tx;
+            // Deltas may already have been credited while the file was being
+            // read: add the saved baseline instead of replacing them.
+            metrics.networkRxSessionKb += rx;
+            metrics.networkTxSessionKb += tx;
             metrics.netSessionSavedRxKb = rx;
             metrics.netSessionSavedTxKb = tx;
+            metrics.netSessionBaselineApplied = true;
             metrics.netSessionLoaded = true;
         }
     }
 
-    function saveNetSession() {
-        if (!metrics.netSessionLoaded || !metrics.netSessionEnabled) {
+    function saveNetSession(force) {
+        if (!metrics.netSessionLoaded || (!metrics.networkEnabled && force !== true)) {
             return;
         }
 
@@ -1352,10 +1376,19 @@ Singleton {
             return;
         }
 
-        const limit = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Number(cap) : 100;
+        let minimum = 0;
+        let limit = Number.isFinite(Number(cap)) && Number(cap) > 0 ? Number(cap) : 100;
+
+        // The graph restore keeps -200..300 °C, the range applyTemperatures
+        // accepts (down to but not including -200 °C).
+        if (name === "tempHistory") {
+            minimum = -200;
+            limit = 300;
+        }
+
         const history = (metrics[name] || []).slice();
 
-        history.push(Math.max(0, Math.min(limit, entry)));
+        history.push(Math.max(minimum, Math.min(limit, entry)));
 
         while (history.length > metrics.historyLength) {
             history.shift();
@@ -1412,24 +1445,31 @@ Singleton {
     // sleeps. A 500 ms shared read window opens, then the card is left alone
     // for autosuspend_delay_ms + 1 s. NVIDIA asleep cards are never queried.
     function gpuGate(kind, driver, controlAuto, status, delayMs, openedAt, now) {
-        if (kind === "nvidia") {
-            if (status === "suspended" || status === "suspending") {
-                return { allowed: false, reopen: false, asleep: true };
-            }
+        const runtimePm = kind === "nvidia" || (kind === "sysfs" && driver === "amdgpu");
 
-            if (!controlAuto) {
-                return { allowed: true, reopen: false, asleep: false };
-            }
-        } else if (kind === "sysfs" && driver === "amdgpu") {
-            if (controlAuto && (status === "suspended" || status === "suspending")) {
-                return { allowed: false, reopen: false, asleep: true };
-            }
-
-            if (!controlAuto || status !== "active") {
-                return { allowed: true, reopen: false, asleep: false };
-            }
-        } else {
+        if (!runtimePm) {
             return { allowed: true, reopen: false, asleep: false };
+        }
+
+        // A sleeping card is never read, even with control=on: reading it
+        // would wake it. "unsupported" means the card has no runtime PM and
+        // must not be gated.
+        if (status === "suspended" || status === "suspending") {
+            return { allowed: false, reopen: false, asleep: true };
+        }
+
+        if (status === "unsupported") {
+            return { allowed: true, reopen: false, asleep: false };
+        }
+
+        if (!controlAuto) {
+            return { allowed: true, reopen: false, asleep: false };
+        }
+
+        // A resuming (or unknown) card is not awake yet: wait without
+        // clearing its previous readings.
+        if (status !== "active") {
+            return { allowed: false, reopen: false, asleep: false };
         }
 
         const delay = Math.max(0, Number(delayMs) || 0);
@@ -1447,6 +1487,84 @@ Singleton {
         }
 
         return { allowed: true, reopen: true, asleep: false };
+    }
+
+    // Keep the published gate inputs for one card. Cards with no entry are
+    // unknown to the gate and gpu-procs.py fails closed on them.
+    function publishGpuGate(path, input) {
+        const key = String(path || "");
+
+        if (key === "" || !input || typeof input !== "object") {
+            return;
+        }
+
+        const delay = Number(input.delayMs);
+        const opened = Number(input.openedAt);
+        const next = Object.assign({}, metrics.gpuGateInputs || {});
+
+        next[key] = {
+            kind: String(input.kind || "none"),
+            driver: String(input.driver || ""),
+            controlAuto: input.controlAuto === true,
+            status: String(input.status || ""),
+            delayMs: Number.isFinite(delay) && delay >= 0 ? delay : 5000,
+            openedAt: Number.isFinite(opened) && opened > 0 ? opened : 0
+        };
+        metrics.gpuGateInputs = next;
+    }
+
+    // Drop a card whose gate inputs failed or timed out: it then falls back
+    // to cooldown in gpuProcGate() until the next complete request.
+    function removeGpuGate(path) {
+        const key = String(path || "");
+        const current = metrics.gpuGateInputs || {};
+
+        if (key === "" || !Object.prototype.hasOwnProperty.call(current, key)) {
+            return;
+        }
+
+        const next = Object.assign({}, current);
+
+        delete next[key];
+        metrics.gpuGateInputs = next;
+    }
+
+    // Contract C1: evaluate the gate now, at every launch of the collector.
+    // An allowed card carries the timestamp, an asleep card is reported, a
+    // card in cooldown is left out of the object.
+    function gpuProcGate(now) {
+        const inputs = metrics.gpuGateInputs || {};
+        const at = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+        const gate = {};
+
+        for (const path in inputs) {
+            const input = inputs[path];
+
+            if (!input || typeof input !== "object") {
+                continue;
+            }
+
+            const decision = metrics.gpuGate(input.kind, input.driver, input.controlAuto, input.status, input.delayMs, input.openedAt, at);
+
+            // A cooldown that has elapsed only means the card may open a new
+            // window; it must not grant one before finishRead() records it.
+            if (decision.allowed && !decision.reopen) {
+                gate[path] = { a: 1, at: at };
+            } else if (decision.asleep) {
+                gate[path] = { s: 1 };
+            }
+        }
+
+        return gate;
+    }
+
+    function launchGpuProc() {
+        if (!metrics.gpuProcEnabled || gpuProcProcess.running) {
+            return;
+        }
+
+        gpuProcProcess.command = ["timeout", "5", "/usr/bin/python3", "-I", metrics.gpuProcScriptPath, String(metrics.fastIntervalMs), String(metrics.processLimit), JSON.stringify(metrics.gpuProcGate(Date.now()))];
+        gpuProcProcess.running = true;
     }
 
     function commitGpuState(id, patch) {
@@ -1561,6 +1679,24 @@ Singleton {
             }];
         }
 
+        const previousDescriptors = Array.isArray(metrics.gpuDescriptors) ? metrics.gpuDescriptors : [];
+        const previousById = Object.create(null);
+        const previousBySlot = Object.create(null);
+
+        for (let i = 0; i < previousDescriptors.length; i++) {
+            const before = previousDescriptors[i];
+
+            if (!before || typeof before !== "object") {
+                continue;
+            }
+
+            previousById[String(before.id || "")] = before;
+
+            if (String(before.slot || "") !== "") {
+                previousBySlot[String(before.slot)] = before;
+            }
+        }
+
         const descriptors = [];
         const seen = Object.create(null);
 
@@ -1585,12 +1721,39 @@ Singleton {
 
             const kind = card.kind === "sysfs" || card.kind === "agx" || card.kind === "nvidia" ? card.kind : "none";
             const totalBytes = Number(card.vramTotalBytes);
+            const slot = String(card.slot || "");
+            let vramTotalKb = Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes / 1024 : 0;
+
+            if (vramTotalKb <= 0) {
+                // A suspended card skips the VRAM read; keep the last known
+                // total of the same card so the topology looks unchanged.
+                // Match by slot when there is one; a card without a slot is
+                // matched by id only against another slotless descriptor, so
+                // a removed card's total never lands on a new card.
+                let before = null;
+
+                if (slot !== "") {
+                    before = previousBySlot[slot] || null;
+                } else {
+                    const candidate = previousById[id];
+
+                    if (candidate && String(candidate.slot || "") === "") {
+                        before = candidate;
+                    }
+                }
+
+                const kept = before ? Number(before.vramTotalKb) : 0;
+
+                if (Number.isFinite(kept) && kept > 0) {
+                    vramTotalKb = kept;
+                }
+            }
 
             descriptors.push({
                 id: id,
                 card: String(card.card || ""),
                 driver: String(card.driver || ""),
-                slot: String(card.slot || ""),
+                slot: slot,
                 name: String(card.name || card.driver || id || "GPU").slice(0, 64),
                 kind: kind,
                 path: String(card.path || ""),
@@ -1598,7 +1761,7 @@ Singleton {
                 memory: String(card.memory || ""),
                 vramUsed: String(card.vramUsed || ""),
                 vramTotal: String(card.vramTotal || ""),
-                vramTotalKb: Number.isFinite(totalBytes) && totalBytes > 0 ? totalBytes / 1024 : 0,
+                vramTotalKb: vramTotalKb,
                 temperature: String(card.temperature || ""),
                 power: String(card.power || ""),
                 sysfs: String(card.sysfs || "")
@@ -1618,6 +1781,9 @@ Singleton {
         }
 
         metrics.gpuDescriptorSignature = signature;
+        // A removed card must never keep a published gate entry that could
+        // still allow the collector to touch it.
+        metrics.gpuGateInputs = ({});
 
         let primary = null;
 
@@ -2093,7 +2259,7 @@ Singleton {
         const pairs = [
             ["cpu", "cpuHistory", 0, 100], ["memory", "memoryHistory", 0, 100], ["load", "loadHistory", 0, 1000],
             ["diskRead", "diskReadHistory", 0, 1e12], ["diskWrite", "diskWriteHistory", 0, 1e12],
-            ["netRx", "netRxHistory", 0, 1e12], ["netTx", "netTxHistory", 0, 1e12], ["temp", "tempHistory", -100, 300],
+            ["netRx", "netRxHistory", 0, 1e12], ["netTx", "netTxHistory", 0, 1e12], ["temp", "tempHistory", -200, 300],
             ["powerOut", "powerOutHistory", 0, 1e6], ["powerIn", "powerInHistory", 0, 1e6],
             ["systemPower", "systemPowerHistory", 0, 1e6], ["swap", "swapHistory", 0, 100]
         ];
@@ -2440,7 +2606,12 @@ Singleton {
                 return;
             }
 
-            const name = fields[0].replace(/\\040/g, " ").replace(/\\011/g, "\t").replace(/\\134/g, "\\").replace(/\\012/g, "\n");
+            // Keep the device name on one line and drop every control or
+            // tooltip marker it could carry.
+            const name = Sanitize.clean(fields[0]
+                .replace(/\\(040|011|012|134)/g, function (match, code) {
+                    return code === "134" ? "\\" : " ";
+                }));
             const sizeKb = Number(fields[2]);
             const usedKb = Number(fields[3]);
 
@@ -2766,10 +2937,8 @@ Singleton {
             // Session totals are strictly incremental and start from the
             // persisted file; never compare them with the boot-wide interface
             // counters, which have a different origin.
-            if (metrics.netSessionLoaded) {
-                metrics.networkRxSessionKb += rxDelta;
-                metrics.networkTxSessionKb += txDelta;
-            }
+            metrics.networkRxSessionKb += rxDelta;
+            metrics.networkTxSessionKb += txDelta;
 
             metrics.pushRateHistory("netRxHistory", metrics.networkRxKib);
             metrics.pushRateHistory("netTxHistory", metrics.networkTxKib);
@@ -2780,7 +2949,7 @@ Singleton {
             // A short outage (>30 s) is not a drop to zero: the interface
             // counters are cumulative, so the traffic since the last sample
             // can still be credited to the session when they did not rewind.
-            if (previous && metrics.netSessionLoaded && previous.iface === iface && rx >= previous.rx && tx >= previous.tx) {
+            if (previous && previous.iface === iface && rx >= previous.rx && tx >= previous.tx) {
                 metrics.networkRxSessionKb += (rx - previous.rx) / 1024;
                 metrics.networkTxSessionKb += (tx - previous.tx) / 1024;
             }
@@ -3297,6 +3466,28 @@ Singleton {
         metrics.diskIoPreviousTime = now;
     }
 
+    function validStarttime(value) {
+        return typeof value === "string" && /^(0|[1-9][0-9]*)$/.test(value) ? value : "";
+    }
+
+    function validStarttimes(value) {
+        const starts = {};
+
+        if (!value || typeof value !== "object" || Array.isArray(value)) {
+            return starts;
+        }
+
+        for (const key in value) {
+            if (!Object.prototype.hasOwnProperty.call(value, key) || !/^[1-9][0-9]*$/.test(String(key))) {
+                continue;
+            }
+
+            starts[String(key)] = validStarttime(value[key]);
+        }
+
+        return starts;
+    }
+
     function applyNetworkProcs(content) {
         const text = String(content || "");
 
@@ -3349,6 +3540,7 @@ Singleton {
             const uid = Number.isInteger(uidValue) && uidValue >= 0 ? uidValue : -1;
             const pidValue = Number(row.pid);
             const pid = Number.isInteger(pidValue) && pidValue > 0 ? pidValue : 0;
+            const starttime = pid > 0 ? validStarttime(row.start) : "";
 
             current[inode] = { sent: sent, recv: recv };
             // Same process name under another user stays a separate row so
@@ -3362,7 +3554,8 @@ Singleton {
                 connections: 0,
                 rx: 0,
                 tx: 0,
-                pids: []
+                pids: [],
+                starttimes: {}
             };
 
             if (group.pid <= 0 && pid > 0) {
@@ -3371,6 +3564,14 @@ Singleton {
 
             if (pid > 0 && group.pids.indexOf(pid) < 0) {
                 group.pids.push(pid);
+            }
+
+            if (pid > 0) {
+                const pidKey = String(pid);
+
+                if (group.starttimes[pidKey] === undefined || (group.starttimes[pidKey] === "" && starttime !== "")) {
+                    group.starttimes[pidKey] = starttime;
+                }
             }
 
             group.count += 1;
@@ -3424,6 +3625,14 @@ Singleton {
 
         metrics.networkProcRows = list.slice(0, limit).map(function (group) {
             const multi = group.pids.length > 1;
+            const pids = group.pids.slice(0, 64);
+            const starts = {};
+
+            for (let i = 0; i < pids.length; i++) {
+                const pidKey = String(pids[i]);
+
+                starts[pidKey] = group.starttimes[pidKey] || "";
+            }
 
             return {
                 name: group.name,
@@ -3431,7 +3640,9 @@ Singleton {
                 uid: group.uid,
                 multi: multi,
                 multiCount: group.pids.length,
-                pids: group.pids.slice(0, 64),
+                pids: pids,
+                starttime: group.pid > 0 ? (starts[String(group.pid)] || "") : "",
+                starttimes: starts,
                 count: group.count,
                 connections: group.connections,
                 rxKib: group.rx,
@@ -3457,7 +3668,12 @@ Singleton {
             return;
         }
 
-        if (!data || typeof data !== "object" || !data.slots || typeof data.slots !== "object") {
+        if (!data || typeof data !== "object" || !data.slots || typeof data.slots !== "object" || Array.isArray(data.slots)) {
+            metrics.gpuProcessRows = ({});
+            return;
+        }
+
+        if (data.held !== undefined && (!data.held || typeof data.held !== "object" || Array.isArray(data.held))) {
             metrics.gpuProcessRows = ({});
             return;
         }
@@ -3509,6 +3725,17 @@ Singleton {
                     pids.push(pid);
                 }
 
+                const sourceStarts = validStarttimes(row.starttimes);
+                const starts = {};
+
+                for (let j = 0; j < pids.length; j++) {
+                    const pidKey = String(pids[j]);
+
+                    starts[pidKey] = sourceStarts[pidKey] || "";
+                }
+
+                const rowPid = pid > 0 ? pid : (pids.length === 1 ? pids[0] : 0);
+
                 clean.push({
                     name: name,
                     pid: pid,
@@ -3516,7 +3743,9 @@ Singleton {
                     count: Number.isInteger(Number(row.count)) ? Number(row.count) : 1,
                     util: util,
                     memKb: memKb,
-                    pids: pids
+                    pids: pids,
+                    starttime: rowPid > 0 ? (sourceStarts[String(rowPid)] || "") : "",
+                    starttimes: starts
                 });
             }
 
@@ -3525,7 +3754,42 @@ Singleton {
             slots[String(slot)] = clean.slice(0, limit);
         }
 
-        metrics.gpuProcessRows = slots;
+        // Contract C1: a fresh slot replaces its rows, an asleep card clears
+        // them, a cooled-down card keeps its previous rows and a slot in
+        // neither list is dropped.
+        const previous = metrics.gpuProcessRows && typeof metrics.gpuProcessRows === "object" && !Array.isArray(metrics.gpuProcessRows)
+            ? metrics.gpuProcessRows : {};
+        const held = data.held || {};
+        const next = Object.create(null);
+
+        for (const slot in slots) {
+            next[slot] = slots[slot];
+        }
+
+        for (const slot in previous) {
+            if (Object.prototype.hasOwnProperty.call(slots, slot)) {
+                continue;
+            }
+
+            if (held[slot] === "cooldown") {
+                next[slot] = previous[slot];
+            } else if (held[slot] === "asleep") {
+                next[slot] = [];
+            }
+        }
+
+        for (const slot in held) {
+            if (Object.prototype.hasOwnProperty.call(slots, slot)
+                || Object.prototype.hasOwnProperty.call(previous, slot)) {
+                continue;
+            }
+
+            if (held[slot] === "asleep") {
+                next[slot] = [];
+            }
+        }
+
+        metrics.gpuProcessRows = next;
     }
 
     function applyPressure(content) {
@@ -3770,9 +4034,7 @@ Singleton {
                     freq = value;
                 }
             } else if (line.startsWith("ssid ")) {
-                ssid = line.slice(5).trim()
-                    .replace(/[\u0000-\u001F\u007F-\u009F\uE000-\uE00F\u202A-\u202E\u2066-\u2069]/g, " ")
-                    .slice(0, 128);
+                ssid = Sanitize.clean(line.slice(5).trim()).slice(0, 128);
             } else if (line.startsWith("signal ")) {
                 const value = Number(line.slice(7).trim());
 
@@ -4169,8 +4431,7 @@ Singleton {
             if (Object.prototype.hasOwnProperty.call(nameKeys, fields[0])) {
                 // A package name is shown as text: drop the control characters
                 // that would otherwise be read as tooltip type markers.
-                const clean = String(fields[1] || "")
-                    .replace(/[\u0000-\u001F\u007F-\u009F\uE000-\uE00F\u202A-\u202E\u2066-\u2069]/g, " ")
+                const clean = Sanitize.clean(String(fields[1] || ""))
                     .trim()
                     .slice(0, 120);
                 const list = names[nameKeys[fields[0]]];
@@ -4840,11 +5101,13 @@ Singleton {
     }
 
     Timer {
-        // A minute of traffic at most is lost when the shell restarts; the
-        // write is skipped while the totals did not move and the timer only
-        // runs while a NET tooltip or exposed desktop NET bubble consumes it.
+        // The timer runs whenever network collection is enabled and the saved
+        // baseline has loaded, even with no NET tooltip open: deltas keep
+        // accumulating from that moment. The write is skipped while the
+        // totals did not move; at most a minute of traffic is lost when the
+        // shell restarts.
         interval: 60000
-        running: metrics.networkEnabled && metrics.netSessionEnabled
+        running: metrics.networkEnabled && metrics.netSessionLoaded
         repeat: true
         onTriggered: metrics.saveNetSession()
     }
@@ -5345,7 +5608,7 @@ Singleton {
         repeat: false
         onTriggered: {
             if (metrics.gpuProcEnabled && !gpuProcProcess.running) {
-                gpuProcProcess.running = true;
+                metrics.launchGpuProc();
             }
         }
     }
@@ -5357,7 +5620,7 @@ Singleton {
         triggeredOnStart: true
         onTriggered: {
             if (!gpuProcProcess.running) {
-                gpuProcProcess.running = true;
+                metrics.launchGpuProc();
             }
         }
     }
@@ -5405,6 +5668,10 @@ Singleton {
             property string gateStatus: ""
             property real gateDelayMs: 5000
             property real readOpenedAt: 0
+            // Answers for the current gate request: 1 control, 2
+            // runtime_status, 4 autosuspend_delay_ms.
+            property int gateAnswered: 0
+            property bool gateFailed: false
             property bool pendingMain: false
             property bool pendingDetails: false
             property int gatePending: 0
@@ -5418,7 +5685,16 @@ Singleton {
                     pendingDetails = true;
                 }
 
+                // Coalesce a request that arrives while a gate load is in
+                // flight: restarting it would leave the old FileView answers
+                // racing the new request's handlers.
+                if (gatePending > 0) {
+                    return;
+                }
+
                 if ((cardKind === "sysfs" || cardKind === "nvidia") && sysfsPath !== "") {
+                    gateAnswered = 0;
+                    gateFailed = false;
                     gatePending = 3;
                     gateDecision.restart();
                     gateControlFile.reload();
@@ -5430,17 +5706,53 @@ Singleton {
                 finishRead();
             }
 
-            function gateSettled() {
-                if (gatePending <= 0) {
+            function publishGate() {
+                if (gateAnswered !== 7 || gateFailed) {
+                    metrics.removeGpuGate(sysfsPath);
                     return;
                 }
 
-                gatePending -= 1;
+                metrics.publishGpuGate(sysfsPath, {
+                    kind: cardKind,
+                    driver: cardDriver,
+                    controlAuto: gateAuto,
+                    status: gateStatus,
+                    delayMs: gateDelayMs,
+                    openedAt: readOpenedAt
+                });
+            }
 
-                if (gatePending === 0) {
-                    gateDecision.stop();
-                    finishRead();
+            function gateSettled(bit, ok) {
+                if ((gateAnswered & bit) !== 0) {
+                    // A duplicate failed answer must still fail the request:
+                    // an overlapping load can deliver a stale success first.
+                    if (!ok) {
+                        gateFailed = true;
+                    }
+
+                    return;
                 }
+
+                gateAnswered = gateAnswered | bit;
+
+                if (!ok) {
+                    gateFailed = true;
+                }
+
+                if (gatePending > 0) {
+                    gatePending -= 1;
+
+                    if (gatePending === 0) {
+                        gateDecision.stop();
+                        finishRead();
+                    }
+
+                    return;
+                }
+
+                // Initial preload before any request: refresh the published
+                // gate inputs, no request to finish yet.
+                publishGate();
             }
 
             function finishRead() {
@@ -5451,6 +5763,18 @@ Singleton {
                 let asleep = false;
 
                 if ((cardKind === "sysfs" || cardKind === "nvidia") && sysfsPath !== "") {
+                    if (gateAnswered !== 7 || gateFailed) {
+                        // The gate inputs are incomplete or failed to load:
+                        // fail closed and keep the previous readings instead
+                        // of trusting default properties.
+                        metrics.removeGpuGate(sysfsPath);
+                        pendingMain = false;
+                        pendingDetails = false;
+                        return;
+                    }
+
+                    publishGate();
+
                     const decision = metrics.gpuGate(cardKind, cardDriver, gateAuto, gateStatus, gateDelayMs, readOpenedAt, now);
 
                     allowed = decision.allowed;
@@ -5471,6 +5795,11 @@ Singleton {
 
                 if (reopen) {
                     readOpenedAt = now;
+                    publishGate();
+
+                    if (metrics.gpuProcEnabled && !gpuProcProcess.running) {
+                        metrics.launchGpuProc();
+                    }
                 }
 
                 if (pendingMain) {
@@ -5540,11 +5869,10 @@ Singleton {
                 printErrors: false
                 onLoaded: {
                     gpuCardDelegate.gateAuto = String(text()).trim() === "auto";
-                    gpuCardDelegate.gateSettled();
+                    gpuCardDelegate.gateSettled(1, true);
                 }
                 onLoadFailed: {
-                    gpuCardDelegate.gateAuto = false;
-                    gpuCardDelegate.gateSettled();
+                    gpuCardDelegate.gateSettled(1, false);
                 }
             }
 
@@ -5554,11 +5882,10 @@ Singleton {
                 printErrors: false
                 onLoaded: {
                     gpuCardDelegate.gateStatus = String(text()).trim();
-                    gpuCardDelegate.gateSettled();
+                    gpuCardDelegate.gateSettled(2, true);
                 }
                 onLoadFailed: {
-                    gpuCardDelegate.gateStatus = "";
-                    gpuCardDelegate.gateSettled();
+                    gpuCardDelegate.gateSettled(2, false);
                 }
             }
 
@@ -5569,23 +5896,30 @@ Singleton {
                 onLoaded: {
                     const value = Number(String(text()).trim());
                     gpuCardDelegate.gateDelayMs = Number.isFinite(value) && value >= 0 ? value : 5000;
-                    gpuCardDelegate.gateSettled();
+                    gpuCardDelegate.gateSettled(4, true);
                 }
                 onLoadFailed: {
-                    gpuCardDelegate.gateDelayMs = 5000;
-                    gpuCardDelegate.gateSettled();
+                    gpuCardDelegate.gateSettled(4, false);
                 }
             }
 
             // Fallback only: normally the three load handlers above call
-            // finishRead() as soon as all gate files have answered.
+            // finishRead() as soon as all gate files have answered. On timeout
+            // drop the pending request and fail closed without evaluating the
+            // gate on stale or default inputs.
             Timer {
                 id: gateDecision
                 interval: 500
                 repeat: false
                 onTriggered: {
                     if (gpuCardDelegate.gatePending > 0) {
-                        gpuCardDelegate.finishRead();
+                        gpuCardDelegate.gatePending = 0;
+                        // Late answers for the dropped request must not
+                        // complete it and publish a card after the timeout.
+                        gpuCardDelegate.gateFailed = true;
+                        gpuCardDelegate.pendingMain = false;
+                        gpuCardDelegate.pendingDetails = false;
+                        gpuCardDelegate.publishGate();
                     }
                 }
             }

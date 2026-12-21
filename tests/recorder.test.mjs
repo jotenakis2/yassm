@@ -95,7 +95,19 @@ function extractFunction(name) {
     throw new Error(`cannot close ${name}`);
 }
 
-const context = vm.createContext({ Number: Number, String: String, Math: Math, Object: Object });
+const context = vm.createContext({
+    Number: Number,
+    String: String,
+    Math: Math,
+    Object: Object,
+    root: {
+        procSnapshotMaxChars: 1048576,
+        procSnapshotMaxLines: 8194,
+        procSnapshotMaxProcesses: 8192,
+        procSnapshotMaxLine: 4096,
+        procSnapshotMaxName: 64
+    }
+});
 
 vm.runInContext(
     ["recordingNumber", "recordingCsvField", "parseRecordingProcSnapshot", "parseRecordingPs"].map(extractFunction).join("\n")
@@ -108,28 +120,76 @@ check("recorder numbers stay finite", api.recordingNumber("12.345", 2) === "12.3
 check("recorder CSV field quotes commas and quotes", api.recordingCsvField('a,b"c') === '"a,b""c"');
 
 const proc = api.parseRecordingProcSnapshot([
-    "--proc-snapshot-v3--",
-    "1\t0\t0\t1\t100\t10\tinit",
-    "2\t0\t0\t1\t5\t10\tkthreadd",
-    "10\t1000\t1\t2\t40\t20\tworker name"
+    "--proc-snapshot-v4--",
+    "1\t0\t0\t1\t100\t10\t2048\tinit",
+    "2\t0\t0\t1\t5\t10\t16\tkthreadd",
+    "10\t1000\t1\t2\t40\t20\t1024\tworker name"
 ].join("\n"));
 
 check("process snapshot parses real rows", proc !== null && proc[1].uid === 0 && proc[10].ticks === 40 && proc[10].name === "worker name");
-check("process snapshot keeps the start time", proc !== null && proc[10].starttime === "20");
+check("process snapshot keeps the start time and RSS", proc !== null && proc[10].starttime === "20" && proc[10].rssKb === 1024);
 check("process snapshot drops kernel threads", proc !== null && !(2 in proc));
-check("malformed process snapshot is refused", api.parseRecordingProcSnapshot("--proc-snapshot-v3--\n1\tbad") === null);
+check("malformed process snapshot is refused", api.parseRecordingProcSnapshot("--proc-snapshot-v4--\n1\tbad") === null);
+check("old process snapshot marker is refused", api.parseRecordingProcSnapshot("--proc-snapshot-v3--\n1\t0\t0\t1\t100\t10\tinit") === null);
+check("truncated process snapshot row is refused", api.parseRecordingProcSnapshot("--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t20\t1024") === null);
+
+// The snapshot script flattens control characters in comm before printing
+// the tab-separated row: a name with a space, a tab and a newline arrives
+// with all three as spaces and keeps its RSS and start time.
+const rawComm = "foo bar\tbaz\nqux";
+const flattenedComm = rawComm.replace(/[\t\r\n]/g, " ");
+const nasty = api.parseRecordingProcSnapshot([
+    "--proc-snapshot-v4--",
+    `10\t1000\t1\t2\t40\t20\t2048\t${flattenedComm}`
+].join("\n"));
+
+check("process snapshot accepts a flattened comm with spaces", nasty !== null
+    && nasty[10].name === flattenedComm && nasty[10].rssKb === 2048 && nasty[10].starttime === "20");
+check("process snapshot flattens a tab inside comm", (() => {
+    const row = api.parseRecordingProcSnapshot("--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t20\t2048\tfoo bar\tbaz");
+
+    return row !== null && row[10].name === "foo bar baz";
+})());
 
 const ps = api.parseRecordingPs([
-    "1000 100 1 worker 1024",
-    "0 1 0 systemd 2048",
-    "0 2 0 kthreadd 10",
-    "1000 101 1 ps 4096",
-    "1000 102 100 ps 50",
-    "1000 103 100 second 1024"
+    "--proc-snapshot-v4--",
+    "100\t1000\t1\t1\t5\t30\t1024\tworker",
+    "1\t0\t0\t1\t5\t10\t2048\tsystemd",
+    "2\t0\t0\t1\t5\t10\t10\tkthreadd",
+    "103\t1000\t100\t1\t5\t10\t1024\tsecond"
 ].join("\n"));
 
 check("RAM top list is sorted and capped", ps !== null && ps.length === 3 && ps[0].pid === 1 && ps[1].name === "worker" && ps[2].name === "second");
-check("RAM top list filters kernel threads and ps", ps !== null && ps.every((row) => row.pid !== 2 && row.name !== "ps" && row.pid !== 101));
+check("RAM top list filters kernel threads", ps !== null && ps.every((row) => row.pid !== 2));
+check("RAM top list keeps the start time", ps !== null && ps[1].starttime === "30");
+check("RAM top list refuses a truncated row", api.parseRecordingPs("--proc-snapshot-v4--\n1000\t100\t1\t1\t5\t30\t1024") === null);
+check("RAM top list refuses the old marker", api.parseRecordingPs("1000 100 1 worker 1024") === null);
+const psNamed = api.parseRecordingPs("--proc-snapshot-v4--\n101\t1000\t1\t1\t5\t10\t4096\tps");
+
+check("RAM top list keeps a process named ps", psNamed !== null && psNamed.length === 1 && psNamed[0].name === "ps");
+check("a leading-zero start time is refused by both snapshot parsers",
+    api.parseRecordingProcSnapshot("--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t020\t2048\tworker") === null
+    && api.parseRecordingPs("--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t020\t2048\tworker") === null);
+
+const name65 = "n".repeat(65);
+const line65 = `--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t20\t2048\t${name65}`;
+const oversized = "--proc-snapshot-v4--\n" + "x".repeat(1048576);
+const tooManyLines = "--proc-snapshot-v4--" + "\n".repeat(8194);
+const longLine = "--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t20\t2048\t" + "x".repeat(4100);
+const manyRows = "--proc-snapshot-v4--\n" + Array.from({ length: 8193 }, function (_, index) {
+    return (1000 + index) + "\t1000\t1\t1\t1\t1\t1\tw";
+}).join("\n");
+
+check("a 65-character name is refused by both snapshot parsers",
+    api.parseRecordingProcSnapshot(line65) === null && api.parseRecordingPs(line65) === null);
+check("a snapshot over 1 MiB is refused by both snapshot parsers",
+    api.parseRecordingProcSnapshot(oversized) === null && api.parseRecordingPs(oversized) === null);
+check("a snapshot over 8194 lines is refused by both snapshot parsers",
+    api.parseRecordingProcSnapshot(tooManyLines) === null && api.parseRecordingPs(tooManyLines) === null);
+check("a snapshot line over 4096 characters is refused by both snapshot parsers",
+    api.parseRecordingProcSnapshot(longLine) === null && api.parseRecordingPs(longLine) === null);
+check("a snapshot with 8193 rows is refused by both snapshot parsers",
+    api.parseRecordingProcSnapshot(manyRows) === null && api.parseRecordingPs(manyRows) === null);
 
 if (failures > 0) {
     process.exit(1);

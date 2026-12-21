@@ -135,7 +135,7 @@ Item {
     // muted role. A non-reading placeholder ("--") stays whole.
     function splitValue(text) {
         const source = String(text === undefined || text === null ? "" : text);
-        const match = source.match(/^([0-9]+(?:[.,][0-9]+)?)(.*)$/);
+        const match = source.match(/^(-?[0-9]+(?:[.,][0-9]+)?)(.*)$/);
 
         if (match === null) {
             return {

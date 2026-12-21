@@ -35,26 +35,51 @@ for script in check.sh scripts/*.sh; do
 	bash -n "${script}" || fail "bash syntax error in ${script}"
 done
 
-# `shellcheck` must be the real ShellCheck: until 2026-11-19 the name was
-# served by shuck's compatibility engine, which omits the optional style rules
-# (SC2248, SC2249, SC2250, SC2292, SC2312) and drops parse errors silently.
+# `shellcheck` must be the real ShellCheck 0.11+: until 2026-11-19 the name
+# was served by shuck's compatibility engine, which omits the optional style
+# rules (SC2248, SC2249, SC2250, SC2292, SC2312) and drops parse errors
+# silently. A spoofed wrapper can print the real header and still add an
+# engine line or a compatibility-mode notice, so both markers are rejected.
+# BEGIN shellcheck version guard
+# Sets shellcheck_problem when shellcheck is not the real ShellCheck 0.11 or
+# newer, leaves it empty when it is. Always returns 0 so callers are not in a
+# condition.
+shellcheck_version_problem() {
+	local version first semver bad
+
+	shellcheck_problem=""
+	version=$(shellcheck --version 2>/dev/null || true)
+	first=${version%%$'\n'*}
+	if [[ ${first} != "ShellCheck - shell script analysis tool" ]]; then
+		shellcheck_problem="is not the real ShellCheck"
+		return 0
+	fi
+	bad=$(grep -cE 'compatibility mode|^[[:space:]]*engine:' <<<"${version}" || true)
+	if ((bad > 0)); then
+		shellcheck_problem="is a compatibility/degraded wrapper"
+		return 0
+	fi
+	semver=$(printf '%s\n' "${version}" | awk '/^version:/ { print $2; exit }')
+	if [[ ! ${semver} =~ ^([0-9]+)\.([0-9]+) ]]; then
+		shellcheck_problem="version is unreadable"
+		return 0
+	fi
+	if ((10#${BASH_REMATCH[1]} == 0 && 10#${BASH_REMATCH[2]} < 11)); then
+		shellcheck_problem="0.11 or newer is required (found ${semver})"
+		return 0
+	fi
+	return 0
+}
+# END shellcheck version guard
+
 shellcheck_bin=
 if command -v shellcheck >/dev/null 2>&1; then
-	# Reading the version through grep -q would race with pipefail.
-	shellcheck_version=$(shellcheck --version 2>/dev/null || true)
-
-	if [[ ${shellcheck_version} == *"shell script analysis tool"* ]]; then
-		shellcheck_bin=shellcheck
-		shellcheck_semver=$(printf '%s\n' "${shellcheck_version}" | awk '/^version:/ { print $2; exit }')
-		if [[ ! ${shellcheck_semver} =~ ^([0-9]+)\.([0-9]+) ]]; then
-			fail "cannot read shellcheck version"
-		fi
-		if (( 10#${BASH_REMATCH[1]} == 0 && 10#${BASH_REMATCH[2]} < 11 )); then
-			fail "shellcheck 0.11 or newer is required (found ${shellcheck_semver})"
-		fi
-	else
-		fail "shellcheck is not the real ShellCheck (shuck compat); refusing to run"
+	shellcheck_problem=""
+	shellcheck_version_problem
+	if [[ -n ${shellcheck_problem} ]]; then
+		fail "shellcheck ${shellcheck_problem}; refusing to run"
 	fi
+	shellcheck_bin=shellcheck
 else
 	fail "shellcheck missing; refusing to run"
 fi
@@ -87,12 +112,12 @@ fi
 proc_snapshot=$(bash scripts/proc-snapshot.sh) || fail "proc-snapshot.sh failed"
 printf '%s\n' "${proc_snapshot}" | awk -F'\t' '
 	NR == 1 {
-		if ($0 != "--proc-snapshot-v3--") exit 1
+		if ($0 != "--proc-snapshot-v4--") exit 1
 		next
 	}
-	NF != 7 || $1 !~ /^[0-9]+$/ || $2 !~ /^(-1|[0-9]+)$/ || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ || $5 !~ /^[0-9]+$/ || $6 !~ /^[0-9]+$/ { exit 1 }
+	NF != 8 || $1 !~ /^[0-9]+$/ || $2 !~ /^(-1|[0-9]+)$/ || $3 !~ /^[0-9]+$/ || $4 !~ /^[0-9]+$/ || $5 !~ /^[0-9]+$/ || $6 !~ /^[0-9]+$/ || $7 !~ /^[0-9]+$/ { exit 1 }
 	END { exit 0 }
-' || fail "proc-snapshot.sh must print compact v2 rows"
+' || fail "proc-snapshot.sh must print compact v4 rows"
 
 # ---------------------------------------------------------------- metadata
 command -v python3 >/dev/null 2>&1 || fail "python3 missing; manifest checks cannot run"
@@ -288,7 +313,7 @@ fi
 lint_log=${qml_root}/bar-widget.log
 lint_status=0
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml lib/Roles.qml >"${lint_log}" 2>&1 || lint_status=$?
+	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml ThresholdSwitches.qml ClickTargetRow.qml EditableValue.qml PidConfirmDialog.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml lib/Roles.qml >"${lint_log}" 2>&1 || lint_status=$?
 
 if (( lint_status > 1 )); then
 	cat "${lint_log}" >&2
@@ -302,7 +327,7 @@ fi
 
 # Qt 6.12 also reports Quickshell's PanelWindow as an uncreatable type (no
 # qmltypes shipped); the widget warnings stay otherwise unchanged.
-expected='Member "(text|family|body|bodySmall|caption|background|border|controlHeight|controlPaddingX|controlPaddingY|labelGap|hairline|title)" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable|Type Roles not declared as singleton in qmldir but using pragma Singleton'
+expected='Member "(text|family|body|bodySmall|caption|background|border|controlHeight|controlPaddingX|controlPaddingY|labelGap|hairline|title|subtitle)" not found on type "QObject"|Could not find property "(window|adjustment|edges|gravity)"|unknown grouped property scope rect|Type rect is used but it is not resolved|no matching signal found for handler "onAnchoring"|id declarations are only allowed in objects|Type PanelWindow is not creatable|Type Roles not declared as singleton in qmldir but using pragma Singleton'
 unexpected=$(grep '^Warning:' "${lint_log}" | grep -vE "${expected}" || true)
 
 if [[ -n ${unexpected} ]]; then

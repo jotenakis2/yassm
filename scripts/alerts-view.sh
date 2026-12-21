@@ -82,15 +82,62 @@ readonly c_service=$'\033[1;31m' # hard failures
 readonly c_zombie=$'\033[1;35m'
 readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
 
-# Drop C0 controls (including ESC/ANSI from process names or journal fields)
-# while keeping tabs and newlines; the report colours are added by this script
-# after this filter.
+# Neutralise C0 controls (including ESC/ANSI from process names or journal
+# fields), C1, bidi/format controls, line separators and the private-use
+# tooltip markers while keeping tabs and newlines; the report colours are
+# added by this script after this filter.
 sanitize_stream() {
-	tr -d '\000-\010\013\014\016-\037\177'
+	LC_ALL=C sed -E '
+		s/[\x00-\x08\x0B-\x1F\x7F]/ /g
+		s/\xC2[\x80-\x9F]/ /g
+		s/\xC2\xAD/ /g
+		s/\xD8[\x80-\x85]/ /g
+		s/\xD8\x9C/ /g
+		s/\xDB\x9D/ /g
+		s/\xDC\x8F/ /g
+		s/\xE0\xA2[\x90-\x91]/ /g
+		s/\xE0\xA3\xA2/ /g
+		s/\xE1\xA0\x8E/ /g
+		s/\xE2\x80[\x8B-\x8F]/ /g
+		s/\xE2\x80[\xA8-\xAE]/ /g
+		s/\xE2\x81[\xA0-\xA4]/ /g
+		s/\xE2\x81[\xA6-\xAF]/ /g
+		s/\xED[\xA0-\xBF][\x80-\xBF]/ /g
+		s/\xEE\x80[\x80-\x8F]/ /g
+		s/\xEF\xB8[\x80-\x8F]/ /g
+		s/\xEF\xBB\xBF/ /g
+		s/\xEF\xBF[\xB9-\xBB]/ /g
+		s/\xF0\x91\x82\xBD/ /g
+		s/\xF0\x91\x83\x8D/ /g
+		s/\xF0\x93\x90[\xB0-\xBF]/ /g
+		s/\xF0\x9B\xB2[\xA0-\xA3]/ /g
+		s/\xF0\x9D\x85[\xB3-\xBA]/ /g
+		s/\xF3\xA0[\x80\x81][\x80-\xBF]/ /g
+	'
 }
 
 sanitize_text() {
 	printf '%s' "$1" | sanitize_stream
+}
+
+# Cut a string to at most N bytes without splitting a UTF-8 character: count
+# and slice in bytes under LC_ALL=C, then drop an incomplete trailing sequence.
+truncate_utf8() {
+	local text=$1 limit=$2
+	local LC_ALL=C
+
+	if ((${#text} <= limit)); then
+		printf '%s' "${text}"
+		return 0
+	fi
+
+	text=${text:0:limit}
+	printf '%s' "${text}" | LC_ALL=C sed -E '
+		s/[\xF0-\xF4][\x80-\xBF]{2}$//
+		s/[\xE0-\xEF][\x80-\xBF]$//
+		s/[\xF0-\xF4][\x80-\xBF]$//
+		s/[\xC2-\xF4]$//
+	'
 }
 
 zombies=$(sanitize_text "${zombies}")
@@ -168,7 +215,8 @@ section() {
 		timeout 5 dd if="${history_file}" iflag=nofollow bs=65536 count=4 status=none 2>/dev/null | tail -c 262144 | tail -n 10 | while IFS=$'\t' read -r epoch key message; do
 			[[ ${epoch} =~ ^[0-9]{1,12}$ ]] || continue
 			key=$(sanitize_text "${key}")
-			message=$(sanitize_text "${message:0:512}")
+			message=$(sanitize_text "${message}")
+			message=$(truncate_utf8 "${message}" 512)
 			stamp=$(date -d "@${epoch}" '+%d/%m %H:%M' 2>/dev/null) || stamp="?"
 			# Colour by what the key means, not by position: a failed unit
 			# and a leaked zombie are failures, the rest are thresholds.

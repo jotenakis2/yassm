@@ -5,6 +5,44 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.4.99
 
+- **The GPU process collector follows the runtime-PM gate.** `gpu-procs.py`
+  now obeys the same gate as the GPU readings: `nvidia-smi` is queried only
+  for the NVIDIA cards the gate allows, inside the 500 ms shared read window,
+  a card that can autosuspend is left alone during `autosuspend_delay_ms + 1 s`
+  cooldown, and an asleep card has no process rows (a card in cooldown keeps
+  its previous rows).
+
+- **RAM and network PID actions carry start times.** Process rows from the RAM
+  and network tables now keep the start time of every process from
+  `/proc/<pid>/stat`, like the CPU and disk tables; `pid-action.py` accepts
+  PID 1's start time of 0 and refuses a missing (empty) start time, so a
+  frozen-tooltip TERM or KILL never targets a process that reused the PID (a
+  row without a start time offers no action).
+
+- **Unreadable systemd counts show `--`.** `systemd-stats.sh` prints `-1` for
+  a scope whose `systemctl list-units` query fails, and emits no line for a
+  missing `systemctl` or a scope the outer 5 s timeout killed before it
+  printed; the LOAD **Systemd units** rows treat a missing scope like `-1`
+  and display `--` instead of `0`.
+
+- **Temperature graphs keep sub-zero and above-100 °C readings.** The
+  hottest-sensor history (`tempHistory`) is bounded to -200..300 °C instead of
+  0..100 °C, so the SENSORS graph and LOAD trends plot cold sensors and
+  above-boiling readings instead of clamping them to 0–100 °C.
+
+- **Choosing Custom keeps the previous click target until a command is
+  typed.** Picking Custom or Custom (interactive) opens the command field
+  without overwriting the current target while the command is empty, so the
+  module keeps its previous click action until a command is filled in.
+
+- **Documentation follows the 2.5 defaults.** README, performance notes and
+  the MDD/scripts references now describe the 2 s default refresh and
+  150-sample history window, the 60 s GPU rediscovery, the lazy helper
+  scripts and network session read, the process cap and GPU table columns,
+  the desktop process tables, `systemd-stats.sh`, the GPU power and
+  temperature rows (the obsolete driver row is gone), the 45 s updates
+  budget, the alerts directory `flock`, and the 36-character graph width.
+
 - **Bar tooltips no longer redraw the desktop widgets.** Desktop bubbles now
   pull their live process tables and task counts on their own refresh tick
   instead of binding the shared arrays that bar LOAD/RAM hovers update, and a
@@ -15,8 +53,8 @@ the current HEAD; pick a tag to stay on a version.
 - **Desktop process tables stay compact and the swap badge reaches the
   edge.** Desktop CPU/RAM/DISK processes use compact name/value columns and
   the desktop user split tighter spacing, so RAM no longer widens the whole
-  stack column; the zram/zswap badges on desktop use normal-width cells so
-  `zram (...)` ends flush on the right edge like the other rows.
+  stack column; the zram/zswap badges use the small type on the desktop too,
+  like in the bar tooltip.
 
 - **SWAP in RAM desktop shows the zram value again.** Swap detail sampling
   now follows exposed desktop RAM bubbles with SWAP in RAM (and bar RAM

@@ -57,6 +57,7 @@ PanelWindow {
     property string importPath: ""
     property var pendingImport: null
     property var pendingImportApply: null
+    property int themeRevision: 0
     property string confirmText: ""
     property string commandText: ""
 
@@ -444,6 +445,10 @@ PanelWindow {
         tooltipModules: "bool",
         dataModules: "bool",
         recordingModules: "bool",
+        barTextModules: "bool",
+        barIconModules: "bool",
+        barValueModules: "bool",
+        barBoxModules: "bool",
         sensorNames: "string",
         mounts: "bool",
         barConditionalModules: "conditional",
@@ -460,7 +465,7 @@ PanelWindow {
         desktopWorkspaces: "workspace"
     })
     readonly property var importSensitiveKeys: [
-        "wanLookup", "externalPing", "recordingEnabled", "recordingDays",
+        "wanLookup", "externalPing", "recordingEnabled", "recordingModules", "recordingDays",
         "recordingMaxMb", "maskAddresses", "desktopMaskAddresses"
     ]
 
@@ -478,11 +483,29 @@ PanelWindow {
             return false;
         }
 
-        // Reject C0/C1 controls, bidi controls, line/paragraph separators and
-        // other invisible format characters: the consent dialog must show the
-        // exact command the user is about to allow.
-        if (/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2028\u2029\u2060-\u206F\uFEFF\uFFF9-\uFFFB]/.test(text)) {
+        // Reject C0/C1 controls, every invisible format character (Cf), line
+        // and paragraph separators, the private-use markers and the variation
+        // selectors: the same set lib/Sanitize.js cleans. The consent dialog
+        // must show the exact command the user is about to allow.
+        if (/[\u0000-\u001F\u007F-\u009F\u00AD\u0600-\u0605\u061C\u06DD\u070F\u0890\u0891\u08E2\u180E\u200B-\u200F\u202A-\u202E\u2028\u2029\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB\uFE00-\uFE0F\uE000-\uE00F\u{110BD}\u{110CD}\u{13430}-\u{1343F}\u{1BCA0}-\u{1BCA3}\u{1D173}-\u{1D17A}\u{E0000}-\u{E007F}]/u.test(text)) {
             return false;
+        }
+
+        // Lone surrogates never form a valid character; refuse them too.
+        for (let i = 0; i < text.length; i += 1) {
+            const code = text.charCodeAt(i);
+
+            if (code >= 0xD800 && code <= 0xDBFF) {
+                const next = i + 1 < text.length ? text.charCodeAt(i + 1) : 0;
+
+                if (next < 0xDC00 || next > 0xDFFF) {
+                    return false;
+                }
+
+                i += 1;
+            } else if (code >= 0xDC00 && code <= 0xDFFF) {
+                return false;
+            }
         }
 
         return true;
@@ -762,10 +785,17 @@ PanelWindow {
             count += 1;
         }
 
+        // A non-empty map whose every entry was refused must not apply as an
+        // empty map: that would erase the stored map. Leaving the key out
+        // keeps the stored value; the dropped counter reports the entries.
+        if (count === 0 && Object.keys(value).length > 0) {
+            return undefined;
+        }
+
         return out;
     }
 
-    function sanitizeImportValue(key, value, expected, stats) {
+    function sanitizeImportValue(key, value, expected, stats, cpuAccounting) {
         if (Object.prototype.hasOwnProperty.call(root.importLists, key)) {
             return root.sanitizeImportList(key, value, stats);
         }
@@ -784,17 +814,21 @@ PanelWindow {
         }
 
         if (typeof expected === "number") {
-            let number = Number(value);
-
-            if (!Number.isFinite(number)) {
+            // Exports write every numeric setting as a JSON number; a boolean
+            // or a numeric string is not a value this build ever produced.
+            if (typeof value !== "number" || !Number.isFinite(value)) {
                 stats.ignored += 1;
                 return undefined;
             }
 
+            let number = value;
             const range = root.importRanges[key];
 
             if (range) {
-                const maximum = key === "alertCpu" && root.hostWidget && root.hostWidget.globalCpuAccounting === "core"
+                const mode = cpuAccounting === "core" || cpuAccounting === "machine"
+                    ? cpuAccounting
+                    : (root.hostWidget && root.hostWidget.globalCpuAccounting === "core" ? "core" : "machine");
+                const maximum = key === "alertCpu" && mode === "core"
                     ? Math.max(100, (Number(Yassm.SystemMetrics.nproc) || 1) * 100)
                     : range[1];
                 const clamped = Math.max(range[0], Math.min(maximum, number));
@@ -950,6 +984,14 @@ PanelWindow {
             unknown: 0,
             commandsDropped: 0
         };
+        const fileCpuMode = data.settings.globalCpuAccounting;
+        let importCpuMode = root.hostWidget && root.hostWidget.globalCpuAccounting === "core" ? "core" : "machine";
+
+        if (fileCpuMode === "core" || fileCpuMode === "machine") {
+            importCpuMode = fileCpuMode;
+        }
+
+        let hasClickApps = false;
         let keys = 0;
 
         for (const key in data.settings) {
@@ -1022,8 +1064,24 @@ PanelWindow {
                     }
                 }
 
-                if (Object.keys(safe).length > 0) {
-                    apply.clickApps = safe;
+                // Replacing the stored bindings (even with an empty map) is
+                // intended only for an empty map in the file or when at
+                // least one entry survived validation. When entries existed
+                // but none survived, keep the stored bindings; the dropped
+                // counters still report what was left out.
+                const hasEntries = Object.keys(value).length > 0;
+                const accepted = Object.keys(safe).length > 0 || Object.keys(commands).length > 0;
+
+                if (accepted || !hasEntries) {
+                    hasClickApps = true;
+
+                    // A commands-only map is applied after the command
+                    // consent: the question comes first, so it is not counted
+                    // as a plain setting here. An explicit empty map is still
+                    // an applied setting that clears the stored bindings.
+                    if (Object.keys(safe).length > 0 || Object.keys(commands).length === 0) {
+                        apply.clickApps = safe;
+                    }
                 }
 
                 continue;
@@ -1034,7 +1092,7 @@ PanelWindow {
                 continue;
             }
 
-            const sanitized = root.sanitizeImportValue(key, value, current[key], stats);
+            const sanitized = root.sanitizeImportValue(key, value, current[key], stats, importCpuMode);
 
             if (sanitized !== undefined) {
                 apply[key] = sanitized;
@@ -1043,6 +1101,10 @@ PanelWindow {
 
         const appliedCount = Object.keys(apply).length;
         const commandCount = Object.keys(commands).length;
+        const storedClickApps = current && current.clickApps && typeof current.clickApps === "object" && !Array.isArray(current.clickApps)
+            ? current.clickApps
+            : {};
+        const keptClickCount = hasClickApps ? 0 : Object.keys(storedClickApps).length;
 
         if (appliedCount === 0 && commandCount === 0) {
             let nothing = Yassm.I18n.t("settings.import_nothing");
@@ -1059,6 +1121,7 @@ PanelWindow {
         root.pendingImport = {
             apply: apply,
             commands: commands,
+            hasClickApps: hasClickApps,
             stats: stats
         };
 
@@ -1067,6 +1130,14 @@ PanelWindow {
             root.askQuestion(Yassm.I18n.t("settings.import_title"), root.commandText, function () {
                 root.applyImport(true);
             }, function () {
+                if (!root.pendingImport || Object.keys(root.pendingImport.apply).length === 0) {
+                    root.pendingImport = null;
+                    root.dialogOpen = false;
+                    root.dialogConfirmAction = null;
+                    root.dialogCancelAction = null;
+                    return;
+                }
+
                 root.applyImport(false);
             });
         };
@@ -1094,6 +1165,10 @@ PanelWindow {
 
         if (commandCount > 0) {
             text += "\n\n" + Yassm.I18n.tf("settings.import_commands_warning", [commandCount]) + "\n" + root.commandListText(commands);
+        }
+
+        if (keptClickCount > 0) {
+            text += "\n\n" + Yassm.I18n.tf("settings.import_clickapps_kept." + (keptClickCount === 1 ? "one" : "other"), [keptClickCount]);
         }
 
         root.confirmText = text;
@@ -1140,19 +1215,48 @@ PanelWindow {
         const pending = task.pending;
         const withCommands = task.withCommands === true;
         const host = root.hostWidget;
+        const fileKeys = Object.keys(pending.apply);
+
+        // Legacy keys still drive modern keys through getters; updateSetting
+        // would otherwise freeze the current modern values before the legacy
+        // key lands. Expand first, in one pure call, only when the host has it.
+        if (typeof host.expandLegacyImport === "function") {
+            pending.apply = host.expandLegacyImport(pending.apply);
+        }
+
         const stored = host.settingsEntry().clickApps;
-        const clickApps = Object.assign({}, stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {});
+        const storedClickApps = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+        const hasApplyClick = pending.apply.clickApps !== undefined;
+        const hasCommands = Object.keys(pending.commands).length > 0;
+        const writesClick = hasApplyClick || (withCommands && hasCommands);
+        // A file that only carried commands replaces the stored bindings once
+        // those commands are confirmed; refusing them must keep the old map.
+        const replaceClick = pending.hasClickApps === true && writesClick;
+        const clickApps = replaceClick ? {} : Object.assign({}, storedClickApps);
         let count = 0;
 
-        if (pending.apply.clickApps) {
+        if (hasApplyClick) {
             Object.assign(clickApps, pending.apply.clickApps);
         }
 
-        if (withCommands && Object.keys(pending.commands).length > 0) {
+        if (withCommands && hasCommands) {
             Object.assign(clickApps, pending.commands);
         }
 
-        for (const key in pending.apply) {
+        // The export writes keys in settingsEntry() order, where alertCpu can
+        // precede globalCpuAccounting. updateSetting materialises the current
+        // entry before writing, so setting the mode second would clamp alertCpu
+        // with the old machine bound: apply the new mode first.
+        const keys = Object.keys(pending.apply);
+
+        if (keys.indexOf("globalCpuAccounting") >= 0) {
+            keys.splice(keys.indexOf("globalCpuAccounting"), 1);
+            keys.unshift("globalCpuAccounting");
+        }
+
+        for (let i = 0; i < keys.length; i += 1) {
+            const key = keys[i];
+
             if (key === "clickApps") {
                 continue;
             }
@@ -1163,18 +1267,21 @@ PanelWindow {
                 host.updateSetting(key, pending.apply[key]);
             }
 
-            count += 1;
-        }
-
-        if (pending.apply.clickApps || (withCommands && Object.keys(pending.commands).length > 0)) {
-            host.updateSetting("clickApps", clickApps);
-
-            // clickApps was already part of the confirmation count when the
-            // file carried non-command bindings. Commands confirmed separately
-            // must not add a phantom setting to the final total.
-            if (pending.apply.clickApps) {
+            // Only the settings the file carried count: a modern key derived
+            // by expandLegacyImport from a legacy key the user chose is not a
+            // separate setting they picked.
+            if (fileKeys.indexOf(key) >= 0) {
                 count += 1;
             }
+        }
+
+        if (writesClick) {
+            host.updateSetting("clickApps", clickApps);
+
+            // Written click bindings count as one imported setting, whether
+            // the file carried them as a map or they came from confirmed
+            // commands; safe bindings and commands together are still one map.
+            count += 1;
         }
 
         let done = Yassm.I18n.tf("settings.import_done", [count]);
@@ -1747,6 +1854,9 @@ PanelWindow {
             root.hostWidget.updateSetting("desktopAccentFigures", true);
             root.hostWidget.updateSetting("desktopThemeRoles", {});
         }
+
+        // Rebind the role rows from the stored maps without closing the panel.
+        root.themeRevision += 1;
     }
 
     // The two bubble surfaces share the same roles: let one be tuned and
@@ -1763,6 +1873,9 @@ PanelWindow {
             root.hostWidget.updateSetting("desktopAccentFigures", root.hostWidget.accentFigures);
             root.hostWidget.updateSetting("desktopThemeRoles", Object.assign({}, root.hostWidget.tooltipThemeRoles));
         }
+
+        // Rebind the role rows from the stored maps without closing the panel.
+        root.themeRevision += 1;
     }
     // True while a custom-command field holds the keyboard: the panel key
     // catcher then forwards everything to it instead of eating the keys.
@@ -4656,6 +4769,15 @@ PanelWindow {
                             Rectangle {
                                 id: barWidgetHandle
 
+                                HoverHandler {
+                                    id: barWidgetHandleHint
+                                }
+
+                                YassmToolTip {
+                                    visible: barWidgetHandleHint.hovered
+                                    text: Yassm.I18n.t("settings.drag_hint")
+                                }
+
                                 Layout.preferredWidth: Style.space(18)
                                 Layout.fillHeight: true
                                 radius: Style.space(4)
@@ -5649,6 +5771,8 @@ PanelWindow {
                                     }
 
                                     Dropdown {
+                                        id: settingsButtonDropdown
+
                                         Layout.preferredWidth: Style.space(240)
                                         Layout.alignment: Qt.AlignVCenter
                                         value: root.hostWidget ? root.hostWidget.settingsButton : "right"
@@ -5674,6 +5798,10 @@ PanelWindow {
                                             if (root.hostWidget && value !== root.hostWidget.settingsButton) {
                                                 root.hostWidget.updateSetting("settingsButton", value);
                                             }
+
+                                            settingsButtonDropdown.value = Qt.binding(function () {
+                                                return root.hostWidget ? root.hostWidget.settingsButton : "right";
+                                            });
                                         }
                                     }
                                 }
@@ -6587,6 +6715,8 @@ PanelWindow {
                         }
 
                         Dropdown {
+                            id: pinButtonDropdown
+
                             Layout.preferredWidth: Style.space(200)
                             Layout.alignment: Qt.AlignVCenter
                             value: root.hostWidget ? root.hostWidget.pinButton : "middle"
@@ -6623,6 +6753,10 @@ PanelWindow {
                                 if (root.hostWidget && value !== root.hostWidget.pinButton) {
                                     root.hostWidget.updateSetting("pinButton", value);
                                 }
+
+                                pinButtonDropdown.value = Qt.binding(function () {
+                                    return root.hostWidget ? root.hostWidget.pinButton : "middle";
+                                });
                             }
                         }
                     }
@@ -6691,6 +6825,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint1
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint1.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -6753,6 +6894,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint1
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint1.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -6779,6 +6927,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint2
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint2.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -6800,6 +6955,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint2
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint2.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7159,6 +7321,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint3
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint3.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7206,6 +7375,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint3
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint3.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7232,6 +7408,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint4
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint4.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7253,6 +7436,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint4
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint4.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7279,6 +7469,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint5
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint5.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7300,6 +7497,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint5
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint5.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7326,6 +7530,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint6
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint6.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7347,6 +7558,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint6
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint6.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7473,6 +7691,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint7
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint7.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7494,6 +7719,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint7
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint7.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7640,6 +7872,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint8
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint8.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7729,6 +7968,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint9
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint9.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7750,6 +7996,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint8
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint8.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7776,6 +8029,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint10
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint10.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7797,6 +8057,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: extendedModuleHint9
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: extendedModuleHint9.hovered
+                                                        text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7823,6 +8090,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint11
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint11.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -7852,6 +8126,13 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
                                                     spacing: Style.space(6)
+                                                    HoverHandler {
+                                                        id: tooltipWidgetRowHint12
+                                                    }
+                                                    YassmToolTip {
+                                                        visible: tooltipWidgetRowHint12.hovered
+                                                        text: Yassm.I18n.t("settings.show_tooltip_widget_tip")
+                                                    }
                                                     CompactToggle {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
@@ -8079,6 +8360,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: graphsBarHint
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: graphsBarHint.hovered
+                                                            text: Yassm.I18n.t("settings.graphs_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -8162,7 +8450,7 @@ PanelWindow {
                                                         }
                                                         YassmToolTip {
                                                             visible: graphScaleHover.hovered
-                                                            text: Yassm.I18n.t("settings.graphs_tip")
+                                                            text: Yassm.I18n.t("settings.graph_scale_tip")
                                                         }
                                                         Label {
                                                             Layout.fillWidth: true
@@ -8532,7 +8820,9 @@ PanelWindow {
                                                         }
 
                                                         root.hostWidget.updateSetting("desktopWorkspaces", next);
-                                                        workspacePicker.values = typeof next === "string" ? ["all"] : next;
+                                                        workspacePicker.values = Qt.binding(function () {
+                                                            return root.hostWidget ? root.hostWidget.desktopWorkspaceValues : ["all"];
+                                                        });
                                                     }
                                                 }
                                             }
@@ -8749,6 +9039,15 @@ PanelWindow {
 
                                 Rectangle {
                                     id: desktopDragHandle
+
+                                    HoverHandler {
+                                        id: desktopDragHandleHint
+                                    }
+
+                                    YassmToolTip {
+                                        visible: desktopDragHandleHint.hovered
+                                        text: Yassm.I18n.t("settings.drag_hint")
+                                    }
 
                                     Layout.preferredWidth: Style.space(18)
                                     Layout.fillHeight: true
@@ -8969,6 +9268,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint10
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint10.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -8995,6 +9301,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint11
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint11.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -9378,6 +9691,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint12
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint12.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -9404,6 +9724,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint13
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint13.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -9430,6 +9757,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint14
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint14.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -9456,6 +9790,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint15
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint15.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -9482,6 +9823,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint16
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint16.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -9608,6 +9956,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint17
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint17.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -9864,6 +10219,13 @@ PanelWindow {
                                                         Layout.fillWidth: true
                                                         Layout.preferredHeight: root.toggleRowHeight
                                                         spacing: Style.space(6)
+                                                        HoverHandler {
+                                                            id: extendedModuleHint18
+                                                        }
+                                                        YassmToolTip {
+                                                            visible: extendedModuleHint18.hovered
+                                                            text: Yassm.I18n.t("settings.extended_modules_tip")
+                                                        }
                                                         CompactToggle {
                                                             Layout.fillWidth: true
                                                             Layout.preferredHeight: root.toggleRowHeight
@@ -10142,6 +10504,13 @@ PanelWindow {
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: root.toggleRowHeight
                                                 spacing: Style.space(6)
+                                                HoverHandler {
+                                                    id: graphsDesktopHint
+                                                }
+                                                YassmToolTip {
+                                                    visible: graphsDesktopHint.hovered
+                                                    text: Yassm.I18n.t("settings.graphs_desktop_tip")
+                                                }
                                                 CompactToggle {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: root.toggleRowHeight
@@ -10225,7 +10594,7 @@ PanelWindow {
                                                 }
                                                 YassmToolTip {
                                                     visible: desktopGraphScaleHover.hovered
-                                                    text: Yassm.I18n.t("settings.graphs_desktop_tip")
+                                                    text: Yassm.I18n.t("settings.graph_scale_tip")
                                                 }
                                                 Label {
                                                     Layout.fillWidth: true
@@ -10670,6 +11039,7 @@ PanelWindow {
                         ThemeRoleTable {
                             hostWidget: root.hostWidget
                             surface: "bar"
+                            revision: root.themeRevision
 
                             onScrollRequested: function (deltaY) {
                                 root.scrollPanel(deltaY);
@@ -10794,6 +11164,7 @@ PanelWindow {
                         ThemeRoleTable {
                             hostWidget: root.hostWidget
                             surface: "tooltip"
+                            revision: root.themeRevision
 
                             onScrollRequested: function (deltaY) {
                                 root.scrollPanel(deltaY);
@@ -10918,6 +11289,7 @@ PanelWindow {
                         ThemeRoleTable {
                             hostWidget: root.hostWidget
                             surface: "desktop"
+                            revision: root.themeRevision
 
                             onScrollRequested: function (deltaY) {
                                 root.scrollPanel(deltaY);

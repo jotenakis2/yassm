@@ -108,8 +108,8 @@ First release, at the granularity already displayed: `cpu.percent`, `cpu.kernel`
 `packages.pending`, `packages.installed`, `updates.pacman|flatpak|mise`,
 `alerts.failedUnits`.
 
-No `gpu.temp` (the GPU sampler has no temperature), no `gpu.memPercent` (no total is
-read), no `alerts.count` (the property is a boolean).
+No `gpu.temp` or `gpu.memPercent` (not exposed by the custom-widget catalog), no
+`alerts.count` (the property is a boolean).
 
 Formatters named by the catalog and shared with the current rendering: `percent`,
 `rate` (Kio/s with the bar's width), `bytes`, `watts`, `count`, `uptime`, `capacity`.
@@ -204,7 +204,7 @@ of custom widgets. There is no second editor for the same surface.
   (curated list first, free input second), label key, and for the desktop the title
   (icon, text, value).
 - The editor shows each element's live value **at the widget's refresh interval**
-  (`refreshInterval`, 1-5 s) — no extra timer, no forced 1 Hz.
+  (`refreshInterval`, 1-5 s) — no extra timer, no fixed cadence.
 - An element whose source is unchecked in Data shows as **waiting**: disabled, a
   pointer to Data, nothing displayed — never a `0` that would read as a measurement.
 - Thresholds: `ThresholdRow.qml` gains `readValue`/`writeValue` hooks (defaults keep

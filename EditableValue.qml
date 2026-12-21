@@ -93,7 +93,7 @@ Item {
                 root.commit();
             }
         }
-        Keys.onEscapePressed: {
+        Keys.onEscapePressed: function (event) {
             root.editing = false;
             event.accepted = true;
         }

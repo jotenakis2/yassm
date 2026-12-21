@@ -23,12 +23,15 @@ for pid in /proc/[0-9]*; do
 	done 2>/dev/null <"${pid}/io" || continue
 
 	name=""
-	IFS= read -r name <"${pid}/comm" || continue
+	{ name=$(<"${pid}/comm"); } 2>/dev/null || name=""
 	# Keep the TSV contract: a tab or newline in comm must not create
 	# extra columns or split the record.
 	name=${name//$'\t'/ }
 	name=${name//$'\r'/ }
 	name=${name//$'\n'/ }
+	if [[ -z ${name} ]]; then
+		name="pid ${pid##*/}"
+	fi
 
 	uid=""
 	while read -r key real effective _; do
@@ -45,7 +48,7 @@ for pid in /proc/[0-9]*; do
 
 	[[ -n ${uid} ]] || continue
 
-	starttime=0
+	starttime=""
 	stat_line=""
 	{ stat_line=$(<"${pid}/stat"); } 2>/dev/null || stat_line=""
 	if [[ -n ${stat_line} ]]; then

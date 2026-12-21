@@ -20,7 +20,7 @@ Quickshell (QML)
 ├── SystemMetrics.qml ── periodic and on-demand collection
 │   ├── temperature.sh        sensors and fans
 │   ├── cpu-freq.sh           per-core frequencies
-│   ├── detect-gpu.sh         GPU detection (once, cards JSON)
+│   ├── detect-gpu.sh         GPU detection (every 60 s, cards JSON)
 │   ├── disk-devices.sh       whole disks + fake/ignored flag
 │   ├── net-procs.py          per-process TCP traffic (extended NET)
 │   ├── gpu-procs.py          per-process GPU engine/memory (extended GPU)
@@ -28,6 +28,7 @@ Quickshell (QML)
 │   ├── power-rails.sh        Apple power rail paths
 │   ├── brightness-paths.sh   screen/keyboard backlight paths
 │   ├── alerts.sh             failed units + zombies
+│   ├── systemd-stats.sh      systemd service/timer counts (system + user)
 │   ├── wan-lookup.sh         public address (opt-in)
 │   ├── system-age.sh         install date / last update
 │   ├── packages.sh           package counts (pacman, flatpak, mise)
@@ -39,7 +40,7 @@ Quickshell (QML)
 │   ├── save-history.sh       write the graphs (every 15 s)
 │   ├── load-history.sh       read them back at startup
 │   ├── alerts-log.sh         append an alert (lock + rotation)
-│   ├── proc-snapshot.sh      process table (CPU)
+│   ├── proc-snapshot.sh      process snapshot (CPU/RAM/DISK/LOAD)
 │   ├── disk-io.sh            per-process I/O (DISK)
 │   ├── pid-action.py         inspect PID/group, pidfd-checked signals
 │   ├── record-write.sh       CSV.zst recorder append (opt-in)
@@ -69,7 +70,6 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 ├── net-session       network totals for this session (with boot id)
 ├── power             battery timestamps
 ├── alerts.log        short alert history
-├── alerts.lock       flock lock file (contents ignored)
 ├── gpu-procs-state.json  last DRM engine counters (private, 600)
 ├── recorder/         opt-in long-term CSV.zst streams (private)
 ├── history.XXXXXX    save-history.sh temporary
@@ -86,7 +86,7 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | --- | --- | --- | --- | --- |
 | `temperature.sh` | °C sensors and fans | `SystemMetrics` | fast (sampling loop) | tab-separated lines |
 | `cpu-freq.sh` | MHz per core | `SystemMetrics` | fast (CPU tooltip) | `index MHz` |
-| `detect-gpu.sh` | GPU detection (all DRM cards) | `SystemMetrics` | once | one-line JSON `{primary,cards[]}` |
+| `detect-gpu.sh` | GPU detection (all DRM cards) | `SystemMetrics` | every 60 s while GPU source enabled | one-line JSON `{primary,cards[]}` |
 | `disk-devices.sh` | whole disks + ignored flag | `SystemMetrics` | once/startup | `name<TAB>0|1` |
 | `net-procs.py` | per-process TCP traffic | `SystemMetrics` | NET extended open, 250 ms warm-up + fast tick | JSON socket rows |
 | `gpu-procs.py` | per-process GPU use/memory | `SystemMetrics` | GPU extended open, 250 ms + fast tick | JSON `{slots}` |
@@ -94,18 +94,19 @@ ${XDG_STATE_HOME:-$HOME/.local/state}/yassm/
 | `power-rails.sh` | Apple rail paths | `SystemMetrics` | at startup | `total/ac<TAB>path` |
 | `brightness-paths.sh` | backlight paths | `SystemMetrics` | once | `screen/keyboard<TAB>brightness<TAB>max` |
 | `alerts.sh` | failed units, zombies (age passed by the caller) | `SystemMetrics` | 60 s | tab-separated lines |
+| `systemd-stats.sh` | systemd service/timer counts (system + user) | `SystemMetrics` | LOAD bubble with **Systemd units** on, slow interval | tab-separated scope rows |
 | `wan-lookup.sh` | public address | `SystemMetrics` | opt-in, 5 min cache | ipinfo JSON |
-| `system-age.sh` | install/update dates | `SystemMetrics` | once | 4 lines |
-| `deps.sh` | missing dependencies | `SystemMetrics` | once | `type<TAB>tool<TAB>purpose` |
-| `net-session.sh` | persisted network totals | `SystemMetrics` | startup + 60 s | `rx tx` |
+| `system-age.sh` | install/update dates | `SystemMetrics` | first use (Uptime content) | 4 lines |
+| `deps.sh` | missing dependencies | `SystemMetrics` | first need (Settings/Alerts) | `type<TAB>tool<TAB>purpose` |
+| `net-session.sh` | persisted network totals | `SystemMetrics` | network collection enabled + 60 s write | `rx tx` |
 | `power-state.sh` | battery timestamps | `SystemMetrics` | startup + changes | 4 `key value` lines |
 | `save-history.sh` | writes `history.json` | `BarWidget` | 15 s | — |
 | `load-history.sh` | reads `history.json` | `BarWidget` | startup | JSON |
 | `alerts-log.sh` | appends an alert | `BarWidget` | per alert (10 min/kind) | — |
 | `settings-export.sh` | writes the settings file | `SettingsPanel` | on export | — |
 | `settings-import.sh` | reads the settings file | `SettingsPanel` | on import | JSON |
-| `proc-snapshot.sh` | process table | `BarWidget` | CPU or LOAD tooltip | two sections |
-| `disk-io.sh` | per-process I/O | `BarWidget` | DISK tooltip | `pid<TAB>comm<TAB>read<TAB>write` |
+| `proc-snapshot.sh` | process table | `BarWidget` | CPU or LOAD tooltip | `--proc-snapshot-v4--` + 8-field TSV |
+| `disk-io.sh` | per-process I/O | `BarWidget` | DISK tooltip | `pid<TAB>comm<TAB>read_bytes<TAB>write_bytes<TAB>effective_uid<TAB>starttime` |
 | `pid-action.py` | inspect PID/group, signal via pidfds | `BarWidget` | PID dialog open/action | JSON / exit code |
 | `record-write.sh` | append one zstd CSV frame | `BarWidget` | opt-in recorder tick | — |
 | `open-settings.sh` | open the settings panel via IPC | CLI/desktop/keybinding | click | — |
@@ -216,7 +217,13 @@ is the card id with the largest VRAM (or the first usable one).
 
 **Guarantees**: the JSON is escaped (`\` and `"`), one line only, and the
 sysfs symlink graph is never traversed with `find -L` (which can block).
-Runtime-PM gating happens in QML (`gpuGate`), not in this discovery script.
+Runtime-PM gating of the live readings happens in QML (`gpuGate`). The
+discovery script itself reads `power/runtime_status`: while a card is
+`suspended` or `suspending`, it still reports the `vramTotal` path but does
+not read `mem_info_vram_total`, and reports `vramTotalBytes: "0"` instead of
+waking the card. The script is re-run every 60 s while the GPU source is
+enabled to notice a card appearing or disappearing; an unchanged topology
+keeps the live readings.
 
 ### 3.4 `wifi-freq.sh`
 
@@ -345,6 +352,10 @@ locale date format (timestamps travel with the dates). Test hooks
 (`YASSM_PACMAN_LOG`, `YASSM_BASE_DESC`, `YASSM_FS_BIRTH`) are only read when
 set.
 
+**Cadence**: run on first use (the first Uptime tooltip or exposed desktop
+bubble), and restarted after a pacman transaction (`pacman.log` changed, 4 s
+debounce).
+
 ### 3.9 `deps.sh`
 
 **Purpose**: list the tools whose absence removes a feature.
@@ -354,6 +365,9 @@ set.
 
 **Flow**: an internal dependency table, `command -v` for each. `btop` and
 `nvidia-smi` are not listed: they are conveniences, not defects.
+
+**Cadence**: run on first need (the Settings panel, a missing-tool warning or
+the Alerts bubble), not at startup.
 
 ### 3.10 `net-session.sh`
 
@@ -389,8 +403,10 @@ otherwise nothing.
 
 **Guarantees**: O_NOFOLLOW, bounded size, bounded fields, atomic write.
 
-**Cadence**: read at startup; write every 60 s, and only when the totals have
-moved.
+**Cadence**: read as soon as network collection is enabled (the NET source is
+collected), so traffic before the first NET tooltip is not lost; write every
+60 s while a NET tooltip or exposed desktop NET bubble consumes the totals,
+and only when the totals have moved.
 
 ### 3.11 `power-state.sh`
 
@@ -425,19 +441,26 @@ as a duration.
 **Purpose**: compact process snapshot for the CPU/RAM/DISK tables and the
 LOAD top lists (ticks, RSS read separately, owner, per PID).
 
-**Output**:
+**Output**: the `--proc-snapshot-v4--` marker followed by one compact
+tab-separated table with 8 fields per row:
 
 ```text
---proc-snapshot-v2--
-<pid>\t<uid>\t<ppid>\t<threads>\t<utime+stime>\t<comm>
+--proc-snapshot-v4--
+<pid>\t<uid>\t<ppid>\t<threads>\t<ticks>\t<starttime>\t<rssKb>\t<comm>
 ```
 
-**Flow**: one `find /proc` for owners, one batched `cat /proc/[0-9]*/stat` and
-one `awk` pass that validates every row and emits the compact v2 format. The
-script enforces the same caps as the QML parser (`8192` processes, `1 MiB`
-total, `4096` byte lines, `64` byte names): duplicate PIDs, malformed rows or
-an exceeded cap make the whole snapshot fail so QML keeps its previous
-baseline.
+`ticks` is utime + stime, `starttime` is field 22 of `/proc/<pid>/stat`, and
+`rssKb` is field 24 (resident pages) multiplied by the page size and divided
+by 1024. Tabs, CR and LF in `comm` are flattened to spaces; an empty `comm`
+becomes `pid <pid>`.
+
+**Flow**: one `find` for owners, a read of every `/proc/[0-9]*/stat` (control
+characters flattened) and one `awk` pass that validates every row and emits
+the v4 format; `YASSM_PROC_ROOT` overrides `/proc` for tests. The script
+enforces caps of `8192` processes, `1 MiB` total, `4096` byte lines and `64`
+byte names, and QML re-checks those plus its `8194`-line ceiling: duplicate
+PIDs, malformed rows or an exceeded cap make the whole snapshot fail so QML
+keeps its previous baseline.
 
 **Guarantees**: one pass, bounded work, no partial snapshot reaches the CPU
 percentage calculation; QML re-checks the marker, row count, fields and
@@ -447,11 +470,17 @@ bounds.
 
 **Purpose**: per-process I/O counters, turned into rates by QML.
 
-**Output**: `pid<TAB>comm<TAB>read_bytes<TAB>write_bytes`.
+**Output**: 6 tab-separated columns:
+`pid<TAB>comm<TAB>read_bytes<TAB>write_bytes<TAB>effective_uid<TAB>starttime`.
+`starttime` is field 22 of `/proc/<pid>/stat` and is empty when unreadable;
+tabs, CR and LF in `comm` are flattened to spaces, and an empty `comm`
+becomes `pid <pid>`.
 
 **Flow**: for every readable `/proc/<pid>`, read `/proc/<pid>/io` (only the
-`read_bytes`/`write_bytes` keys) and `/proc/<pid>/comm`. Processes owned by
-other users are skipped (unreadable files).
+`read_bytes`/`write_bytes` keys), `/proc/<pid>/comm`, the effective UID from
+the `Uid:` line of `/proc/<pid>/status` and the start time from
+`/proc/<pid>/stat`. Processes whose `io`, `comm` or `status` is unreadable
+(other users) or lacks a UID are skipped.
 
 ### 3.14 `packages.sh`
 
@@ -504,15 +533,24 @@ know what the last real sync brought, which can be days old. Exit code 2 means
 the script falls back to `pacman -Qu` rather than dropping the reading.
 `flatpak remote-ls --updates` answers from the cached summary, user and system
 installations added together, applications only. `mise outdated --json` asks
-the registries, so that call is bounded by `timeout 15` and a failure answers
-`-1` rather than a wrong zero; the tool names sit at the top level of the JSON,
-counted by their two-space indentation.
+the registries, so that call is capped at 30 s and by the remaining wall
+budget, and a failure answers `-1` rather than a wrong zero; the tool names sit
+at the top level of the JSON, counted by their two-space indentation.
+
+The whole script has a **45 s wall budget** (it runs under an outer
+`timeout 60` from QML): `checkupdates` (or its `pacman -Qu` fallback) gets up
+to 20 s, each flatpak scope up to 10 s, `mise outdated` up to 30 s, and every
+cap is reduced to the time left. A step that runs out of budget prints `-1`
+rather than losing its line, so all three ecosystems still answer.
+`YASSM_UPDATES_BUDGET` overrides the budget for the tests (1–45 s; other
+values are ignored).
 
 **Guarantees**: one mirror sync (the database download happens only when the
 mirror published a new one) and one bounded registry call for mise, about a
-second on a warm cache. The process runs on its own **hourly** timer, only
-while the Packages source is checked: an upgrade check belongs neither on a
-10-second tick nor on a 15-minute loop that would hammer the mirrors.
+second on a warm cache, all within the 45 s budget on a slow mirror or cold
+cache. The process runs on its own **hourly** timer, only while the Packages
+source is checked: an upgrade check belongs neither on a 10-second tick nor
+on a 15-minute loop that would hammer the mirrors.
 
 ### 3.16 `brightness-paths.sh`
 
@@ -547,9 +585,12 @@ file `/run/udev/data/b<major>:<minor>` for `UDISKS_IGNORE=1` or
 
 **Purpose**: extend NET with per-process TCP throughput without root.
 
-**Output**: one JSON array of socket rows `{inode, pid, uid, name, sent,
-recv, established}` (bounded to 16 384 sockets, 16 384 processes, 4096 fds per
-process). Uses `ss -tineH` byte counters and `bytes_sent`/`bytes_received`
+**Output**: one JSON array of socket rows `{inode, pid, uid, name, start,
+sent, recv, established}` (bounded to 16 384 sockets, 16 384 processes, 4096
+fds per process). `start` is the start time of the owning process (field 22 of
+`/proc/<pid>/stat`, in clock ticks since boot); together with `pid` it names
+one process run for a PID action, and it is `""` when there is no readable
+owner. Uses `ss -tineH` byte counters and `bytes_sent`/`bytes_received`
 continuation lines; maps socket inodes through `/proc/<pid>/fd`; unreadable
 sockets fall back to the cgroup label and the owner uid is recovered from
 `user-<uid>.slice` / `user@<uid>.service` when `ss` omits it. QML differences
@@ -560,13 +601,42 @@ attributed. Test hooks `YASSM_PROC_ROOT` and a fake `ss` on `PATH`.
 
 **Purpose**: per-process GPU engine usage and memory for extended GPU.
 
-**Output**: one JSON object `{"slots":{"<pci-slot>":[{"name","pid","count",
-"util","memKb"}]}}` (top 5 per slot). Reads DRM client counters and
+**Output**: one JSON object `{"slots":{"<pci-slot>":[{"name","pid","uid",
+"pids","count","util","memKb","starttimes"}]},"held":{"<pci-slot>":
+"asleep"|"cooldown"}}`, capped at `processLimit` (1–30, 10 by default, passed
+as the second argument; `DEFAULT_LIMIT` / `MAX_LIMIT` in the script).
+`starttimes` maps each PID of the row to its start time (field 22 of
+`/proc/<pid>/stat`, in clock ticks since boot). Reads DRM client counters and
 `drm-resident-*` memory from `/proc/<pid>/fdinfo/<fd>` and differences engine
 cycles against the previous run stored privately in
 `~/.local/state/yassm/gpu-procs-state.json` (0600, atomic replace);
-`nvidia-smi pmon` covers NVIDIA. Test hooks `YASSM_SYSFS_ROOT`,
-`YASSM_PROC_ROOT`, `XDG_STATE_HOME` and a fake `nvidia-smi`.
+`nvidia-smi pmon` covers NVIDIA. The collector follows the same runtime-PM
+gate as the GPU readings: the widget passes the gate decision as a JSON
+object keyed by the card's sysfs path (third argument), the collector fails
+closed without it, and `nvidia-smi pmon` only runs inside the shared read
+window, for the cards the gate allows. A card listed in `held` as `asleep` is
+not queried and has no process rows; a `cooldown` card is not queried either
+and the widget keeps its previous rows.
+Test hooks `YASSM_SYSFS_ROOT`, `YASSM_PROC_ROOT`, `XDG_STATE_HOME` and a
+fake `nvidia-smi`.
+
+### 3.20 `systemd-stats.sh`
+
+**Purpose**: count active and running systemd services and timers for the
+system and user managers, for the LOAD **Systemd units** row.
+
+**Output**: one tab-separated line per scope:
+`scope<TAB>active_services<TAB>running_services<TAB>active_timers<TAB>running_timers`;
+`scope` is `system` or `user`.
+
+**Flow**: runs `systemctl list-units --type=service,timer --all --plain
+--no-legend --no-pager` for the system scope and with `--user` for the user
+scope, and counts active/running `.service` and `.timer` units with `awk`.
+A non-zero `systemctl` exit prints `-1` for that scope's four counts. A
+missing `systemctl`, or the outer `timeout 5` killing the script before a
+scope printed, yields **no line** for that scope; QML treats a missing scope
+the same as `-1`, and a negative or unreadable count as unknown, so the LOAD
+rows show `--` instead of `0`. Wrapped in `timeout 5` on the QML side.
 
 ## 4. Persistent state
 
@@ -624,15 +694,18 @@ series by the downtime and keeps the newest sample on the right.
 1. Clean and bound: lower-case key (≤ 32), label without tabs or newlines
    (≤ 512).
 2. Refuse a linked state directory, create it as 700.
-3. Exclusive `flock` on `alerts.lock` (5 s max wait): two bars cannot lose a
-   line during rotation.
+3. Exclusive `flock` on the state **directory** itself (`exec
+   9<"${state_dir}"; flock -x -w 5 9`, 5 s max wait; skipped when `flock` is
+   not installed): two bars cannot lose a line during rotation. There is no
+   lock file.
 4. Append `<epoch><TAB><key><TAB><label>` with `dd oflag=append,nofollow
    notrunc`.
 5. Rotation: read the **last 256 KiB** with `dd iflag=nofollow`, keep the last
    200 lines, write to `mktemp`, `chmod 600`, `mv -f`.
 
-**Limits**: `flock` is advisory (only cooperating writers are serialised); the
-lock is opened after an `-L` check, inside a 700 directory.
+**Limits**: `flock` is advisory (only cooperating writers are serialised); it
+is taken on the already-validated 700 state directory's file descriptor, so
+there is no extra lock path to race with a symlink.
 
 ### 4.4 `settings-export.sh`
 
@@ -775,8 +848,11 @@ shell. The text comes from Settings, never from an external source.
 `signal <pid> <starttime> <TERM|KILL>` opens a pidfd, verifies the start time
 and current-user ownership and calls `pidfd_send_signal`;
 `signal-group <TERM|KILL> <pid> <starttime>...` verifies every member before
-signalling any. Exit codes: 0 success, 2 gone or reused PID, 3 invalid
-arguments, 1 other failure. No elevation path.
+signalling any. A missing (empty) start time names no process run and is
+refused as invalid arguments; zero is valid (PID 1 starts at tick 0).
+`inspect` and `inspect-group` return the live start time. Exit codes: 0
+success, 2 gone or reused PID, 3 invalid arguments, 1 other failure. No
+elevation path.
 
 ### 5.9 `open-settings.sh`
 
@@ -835,6 +911,7 @@ bash scripts/temperature.sh
 bash scripts/alerts.sh all
 bash scripts/system-age.sh
 bash scripts/deps.sh
+bash scripts/systemd-stats.sh
 bash scripts/wifi-freq.sh wlan0
 bash scripts/net-session.sh read
 bash scripts/power-state.sh read

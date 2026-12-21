@@ -18,6 +18,9 @@ ColumnLayout {
     property var hostWidget: null
     // "bar", "tooltip" or "desktop".
     property string surface: "bar"
+    // Bumped by the panel after a surface reset or copy: it is part of the
+    // row bindings so they re-read the new stored token and opacity.
+    property int revision: 0
 
     signal scrollRequested(real deltaY)
 
@@ -89,7 +92,7 @@ ColumnLayout {
         return Yassm.Roles.role(name, root.surface);
     }
 
-    function opacityOf(name) {
+    function opacityOf(name, revision) {
         return Math.round(Yassm.Roles.opacity(name, root.surface) * 100);
     }
 
@@ -101,7 +104,7 @@ ColumnLayout {
 
     // The stored token, or "default" when this surface has no override for the
     // role. A stored literal "default" keeps its slider opacity.
-    function tokenChoice(name) {
+    function tokenChoice(name, revision) {
         const stored = root.storedRoles[String(name)];
 
         if (stored && typeof stored === "object" && String(stored.token) !== "default") {
@@ -174,7 +177,7 @@ ColumnLayout {
                 Layout.minimumWidth: Style.space(120)
                 Layout.maximumWidth: Style.space(200)
                 Layout.alignment: Qt.AlignVCenter
-                value: root.tokenChoice(roleRow.modelData)
+                value: root.tokenChoice(roleRow.modelData, root.revision)
                 options: {
                     const list = [{
                         value: "default",
@@ -216,7 +219,7 @@ ColumnLayout {
                 maximum: 100
                 step: 5
                 integer: true
-                value: root.opacityOf(roleRow.modelData)
+                value: root.opacityOf(roleRow.modelData, root.revision)
 
                 onReleased: function (value) {
                     root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);

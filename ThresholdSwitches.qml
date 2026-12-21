@@ -5,7 +5,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Commons
 import qs.Commons as Commons
-import qs.Ui
 import "lib" as Yassm
 
 // The three coloured enable switches shared by every threshold row. They

@@ -23,13 +23,14 @@ ColumnLayout {
     // Retry counter for the custom command field: the dropdown popup keeps
     // the focus for a moment and the field only shows once the setting lands.
     property int focusAttempts: 0
+    // A custom selection waits here until a non-empty command is typed: the
+    // stored target keeps its previous preset so an empty field never turns
+    // the click into an inert cmd: target.
+    property string pendingCustom: ""
     // Whether this row's target carries a command: the field then shares the
     // dropdown's line.
-    readonly property bool commandVisible: {
-        const target = clickRow.panel ? clickRow.panel.clickTarget(clickRow.moduleKey) : "preset:monitor";
-
-        return Yassm.Format.isCommandTarget(target);
-    }
+    readonly property bool commandVisible: clickRow.pendingCustom !== ""
+        || (clickRow.panel ? Yassm.Format.isCommandTarget(clickRow.panel.clickTarget(clickRow.moduleKey)) : false)
 
     function focusCommand() {
         focusAttempts = 0;
@@ -128,20 +129,34 @@ ColumnLayout {
                 }
 
                 const current = clickRow.panel.clickTarget(clickRow.moduleKey);
+                const pending = clickRow.pendingCustom;
+                const command = text.trim();
+
+                if (command === "") {
+                    clickRow.pendingCustom = "";
+                    return;
+                }
 
                 // The dropdown may have moved away from a custom target while
                 // the field was losing focus; in that case the stale text
                 // must not put the row back into custom mode.
-                if (!Yassm.Format.isCommandTarget(current)) {
+                let prefix = "";
+
+                if (pending === "custom") {
+                    prefix = "cmd:";
+                } else if (pending === "custom_interactive") {
+                    prefix = "cmd2:";
+                } else if (Yassm.Format.isCommandTarget(current)) {
+                    prefix = Yassm.Format.commandPrefix(current);
+                } else {
                     return;
                 }
 
-                const prefix = Yassm.Format.commandPrefix(current);
-                const command = text.trim();
-
-                if (command !== "" && command !== current.slice(prefix.length)) {
+                if (pending !== "" || command !== current.slice(prefix.length)) {
                     clickRow.panel.setClickTarget(clickRow.moduleKey, prefix + command);
                 }
+
+                clickRow.pendingCustom = "";
             }
         }
 
@@ -149,6 +164,10 @@ ColumnLayout {
             Layout.preferredWidth: Style.space(200)
             Layout.alignment: Qt.AlignVCenter
             value: {
+                if (clickRow.pendingCustom !== "") {
+                    return clickRow.pendingCustom;
+                }
+
                 const target = clickRow.panel ? clickRow.panel.clickTarget(clickRow.moduleKey) : "preset:monitor";
 
                 if (target.startsWith("cmd2:")) {
@@ -174,7 +193,16 @@ ColumnLayout {
                     const text = current.startsWith("cmd2:") ? current.slice(5) : (current.startsWith("cmd:") ? current.slice(4) : "");
 
                     if (!current.startsWith(prefix)) {
-                        clickRow.panel.setClickTarget(clickRow.moduleKey, prefix + text);
+                        if (text === "") {
+                            // Keep the previous preset until there is a command
+                            // to store: an empty cmd: target disables the click.
+                            clickRow.pendingCustom = value;
+                        } else {
+                            clickRow.pendingCustom = "";
+                            clickRow.panel.setClickTarget(clickRow.moduleKey, prefix + text);
+                        }
+                    } else {
+                        clickRow.pendingCustom = "";
                     }
 
                     // Try immediately as well: Qt.callLater lands after the
@@ -186,7 +214,8 @@ ColumnLayout {
                     return;
                 }
 
-                if (value !== current) {
+                if (value !== current || clickRow.pendingCustom !== "") {
+                    clickRow.pendingCustom = "";
                     clickRow.panel.setClickTarget(clickRow.moduleKey, value);
                 }
             }

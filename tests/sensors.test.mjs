@@ -6,17 +6,21 @@
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8")
+const sanitizeSource = readFileSync(new URL("../lib/Sanitize.js", import.meta.url), "utf8")
     .replace(/^\.pragma library\s*/, "");
+const source = readFileSync(new URL("../lib/Sensors.js", import.meta.url), "utf8")
+    .replace(/^\.pragma library\s*/, "")
+    .replace(/^\.import "Sanitize\.js" as Sanitize\s*$/m, "");
 
 const context = vm.createContext({});
 
+vm.runInContext(`${sanitizeSource}\nthis.Sanitize = { clean };`, context);
 vm.runInContext(
     `${source}\nthis.api = { sanitize, hiddenIndex, isHidden, displayName, keyKnown };`,
     context,
 );
 
-const { hiddenIndex, isHidden, displayName, keyKnown } = context.api;
+const { sanitize, hiddenIndex, isHidden, displayName, keyKnown } = context.api;
 
 let failures = 0;
 
@@ -35,6 +39,16 @@ const hidden = [
     "hwmon/hwmon2/temp9_input|SoC Die Temperature",
     "legacy-entry-without-a-separator"
 ];
+
+console.log("sanitize");
+{
+    check("plain text still trims", sanitize("  NAND Flash  "), "NAND Flash");
+    check("line separator is neutralised", sanitize("bad\u2028name"), "bad name");
+    check("zero width space is neutralised", sanitize("bad\u200Bname"), "bad name");
+    check("byte order mark is neutralised", sanitize("\uFEFFbad"), "bad");
+    check("tag character is neutralised", sanitize("bad\u{E0061}name"), "bad name");
+    check("controls and markers become spaces", sanitize("a\u0007\uE000\uE00Bb"), "a   b");
+}
 
 console.log("hiding");
 {

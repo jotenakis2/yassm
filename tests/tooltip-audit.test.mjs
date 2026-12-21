@@ -1,0 +1,635 @@
+// Regression tests for the tooltip audit fixes in TooltipContent.qml:
+// sanitizer delegation, complete PID identities, systemd unknown counts and
+// the single-GPU usage fallback when the graph is not drawn.
+//
+// The QML builder cannot be imported by node: its plain JavaScript functions
+// are sliced out of the source and evaluated in a VM context with the shared
+// Sanitize and Graph libraries and stubbed metrics/settings.
+
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const source = readFileSync(new URL("../TooltipContent.qml", import.meta.url), "utf8");
+const viewSource = readFileSync(new URL("../TooltipView.qml", import.meta.url), "utf8");
+const sanitizeSource = readFileSync(new URL("../lib/Sanitize.js", import.meta.url), "utf8")
+    .replace(/^\.pragma library\s*/, "");
+const graphSource = readFileSync(new URL("../lib/Graph.js", import.meta.url), "utf8")
+    .replace(/^\.pragma library\s*/, "");
+
+const start = source.indexOf("    function content(");
+const end = source.lastIndexOf("\n}");
+
+if (start < 0 || end < start) {
+    console.error("FAIL cannot slice the functions out of TooltipContent.qml");
+    process.exit(1);
+}
+
+const functions = source.slice(start, end);
+const sanitizeContext = vm.createContext({});
+
+vm.runInContext(`${sanitizeSource}\nthis.api = { clean };`, sanitizeContext);
+
+const Sanitize = sanitizeContext.api;
+const graphContext = vm.createContext({});
+
+vm.runInContext(
+    `${graphSource}\nthis.api = { historyTrend, trendArrow, rateCeiling, loadScaleCeiling, bucketPeak, bucketPeaks, graphRuler, graphTicks, linePoints, lineSegments, lineSeries };`,
+    graphContext,
+);
+
+const Graph = graphContext.api;
+let failures = 0;
+
+function check(label, actual, expected) {
+    const ok = String(actual) === String(expected);
+
+    if (!ok) {
+        failures += 1;
+    }
+
+    console.log(`  ${ok ? "ok  " : "FAIL"} ${label}${ok ? "" : ` (got ${JSON.stringify(actual)}, want ${JSON.stringify(expected)})`}`);
+}
+
+const markers = {
+    sectionMark: "\u0001",
+    centeredMark: "\u0002",
+    boldMark: "\u0003",
+    dimMark: "\u0004",
+    dimEndMark: "\u0005",
+    smallMark: "\u0006",
+    smallEndMark: "\u0007",
+    faintMark: "\u0008",
+    faintEndMark: "\u0009",
+    criticalMark: "\u000B",
+    criticalEndMark: "\u000C",
+    rightMark: "\u000E",
+    valueMark: "\u000F",
+    valueEndMark: "\u0010",
+    headerMark: "\u0011",
+    headerEndMark: "\u0012",
+    normalMark: "\u0013",
+    normalEndMark: "\u0014",
+    labelMark: "\u0017",
+    labelEndMark: "\u0018",
+    packageMark: "\u0019",
+    packageEndMark: "\u001A",
+    axisMark: "\u0015",
+    axisEndMark: "\u0016",
+    legendMark: "\uE004",
+    legendEndMark: "\uE005",
+    plotMark: "\u001B",
+    rulerMark: "\u000D",
+    coreValueMark: "\u001C",
+    coreValueEndMark: "\u001D",
+    coreBarMark: "\u001E",
+    coreBarEndMark: "\u001F",
+    pidMark: "\uE000",
+    pidEndMark: "\uE001",
+    pidActionMark: "\uE006",
+    pidActionEndMark: "\uE007",
+    linkMark: "\uE008",
+    linkEndMark: "\uE009",
+    italicMark: "\uE00A",
+    mountMark: "\uE002",
+    mountEndMark: "\uE003",
+    chartMark: "\uE00B"
+};
+
+function stripMarkers(text) {
+    return String(text).replace(/[\u0001-\u001F\uE000-\uE00F]/g, "");
+}
+
+function createHarness() {
+    const ctx = {
+        compact: false,
+        sectionRuleStyle: "dashed",
+        showGraphs: false,
+        showExtended: false,
+        desktop: false,
+        graphWidthChars: 0,
+        graphRows: 4,
+        graphScale: "percentage",
+        extendedModules: {},
+        sensorNames: {},
+        mounts: {},
+        iconAlert: "!",
+        iconBatteryEmpty: "B",
+        iconBatteryFull: "B",
+        iconCpu: "C",
+        iconDisk: "D",
+        iconEthernet: "E",
+        iconFan: "f",
+        iconGhost: "g",
+        iconGraph: "T",
+        iconGpu: "G",
+        iconLoadHigh: "L",
+        iconMemory: "M",
+        iconPackageUpdate: "p",
+        iconProc: "P",
+        iconServer: "R",
+        iconSwap: "S",
+        iconTemp: "t",
+        iconUptime: "U",
+        iconUser: "U",
+        iconWifi: "W",
+        iconZip: "Z"
+    };
+    const metrics = {
+        ensureUserNames: function () {},
+        ensureSelfUid: function () {},
+        ensureDeps: function () {},
+        ensureInstallDate: function () {},
+        historySeconds: 300,
+        historyLength: 100,
+        gpuHistoryLength: 100,
+        gpuSampleInterval: 1000,
+        fastIntervalMs: 1000,
+        gpuCards: [],
+        gpu: null,
+        gpuHistory: [],
+        gpuPowerW: 0,
+        gpuKind: "",
+        gpuTemperatureC: 0,
+        gpuVramTotalKb: 0,
+        gpuVramUsedKb: 0,
+        gpuMemoryPath: "",
+        gpuUmaUsedKb: 0,
+        gpuUmaMaxKb: 0,
+        gpuPrimaryId: "",
+        gpuProcessRows: {},
+        load1: 0,
+        load5: 0,
+        load15: 0,
+        nproc: 4,
+        cpuPercent: 0,
+        memoryPercent: 0,
+        swapPercent: 0,
+        diskReadKib: 0,
+        diskWriteKib: 0,
+        networkRxKib: 0,
+        networkTxKib: 0,
+        hasSwap: false,
+        hasPowerRail: false,
+        loadHistory: [],
+        systemdStats: {},
+        swapDevices: [],
+        swapTotalKb: 0,
+        swapUsedKb: 0,
+        zramStats: {},
+        hasZswap: false,
+        temperatures: [],
+        fans: []
+    };
+    const model = {
+        ctx: ctx,
+        smallRatio: 0.78,
+        blockWidthChars: 0,
+        chartCache: { next: 1, entries: {} }
+    };
+    const translations = {
+        "title.gpu": "GPU",
+        "title.load": "Load",
+        "title.swap": "Swap",
+        "title.cpu": "CPU",
+        "title.ram": "RAM",
+        "title.disk": "Disk",
+        "title.net": "NET",
+        "gpu.usage": "Usage",
+        "common.unavailable": "n/a",
+        "head.data": "Data",
+        "head.trend": "Trend",
+        "graph.max": "max",
+        "head.systemd": "Systemd",
+        "systemd.services": "services",
+        "systemd.timers": "timers",
+        "systemd.active": "active",
+        "systemd.running": "running",
+        "module.load": "Load",
+        "head.other_metrics": "Other metrics",
+        "head.disk": "Disk",
+        "head.memory": "RAM",
+        "head.zram": "zram",
+        "head.zswap": "zswap"
+    };
+    const Yassm = {
+        I18n: {
+            t: function (key) {
+                return translations[key] === undefined ? key : translations[key];
+            },
+            plural: function (key, count) {
+                return String(count);
+            }
+        },
+        Format: {
+            formatKib: function (value) { return String(Math.round(Number(value) || 0)) + " KiB"; },
+            formatKibAsGib: function (value) { return String(Math.round(Number(value) || 0)) + " GiB"; },
+            snapSwapKb: function (value) { return Number(value) || 0; },
+            formatRateField: function () { return "0 KiB/s"; },
+            formatRate: function () { return "0"; },
+            formatRateLong: function () { return "0"; },
+            formatLoad: function (value) { return (Number(value) || 0).toFixed(2); },
+            cleanSensorName: function (value) { return String(value); },
+            formatDuration: function (value) { return String(value); },
+            formatSessionCell: function () { return ""; },
+            roundToTen: function (value) { return value; }
+        },
+        SystemMetrics: metrics,
+        Sensors: {
+            displayName: function (names, key, fallback) { return String(fallback); },
+            isHidden: function () { return false; },
+            hiddenIndex: function () { return {}; }
+        }
+    };
+    const context = vm.createContext({
+        ...markers,
+        Sanitize: Sanitize,
+        Graph: Graph,
+        ctx: ctx,
+        model: model,
+        blockWidthChars: 0,
+        Yassm: Yassm,
+        Qt: {
+            callLater: function (callback) { callback(); }
+        }
+    });
+
+    vm.runInContext(
+        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor };`,
+        context,
+    );
+
+    return {
+        api: context.api,
+        ctx: ctx,
+        metrics: metrics
+    };
+}
+
+console.log("safeText delegates to the shared sanitizer");
+{
+    const { safeText } = createHarness().api;
+
+    check("drops U+2028 line separator", safeText("foo\u2028bar"), "foo bar");
+    check("drops U+200B zero width space", safeText("foo\u200Bbar"), "foo bar");
+    check("drops U+FEFF byte order mark", safeText("\uFEFFfoo"), " foo");
+    check("drops a tag character", safeText("foo" + String.fromCodePoint(0xE0020) + "bar"), "foo bar");
+    check("keeps a normal name untouched", safeText("Firefox Web Content"), "Firefox Web Content");
+}
+
+console.log("rowPidField needs a complete identity");
+{
+    const { rowPidField } = createHarness().api;
+    const complete = rowPidField({
+        pid: 1234,
+        uid: 1000,
+        starttime: "5678",
+        actionName: "firefox"
+    }, 7);
+
+    check("complete single row carries an action", complete.indexOf("\uE006") >= 0, true);
+    check("complete single row keeps the action format", complete.indexOf("pid:1234:1000:5678:firefox") >= 0, true);
+
+    const missing = rowPidField({
+        pid: 1234,
+        uid: 1000,
+        starttime: "",
+        actionName: "firefox"
+    }, 7);
+
+    check("a row without start time has no action marks", missing.indexOf("\uE006") < 0 && missing.indexOf("\uE007") < 0, true);
+    check("a row without start time still renders its PID", missing.indexOf("1234") >= 0, true);
+    check("a row without start time has no hidden action", missing.indexOf("pid:") < 0, true);
+
+    const completeGroup = rowPidField({
+        multi: true,
+        multiCount: 2,
+        pids: [10, 20],
+        starttimes: { "10": "111", "20": "222" },
+        uid: 1000,
+        actionSource: "net",
+        actionName: "app"
+    }, 7);
+
+    check("a complete group carries an action", completeGroup.indexOf("\uE006") >= 0, true);
+    check("a complete group keeps every start time", completeGroup.indexOf("app:net:1000:app:10.111%2C20.222") >= 0, true);
+
+    const partialGroup = rowPidField({
+        multi: true,
+        multiCount: 2,
+        pids: [10, 20],
+        starttimes: { "10": "111" },
+        uid: 1000,
+        actionSource: "net",
+        actionName: "app"
+    }, 7);
+
+    check("a group missing one start time has no action marks", partialGroup.indexOf("\uE006") < 0 && partialGroup.indexOf("\uE007") < 0, true);
+    check("a group missing one start time keeps its label", partialGroup.indexOf("(x2)") >= 0, true);
+    check("a group missing one start time has no hidden action", partialGroup.indexOf("app:") < 0, true);
+
+    const zero = rowPidField({
+        pid: 1,
+        uid: 0,
+        starttime: "0",
+        actionName: "kernel"
+    }, 7);
+
+    check("a zero start time carries an action", zero.indexOf("\uE006") >= 0 && zero.indexOf("\uE007") >= 0, true);
+    check("a zero start time keeps the action format", zero.indexOf("pid:1:0:0:kernel") >= 0, true);
+
+    const zeroGroup = rowPidField({
+        multi: true,
+        multiCount: 2,
+        pids: [10, 20],
+        starttimes: { "10": "0", "20": "222" },
+        uid: 1000,
+        actionSource: "net",
+        actionName: "app"
+    }, 7);
+
+    check("a group with a zero start time carries an action", zeroGroup.indexOf("\uE006") >= 0, true);
+    check("a group with a zero start time keeps the action format", zeroGroup.indexOf("app:net:1000:app:10.0%2C20.222") >= 0, true);
+
+    const mapOnly = rowPidField({
+        pid: 4321,
+        uid: 1000,
+        starttimes: { "4321": "999" },
+        actionName: "bash"
+    }, 7);
+
+    check("a single row with only starttimes carries an action", mapOnly.indexOf("pid:4321:1000:999:bash") >= 0, true);
+
+    const emptyFallback = rowPidField({
+        pid: 4321,
+        uid: 1000,
+        starttime: "",
+        starttimes: { "4321": "999" },
+        actionName: "bash"
+    }, 7);
+
+    check("an empty starttime falls back to starttimes", emptyFallback.indexOf("pid:4321:1000:999:bash") >= 0, true);
+
+    for (const bad of ["00123", "", undefined, "-5"]) {
+        const row = {
+            pid: 1234,
+            uid: 1000,
+            actionName: "firefox"
+        };
+
+        if (bad !== undefined) {
+            row.starttime = bad;
+        }
+
+        const text = rowPidField(row, 7);
+        const label = JSON.stringify(bad) === undefined ? "missing" : JSON.stringify(bad);
+
+        check(`single start ${label} has no action marks`, text.indexOf("\uE006") < 0 && text.indexOf("\uE007") < 0, true);
+        check(`single start ${label} has no hidden action`, text.indexOf("pid:") < 0, true);
+    }
+
+    const badGroups = [
+        { label: "leading zero", starttimes: { "10": "00123", "20": "222" } },
+        { label: "empty", starttimes: { "10": "", "20": "222" } },
+        { label: "missing", starttimes: { "10": "111" } },
+        { label: "negative", starttimes: { "10": "-5", "20": "222" } }
+    ];
+
+    for (const group of badGroups) {
+        const text = rowPidField({
+            multi: true,
+            multiCount: 2,
+            pids: [10, 20],
+            starttimes: group.starttimes,
+            uid: 1000,
+            actionSource: "net",
+            actionName: "app"
+        }, 7);
+
+        check(`group start ${group.label} has no action marks`, text.indexOf("\uE006") < 0 && text.indexOf("\uE007") < 0, true);
+        check(`group start ${group.label} has no hidden action`, text.indexOf("app:") < 0, true);
+        check(`group start ${group.label} keeps its label`, text.indexOf("(x2)") >= 0, true);
+    }
+}
+
+console.log("plain PID rows are not clickable");
+{
+    check("PID clicks require a complete action", viewSource.indexOf('root.pidClickEnabled && runPid && runAction !== ""') >= 0, true);
+    check("PID clicks only send the action", viewSource.indexOf("root.pidClicked(runAction);") >= 0
+        && viewSource.indexOf('root.pidClicked(runAction !== "" ? runAction : runText.trim())') < 0, true);
+    check("PID runs render at the body size", viewSource.indexOf("font.pixelSize: runSmall && !runPid ? Style.font.body * 0.78 : Style.font.body") >= 0, true);
+    check("PID runs sit on the body baseline", viewSource.indexOf("y: runSmall && !runPid ? root.smallBaselineOffset : 0") >= 0, true);
+    check("PID runs keep the small colour role", viewSource.indexOf(': runPid ? Yassm.Roles.color("small", root.surface)') >= 0, true);
+}
+
+console.log("temperature graph signed scale");
+{
+    const harness = createHarness();
+    const { brailleGraph, graphScaleText, insertGraph } = harness.api;
+    const ctx = harness.ctx;
+
+    ctx.showGraphs = true;
+    ctx.graphScale = "auto";
+    ctx.graphWidthChars = 35;
+
+    const negative = brailleGraph([-5, -3, -1], 4, 35, 0, false, undefined, undefined, 100, false, false, true);
+    const lower = Array.from(negative).slice(Math.floor(negative.length / 2)).join("");
+
+    check("negative-only graph top is 0", negative.topValue, 0);
+    check("negative-only graph peak is -1", negative.peakValue, -1);
+    check("negative-only graph floor is -10", negative.floorValue, -10);
+    check("negative-only graph draws non-blank glyphs in the lower half", /[\u2801-\u28FF]/.test(lower), true);
+    check("scale text renders 0 °C", graphScaleText(negative.topValue, "\u00B0C").trim(), "0 °C");
+    check("peak text renders -1 °C", graphScaleText(negative.peakValue, "\u00B0C").trim(), "-1 °C");
+    check("non-temperature zero stays empty", graphScaleText(0, "%"), "");
+    check("non-temperature negative stays empty", graphScaleText(-1, "%"), "");
+
+    const negativeLines = [];
+
+    insertGraph(negativeLines, 0, [-5, -3, -1], "Sensors", 0, false, undefined, undefined, 100, "\u00B0C");
+    const negativeText = negativeLines.map(stripMarkers).join("\n");
+
+    check("negative-only caption shows the zero scale", negativeText.indexOf("0 °C") >= 0, true);
+    check("negative-only caption shows the negative peak", negativeText.indexOf("max -1 °C") >= 0, true);
+
+    ctx.graphScale = "percentage";
+
+    const absolute = brailleGraph([105, 106, 107], 10, 35, 100, false, undefined, undefined, 3, false, false, true);
+    const absoluteRows = Array.from(absolute).map(stripMarkers);
+
+    check("above-100 absolute top grows to 110", absolute.topValue, 110);
+    check("above-100 absolute peak stays 107", absolute.peakValue, 107);
+    check("above-100 absolute rows are not all fully saturated", absoluteRows.some(function (row) {
+        return row.indexOf("\u28FF") < 0;
+    }), true);
+
+    const absoluteLines = [];
+
+    insertGraph(absoluteLines, 0, [105, 106, 107], "Sensors", 100, false, undefined, undefined, 3, "\u00B0C");
+    const absoluteText = absoluteLines.map(stripMarkers).join("\n");
+
+    check("absolute caption shows 110 °C", absoluteText.indexOf("110 °C") >= 0, true);
+    check("absolute caption shows max 107 °C", absoluteText.indexOf("max 107 °C") >= 0, true);
+
+    ctx.graphScale = "auto";
+
+    const mixed = brailleGraph([-5, 20], 4, 35, 0, false, undefined, undefined, 2, false, false, true);
+
+    check("mixed negative/positive history floor is -10", mixed.floorValue, -10);
+    check("mixed negative/positive history top is 20", mixed.topValue, 20);
+
+    ctx.graphScale = "percentage";
+
+    const zeroForced = brailleGraph([-5, 20], 4, 35, 0, false, undefined, undefined, 2, false, false, true);
+
+    check("a non-positive forced scale uses the signed auto scale", zeroForced.floorValue, -10);
+    check("a non-positive forced scale keeps the signed auto top", zeroForced.topValue, 20);
+
+    ctx.graphScale = "auto";
+
+    const positive = brailleGraph([20, 40, 60], 4, 35, 0, false, undefined, undefined, 3, false, false, true);
+
+    check("a positive-only history keeps its top", positive.topValue, 60);
+    check("a positive-only history keeps its floor", positive.floorValue, 0);
+}
+
+console.log("systemd unknown counts");
+{
+    const harness = createHarness();
+    const { content, systemdCountText } = harness.api;
+
+    harness.ctx.loadOtherSystemd = true;
+    harness.ctx.loadStats = false;
+    harness.metrics.systemdStats = {
+        system: { serviceActive: -1, serviceRunning: 0, timerActive: 3, timerRunning: -1 },
+        user: { serviceActive: -1, serviceRunning: 1, timerActive: 0, timerRunning: -1 }
+    };
+
+    const unknown = content("load", false);
+    const unknownText = unknown.lines.map(function (line) {
+        return stripMarkers(line.text);
+    }).join("\n");
+
+    check("unknown systemd count renders as --", unknownText.indexOf("active -- (--)") >= 0, true);
+    check("unknown systemd count never leaks -1", unknownText.indexOf("-1") >= 0, false);
+    check("a real zero systemd count stays zero", unknownText.indexOf("running  0") >= 0, true);
+    check("systemdCountText maps -1 to --", systemdCountText(-1), "--");
+    check("systemdCountText keeps a real zero", systemdCountText(0), "0");
+
+    harness.metrics.systemdStats = {
+        system: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 },
+        user: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 }
+    };
+
+    const zero = content("load", false);
+    const zeroText = zero.lines.map(function (line) {
+        return stripMarkers(line.text);
+    }).join("\n");
+
+    check("all real zero counts render as 0", zeroText.indexOf("active 0 (0)") >= 0, true);
+    check("all real running zeros render as 0", zeroText.indexOf("running 0 (0)") >= 0, true);
+}
+
+console.log("single GPU usage row follows the graph");
+{
+    const harness = createHarness();
+    const { content } = harness.api;
+    const ctx = harness.ctx;
+    const metrics = harness.metrics;
+
+    metrics.gpu = 37;
+    metrics.gpuHistory = [12, 34];
+    ctx.showExtended = false;
+    ctx.showGraphs = false;
+
+    const off = content("gpu", false);
+    const offText = off.lines.map(function (line) {
+        return line.text;
+    }).join("\n");
+
+    check("graphs off keeps the usage row", offText.indexOf("Usage") >= 0, true);
+    check("graphs off shows the usage value", offText.indexOf("37%") >= 0, true);
+    check("graphs off does not leave the tooltip empty", off.lines.length > 0, true);
+
+    ctx.showGraphs = true;
+    metrics.gpuHistory = [12];
+
+    const short = content("gpu", false);
+    const shortText = short.lines.map(function (line) {
+        return line.text;
+    }).join("\n");
+
+    check("fewer than two samples keeps the usage row", shortText.indexOf("Usage") >= 0, true);
+
+    metrics.gpuHistory = [12, 34];
+    ctx.graphWidthChars = 30;
+
+    const drawn = content("gpu", false);
+    const drawnText = drawn.lines.map(function (line) {
+        return line.text;
+    }).join("\n");
+
+    check("a drawn graph drops the duplicate usage row", drawnText.indexOf("Usage") >= 0, false);
+    check("the GPU graph is actually drawn", drawn.lines.some(function (line) {
+        return /[\u2800-\u28FF]/.test(line.text);
+    }), true);
+
+    ctx.desktop = true;
+    ctx.showGraphs = false;
+    metrics.gpuHistory = [12, 34];
+
+    const desktopOff = content("gpu", false);
+    const desktopOffText = desktopOff.lines.map(function (line) {
+        return line.text;
+    }).join("\n");
+
+    check("desktop without a graph does not duplicate the title usage", desktopOffText.indexOf("Usage") < 0, true);
+}
+
+console.log("swap device names are sanitized");
+{
+    const harness = createHarness();
+    const { swapRows } = harness.api;
+
+    harness.metrics.swapDevices = [
+        { name: "/dev/swap\u2028\uE000one", usedKb: 10, sizeKb: 100, zram: false }
+    ];
+    harness.metrics.swapTotalKb = 100;
+    harness.metrics.swapUsedKb = 10;
+
+    const rows = swapRows(harness.ctx, true, false, 0);
+    const text = rows.join("\n");
+
+    check("no line separator or protocol marker survives in a swap name", text.indexOf("\u2028") < 0 && text.indexOf("\uE000") < 0, true);
+    check("the swap name stays readable", stripMarkers(text).indexOf("swap  one") >= 0, true);
+}
+
+console.log("swap compression badges look the same on the bar and desktop");
+{
+    const harness = createHarness();
+
+    harness.metrics.swapDevices = [
+        { name: "/dev/zram0", usedKb: 2097152, sizeKb: 16777216, zram: true }
+    ];
+    harness.metrics.zramStats = { zram0: { memKb: 610 } };
+    harness.metrics.swapTotalKb = 16777216;
+    harness.metrics.swapUsedKb = 2097152;
+    harness.metrics.hasZswap = true;
+    harness.metrics.zswapCompressedKb = 2048;
+
+    const barRows = harness.api.swapRows(harness.ctx, false, false, 40);
+    const desktopCtx = Object.assign({}, harness.ctx, { desktop: true });
+    const desktopRows = harness.api.swapRows(desktopCtx, false, false, 40);
+    const barLine = barRows[0];
+
+    check("desktop RAM swap badges match the bar tooltip line", desktopRows[0], barLine);
+    check("compression badges wrap zram and zswap in the small type",
+        barLine.indexOf(markers.smallMark + "zram (610 KiB)  zswap (2048 KiB)" + markers.smallEndMark) >= 0, true);
+    check("no full-width dim run wraps the badges", barLine.indexOf(markers.dimMark) < 0, true);
+}
+
+if (failures > 0) {
+    console.error(`\n${failures} failure(s)`);
+    process.exit(1);
+}
+
+console.log("\n0 failure");

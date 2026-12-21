@@ -25,8 +25,8 @@ extended flag is active. The content is built by
 `TooltipContent.content(segment, withProcesses)`:
 
 - **bar**: `withProcesses = true` — process tables are included;
-- **desktop**: `withProcesses = false` (`DesktopWindow.qml`) — process tables
-  disappear (but the other extended rows remain).
+- **desktop**: `withProcesses = true` (`DesktopWindow.qml`) — process tables
+  are included on both surfaces (the other extended rows remain).
 
 Graphs, thresholds, colours, ticks and a source's base sampling are not
 extended data: they have their own settings.
@@ -69,18 +69,18 @@ armed when a module is extended and hovered/exposed:
 - `wants(module, hovered)` = `collects(module) && ((extendedFor(module) && hovered) || (desktopExtendedFor(module) && desktop(module)))`.
   It arms: CPU frequencies, PSI pressure (if any of `load`, `cpu`, `memory`,
   `disk` is extended and active) and Swap details (`swapDetailEnabled`).
-- `setDiskIoUser` is armed by `extendedFor("disk") && collects("disk") && hovered`
-  (bar only, for per-process I/O).
+- `setDiskIoUser` is armed by `wants("disk", hovered)`: a hovered extended bar
+  DISK tooltip or an exposed desktop DISK bubble (per-process I/O).
 - Other values exist as soon as the source is collected, or as soon as a
   dedicated option is active, even if their **display** is reserved for extended
   mode.
 
 | Property / sample | Source | Cadence / arming |
 | --- | --- | --- |
-| `coreFreqMhz[]` | `scripts/cpu-freq.sh` → `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` (kHz ÷ 1000 → MHz) | fast tick (`fastIntervalMs`, 1 s default) while `cpuFreqEnabled` (`wants("cpu", hover)`) |
+| `coreFreqMhz[]` | `scripts/cpu-freq.sh` → `/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq` (kHz ÷ 1000 → MHz) | fast tick (`fastIntervalMs`, 2 s default) while `cpuFreqEnabled` (`wants("cpu", hover)`) |
 | `cpuPressure10/60/300`, `memoryPressure*`, `memoryPressureFull*`, `ioPressure*`, `ioPressureFull*` | `/proc/pressure/cpu`, `/proc/pressure/memory`, `/proc/pressure/io` (`some` / `full`, `avg10`, `avg60`, `avg300`) | fast tick while `pressureEnabled` (`wants` of `load`, `cpu`, `memory` or `disk`) |
 | `diskReadKib`, `diskWriteKib` (+ histories) | `/proc/diskstats`, whole disks only (nvmeXnY, sdX, vdX, mmcblkX, xvdX, dasdX), 512-byte sectors ÷ elapsed time → KiB/s | fast tick while `diskEnabled` (the `disk` source collected) |
-| `diskProcesses[]` | `scripts/disk-io.sh` → `/proc/<pid>/io` (`read_bytes`, `write_bytes`), `/proc/<pid>/comm` and the effective UID from `/proc/<pid>/status`; deltas ÷ elapsed time, one row per PID, sorted by total rate, capped at `maxProcesses` (10 by default) | Process launched on hovering the bar DISK tooltip when disk extended is active; refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 1 s), plus a second baseline reading after 250 ms |
+| `diskProcesses[]` | `scripts/disk-io.sh` → `/proc/<pid>/io` (`read_bytes`, `write_bytes`), `/proc/<pid>/comm` and the effective UID from `/proc/<pid>/status`; deltas ÷ elapsed time, one row per PID, sorted by total rate, capped at `maxProcesses` / `desktopMaxProcesses` (10 by default) | Process launched on hovering the bar DISK tooltip or exposing a desktop DISK bubble when disk extended is active; refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 2 s), plus a second baseline reading after 250 ms |
 | `swapDevices[]` | `/proc/swaps`: name, type, KiB size, KiB used; `zram = name.startsWith("/dev/zram")` | slow tick (`slowIntervalMs`, 10 s default) while `swapDetailEnabled` |
 | `zramStats{name}` | `/sys/block/<zram>/mm_stat`: `orig_data_size`, `compr_data_size`, `mem_used_total` (bytes ÷ 1024 → KiB; rendering uses `memKb` as compressed) | slow tick while `swapDetailEnabled` |
 | `zswapOriginalKb`, `zswapCompressedKb`, `zswapEnabled` | `/proc/meminfo` (`Zswapped:`, `Zswap:`) and `/sys/module/zswap/parameters/enabled` | `/proc/meminfo` on the fast tick; zswap parameter re-read on the slow tick / on arming |
@@ -94,7 +94,7 @@ armed when a module is extended and hovered/exposed:
 | `batteryEnergyCapacityWh`, `batteryHealth`, `batteryEnergyWh` | UPower: `energyCapacity` (`EnergyFull`), `healthPercentage`, `energy` | reactive properties of the battery device |
 | `screenBrightness*`, `keyboardBrightness*` | `scripts/brightness-paths.sh` discovers paths and maxima once (`/sys/class/backlight/*`, `/sys/class/leds/*kbd*backlight*`); FileViews re-read them | discovery at startup; re-read every 5 s while `hasBrightness` |
 | `updatesPacmanNames[]`, `updatesFlatpakNames[]`, `updatesMiseNames[]` | `scripts/updates.sh` (same listings as the counters) | hourly timer while `packagesEnabled`, refreshed when the PACKAGES bubble opens (60 s throttle), and forced after a pacman transaction / `pacman.log` settles (4 s debounce) |
-| `installDate`, `installEpoch`, `updateDate` | `scripts/system-age.sh`: first `pacman.log` transaction / birth of `/` / `base` package `INSTALLDATE` for installation; last `[ALPM] starting full system upgrade` or `[ALPM] upgraded …` line for the update | once at startup (`Component.onCompleted`) and restarted after a pacman transaction (`pacman.log` changed, 4 s debounce) |
+| `installDate`, `installEpoch`, `updateDate` | `scripts/system-age.sh`: first `pacman.log` transaction / birth of `/` / `base` package `INSTALLDATE` for installation; last `[ALPM] starting full system upgrade` or `[ALPM] upgraded …` line for the update | first use (first Uptime tooltip or exposed desktop bubble) and restarted after a pacman transaction (`pacman.log` changed, 4 s debounce) |
 | `gatewayV4`, `networkInterface` | `/proc/net/route` (IPv4 default route, UP flag, lowest metric, excluding `lo`, little-endian hex) and `/proc/net/ipv6_route` (IPv6 fallback) | re-read on NetworkManager link change, on the slow tick if `networkEnabled`, and when the NET tooltip opens |
 | `wifiLevel` | `/proc/net/wireless` (active interface level), fallback to `iw` `signal` in `wifi-freq.sh` | fast tick while `wifiDetailEnabled && activeWifi` (armed as soon as NET is hovered/exposed, regardless of extended) |
 
@@ -140,9 +140,9 @@ Normal mode always displays three rows, in this order:
   `formatUptime(metrics.uptimeSeconds)` and desktop widget title value through
   `moduleValue("uptime")`).
 - `installDate`, `installEpoch` and `updateDate` come from
-  `scripts/system-age.sh`, run once at startup and restarted after a pacman
-  transaction; `installDate` is also used by the PACKAGES block (`Last pacman
-  update`).
+  `scripts/system-age.sh`, run on first use (first Uptime tooltip or exposed
+  desktop bubble) and restarted after a pacman transaction; `installDate` is
+  also used by the PACKAGES block (`Last pacman update`).
 - Values are right-aligned, without colons, on both surfaces.
 
 ### 3.2 `packages` — Packages
@@ -180,7 +180,7 @@ Normal mode always displays three rows, in this order:
 | Per-core frequency, next to the core's usage | `coreFreqMhz[]` | `NNN MHz`, rounded value, right-aligned in a fixed-width column, in secondary text; `-- MHz` if MHz ≤ 0/non-finite (offline core) | `scripts/cpu-freq.sh`: `scaling_cur_freq` (kHz) ÷ 1000 → MHz, dense array indexed per core (0 for offline cores) | **Text display mode** (`coreDisplay !== "pulse"`) only, if `showExtended`. In Pulse mode, frequencies are not drawn. Bar and desktop. Display `01 → 4% 2600 MHz` replaces the cell without MHz. |
 | Core layout in Text mode | — | Columns: `max(2, ceil(nbCores / 10))` when extended, against `min(4, nbCores)` without extended; gap between columns 3 spaces with extended, 2 without; separator `│ ` with extended, `│` without | Layout choice in `cpuTooltip` | Bar and desktop, Text mode. Makes room for the MHz column. |
 | `pressure` section — CPU `some` | `cpuPressure10`, `cpuPressure60`, `cpuPressure300` | Three columns `10s`, `60s`, `300s`; each value `x.x%` (one decimal); spread left/centre/right across the block width | `/proc/pressure/cpu`, line `some avg10=… avg60=… avg300=…` | Shown if `showExtended`. CPU has **no** `full` row (the kernel exposes none). Bar and desktop. |
-| `kernel` row of the `proc` table | `kernelPercent` | `0.0%` (one decimal), PID `0`, bold row, in the `PID / Process / CPU / User` table | `/proc/stat`: `kernel = values[2] + values[5] + values[6]` (system + irq + softirq); `kernelPercent = 100 × deltaKernel / deltaTotal`, clamped 0–100 | Shown if `showExtended` **and** `withProcesses` (bar only). The `proc` table (and its header) is created as soon as `showKernel` or processes are present. Desktop: no `proc` table. |
+| `kernel` row of the `proc` table | `kernelPercent` | `0.0%` (one decimal), PID `0`, bold row, in the `PID / Process / CPU / User` table | `/proc/stat`: `kernel = values[2] + values[5] + values[6]` (system + irq + softirq); `kernelPercent = 100 × deltaKernel / deltaTotal`, clamped 0–100 | Shown if `showExtended` **and** `withProcesses`, on bar and desktop. The `proc` table (and its header) is created as soon as `showKernel` or processes are present. |
 
 **Sampling:** `coreFreqMhz` is armed by `setCpuFreqUser` via
 `wants("cpu", hover)`; PSI by `setPressureUser` via `wants("cpu", …)` (or
@@ -189,7 +189,8 @@ as soon as `cpuEnabled`.
 
 **Not extended:** CPU graph, per-core usage (`corePercents`), you / root /
 others split and userland process table (except the kernel row) are already
-present by default (the process table depends on bar hover).
+present by default (the process table depends on a bar hover or an exposed
+desktop bubble).
 
 ### 3.4 `load` — Load
 
@@ -209,9 +210,13 @@ are empty of CPU `full` rows by construction, not by a display filter.
 **Not extended — "Other metrics":** the readings in `loadTooltip` under the
 `Other metrics` / `Autres mesures` section come from independent settings
 (`loadOtherCpu`, `loadOtherGpu`, `loadOtherRam`, `loadOtherSwap`,
-`loadOtherDisk`, `loadOtherNet`, `loadOtherTasks`, `loadTopCpu`, `loadTopRam`,
-and their `desktopLoad*` counterparts). They are not part of Extended data and
-are disabled by default.
+`loadOtherDisk`, `loadOtherNet`, `loadOtherTasks`, `loadOtherSystemd`,
+`loadTopCpu`, `loadTopRam`, and their `desktopLoad*` counterparts). They are not
+part of Extended data and are disabled by default. `loadOtherSystemd` runs
+`scripts/systemd-stats.sh` at the slow interval while a LOAD tooltip or
+exposed desktop bubble shows the counts; a scope that could not be read (a
+failed query, a missing `systemctl`, or a scope killed by the 5 s timeout
+before it printed) is displayed as `--` instead of `0`.
 
 ### 3.5 `gpu` — GPU
 
@@ -222,8 +227,8 @@ are disabled by default.
 | `Power` / `Puissance` row in the `data` section | `gpuPowerMw` | `x.x W` (one decimal), `gpuPowerMw / 1000` | `agx_stats`: `power_mw` field (milliwatts) read by `applyAgxStats` on `/sys/class/drm/card*/device/agx_stats` | Added only if `showExtended` **and** `gpuKind === "agx"` **and** `gpuPowerMw > 0`. No power row for `sysfs`/`nvidia` GPUs without that reading. Bar and desktop. |
 | `Température` / `Temperature` row | `gpuTemperatureC` for the primary card, `card.tempC` in multi-GPU | `x °C` rounded | AGX: `agx_stats` fields `temperature_raw` / (`temperature_scale` × 64), valid only in `[0, 150]` °C, read by `applyGpuAgx`; other cards keep the hwmon `temp*_input / 1000` path | Added only if `showExtended` **and** the reading is > 0. AGX has no hwmon temperature path; bar and desktop. |
 | Section title | — | `data` / `données` | `Yassm.I18n.t("head.data")` | One section holds the GPU readings other than usage (power, temperature, VRAM, VRAM UMA, VRAM UMA max) in a two-column table: consecutive rows are paired with `spreadCells()` and an odd last row stays alone; no separate consumption or memory headings. |
-| Usage row | `gpu` | — | Usage is already shown by the braille graph and the bar/title value | Single-GPU tooltip omits the usage row on both bar and desktop. |
-| `proc` section — per-process GPU use and memory | `gpuProcessRows` (`{slot: [{name,pid,count,util,memKb}]}`, top 5 per card) | `Proc` heading, `Process / GPU / memory` columns (same PID / Process / value / User grid with `Process`, `GPU`, `memory` headings), percentage one decimal, memory `formatKib(memKb)` | `scripts/gpu-procs.py`: DRM `/proc/<pid>/fdinfo/<fd>` (`drm-engine-*`, `drm-total-cycles-*`, `drm-resident-*`, `drm-client-id`, `drm-pdev`), engine cycle deltas against `~/.local/state/yassm/gpu-procs-state.json`, plus `nvidia-smi pmon` for NVIDIA mapped by PCI slot | Shown if `showExtended` and rows exist, after each card's rows; one table per card. Collectors run only while extended GPU is hovered/exposed (250 ms warm-up then fast tick). Bar and desktop. |
+| Usage row | `gpu` | `x.x %` or `--` | Usage is already shown by the braille graph and the bar/title value | Single-GPU tooltip omits the usage row from the `data` section when the graph is drawn; when the graph is off or has fewer than two samples, a usage row appears there as a fallback so the tooltip is never empty. |
+| `proc` section — per-process GPU use and memory | `gpuProcessRows` (`{slot: [{name,pid,uid,pids,count,util,memKb,starttimes}]}`, capped at `processLimit`: 1–30, 10 by default) | `Proc` heading; columns `Process / GPU / memory`, plus `User` only when at least one row has an owner; no PID column and no click action. Process name clipped to 15 cells, percentage one decimal, memory `formatKib(memKb)` | `scripts/gpu-procs.py`: DRM `/proc/<pid>/fdinfo/<fd>` (`drm-engine-*`, `drm-total-cycles-*`, `drm-resident-*`, `drm-client-id`, `drm-pdev`), engine cycle deltas against `~/.local/state/yassm/gpu-procs-state.json`, plus `nvidia-smi pmon` for NVIDIA mapped by PCI slot; the collector follows the GPU runtime-PM gate, so an asleep card has no rows, a cooling-down card keeps its previous rows, and `nvidia-smi pmon` runs only for gate-allowed cards, inside the shared read window | Shown if `showExtended` and rows exist, after each card's rows; one table per card. Collectors run only while extended GPU is hovered/exposed (250 ms warm-up then fast tick). Bar and desktop. |
 
 **Not extended:**
 
@@ -246,7 +251,7 @@ are disabled by default.
 | `Shared` / `Partagée` row | `memorySharedKb` | Same `formatKibAsGib` format | `/proc/meminfo`: `Shmem:` (kB) | Shown if `showExtended`, same placement as Buffer. |
 | `htop` column on the `Used` row | `memoryTotalKb`, `memoryFreeKb`, `memoryCacheKb`, `memoryBuffersKb`, `memorySharedKb` | Second GiB value to the right of the `Used` row, with a small `htop` caption centred above the column | `htopUsedKb = max(0, total − free − cache − buffers + shared)`; `memoryCacheKb = Cached + SReclaimable`; `formatKibAsGib` | **Bar only**: condition `showExtended && desktop !== true`. The extended desktop keeps its two-column grid **without** an htop column. |
 | `pressure` section — RAM | `memoryPressure10/60/300`, `memoryPressureFull10/60/300` | Wide table: `10s / 60s / 300s` columns, `some` / `full` rows, values `x.x%` (one decimal), each row spread across the block width | `/proc/pressure/memory` `some` and `full` lines, `avg10`, `avg60`, `avg300` fields | Shown if `showExtended`. Bar and desktop. |
-| `kernel` row of the `proc` table | `kernelTotalKb` | `formatKib` (adaptive KiB/MiB/GiB/TiB unit according to size, `roundSize` rounding), PID `0`, bold row, in the `PID / Process / RAM / User` table | `/proc/meminfo`: `max(0, Slab − SReclaimable) + KernelStack + PageTables + VmallocUsed + Percpu` (kB); `SReclaimable` is already in Cache so it is excluded | Shown if `showExtended && kernelTotalKb > 0 && withProcesses` (bar only). Desktop has no `proc` table. |
+| `kernel` row of the `proc` table | `kernelTotalKb` | `formatKib` (adaptive KiB/MiB/GiB/TiB unit according to size, `roundSize` rounding), PID `0`, bold row, in the `PID / Process / RAM / User` table | `/proc/meminfo`: `max(0, Slab − SReclaimable) + KernelStack + PageTables + VmallocUsed + Percpu` (kB); `SReclaimable` is already in Cache so it is excluded | Shown if `showExtended && kernelTotalKb > 0 && withProcesses`, on bar and desktop. |
 
 **Note on `SWAP in RAM` (`swapInRam` / `desktopSwapInRam`):** this independent
 setting adds the Swap rows (`usage`, devices, zram, zswap) under the RAM widget
@@ -288,7 +293,7 @@ are extracted from `/proc/meminfo` already read for RAM/Swap.
 | `disks` section — per-disk I/O table | `diskDeviceRows` (`name,read,write,busy`), `diskReadKib`, `diskWriteKib` | `disk` heading; columns `disk / R / W / Busy`; one row per whole disk (`R`/`W` rate fields, `busy` integer %, `Total` row hidden when only one disk is listed) | `/proc/diskstats` per whole disk + `scripts/disk-devices.sh` mark fake devices (udev `UDISKS_IGNORE=1`/`SYSTEMD_READY=0`, sysfs `hidden=1`) which are omitted | Shown if `showExtended`, before the pressure table and mounts. Bar and desktop. |
 | `io` / `e/s` section — aggregate rates (kept when the table collapses) | `diskReadKib`, `diskWriteKib` | `R` + `formatRateField(diskReadKib)` and dim `W` + `formatRateField(diskWriteKib)`; fixed 12-character field, `KiB/s`, `MiB/s`, `GiB/s` units (one decimal above 1 MiB/s) | `/proc/diskstats`: sectors read (`field 5`) and written (`field 9`), whole disks filtered by regular expression, delta × 512 / 1024 / elapsed seconds → KiB/s | Feeds the per-disk table and the DISK graph; the reserved-width rate fields remain available for the aggregate row. Bar and desktop. |
 | `pressure` section — I/O PSI table | `ioPressure10/60/300`, `ioPressureFull10/60/300` | Wide table: `10s / 60s / 300s` columns, `some` / `full` rows, values `x.x%` (one decimal) | `/proc/pressure/io`: `some` and `full` lines, `avg10`, `avg60`, `avg300` | Shown if `showExtended`, after the mounts. Bar and desktop. |
-| `proc (user)` / `processus (user)` section — per-process I/O | `diskProcesses[]` (`pid`, `name`, `read`, `write`, `uid`) | The table reuses the PID / Process / value / User grid of the CPU and RAM tables: one row per PID, name truncated to 15 cells (`14 + …`), value `R` + `formatRateField(read / 1024)` + `W` + `formatRateField(write / 1024)` in a fixed 28-cell field, then the owner; if the list is empty: `No I/O` / `Aucune E/S` in small dim text with reserved width | `scripts/disk-io.sh` reads `/proc/[0-9]*/io` (`read_bytes`, `write_bytes`), `/proc/[0-9]*/comm` and the effective UID from `/proc/[0-9]*/status` for processes readable by the current user; `BarWidget.applyDiskIo` computes deltas between two readings divided by time (`elapsed >= 0.5 s`), keeps one row per PID with its effective UID, sorts by descending `read + write`, keeps the first `maxProcesses` (10 by default). The first reading is a baseline, a second reading is triggered after 250 ms | Shown if `showExtended` **and** `withProcesses` (bar only: desktop does not show the process table). The process is launched on hovering the bar DISK tooltip when disk extended is active, then refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 1 s). |
+| `proc (user)` / `processus (user)` section — per-process I/O | `diskProcesses[]` (`pid`, `name`, `read`, `write`, `uid`) | The table reuses the PID / Process / value / User grid of the CPU and RAM tables: one row per PID, name truncated to 15 cells (`14 + …`), value `R` + `formatRateField(read / 1024)` + `W` + `formatRateField(write / 1024)` in a fixed 28-cell field, then the owner; if the list is empty: `No I/O` / `Aucune E/S` in small dim text with reserved width | `scripts/disk-io.sh` reads `/proc/[0-9]*/io` (`read_bytes`, `write_bytes`), `/proc/[0-9]*/comm` and the effective UID from `/proc/[0-9]*/status` for processes readable by the current user; `BarWidget.applyDiskIo` computes deltas between two readings divided by time (`elapsed >= 0.5 s`), keeps one row per PID with its effective UID, sorts by descending `read + write`, keeps the first `maxProcesses` / `desktopMaxProcesses` (10 by default). The first reading is a baseline, a second reading is triggered after 250 ms | Shown if `showExtended` **and** `withProcesses`, on bar and desktop. The process is launched on hovering the bar DISK tooltip or exposing a desktop DISK bubble when disk extended is active, then refreshed every `refreshInterval` seconds (Fast sampling setting, 1–5 s, default 2 s). |
 
 **Not extended:** the throughput graph (`diskReadHistory`, `diskWriteHistory`,
 log/linear scale and mirror/stacked choices), per-mount usage
@@ -308,7 +313,7 @@ is gated.
 | `Power` / `Puissance` (Wi-Fi) row | `wifiLevel` | `NN dBm` (rounded integer) if `wifiLevel < 0`, otherwise `--` | `/proc/net/wireless`: active interface level (3rd field after `:`), with fallback to `iw dev <iface> link` `signal` field in `wifi-freq.sh` | Shown if `showExtended && metrics.activeWifi` (Wi-Fi link carried by the default interface). Bar and desktop. |
 | WAN row country flag on desktop | `wanCountry` via WAN / `wanIp` | Flag emoji before the WAN address; on desktop only, it appears only in the extended view (`wanPlain = wanEnabled && !(desktop && !showExtended) ? wanFlag : ""`) | `scripts/wan-lookup.sh` (ipinfo.io) only if `wanLookup` enabled and the widget requested it; 5 min cache | The WAN row itself is default on both surfaces; only the flag is added by extended mode on desktop. |
 | Desktop interface table layout | — | Extended view: one entry per line, label at the left edge, value at the right edge (table spread to the block width); default view: two-column grid (LAN/WAN paired, SSID/Band paired) | `netTooltip` branch `desktop && !showExtended` vs extended `desktop` | Bar: one entry per line in both views. |
-| `proc` section — per-process TCP traffic | `networkProcRows` (`name,pid,uid,count,connections,rxKib,txKib`, top 8) | `Proc` heading; same PID / Process / down / up / User grid as DISK's `proc (user)` table; `< 1 KiB/s` (fixed space for non-zero under 1 KiB/s), `--` for zero; name clipped to 15 cells | `scripts/net-procs.py`: `ss -tineH` socket byte counters (`bytes_sent`/`bytes_received`) + socket inodes in `/proc/<pid>/fd`; unreadable sockets fall back to cgroup label and uid from `user-<uid>.slice` / `user@<uid>.service`; QML differences samples into KiB/s; UDP/QUIC not attributed | Shown if `showExtended` and rows exist, after the interface rows; collector runs only while extended NET is hovered/exposed (250 ms warm-up then fast tick). Bar and desktop. |
+| `proc` section — per-process TCP traffic | `networkProcRows` (`name,pid,uid,count,connections,rxKib,txKib`, capped at `processLimit`: 1–30, 10 by default) | `Proc` heading; same PID / Process / down / up / User grid as DISK's `proc (user)` table; `< 1 KiB/s` (fixed space for non-zero under 1 KiB/s), `--` for zero; name clipped to 15 cells | `scripts/net-procs.py`: `ss -tineH` socket byte counters (`bytes_sent`/`bytes_received`) + socket inodes in `/proc/<pid>/fd`; unreadable sockets fall back to cgroup label and uid from `user-<uid>.slice` / `user@<uid>.service`; QML differences samples into KiB/s; UDP/QUIC not attributed | Shown if `showExtended` and rows exist, after the interface rows; collector runs only while extended NET is hovered/exposed (250 ms warm-up then fast tick). Bar and desktop. |
 
 **Not extended (and differences from older summaries):**
 
@@ -337,8 +342,15 @@ either surface.
 
 **Reminder of what the source displays by default (not extended):**
 
-- Hottest sensor graph (`tempHistory`, absolute 0–100 °C scale or window peak
-  according to `graphScale`).
+- Hottest sensor graph (`tempHistory`, absolute or window-peak scale
+  according to `graphScale`; the history keeps sub-zero and above-100 °C
+  readings, bounded to -200..300 °C, and plots them rather than clamping them
+  to the scale). The signed frame starts at 0–100 °C: the floor drops to the
+  decade below the coldest reading when it is negative
+  (`min(0, floor(min / 10) * 10)`), the absolute top extends to the next
+  10 °C when a reading passes 100 °C (`max(100, ceil(peak / 10) * 10)`), and
+  the auto top is `max(10, ceil(peak / 10) * 10)`, or 0 for a non-positive
+  peak then raised to floor + 10.
 - `temperatures[]` list (`celsius`, `sensor`, `key`), sorted hottest to coldest,
   after filtering by hidden sensors (`hiddenSensors`) and renaming
   (`sensorNames`), from `scripts/temperature.sh` (`/sys/class/hwmon` and
@@ -456,13 +468,14 @@ Points to keep in mind when reviewing `README*` or comments:
    table (TCP only), plus the WAN country flag on extended desktop and the
    desktop one-entry-per-line layout. WAN and its address remain default
    (separate `wanLookup` option).
-4. **GPU:** all GPU metrics (usage, power, temperature, VRAM, objects,
-   driver) live in a single `data` section; extended adds `Power` and
+4. **GPU:** all GPU readings (power, temperature, VRAM, VRAM UMA, VRAM UMA
+   max) live in a single `data` section; extended adds `Power` and
    `Temperature` (when exposed) and the per-card per-process `proc` table
    (DRM `fdinfo`/`nvidia-smi pmon`).
 5. **RAM:** the `htop` column is **bar-only**; extended desktop shows
    Buffer/Shared and PSI but no htop column. The CPU/RAM kernel rows and the
-   per-process disk I/O table are also bar-only (`withProcesses`).
+   per-process disk I/O table are shown on both surfaces (`withProcesses` is
+   true on bar and desktop).
 6. **CPU:** per-core frequencies are drawn only in **Text** display mode;
    **Pulse** mode draws the per-core bars without the MHz, even with extended
    on.

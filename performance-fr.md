@@ -28,9 +28,11 @@ lors de la mesure d'origine.
 
 - **Aucun processus résident.** Chaque script auxiliaire est éphémère.
 - **Surcoût ≈ 0,8 point d'un cœur** (≈ 0,07 % de la capacité 12 cœurs de la
-  machine) au refresh par défaut de 1 s, et ≈ 0,4 point à 5 s.
+  machine) au point de mesure à 1 s, et ≈ 0,4 point à 5 s ; le refresh par
+  défaut est désormais 2 s, ce qui réduit la boucle de mise à jour à peu près
+  proportionnellement.
 - **Coût absolu de YASSM activé** ≈ 1,4 point d'un cœur (≈ 0,12 % de la
-  machine), dont l'essentiel est la mise à jour de la barre à 1 Hz.
+  machine), dont l'essentiel est la mise à jour de la barre elle-même.
 - **~13 lancements de scripts par minute** au repos avec l'échantillonnage
   lent par défaut à 10 s (température et disque), plus une vérification des
   alertes par minute ; la fréquence Wi-Fi et la fréquence CPU ne tournent que
@@ -45,8 +47,10 @@ lors de la mesure d'origine.
   étendu est ouvert ; le GPU par processus (`gpu-procs.py`, ≈ 55 ms par
   passage) seulement lorsque GPU étendu est ouvert ; l'enregistreur long terme
   est désactivé par défaut et ne tourne que s'il est activé. Les lectures GPU
-  suivent le runtime PM et sautent une carte en veille, donc ne réveillent pas
-  un GPU endormi.
+  et le collecteur GPU par processus suivent le runtime PM et sautent une
+  carte en veille, donc ne réveillent pas un GPU endormi ; une carte endormie
+  n'a aucune ligne de processus, et une carte en refroidissement garde ses
+  lignes précédentes.
 - **Aucun polling batterie** : UPower et NetworkManager sont événementiels via
   D-Bus ; seul le nombre de cycles est relu une fois par heure.
 
@@ -95,7 +99,7 @@ print((u + s) / 10 * 1000, "ms CPU/exécution")
 | Scénario | CPU `quickshell` (1 cœur) | Réveils / min |
 | --- | --- | --- |
 | Sans YASSM | 0,60 % | ~1 120 |
-| Avec YASSM, refresh 1 s (défaut) | 1,20 % | ~1 950 |
+| Avec YASSM, refresh 1 s | 1,20 % | ~1 950 |
 | Avec YASSM, refresh 5 s | 0,80 % | ~1 680 |
 | **Surcoût à 1 s** | **+0,60 point** | **+830** |
 | **Surcoût à 5 s** | **+0,20 point** | **+560** |
@@ -103,11 +107,15 @@ print((u + s) / 10 * 1000, "ms CPU/exécution")
 Le surcoût représente **0,05 % de la capacité totale** de la machine à 1 s
 (0,60 point d'un cœur sur 12) et **0,017 %** à 5 s. Pour situer, l'empreinte
 absolue de YASSM activé est de 1,20 % d'un cœur, soit 0,10 % de la machine.
+Ces chiffres ont été mesurés à 1 s ; le refresh par défaut est désormais 2 s
+(Échantillonnage rapide, 1–5 s), où la boucle de mise à jour coûte moins,
+à peu près proportionnellement.
 
-Le coût est dominé par la boucle d'une seconde : quatre lectures `/proc`, mises
-à jour de bindings et mise en page du texte des modules visibles. C'est
-pourquoi le curseur **Échantillonnage rapide** (1–5 s) a un effet aussi net : à 5 s, le shell
-baisse d'un tiers.
+Le coût est dominé par la boucle de la barre — quatre lectures `/proc`, mises
+à jour de bindings et mise en page du texte des modules visibles — cadencée
+par le curseur **Échantillonnage rapide** (1–5 s, défaut 2 s). C'est pourquoi
+le curseur a un effet aussi net : à 5 s, le shell baisse d'un tiers par
+rapport à la mesure à 1 s.
 
 Les réveils suivent la même courbe : +830/min à 1 s (≈ 14/s), +560/min à 5 s.
 
@@ -138,10 +146,10 @@ ces processus ne survit entre deux exécutions.
 | `/sys/class/drm/*/device/agx_stats` | < 1 ms | source GPU cochée, Fast (Apple Silicon) |
 | `ps -eo … rss` | ~13 ms | tooltip RAM ouvert, à la cadence de la barre |
 | `disk-io.sh` | 12 ms | tooltip DISK ouvert, à la cadence de la barre |
-| `detect-gpu.sh` | < 5 ms | une fois au démarrage quand la source GPU est active |
+| `detect-gpu.sh` | < 5 ms | toutes les 60 s tant que la source GPU est active (revérifie la topologie des cartes) |
 | `disk-devices.sh` | < 1 ms | une fois/démarrage quand la source DISK est active |
 | `net-procs.py` | ~52 ms | tooltip NET étendu ouvert, chauffe 250 ms puis cadence de la barre |
-| `gpu-procs.py` | ~55 ms | tooltip GPU étendu ouvert, chauffe 250 ms puis cadence de la barre |
+| `gpu-procs.py` | ~55 ms | tooltip GPU étendu ouvert, chauffe 250 ms puis cadence de la barre ; suit le gate runtime PM (une carte endormie n'a aucune ligne, une carte en refroidissement garde ses lignes précédentes) |
 | `record-write.sh` | ajout zstd borné | seulement tant que l'enregistreur opt-in est actif (flux rapide/30 s) |
 | `ip -4 -o addr` | 1 ms | à chaque ouverture du tooltip NET |
 | `wifi-freq.sh` | 9 ms | tooltip NET ouvert, Fast (sans fil) |
@@ -149,22 +157,24 @@ ces processus ne survit entre deux exécutions.
 | `curl https://ipinfo.io/json` | une requête HTTPS, plafonnée à 4 Kio | uniquement si **Adresse publique (ipinfo.io)** est activé ; tooltip NET ouvert, cache 5 min ou changement de lien |
 | `ping` la passerelle | un paquet | tooltip NET ouvert, à l'intervalle lent |
 | `ping ping.omacom.io` | un paquet | uniquement si **Sonde de latence externe (ping.omacom.io)** est activé ; même cadence |
-| `system-age.sh` | 12 ms | une fois au démarrage (tooltip Uptime, installation et dernière mise à jour) |
+| `system-age.sh` | 12 ms | au premier contenu Uptime (infobulle de barre ou bulle de bureau ; dates d'installation et de dernière mise à jour), relancé après une transaction pacman |
 | `packages.sh` | 150 ms | tick lent, seulement tant qu’un segment, une bulle desktop ou un survol Paquets le consomme (surtout `mise`) |
-| `updates.sh` | ~1 s (téléchargement d'une base miroir quand elle a changé ; jusqu'à 15 s avec un cache de registre `mise` froid) | toutes les heures, seulement tant qu’une surface Paquets est affichée ou survolée |
-| `deps.sh` | 3 ms | une fois au démarrage (avertissement Settings) |
-| `getent passwd` | 1 ms | une fois au démarrage (propriétaires des processus) |
+| `updates.sh` | ~1 s (téléchargement d'une base miroir quand elle a changé ; jusqu'à 30 s avec un cache de registre `mise` froid, budget mural total de 45 s) | toutes les heures, seulement tant qu’une surface Paquets est affichée ou survolée |
+| `deps.sh` | 3 ms | au premier besoin (panneau Réglages ou avertissement Alertes) |
+| `getent passwd` | 1 ms | au premier contenu d'infobulle/de bureau (propriétaires des processus) |
+| `systemd-stats.sh` | deux requêtes `systemctl list-units` (système et `--user`) | infobulle ou bulle de bureau CHARGE avec **Unités systemd** actif, à l'intervalle lent |
 
 ## Total
 
 | Composant | Points d'un cœur | Part de la machine 12 cœurs |
 | --- | --- | --- |
-| Boucle du shell (1 s) | +0,60 | 0,05 % |
+| Boucle du shell (1 s, mesuré) | +0,60 | 0,05 % |
 | Scripts au repos | +0,23 | 0,019 % |
 | **Surcoût total** | **≈ +0,83** | **≈ 0,07 %** |
 
 Au refresh de 5 s, le surcoût total tombe à ≈ 0,4 point d'un cœur (≈ 0,03 % de
-la machine).
+la machine). Le refresh par défaut est 2 s ; ces totaux correspondent au point
+de mesure à 1 s, et relever l'intervalle réduit la part du shell.
 
 ## Pourquoi c'est économe
 
@@ -219,9 +229,10 @@ la machine).
 
 ## Coûts acceptés
 
-- Le refresh à 1 Hz est le choix de conception : un moniteur système qui se
-  met à jour chaque seconde. Le passer à 2 s ou plus dans Settings réduit le
-  surcoût du shell à peu près proportionnellement.
+- L'intervalle de refresh est le choix de conception : un moniteur système
+  qui se met à jour au rythme du curseur Échantillonnage rapide (1–5 s,
+  défaut 2 s). Le passer à 5 s réduit le surcoût du shell à peu près
+  proportionnellement.
 - Les listes Top CPU/Top RAM de LOAD réutilisent ces snapshots : elles ne
   tournent que tooltip LOAD ouvert, ou toutes les 5 s pour une bulle LOAD de
   bureau dont l'interrupteur est actif (≈19 ms par snapshot, comme ci-dessus).

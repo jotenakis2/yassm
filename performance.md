@@ -26,9 +26,11 @@ in the original run.
 
 - **No resident process.** Every helper script is transient.
 - **Overhead ≈ 0.8 points of one core** (≈ 0.07 % of the machine's 12-core
-  capacity) at the default 1 s refresh, dropping to ≈ 0.4 points at 5 s.
+  capacity) at the 1 s measurement point, dropping to ≈ 0.4 points at 5 s;
+  the default refresh is now 2 s, which lowers the update path roughly
+  proportionally.
 - **YASSM's absolute cost** when enabled is ≈ 1.4 points of one core
-  (≈ 0.12 % of the machine), most of which is the 1 Hz bar update itself.
+  (≈ 0.12 % of the machine), most of which is the bar update itself.
 - **~13 script spawns per minute** when idle with the default 10 s slow
   sampling (temperature and disk), plus one alert check per minute; Wi-Fi
   frequency and CPU frequency only run while their tooltip is open;
@@ -41,8 +43,9 @@ in the original run.
   ≈ 52 ms per run) runs only while extended NET is open; per-process GPU
   (`gpu-procs.py`, ≈ 55 ms per run) only while extended GPU is open; the
   long-term recorder is off by default and runs only when enabled. GPU reads
-  follow runtime PM and skip a suspended card, so they do not wake a sleeping
-  GPU.
+  and the per-process GPU collector follow runtime PM and skip a suspended
+  card, so they do not wake a sleeping GPU; an asleep card has no process
+  rows, and a card in cooldown keeps its previous rows.
 - **No battery polling**: UPower and NetworkManager are event-driven over
   D-Bus; only the cycle count is re-read once an hour.
 
@@ -91,7 +94,7 @@ print((u + s) / 10 * 1000, "ms CPU/run")
 | Scenario | `quickshell` CPU (1 core) | Wakeups / min |
 | --- | --- | --- |
 | Without YASSM | 0.60 % | ~1 120 |
-| With YASSM, 1 s refresh (default) | 1.20 % | ~1 950 |
+| With YASSM, 1 s refresh | 1.20 % | ~1 950 |
 | With YASSM, 5 s refresh | 0.80 % | ~1 680 |
 | **Overhead at 1 s** | **+0.60 points** | **+830** |
 | **Overhead at 5 s** | **+0.20 points** | **+560** |
@@ -99,12 +102,15 @@ print((u + s) / 10 * 1000, "ms CPU/run")
 The overhead is **0.05 % of the machine's total capacity** at 1 s
 (0.60 points of one core out of 12 cores) and **0.017 %** at 5 s. For
 reference, YASSM's absolute footprint when enabled is 1.20 % of one core,
-i.e. 0.10 % of the machine.
+i.e. 0.10 % of the machine. These figures were measured at 1 s; the default
+refresh is 2 s now (Fast sampling, 1–5 s), where the update path costs less,
+roughly proportionally.
 
-The cost is dominated by the once-a-second update path: four `/proc` reads,
-binding updates and text layout for the visible modules. That is why the
-**Fast sampling** slider (1–5 s) has such a visible effect: at 5 s the shell drops
-by a third.
+The cost is dominated by the bar update path — four `/proc` reads, binding
+updates and text layout for the visible modules — driven by the **Fast
+sampling** slider (1–5 s, default 2 s). That is why the slider has such a
+visible effect: at 5 s the shell drops by a third against the 1 s
+measurement.
 
 Wakeups follow the same curve: +830/min at 1 s (≈ 14/s), +560/min at 5 s.
 
@@ -135,10 +141,10 @@ On demand only:
 | `/sys/class/drm/*/device/agx_stats` | < 1 ms | GPU source checked, Fast (Apple Silicon) |
 | `ps -eo … rss` | ~13 ms | RAM tooltip open, at the bar cadence |
 | `disk-io.sh` | 12 ms | DISK tooltip open, at the bar cadence |
-| `detect-gpu.sh` | < 5 ms | once at startup when the GPU source is enabled |
+| `detect-gpu.sh` | < 5 ms | every 60 s while the GPU source is enabled (re-checks the card topology) |
 | `disk-devices.sh` | < 1 ms | once/startup when the DISK source is enabled |
 | `net-procs.py` | ~52 ms | extended NET tooltip open, 250 ms warm-up then at the bar cadence |
-| `gpu-procs.py` | ~55 ms | extended GPU tooltip open, 250 ms warm-up then at the bar cadence |
+| `gpu-procs.py` | ~55 ms | extended GPU tooltip open, 250 ms warm-up then at the bar cadence; follows the GPU runtime-PM gate (an asleep card has no rows, a cooling-down card keeps its previous rows) |
 | `record-write.sh` | bounded zstd append | only while the opt-in recorder is enabled (fast/30 s streams) |
 | `ip -4 -o addr` | 1 ms | each NET tooltip open |
 | `wifi-freq.sh` | 9 ms | NET tooltip open, Fast (wireless) |
@@ -146,22 +152,24 @@ On demand only:
 | `curl https://ipinfo.io/json` | one HTTPS request, capped at 4 KiB | only with **Public address lookup (ipinfo.io)** enabled; NET tooltip open, cache 5 min or uplink change |
 | `ping` the gateway | one packet | NET tooltip open, at the Slow interval |
 | `ping ping.omacom.io` | one packet | only with **External latency probe (ping.omacom.io)** enabled; same cadence |
-| `system-age.sh` | 12 ms | once at startup (Uptime tooltip, install and last-update dates) |
+| `system-age.sh` | 12 ms | on first Uptime content (bar tooltip or desktop bubble; install and last-update dates), restarted after a pacman transaction |
 | `packages.sh` | 150 ms | Slow tick, only while the Packages segment, desktop bubble or hover consumes it (mostly `mise`) |
-| `updates.sh` | ~1 s (a mirror database download when one changed; up to 15 s with a cold `mise` registry cache) | hourly, only while a Packages surface is shown or hovered |
-| `deps.sh` | 3 ms | once at startup (Settings warning) |
-| `getent passwd` | 1 ms | once at startup (process owners) |
+| `updates.sh` | ~1 s (a mirror database download when one changed; up to 30 s with a cold `mise` registry cache, 45 s total wall budget) | hourly, only while a Packages surface is shown or hovered |
+| `deps.sh` | 3 ms | on first need (Settings panel or Alerts warning) |
+| `getent passwd` | 1 ms | on first tooltip/desktop content (process owners) |
+| `systemd-stats.sh` | two `systemctl list-units` queries (system and `--user`) | LOAD tooltip or desktop bubble with **Systemd units** on, at the Slow interval |
 
 ## Total
 
 | Component | Points of one core | Share of the 12-core machine |
 | --- | --- | --- |
-| Shell update path (1 s) | +0.60 | 0.05 % |
+| Shell update path (1 s, measured) | +0.60 | 0.05 % |
 | Idle scripts | +0.23 | 0.019 % |
 | **Total overhead** | **≈ +0.83** | **≈ 0.07 %** |
 
 At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
-(≈ 0.03 % of the machine).
+(≈ 0.03 % of the machine). The default refresh is 2 s; these totals are the
+1 s measurement point, and raising the interval lowers the shell part.
 
 ## Why it stays cheap
 
@@ -209,9 +217,9 @@ At the 5 s refresh the total overhead falls to ≈ 0.4 points of one core
 
 ## Accepted costs
 
-- The 1 Hz refresh is the design point: a system monitor that updates once a
-  second. Lowering it to 2 s or more in Settings cuts the shell overhead
-  roughly proportionally.
+- The refresh interval is the design point: a system monitor that updates
+  on the Fast sampling slider (1–5 s, default 2 s). Raising it to 5 s cuts
+  the shell overhead roughly proportionally.
 - A live tooltip is not free: the CPU and RAM tables (and the disk I/O one)
   sample at the bar cadence while open. Measured on the whole shell process
   (bar, clock and every plugin — not YASSM alone) with the CPU tooltip held

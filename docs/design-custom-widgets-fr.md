@@ -115,9 +115,8 @@ brute `gpu`), `gpu.memUser`, `gpu.memKernel` (Kio, comme l'infobulle les imprime
 `packages.pending`, `packages.installed`, `updates.pacman|flatpak|mise`,
 `alerts.failedUnits`.
 
-Pas de `gpu.temp` (l'échantillonneur GPU n'a pas de température), pas de
-`gpu.memPercent` (aucun total n'est lu), pas de `alerts.count` (la propriété est un
-booléen).
+Pas de `gpu.temp` ni de `gpu.memPercent` (non exposés par le catalogue des widgets
+personnalisés), pas de `alerts.count` (la propriété est un booléen).
 
 Formateurs nommés par le catalogue et partagés avec le rendu actuel : `percent`,
 `rate` (Kio/s à la largeur de la barre), `bytes`, `watts`, `count`, `uptime`,
@@ -215,7 +214,7 @@ même surface.
   est cochée dans Data), sélecteur de forme, glyphe (liste curatorée d'abord, saisie
   libre ensuite), clé de libellé, et pour le bureau le titre (icône, texte, valeur).
 - L'éditeur affiche la valeur vive de chaque élément **au cadencement du widget**
-  (`refreshInterval`, 1-5 s) — aucun timer ajouté, aucun 1 Hz imposé.
+  (`refreshInterval`, 1-5 s) — aucun timer ajouté, aucun cadencement imposé.
 - Un élément dont la source est décochée dans Data apparaît **en attente** : désactivé,
   renvoi vers Data, rien d'affiché — jamais un `0` qui se lirait comme une mesure.
 - Seuils : `ThresholdRow.qml` gagne des crochets `readValue`/`writeValue` (les défauts

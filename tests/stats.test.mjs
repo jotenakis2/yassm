@@ -64,6 +64,9 @@ console.log("missing samples");
     check("non-finite samples do not count", minuteAverages([10, NaN, 20], 3, 1), [15]);
     check("null and empty strings are holes, not zeros", minuteAverages([10, null, "", 20], 4, 1), [15]);
     check("mismatched second series aligns on the newest sample", minuteAverages([1, 1, 1], 3, 1, [9]), [4]);
+    check("mismatched primary series also aligns on the newest sample", minuteAverages([9], 2, 2, [1, 1, 1, 1]), [5.5, 1]);
+    check("symmetric short second series gives the same buckets", minuteAverages([1, 1, 1, 1], 2, 2, [9]), [5.5, 1]);
+    check("a longer primary stays left-aligned under its own buckets", minuteAverages([9, 9, 9], 3, 1, [3]), [10]);
     check("empty ring has no bucket", minuteAverages([], 60, 2), [null, null]);
 }
 

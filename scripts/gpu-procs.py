@@ -6,11 +6,21 @@ DRM drivers publish each client's engine busy counters and resident memory in
 NVIDIA's proprietary driver. Engine counters are differenced against the
 previous run, stored privately under XDG_STATE_HOME/yassm.
 
+Which card may be touched is decided by the caller (SystemMetrics.gpuGate()
+in the widget): the optional third argument is a JSON object keyed by the
+sysfs device path of a card, {"a": 1, "at": <epoch ms>} when the gate allows
+it now, {"s": 1} when it reports it asleep. The collector only obeys it and
+fails closed: without a gate nothing is read.
+
 Outputs one JSON object:
-    {"slots": {"0000:03:00.0": [{"name", "pid", "count", "util", "memKb"}]}}
+    {"slots": {"0000:03:00.0": [{"name", "pid", "uid", "pids", "count",
+                                 "util", "memKb", "starttimes"}]},
+     "held": {"0000:04:00.0": "cooldown"|"asleep"}}
+`held` lists the cards that were not readable this run.
 """
 
 import json
+import math
 import os
 import pwd
 import shutil
@@ -25,6 +35,14 @@ FD_BUDGET = 131072
 FDINFO_LIMIT = 64 * 1024
 DEFAULT_LIMIT = 10
 MAX_LIMIT = 30
+GATE_MAX_AGE_MS = 1500
+# Engine counters are ns or cycles read from sysfs: anything outside the range
+# of a signed 64-bit kernel counter is a corrupted state file, not a reading.
+MAX_COUNTER = 2**63 - 1
+# Resident memory is clamped to 1 TiB: a malformed fdinfo integer must not
+# overflow the floating-point conversion done for memKb.
+MAX_MEMORY_BYTES = 1 << 40
+STAT_LIMIT = 4096
 
 VENDORS = {"0x1002": "amd", "0x10de": "nvidia", "0x8086": "intel"}
 GPU_HWMON = {"amdgpu", "nouveau", "i915", "xe", "radeon"}
@@ -32,7 +50,7 @@ STATE_NAME = "gpu-procs-state.json"
 
 
 def sysfs_root():
-    return os.environ.get("YASSM_SYSFS_ROOT", "")
+    return os.environ.get("YASSM_SYSFS_ROOT", "") or "/"
 
 
 def proc_root():
@@ -134,6 +152,10 @@ def parse_size(raw):
         scale = {"KiB": 1 << 10, "MiB": 1 << 20, "GiB": 1 << 30}.get(parts[1])
         if scale is None:
             return None
+    if value <= 0:
+        return 0
+    if value > MAX_MEMORY_BYTES // scale:
+        return MAX_MEMORY_BYTES
     return value * scale
 
 
@@ -158,7 +180,7 @@ def parse_fdinfo(text):
         elif key.startswith("drm-engine-capacity-"):
             engine = key[len("drm-engine-capacity-") :]
             try:
-                capacity = max(1, int(value))
+                capacity = max(1, min(4096, int(value)))
             except ValueError:
                 capacity = 1
             client["engines"].setdefault(engine, {"busy": 0, "total": None, "capacity": 1})["capacity"] = capacity
@@ -171,6 +193,7 @@ def parse_fdinfo(text):
                 busy = int(token)
             except ValueError:
                 busy = 0
+            busy = max(0, min(MAX_COUNTER, busy))
             client["engines"].setdefault(engine, {"busy": 0, "total": None, "capacity": 1})["busy"] = busy
         elif key.startswith("drm-total-cycles-"):
             engine = key[len("drm-total-cycles-") :]
@@ -178,6 +201,8 @@ def parse_fdinfo(text):
                 total = int(value)
             except ValueError:
                 total = None
+            if total is not None:
+                total = max(0, min(MAX_COUNTER, total))
             client["engines"].setdefault(engine, {"busy": 0, "total": None, "capacity": 1})["total"] = total
         elif key.startswith("drm-cycles-"):
             engine = key[len("drm-cycles-") :]
@@ -185,6 +210,7 @@ def parse_fdinfo(text):
                 busy = int(value)
             except ValueError:
                 busy = 0
+            busy = max(0, min(MAX_COUNTER, busy))
             client["engines"].setdefault(engine, {"busy": 0, "total": None, "capacity": 1})["busy"] = busy
         elif key.startswith("drm-resident-"):
             region = key[len("drm-resident-") :]
@@ -247,6 +273,19 @@ def client_busy(now_engines, before_engines, elapsed):
     return min(100.0, max(0.0, busiest))
 
 
+def valid_number(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except (OverflowError, ValueError):
+        return False
+
+
+def valid_counter(value):
+    return valid_number(value) and 0 <= value <= MAX_COUNTER
+
+
 def valid_clients(raw):
     if not isinstance(raw, dict):
         return None
@@ -259,13 +298,13 @@ def valid_clients(raw):
             if not isinstance(engine, str) or not isinstance(counter, dict):
                 return None
             busy = counter.get("busy")
-            if isinstance(busy, bool) or not isinstance(busy, (int, float)):
+            if not valid_counter(busy):
                 return None
             total = counter.get("total")
-            if total is not None and (isinstance(total, bool) or not isinstance(total, (int, float))):
+            if total is not None and not valid_counter(total):
                 return None
             capacity = counter.get("capacity", 1)
-            if isinstance(capacity, bool) or not isinstance(capacity, (int, float)) or capacity < 1:
+            if not valid_number(capacity) or capacity < 1 or capacity > 4096:
                 return None
             clean_engines[engine] = {
                 "busy": int(busy),
@@ -276,36 +315,64 @@ def valid_clients(raw):
     return clients
 
 
+def valid_slots(raw):
+    if not isinstance(raw, dict):
+        return None
+    slots = {}
+    for key, value in raw.items():
+        if not isinstance(key, str) or not valid_number(value) or value < 0:
+            return None
+        slots[key] = float(value)
+    return slots
+
+
 def read_state():
     directory = state_dir()
     dir_fd = None
     fd = None
     try:
         dir_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-        fd = os.open(STATE_NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=dir_fd)
+        dir_info = os.fstat(dir_fd)
+        if not stat.S_ISDIR(dir_info.st_mode) or dir_info.st_uid != os.geteuid():
+            return None
+        fd = os.open(
+            STATE_NAME,
+            os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+            dir_fd=dir_fd,
+        )
         info = os.fstat(fd)
-        if not stat.S_ISREG(info.st_mode) or info.st_size > 1024 * 1024:
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_size > 1024 * 1024:
             return None
         with os.fdopen(fd, "r", encoding="utf-8") as handle:
             fd = None
             data = json.load(handle)
-    except (OSError, ValueError):
+        if not isinstance(data, dict):
+            return None
+        clients = valid_clients(data.get("clients"))
+        if clients is None:
+            return None
+        if "slots" in data:
+            slots = valid_slots(data.get("slots"))
+            if slots is None:
+                return None
+        else:
+            slots = {}
+        # JSON accepts NaN and Infinity: only a finite, recent-enough
+        # monotonic stamp is a baseline. Unknown keys are ignored.
+        at = data.get("at", 0.0)
+        if not valid_number(at):
+            return None
+        at = float(at)
+        if at < 0.0 or at > time.monotonic():
+            return None
+        return {"at": at, "clients": clients, "slots": slots}
+    except (OSError, ValueError, TypeError, OverflowError, RecursionError):
         return None
     finally:
         if fd is not None:
             os.close(fd)
         if dir_fd is not None:
             os.close(dir_fd)
-    if not isinstance(data, dict):
-        return None
-    clients = valid_clients(data.get("clients"))
-    if clients is None:
-        return None
-    try:
-        at = float(data.get("at", 0.0))
-    except (TypeError, ValueError):
-        return None
-    return {"at": at, "clients": clients}
 
 
 def write_state(data):
@@ -334,10 +401,16 @@ def write_state(data):
         )
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             fd = None
-            json.dump(data, handle, separators=(",", ":"))
-        os.replace(tmp, STATE_NAME, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+            json.dump(data, handle, separators=(",", ":"), allow_nan=False)
+        try:
+            os.replace(tmp, STATE_NAME, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+        except IsADirectoryError:
+            # A directory planted at the state path is not a state file; an
+            # empty one is removed so the valid state can take its place.
+            os.rmdir(STATE_NAME, dir_fd=dir_fd)
+            os.replace(tmp, STATE_NAME, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
         tmp = None
-    except OSError:
+    except (OSError, TypeError, ValueError):
         pass
     finally:
         if fd is not None:
@@ -353,8 +426,19 @@ def write_state(data):
 
 
 def process_name(pid, proc):
-    name = read_text(os.path.join(proc, str(pid), "comm"), 128)
-    return name[:512] if name else f"pid {pid}"
+    raw = read_small(os.path.join(proc, str(pid), "comm"), 128)
+    name = raw if raw is not None else ""
+
+    # /proc/<pid>/comm ends with the line terminator, not part of the name:
+    # drop that one newline, then flatten the name like the other collectors
+    # (no trimming of the name itself).
+    if name.endswith("\n"):
+        name = name[:-1]
+
+    name = name.replace("\t", " ").replace("\r", " ").replace("\n", " ")
+    if not name:
+        return f"pid {pid}"
+    return name[:512]
 
 
 def process_uid(pid, proc):
@@ -364,33 +448,100 @@ def process_uid(pid, proc):
         return -1
 
 
-def card_asleep(device):
-    status = read_text(os.path.join(device, "power", "runtime_status"), 64).lower()
-    return status in ("suspended", "suspending")
+def process_starttime(pid, proc):
+    text = read_text(os.path.join(proc, str(pid), "stat"), STAT_LIMIT)
+    if not text:
+        return ""
+    closing = text.rfind(")")
+    if closing < 0:
+        return ""
+    fields = text[closing + 1 :].split()
+    if len(fields) < 20:
+        return ""
+    starttime = fields[19]
+    return starttime if starttime.isascii() and starttime.isdigit() else ""
 
 
-def compute_drm(cards, proc, interval_ms):
-    previous = read_state()
+def load_gate(raw):
+    if raw is None:
+        return {}
+    try:
+        gate = json.loads(raw)
+    except (ValueError, TypeError, RecursionError):
+        return {}
+    if not isinstance(gate, dict):
+        return {}
+    resolved = {}
+    for key, entry in gate.items():
+        if not isinstance(key, str):
+            return {}
+        try:
+            resolved[os.path.realpath(key)] = entry
+        except (OSError, ValueError):
+            # A malformed key invalidates the whole gate, not just that entry.
+            return {}
+    return resolved
+
+
+def flag_one(value):
+    return valid_number(value) and value == 1
+
+
+def gate_state(gate, device, now_ms):
+    entry = gate.get(os.path.realpath(device))
+    if not isinstance(entry, dict):
+        return "cooldown"
+    at = entry.get("at")
+    if flag_one(entry.get("a")) and valid_number(at) and 0 <= now_ms - at <= GATE_MAX_AGE_MS:
+        return "allowed"
+    if flag_one(entry.get("s")):
+        return "asleep"
+    return "cooldown"
+
+
+def compute_drm(cards, proc, interval_ms, previous, queryable):
     now = time.monotonic()
     previous_clients = {}
-    elapsed = 0.0
-    # Accept the normal cadence plus process startup and scheduler jitter so
-    # Fast = 5 s does not throw away every baseline.
-    ttl = max(5.0, (max(1.0, interval_ms) / 1000.0) * 2.0 + 1.0)
+    previous_slots = {}
+    previous_at = 0.0
+    # Accept the normal cadence plus startup jitter, and keep a baseline across
+    # the runtime-PM gate's cooldown window (its delay is several seconds).
+    ttl = max(60.0, (max(1.0, interval_ms) / 1000.0) * 2.0 + 1.0)
     if previous is not None:
-        try:
-            last_at = float(previous.get("at", 0.0))
-            elapsed = now - last_at
-        except (TypeError, ValueError):
-            elapsed = 0.0
-        if 0.0 < elapsed < ttl:
-            previous_clients = previous.get("clients", {})
-        else:
-            elapsed = 0.0
+        clients = previous.get("clients")
+        if isinstance(clients, dict):
+            previous_clients = clients
+        slots = previous.get("slots")
+        if isinstance(slots, dict):
+            previous_slots = slots
+        last_at = previous.get("at", 0.0)
+        if valid_number(last_at):
+            previous_at = float(last_at)
+
+    if not queryable:
+        # Nothing may be scanned: leave the baselines untouched and report that
+        # the state did not change so a held tick never rewrites it.
+        return {}, {"at": now, "clients": previous_clients, "slots": previous_slots}, False
 
     counters = {}
     seen = set()
     usage = {}
+    next_clients = {
+        key: value
+        for key, value in previous_clients.items()
+        if key.rsplit(":", 1)[0] not in queryable
+    }
+    next_slots = {
+        slot: value for slot, value in previous_slots.items() if slot not in queryable
+    }
+    elapsed_by_slot = {}
+    for slot in queryable:
+        base = previous_slots.get(slot, previous_at)
+        elapsed = now - base if previous is not None and valid_number(base) else 0.0
+        if not (0.0 < elapsed < ttl):
+            elapsed = 0.0
+        elapsed_by_slot[slot] = elapsed
+        next_slots[slot] = now
     try:
         entries = os.scandir(proc)
     except OSError:
@@ -433,7 +584,7 @@ def compute_drm(cards, proc, interval_ms):
                     if fdinfo is None:
                         continue
                     client = parse_fdinfo(fdinfo)
-                    if client is None or client["pdev"] not in cards:
+                    if client is None or client["pdev"] not in queryable:
                         continue
                     key = f"{client['pdev']}:{client['id']}"
                     if key in seen:
@@ -442,14 +593,16 @@ def compute_drm(cards, proc, interval_ms):
                     busy = client_busy(
                         client["engines"],
                         previous_clients.get(key),
-                        elapsed,
+                        elapsed_by_slot.get(client["pdev"], 0.0),
                     )
                     memory = client_memory(client, cards[client["pdev"]]["integrated"])
                     counters[key] = {
                         engine: {
-                            "busy": int(counter.get("busy", 0)),
-                            "total": counter.get("total"),
-                            "capacity": max(1, int(counter.get("capacity", 1))),
+                            "busy": max(0, min(MAX_COUNTER, as_int(counter.get("busy")))),
+                            "total": None
+                            if counter.get("total") is None
+                            else max(0, min(MAX_COUNTER, as_int(counter.get("total")))),
+                            "capacity": max(1, min(4096, as_int(counter.get("capacity"), 1))),
                         }
                         for engine, counter in client["engines"].items()
                     }
@@ -466,11 +619,13 @@ def compute_drm(cards, proc, interval_ms):
                     if pid > 0 and pid not in group["pids"]:
                         group["pids"].append(pid)
 
-    # Skip the per-tick state rewrite once the previous baseline is already
-    # empty and there is nothing to compare next run (the common idle case).
-    if counters or previous_clients:
-        write_state({"at": now, "clients": counters})
-    return usage
+    next_clients.update(counters)
+    changed = (
+        previous is None
+        or next_clients != previous_clients
+        or next_slots != previous_slots
+    )
+    return usage, {"at": now, "clients": next_clients, "slots": next_slots}, changed
 
 
 def normalize_slot(bus):
@@ -506,43 +661,52 @@ def parse_pmon(text, slots):
         slot = slots.get(index)
         if slot is None:
             continue
-        def number(name):
+        def number(name, maximum):
             try:
                 value = row.get(name, "-")
-                return float(value) if value != "-" else 0.0
+                parsed = float(value) if value != "-" else 0.0
             except ValueError:
                 return 0.0
+            if not math.isfinite(parsed):
+                return 0.0
+            return max(0.0, min(maximum, parsed))
         rows.append(
             {
                 "slot": slot,
                 "pid": pid,
                 "name": row.get("command", "?"),
-                "util": number("sm"),
-                "mem": number("fb") * 1024.0 * 1024.0,
+                "util": number("sm", 100.0),
+                "mem": number("fb", float(MAX_MEMORY_BYTES // (1024 * 1024))) * 1024.0 * 1024.0,
             }
         )
     return rows
 
 
-def nvidia_usage(cards, proc):
-    # Never query a suspended NVIDIA card: nvidia-smi can wake a runtime-PM
-    # dGPU and defeat the widget's power saving gate.
-    nvidia_slots = [
+def nvidia_usage(cards, proc, queryable):
+    # Only the cards the caller's runtime-PM gate allowed are queried:
+    # nvidia-smi itself wakes a runtime-PM dGPU.
+    query_slots = {
         slot
         for slot, info in cards.items()
-        if info["vendor"] == "nvidia"
-        and not card_asleep(str(info.get("device", "")))
-    ]
-    if not nvidia_slots:
+        if slot in queryable and info["vendor"] == "nvidia"
+    }
+    if not query_slots:
         return {}
     binary = shutil.which("nvidia-smi")
     if binary is None:
         return {}
     try:
         query = subprocess.run(
-            [binary, "--query-gpu=index,pci.bus_id", "--format=csv,noheader,nounits"],
+            [
+                binary,
+                "-i",
+                ",".join(sorted(query_slots)),
+                "--query-gpu=index,pci.bus_id",
+                "--format=csv,noheader,nounits",
+            ],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=2,
             check=False,
         )
@@ -552,14 +716,19 @@ def nvidia_usage(cards, proc):
                 continue
             index, bus = line.split(",", 1)
             slot = normalize_slot(bus)
-            if slot in cards:
+            if slot in query_slots:
                 slots[index.strip()] = slot
         if not slots:
             return {}
+        indexes = sorted(
+            slots,
+            key=lambda value: (not value.isdigit(), int(value) if value.isdigit() else value),
+        )
         pmon = subprocess.run(
-            [binary, "pmon", "-c", "1", "-s", "um"],
+            [binary, "pmon", "-i", ",".join(indexes), "-c", "1", "-s", "um"],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=2,
             check=False,
         )
@@ -575,10 +744,11 @@ def nvidia_usage(cards, proc):
             name = row["name"] or f"pid {row['pid']}"
             uid = -1
         slot_usage = usage.setdefault(row["slot"], {})
-        group = slot_usage.setdefault(
-            (name, uid),
-            {"name": name, "pid": row["pid"], "uid": uid, "count": 0, "util": 0.0, "mem": 0, "pids": []},
-        )
+        key = (name, uid)
+        group = slot_usage.get(key)
+        if group is None:
+            group = {"name": name, "pid": row["pid"], "uid": uid, "count": 0, "util": 0.0, "mem": 0, "pids": []}
+            slot_usage[key] = group
         group["count"] += 1
         group["util"] = min(100.0, group["util"] + row["util"])
         group["mem"] += row["mem"]
@@ -600,10 +770,22 @@ def main():
             limit = max(1, min(MAX_LIMIT, int(sys.argv[2])))
         except ValueError:
             limit = DEFAULT_LIMIT
+    gate = load_gate(sys.argv[3] if len(sys.argv) > 3 else None)
     cards = discover_cards()
     proc = proc_root()
-    usage = compute_drm(cards, proc, interval_ms)
-    for slot, groups in nvidia_usage(cards, proc).items():
+    previous = read_state()
+    now_ms = time.time() * 1000.0
+    decisions = {}
+    queryable = set()
+    for slot, info in cards.items():
+        decision = gate_state(gate, str(info.get("device", "")), now_ms)
+        decisions[slot] = decision
+        if decision == "allowed":
+            queryable.add(slot)
+    # nvidia-smi runs before the DRM scan so it lands inside the gate window.
+    usage = nvidia_usage(cards, proc, queryable)
+    drm_usage, drm_state, drm_changed = compute_drm(cards, proc, interval_ms, previous, queryable)
+    for slot, groups in drm_usage.items():
         target = usage.setdefault(slot, {})
         for key, group in groups.items():
             existing = target.get(key)
@@ -632,19 +814,33 @@ def main():
                 g.get("uid", -1),
             )
         )
-        slots[slot] = [
-            {
-                "name": row["name"],
-                "pid": row["pid"],
-                "uid": row.get("uid", -1),
-                "pids": sorted(set(row.get("pids", [])))[:16],
-                "count": row["count"],
-                "util": round(row["util"], 1),
-                "memKb": row["mem"] / 1024.0,
-            }
-            for row in rows[:limit]
-        ]
-    print(json.dumps({"slots": slots}, ensure_ascii=False, separators=(",", ":")))
+        formatted = []
+        for row in rows[:limit]:
+            pids = sorted(set(row.get("pids", [])))[:16]
+            starttimes = {}
+            for pid in pids:
+                starttimes[str(pid)] = process_starttime(pid, proc)
+            formatted.append(
+                {
+                    "name": row["name"],
+                    "pid": row["pid"],
+                    "uid": row.get("uid", -1),
+                    "pids": pids,
+                    "count": row["count"],
+                    "util": round(row["util"], 1),
+                    "memKb": row["mem"] / 1024.0,
+                    "starttimes": starttimes,
+                }
+            )
+        slots[slot] = formatted
+    held = {
+        slot: "asleep" if decisions[slot] == "asleep" else "cooldown"
+        for slot in cards
+        if decisions[slot] != "allowed"
+    }
+    if previous is None or drm_changed:
+        write_state(drm_state)
+    print(json.dumps({"slots": slots, "held": held}, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
     return 0
 
 

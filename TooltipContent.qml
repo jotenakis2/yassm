@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "lib" as Yassm
 import "lib/Graph.js" as Graph
+import "lib/Sanitize.js" as Sanitize
 import "lib/Sensors.js" as Sensors
 import "lib/Stats.js" as Stats
 
@@ -147,11 +148,12 @@ QtObject {
     }
 
     function safeText(value) {
-        // C0/C1 controls, bidi controls and the private-use markers used by
-        // the tooltip protocol are all neutralised before external strings
-        // (process names, mounts, sensors, SSIDs) enter a tooltip line.
-        return String(value === undefined || value === null ? "" : value)
-            .replace(/[\u0000-\u001F\u007F-\u009F\uE000-\uE00F\u202A-\u202E\u2066-\u2069]/g, " ");
+        // C0/C1 controls, format characters, line/paragraph separators, tags
+        // and the private-use markers used by the tooltip protocol are all
+        // neutralised before external strings (process names, mounts, sensors,
+        // SSIDs) enter a tooltip line. The shared sanitizer keeps the bar and
+        // desktop surfaces on the same rules.
+        return Sanitize.clean(value);
     }
 
     function masked(text, all) {
@@ -239,6 +241,7 @@ QtObject {
         const smallFactor = Number(model.smallRatio) || 0.78;
         let cells = 0;
         let small = false;
+        let inPid = false;
         let skipAction = false;
 
         for (let i = 0; i < text.length; i++) {
@@ -268,6 +271,16 @@ QtObject {
                 continue;
             }
 
+            if (character === pidMark) {
+                inPid = true;
+                continue;
+            }
+
+            if (character === pidEndMark) {
+                inPid = false;
+                continue;
+            }
+
             if (character < " " || (character >= "\uE000" && character <= "\uE00A")) {
                 continue;
             }
@@ -276,10 +289,15 @@ QtObject {
                 i += 1;
             }
 
-            cells += small ? smallFactor : 1;
+            // The PID span is drawn at the body size: every cell in it is a
+            // whole column whatever small marks it carries inside.
+            cells += small && !inPid ? smallFactor : 1;
         }
 
-        return cells;
+        // The PID column is declared in whole cells: a small run draws at a
+        // fractional advance, but the block, the padding and the column grid
+        // must land on integer columns or a process row stops before the rule.
+        return Math.ceil(cells);
     }
     // The margins a graph block reserves for its ruler labels, shared by
     // tooltipBlock() (which widens the block) and any justified row that has
@@ -366,7 +384,9 @@ QtObject {
     function graphScaleText(value, unit) {
         const number = Number(value);
 
-        if (!Number.isFinite(number) || number <= 0) {
+        // Temperatures are signed: 0 °C and negative readings are real scale
+        // and peak labels, while every other unit keeps 0 as "no reading".
+        if (!Number.isFinite(number) || (number <= 0 && unit !== "\u00B0C")) {
             return "";
         }
 
@@ -377,13 +397,21 @@ QtObject {
         return String(Math.round(number)).padStart(3, " ") + " " + unit;
     }
 
+    // Whether insertGraph() draws a plot for this history: brailleGraph()
+    // returns nothing when graphs are off or before two samples exist.
+    function graphWillDraw(history) {
+        const values = history || [];
+
+        return Boolean(ctx.showGraphs) && values.length >= 2;
+    }
+
     // Splice the braille graph in at `index`. The graph window stays the same
     // everywhere, and so does the width, so a minute looks the same in every
     // tooltip.
     function insertGraph(lines, index, history, title, forcedScale, logScale, secondHistory, baseline, windowSamples, unit, trendLabel, mirror, mirrorMarks, blockWidth) {
         const width = ctx.graphWidthChars;
         const window = Math.max(2, Math.round(Number(windowSamples) || Yassm.SystemMetrics.historyLength));
-        const graph = brailleGraph(history, Number(ctx.graphRows) || 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate", mirror === true);
+        const graph = brailleGraph(history, Number(ctx.graphRows) || 4, width, forcedScale, logScale, secondHistory, baseline, window, unit === "rate", mirror === true, unit === "\u00B0C");
 
         if (graph.length === 0) {
             return;
@@ -490,7 +518,7 @@ QtObject {
         return Graph.graphTicks(widthChars);
     }
 
-    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear, mirror) {
+    function brailleGraph(history, textRows, widthChars, forcedScale, logScale, secondHistory, baseline, windowSamples, rateLinear, mirror, signed) {
         const values0 = history || [];
         const second0 = secondHistory || [];
         const split = secondHistory !== undefined;
@@ -498,7 +526,7 @@ QtObject {
         const glyphs = Math.max(8, Math.min(120, Math.round(Number(widthChars) || 30)));
         const columns = glyphs * 2;
 
-        if (!ctx.showGraphs || values0.length < 2) {
+        if (!graphWillDraw(values0)) {
             return [];
         }
 
@@ -542,18 +570,43 @@ QtObject {
         // as a level. Auto: the scale follows the peak of the window, rounded
         // up to the next 10 %, so a quiet machine still shows its variations.
         const fixed = Number(forcedScale);
-        const floor = Number(baseline) > 0 ? Number(baseline) : 0;
+        const signedGraph = signed === true;
+        let floor = Number(baseline) > 0 ? Number(baseline) : 0;
         let peak = 0;
         let upPeak = 0;
         let downPeak = 0;
 
-        for (let i = 0; i < values.length; i++) {
-            peak = Math.max(peak, values[i]);
+        if (signedGraph) {
+            // Temperatures may be negative: the floor sits on the decade
+            // below the real minimum, and the peak is the real maximum (not
+            // floored at 0 by the left padding).
+            let minimum = Infinity;
 
-            if (mirror === true) {
-                upPeak = Math.max(upPeak, Number(other[i]) || 0);
-                downPeak = Math.max(downPeak, values[i]);
-                peak = Math.max(peak, upPeak);
+            peak = -Infinity;
+
+            for (let i = pad; i < values.length; i++) {
+                minimum = Math.min(minimum, values[i]);
+                peak = Math.max(peak, values[i]);
+            }
+
+            if (!Number.isFinite(minimum)) {
+                minimum = 0;
+            }
+
+            if (!Number.isFinite(peak)) {
+                peak = 0;
+            }
+
+            floor = Math.min(0, Math.floor(minimum / 10) * 10);
+        } else {
+            for (let i = 0; i < values.length; i++) {
+                peak = Math.max(peak, values[i]);
+
+                if (mirror === true) {
+                    upPeak = Math.max(upPeak, Number(other[i]) || 0);
+                    downPeak = Math.max(downPeak, values[i]);
+                    peak = Math.max(peak, upPeak);
+                }
             }
         }
 
@@ -564,7 +617,19 @@ QtObject {
             let stateLogFloor = 0;
             let stateLogSpan = 0;
 
-            if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
+            if (signedGraph) {
+                if (Number.isFinite(fixed) && fixed > 0) {
+                    // Absolute temperature scale: the fixed top grows only
+                    // when a reading passes it.
+                    stateScale = Math.max(fixed, Math.ceil(peakValue / 10) * 10);
+                } else {
+                    stateScale = peakValue > 0 ? Math.max(10, Math.ceil(peakValue / 10) * 10) : 0;
+                }
+
+                if (stateScale <= floor) {
+                    stateScale = floor + 10;
+                }
+            } else if (logScale !== true && Number.isFinite(fixed) && fixed > 0) {
                 stateScale = fixed;
             } else if (logScale !== true && rateLinear === true) {
                 // A linear rate keeps the log ladder's ceiling: the axis moves
@@ -599,8 +664,8 @@ QtObject {
                 return Math.max(0, Math.min(levels, (Math.log2(Math.max(value, state.logFloor)) - Math.log2(state.logFloor)) / state.logSpan * levels));
             }
 
-            // A baseline lifts the bottom of the scale: temperatures never
-            // start at 0 °C, so a 20-100 °C window uses the whole height.
+            // A signed scale has its floor below zero (the decade under the
+            // coldest reading); other baselines lift the bottom of the scale.
             return (Math.max(0, value - floor)) / Math.max(1, state.scale - floor) * levels;
         };
 
@@ -689,8 +754,26 @@ QtObject {
         // samples, and picking a single one made spikes appear, vanish and
         // come back as the mapping drifted.
         const bucketPeak = function (index) {
-            return Graph.bucketPeak(values, other, index, samples, columns, split);
-        };;
+            if (!signedGraph) {
+                return Graph.bucketPeak(values, other, index, samples, columns, split);
+            }
+
+            // Signed graph: take the peak of the real samples of the bucket
+            // only. Left padding has no real sample and draws nothing; the
+            // padded zeros must not win the bucket.
+            const start = Math.floor(index * samples / columns);
+            const end = Math.max(start + 1, Math.floor((index + 1) * samples / columns));
+            let total = null;
+
+            for (let i = Math.max(start, pad); i < end && i < samples; i++) {
+                total = total === null ? values[i] : Math.max(total, values[i]);
+            }
+
+            return {
+                total: total,
+                down: 0
+            };
+        };
         const out = [];
 
         for (let row = 0; row < rows; row++) {
@@ -704,7 +787,7 @@ QtObject {
 
                 for (let column = 0; column < 2; column++) {
                     const bucket = bucketPeak(glyph * 2 + column);
-                    const filled = levelFor(bucket.total);
+                    const filled = signedGraph && bucket.total === null ? 0 : levelFor(bucket.total);
                     // The first series is the bottom of the stack, the second
                     // one sits on top of it.
                     const downLevel = split ? levelFor(bucket.down) : 0;
@@ -754,6 +837,7 @@ QtObject {
         // tooltipContent.
         out.topValue = logFloor > 0 ? logFloor * Math.pow(2, logSpan) : scale;
         out.peakValue = peak;
+        out.floorValue = floor;
 
         return out;
     }
@@ -796,10 +880,23 @@ QtObject {
         const text = Number(value) > 0 ? String(Math.round(Number(value))) : "";
 
         if (text === "") {
-            return smallMark + " ".repeat(column) + smallEndMark;
+            return pidMark + smallMark + " ".repeat(column) + smallEndMark + pidEndMark;
         }
 
         return pidMark + smallMark + text.padStart(column) + smallEndMark + pidEndMark;
+    }
+
+    // A start time is a canonical digit string: "0" is a real start time
+    // (PID 1 and kernel threads start at tick 0), while leading zeros and
+    // anything non-numeric mean the identity is not known.
+    function canonicalStartTime(value) {
+        if (value === undefined || value === null) {
+            return "";
+        }
+
+        const text = String(value);
+
+        return /^(0|[1-9][0-9]*)$/.test(text) ? text : "";
     }
 
     function rowPidField(row, pidWidth) {
@@ -808,32 +905,62 @@ QtObject {
         if (row.multi === true && row.multiCount > 1) {
             const source = String(row.actionSource || "");
             const starts = row.starttimes || {};
+            const pids = row.pids || [];
+            const label = pidMark + smallMark + multiPidLabel(row.multiCount).padStart(column) + smallEndMark + pidEndMark;
             const specs = [];
+            let complete = pids.length > 0;
 
-            for (let i = 0; i < (row.pids || []).length; i++) {
-                const pid = String(Math.round(Number(row.pids[i])));
-                const started = String(starts[String(pid)] === undefined ? "" : starts[String(pid)]);
+            for (let i = 0; i < pids.length; i++) {
+                const pidNumber = Math.round(Number(pids[i]));
+                const pid = String(pidNumber);
+                const started = canonicalStartTime(starts[pid]);
 
-                specs.push(/^[0-9]+$/.test(started) ? pid + "." + started : pid);
+                if (!(pidNumber > 0) || started === "") {
+                    complete = false;
+                    break;
+                }
+
+                specs.push(pid + "." + started);
+            }
+
+            // A group action must identify every PID it names: if one start
+            // time is missing, the group is not actionable across a PID reuse.
+            if (!complete) {
+                return label;
             }
 
             const action = "app:" + source + ":" + String(Number(row.uid)) + ":"
                 + encodeURIComponent(String(row.actionName || row.name)) + ":"
                 + encodeURIComponent(specs.join(","));
 
-            return pidActionMark + action + pidActionEndMark + pidMark + smallMark + multiPidLabel(row.multiCount).padStart(column) + smallEndMark + pidEndMark;
+            return pidActionMark + action + pidActionEndMark + label;
         }
 
-        // Carry the identity shown in the frozen row (PID, owner, start time
-        // when the snapshot provides it, name): the dialog refuses the action
-        // if the PID now names another process.
+        // Carry the identity shown in the frozen row (PID, owner, start time,
+        // name): the dialog refuses the action if the PID now names another
+        // process. A row whose snapshot has no start time stays a plain PID
+        // cell, since PID, UID and name cannot distinguish a reused PID.
         if (Number(row.pid) > 0 && row.actionName !== undefined && row.actionName !== null && String(row.actionName) !== "") {
-            const started = String(row.starttime === undefined || row.starttime === null ? "" : row.starttime);
-            const action = "pid:" + String(Math.round(Number(row.pid))) + ":" + String(Number(row.uid)) + ":"
-                + encodeURIComponent(/^[0-9]+$/.test(started) ? started : "") + ":"
-                + encodeURIComponent(String(row.actionName));
+            const pidNumber = Math.round(Number(row.pid));
+            const pidKey = String(pidNumber);
+            let started = row.starttime === undefined || row.starttime === null ? "" : String(row.starttime);
 
-            return pidActionMark + action + pidActionEndMark + pidMark + smallMark + String(Math.round(Number(row.pid))).padStart(column) + smallEndMark + pidEndMark;
+            // Older row shapes carry the start times in the map only.
+            if (started === "" && row.starttimes && typeof row.starttimes === "object") {
+                started = row.starttimes[pidKey] === undefined || row.starttimes[pidKey] === null
+                    ? ""
+                    : String(row.starttimes[pidKey]);
+            }
+
+            const canonical = canonicalStartTime(started);
+
+            if (canonical !== "") {
+                const action = "pid:" + String(Math.round(Number(row.pid))) + ":" + String(Number(row.uid)) + ":"
+                    + encodeURIComponent(canonical) + ":"
+                    + encodeURIComponent(String(row.actionName));
+
+                return pidActionMark + action + pidActionEndMark + pidMark + smallMark + pidKey.padStart(column) + smallEndMark + pidEndMark;
+            }
         }
 
         return pidField(row.pid, column);
@@ -882,7 +1009,6 @@ QtObject {
             });
         }
 
-        const pidCells = Math.ceil(pidWidth * (Number(model.smallRatio) || 0.78));
         const effectiveValue = Math.max(Number(valueColumn) || 10, valueWidth);
 
         return {
@@ -892,10 +1018,10 @@ QtObject {
             valueWidth: valueWidth,
             ownerWidth: hasOwner ? ownerColumn : 0,
             // PID + gap + name + gap + value + optional spread gap (3) and
-            // owner, exactly as spreadCells() renders the row. Using the
-            // fractional small PID width avoids the one-cell growth when the
-            // process rows arrive.
-            rowWidth: Math.ceil(pidWidth * (Number(model.smallRatio) || 0.78) + 2 + nameColumn + 2 + effectiveValue + (hasOwner ? 3 + ownerColumn : 0))
+            // owner, exactly as spreadCells() renders the row. The PID column
+            // is drawn in whole cells (body size inside pidMark), so its
+            // advance is pidWidth itself.
+            rowWidth: Math.ceil(pidWidth + 2 + nameColumn + 2 + effectiveValue + (hasOwner ? 3 + ownerColumn : 0))
         };
     }
 
@@ -980,7 +1106,7 @@ QtObject {
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
         const ow = table.ownerWidth || 0;
         const pw = Number(table.pidWidth) || 7;
-        const left = smallMark + headerMark + Yassm.I18n.t("row.pid").padStart(pw) + headerEndMark + smallEndMark + "  "
+        const left = headerMark + Yassm.I18n.t("row.pid").padStart(pw) + headerEndMark + "  "
             + headerMark + Yassm.I18n.t("row.process").padEnd(nw) + headerEndMark + "  "
             + headerMark + String(valueLabel).padStart(vw) + headerEndMark;
         const owner = ow > 0 ? headerMark + Yassm.I18n.t("row.user").padStart(ow) + headerEndMark : "";
@@ -993,6 +1119,7 @@ QtObject {
     // land on the same edge as the widest of them, which is not always the
     // shared bubble width.
     function linesFloor(lines) {
+        const smallFactor = Number(model.smallRatio) || 0.78;
         let floor = 0;
 
         for (let i = 0; i < lines.length; i++) {
@@ -1011,6 +1138,8 @@ QtObject {
 
             const text = rawText;
             let cells = 0;
+            let small = false;
+            let inPid = false;
             let skipAction = false;
 
             for (let j = 0; j < text.length; j++) {
@@ -1032,6 +1161,26 @@ QtObject {
                     continue;
                 }
 
+                if (code === 0x0006) {
+                    small = true;
+                    continue;
+                }
+
+                if (code === 0x0007) {
+                    small = false;
+                    continue;
+                }
+
+                if (code === 0xE000) {
+                    inPid = true;
+                    continue;
+                }
+
+                if (code === 0xE001) {
+                    inPid = false;
+                    continue;
+                }
+
                 // An icon is an astral character (a surrogate pair) but one
                 // cell: a raw .length would count it twice and push every
                 // justified line one column past the bubble edge.
@@ -1039,7 +1188,7 @@ QtObject {
                     const next = text.charCodeAt(j + 1);
 
                     if (next >= 0xDC00 && next <= 0xDFFF) {
-                        cells++;
+                        cells += small && !inPid ? smallFactor : 1;
                         j++;
                         continue;
                     }
@@ -1053,10 +1202,12 @@ QtObject {
                     continue;
                 }
 
-                cells++;
+                // Small runs draw at smallRatio of a cell; the PID span is
+                // drawn at the body size, so its characters are whole cells.
+                cells += small && !inPid ? smallFactor : 1;
             }
 
-            floor = Math.max(floor, cells);
+            floor = Math.max(floor, Math.ceil(cells));
         }
 
         return floor;
@@ -1077,9 +1228,9 @@ QtObject {
         // The block is as wide as its widest line, not always as wide as the
         // shared bubble width: another line (the IO row) can be wider, and the
         // grid has to land on the same edge.
-        const gapMin = Math.max(1, Number(minGap) || 3);
+        const gapMin = Math.max(1, Math.round(Number(minGap) || 3));
         const target = Math.max(plain(left) + gapMin + plain(right), Number(model.blockWidthChars) || 0, Number(floorWidth) || 0);
-        const gap = Math.max(gapMin, target - plain(left) - plain(right));
+        const gap = Math.max(gapMin, Math.round(target - plain(left) - plain(right)));
 
         return left + " ".repeat(gap) + right;
     }
@@ -1163,7 +1314,7 @@ QtObject {
         case "Unknown":
             return Yassm.I18n.t("battery.unknown");
         default:
-            return status || Yassm.I18n.t("battery.unknown");
+            return safeText(status || Yassm.I18n.t("battery.unknown"));
         }
     }
 
@@ -1179,6 +1330,14 @@ QtObject {
 
     function formatInstallAge(days) {
         return days + " " + Yassm.I18n.plural("uptime.days", days);
+    }
+
+    // A systemd count of -1 means the scope could not be read: draw a dash in
+    // the numeric column instead of a false zero.
+    function systemdCountText(value) {
+        const number = Number(value);
+
+        return Number.isFinite(number) && number >= 0 ? String(Math.round(number)) : "--";
     }
 
     // Wrap a finished tooltip line in the dim markers when it carries no
@@ -1356,8 +1515,9 @@ QtObject {
                     }
 
                     const indent = Math.max(0, Math.floor((width - graphWidth) / 2));
+                    const rightPad = Math.max(0, Math.round(width - indent - graphWidth));
 
-                    return head + "\u00A0".repeat(indent) + graphRuler(graphWidth) + "\u00A0".repeat(Math.max(0, width - indent - graphWidth)) + axisEndMark;
+                    return head + "\u00A0".repeat(indent) + graphRuler(graphWidth) + "\u00A0".repeat(rightPad) + axisEndMark;
                 }
 
                 // The scale and the window peak are anchored to the block's
@@ -1387,7 +1547,7 @@ QtObject {
 
                 if (ctx.sectionRuleStyle !== "none" && !plotted && width - visible >= 4) {
                     const ruleChar = sectionRuleChar();
-                    const rule = width - visible - 2;
+                    const rule = Math.max(0, Math.round(width - visible - 2));
                     const left = Math.floor(rule / 2);
                     const right = rule - left;
                     const before = left > 0 ? faintMark + ruleChar.repeat(left) + faintEndMark + " " : "";
@@ -1397,11 +1557,14 @@ QtObject {
                 }
 
                 const indent = Math.max(0, Math.floor((width - visible) / 2));
+                const rightPad = Math.max(0, Math.round(width - indent - visible));
 
-                return prefix + "\u00A0".repeat(indent) + body + "\u00A0".repeat(Math.max(0, width - indent - visible));
+                return prefix + "\u00A0".repeat(indent) + body + "\u00A0".repeat(rightPad);
             }
 
-            return line + "\u00A0".repeat(Math.max(0, width - visible));
+            const padding = Math.max(0, Math.round(width - visible));
+
+            return line + "\u00A0".repeat(padding);
         }
 
         const padded = [padLine(title.toUpperCase())];
@@ -1721,18 +1884,19 @@ QtObject {
 
             for (let i = 0; i < devices.length; i++) {
                 const device = devices[i];
+                const name = safeText(device.name);
                 // Zero is written as a bare 0: a unit on nothing adds width
                 // without a reading.
                 const usedText = swapSize(device.usedKb);
                 const totalText = swapSize(device.sizeKb);
                 const percent = device.sizeKb > 0 ? Math.round(100 * device.usedKb / device.sizeKb) : 0;
 
-                nameWidth = Math.max(nameWidth, device.name.length);
+                nameWidth = Math.max(nameWidth, name.length);
                 usedWidth = Math.max(usedWidth, usedText.length);
                 totalWidth = Math.max(totalWidth, totalText.length);
                 percentWidth = Math.max(percentWidth, String(percent).length);
                 rows.push({
-                    name: device.name,
+                    name: name,
                     used: usedText,
                     total: totalText,
                     percent: String(percent)
@@ -1785,7 +1949,7 @@ QtObject {
                     }
 
                     hasZram = true;
-                    const base = devices[i].name.split("/").pop();
+                    const base = safeText(devices[i].name.split("/").pop());
                     const stats = metrics.zramStats ? metrics.zramStats[base] : null;
 
                     if (stats) {
@@ -1804,10 +1968,10 @@ QtObject {
 
             if (cells.length > 0) {
                 // The badge ends on the bubble edge, graph ruler margins
-                // included. It is context, not a reading: the small type,
-                // like the note lines.
+                // included. It is context, not a reading: the small type on
+                // both surfaces, like the note lines and the bar tooltip.
                 const swapFloor = Math.max(linesFloor(lines), floor);
-                const badges = ctx.desktop === true ? dimMark + cells.join("  ") + dimEndMark : smallMark + cells.join("  ") + smallEndMark;
+                const badges = smallMark + cells.join("  ") + smallEndMark;
 
                 lines.push(spreadCells(usage, badges, swapFloor));
             } else {
@@ -1829,7 +1993,7 @@ QtObject {
                 continue;
             }
 
-            const base = device.name.split("/").pop();
+            const base = safeText(device.name.split("/").pop());
             const stats = metrics.zramStats ? metrics.zramStats[base] : null;
 
             if (!stats) {
@@ -2488,10 +2652,19 @@ QtObject {
             const userCounts = systemd.user || {};
             const countsFor = function (scope, unit) {
                 const counts = scope === "user" ? userCounts : systemCounts;
+                const count = function (value) {
+                    if (value === null || value === undefined || value === "") {
+                        return -1;
+                    }
+
+                    const number = Number(value);
+
+                    return Number.isFinite(number) && number >= 0 ? Math.round(number) : -1;
+                };
 
                 return {
-                    active: Number(unit === "service" ? counts.serviceActive : counts.timerActive) || 0,
-                    running: Number(unit === "service" ? counts.serviceRunning : counts.timerRunning) || 0
+                    active: count(unit === "service" ? counts.serviceActive : counts.timerActive),
+                    running: count(unit === "service" ? counts.serviceRunning : counts.timerRunning)
                 };
             };
             // One compact row per unit kind: each system count is followed
@@ -2520,7 +2693,7 @@ QtObject {
             }
 
             const padCount = function (value, width) {
-                return String(value).padStart(width, " ");
+                return systemdCountText(value).padStart(width, " ");
             };
 
             for (let i = 0; i < rows.length; i++) {
@@ -3148,9 +3321,23 @@ QtObject {
             return multiGpuTooltip(ctx, cards);
         }
 
-        // Usage is already on the braille graph and the bar/title value;
-        // the data section carries only the readings that complement it.
+        const gpuHistory = Yassm.SystemMetrics.gpu === null ? [] : Yassm.SystemMetrics.gpuHistory;
         const headRows = [];
+
+        // The graph and the title value carry the usage when the plot is
+        // drawn; without a plot (graphs off or fewer than two samples) the
+        // data section must still report it, or a card with no VRAM,
+        // temperature or power would show only its title. The desktop title
+        // already shows the GPU percentage, so the fallback row would only
+        // duplicate it there.
+        if (!graphWillDraw(gpuHistory) && ctx.desktop !== true) {
+            headRows.push({
+                label: Yassm.I18n.t("gpu.usage"),
+                value: Yassm.SystemMetrics.gpu === null || Yassm.SystemMetrics.gpu === undefined
+                    ? Yassm.I18n.t("common.unavailable")
+                    : Math.round(Number(Yassm.SystemMetrics.gpu) || 0) + "%"
+            });
+        }
 
         if (ctx.showExtended && Number(Yassm.SystemMetrics.gpuPowerW) > 0) {
             headRows.push({
@@ -3248,7 +3435,7 @@ QtObject {
             }
         }
 
-        insertGraph(lines, gpuGraphAt, Yassm.SystemMetrics.gpu === null ? [] : Yassm.SystemMetrics.gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, Yassm.SystemMetrics.gpuHistoryLength, "%");
+        insertGraph(lines, gpuGraphAt, gpuHistory, Yassm.I18n.t("title.gpu"), 0, false, undefined, undefined, Yassm.SystemMetrics.gpuHistoryLength, "%");
 
         return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
     }
@@ -3340,6 +3527,12 @@ QtObject {
                 label: Yassm.I18n.t("net.signal"),
                 value: metrics.wifiLevel < 0 ? Math.round(metrics.wifiLevel) + " dBm" : "--"
             });
+        }
+
+        // Interface names and any other external value in this table are
+        // sanitized before they are measured or drawn.
+        for (let i = 0; i < ifaceRows.length; i++) {
+            ifaceRows[i].value = safeText(ifaceRows[i].value);
         }
 
         const netWidth = function (text) {
@@ -4056,7 +4249,7 @@ QtObject {
     function uptimeTooltip(withProcesses, ctx) {
         const metrics = Yassm.SystemMetrics;
         const dateLabel = Yassm.I18n.t("uptime.date");
-        const dateText = metrics.installDate !== "" ? metrics.installDate : Yassm.I18n.t("common.unknown");
+        const dateText = metrics.installDate !== "" ? safeText(metrics.installDate) : Yassm.I18n.t("common.unknown");
         const ageDays = installAgeDays();
         const rows = [
             {
@@ -4075,7 +4268,7 @@ QtObject {
             },
             {
                 label: Yassm.I18n.t("uptime.update"),
-                value: metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown"),
+                value: metrics.updateDate !== "" ? safeText(metrics.updateDate) : Yassm.I18n.t("common.unknown"),
                 typed: "value"
             }
         ];
@@ -4221,7 +4414,7 @@ QtObject {
         const nameLimit = 20;
         const shownNames = [[], [], []];
         const clipName = function (name) {
-            const text = String(name);
+            const text = safeText(name);
 
             return text.length > 30 ? text.slice(0, 29) + "…" : text;
         };
@@ -4260,7 +4453,7 @@ QtObject {
         const footnote = metrics.pacmanForeign >= 0 ? "*" + count(metrics.pacmanForeign) + " " + Yassm.I18n.t("packages.foreign") : "";
         // The upgrade date closes the block, faint and right-aligned like
         // the repository-less footnote: context, not a reading.
-        const update = metrics.updateDate !== "" ? metrics.updateDate : Yassm.I18n.t("common.unknown");
+        const update = metrics.updateDate !== "" ? safeText(metrics.updateDate) : Yassm.I18n.t("common.unknown");
         const updateText = Yassm.I18n.t("packages.last_update") + "  " + update;
         let blockWidth = Math.max(Number(model.blockWidthChars) || 0, visibleCells(Yassm.I18n.t("title.packages")));
 
@@ -4350,7 +4543,7 @@ QtObject {
                 continue;
             }
 
-            const name = Sensors.displayName(ctx.sensorNames, temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor);
+            const name = safeText(Sensors.displayName(ctx.sensorNames, temperatures[i].key, Yassm.Format.cleanSensorName(temperatures[i].sensor), temperatures[i].sensor));
             const value = temperatures[i].celsius.toFixed(1);
 
             tempRows.push({
@@ -4378,7 +4571,7 @@ QtObject {
                 continue;
             }
 
-            const name = Sensors.displayName(ctx.sensorNames, fans[i].key, String(fans[i].name), fans[i].name);
+            const name = safeText(Sensors.displayName(ctx.sensorNames, fans[i].key, String(fans[i].name), fans[i].name));
             const value = String(Math.round(fans[i].rpm));
 
             nameWidth = Math.max(nameWidth, name.length);

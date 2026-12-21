@@ -10,17 +10,25 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../TooltipContent.qml", import.meta.url), "utf8");
-const marksStart = source.indexOf("    function visibleCells(");
-const marksEnd = source.indexOf("    function userSummaryLine(");
+const sanitizeSource = readFileSync(new URL("../lib/Sanitize.js", import.meta.url), "utf8")
+    .replace(/^\.pragma library\s*/, "");
+const sanitizeContext = vm.createContext({});
+
+vm.runInContext(`${sanitizeSource}\nthis.api = { clean };`, sanitizeContext);
+
+const Sanitize = sanitizeContext.api;
+const marksStart = source.indexOf("    function safeText(");
 const blockStart = source.indexOf("    function tooltipBlock(title, body, minWidth) {");
 const blockEnd = source.indexOf("    function mountsTooltip(");
 
-if (marksStart < 0 || marksEnd < marksStart || blockStart < 0 || blockEnd < blockStart) {
+if (marksStart < 0 || blockStart < marksStart || blockEnd < blockStart) {
     console.error("FAIL cannot slice tooltipBlock out of TooltipContent.qml");
     process.exit(1);
 }
 
-const functions = source.slice(marksStart, marksEnd) + source.slice(blockStart, blockEnd);
+// safeText() through tooltipBlock() includes the process table helpers, so
+// the row/header/rule alignment is tested through the shipped functions.
+const functions = source.slice(marksStart, blockEnd);
 let failures = 0;
 
 function check(label, actual, expected) {
@@ -46,17 +54,83 @@ const chartMark = "\uE00B";
 const plain = (line) => line.replace(/[\u0001-\u0012\u0013\u0014\u0016-\u001F\uE004\uE005]/g, "");
 const visible = (line) => plain(line).length;
 
+// Advance of the rendered line, in body cells: the renderer draws small runs
+// at 0.78 of a cell, except inside a PID span which renders at body size; an
+// astral pair is one cell and markers/actions are invisible.
+function advance(text) {
+    const source = String(text);
+    let cells = 0;
+    let small = false;
+    let inPid = false;
+    let skipAction = false;
+
+    for (let i = 0; i < source.length; i++) {
+        const character = source.charAt(i);
+
+        if (character === "\uE006") {
+            skipAction = true;
+            continue;
+        }
+
+        if (character === "\uE007") {
+            skipAction = false;
+            continue;
+        }
+
+        if (skipAction) {
+            continue;
+        }
+
+        if (character === smallMark) {
+            small = true;
+            continue;
+        }
+
+        if (character === smallEndMark) {
+            small = false;
+            continue;
+        }
+
+        if (character === "\uE000") {
+            inPid = true;
+            continue;
+        }
+
+        if (character === "\uE001") {
+            inPid = false;
+            continue;
+        }
+
+        if (character < " " || (character >= "\uE000" && character <= "\uE00A")) {
+            continue;
+        }
+
+        if (character >= "\uD800" && character <= "\uDBFF") {
+            i += 1;
+        }
+
+        cells += small && !inPid ? 0.78 : 1;
+    }
+
+    return cells;
+}
+
 function build(blockWidthChars, ruleStyle, historySeconds) {
     const context = vm.createContext({
         ctx: { sectionRuleStyle: ruleStyle || "dashed" },
         model: { blockWidthChars: blockWidthChars },
+        Sanitize: Sanitize,
+        sectionMark: "\u0001",
         centeredMark: centeredMark,
+        boldMark: "\u0003",
         faintMark: faintMark,
         faintEndMark: faintEndMark,
         dimMark: dimMark,
         dimEndMark: dimEndMark,
         smallMark: smallMark,
         smallEndMark: smallEndMark,
+        criticalMark: "\u000B",
+        criticalEndMark: "\u000C",
         pidMark: "\uE000",
         pidEndMark: "\uE001",
         pidActionMark: "\uE006",
@@ -75,13 +149,49 @@ function build(blockWidthChars, ruleStyle, historySeconds) {
         legendEndMark: "\uE005",
         normalMark: "\u0013",
         normalEndMark: "\u0014",
-        Yassm: { ThemePalette: { smallRatio: 0.78 }, SystemMetrics: { historySeconds: historySeconds || 300 } }
+        valueMark: "\u000F",
+        valueEndMark: "\u0010",
+        headerMark: "\u0011",
+        headerEndMark: "\u0012",
+        labelMark: "\u0017",
+        labelEndMark: "\u0018",
+        packageMark: "\u0019",
+        packageEndMark: "\u001A",
+        coreValueMark: "\u001C",
+        coreValueEndMark: "\u001D",
+        coreBarMark: "\u001E",
+        coreBarEndMark: "\u001F",
+        italicMark: "\uE00A",
+        Yassm: {
+            ThemePalette: { smallRatio: 0.78 },
+            SystemMetrics: {
+                historySeconds: historySeconds || 300,
+                userName: function () { return "mbanjieu"; },
+                accountCpuPercent: function (value) { return Number(value) || 0; }
+            },
+            I18n: {
+                t: function (key) {
+                    const strings = {
+                        "row.pid": "PID",
+                        "row.process": "Process",
+                        "row.user": "User",
+                        "title.cpu": "CPU"
+                    };
+
+                    return strings[key] === undefined ? key : strings[key];
+                }
+            },
+            Format: {
+                formatKib: function (value) { return String(value) + " KiB"; }
+            }
+        }
     });
 
-    vm.runInContext(`${functions}\nthis.api = { tooltipBlock, visibleCells };`, context);
+    vm.runInContext(`${functions}\nthis.api = { tooltipBlock, visibleCells, processTable, appendTableHeader, appendTableRows, spreadCells, linesFloor, pidField };`, context);
 
     const tooltipBlock = context.api.tooltipBlock;
     tooltipBlock.visibleCells = context.api.visibleCells;
+    tooltipBlock.api = context.api;
 
     return tooltipBlock;
 }
@@ -106,6 +216,13 @@ console.log("marker width");
     check("visibleCells ignores a linked WAN run", measure("\uE008\uE006wan:203.0.113.7\uE007  203.0.113.7\uE009"), 13);
     check("visibleCells keeps control markers invisible", measure("\u0004abc\u0005"), 3);
     check("visibleCells reads the reserved chart width, not its payload", measure(`\uE00B${42}:${JSON.stringify({ rows: [{ label: "CPU", values: [1, 2, 3] }] })}`), 42);
+    check("a 22-char small badge rounds up from 17.16 cells", measure("\u0006" + "x".repeat(22) + "\u0007"), 18);
+    check("small marks inside a PID span count whole cells", measure("\uE000\u0006" + " ".repeat(7) + "\u0007\uE001"), 7);
+
+    const api = build(0).api;
+
+    check("linesFloor weighs small runs at the small ratio", api.linesFloor(["\u0006" + "x".repeat(22) + "\u0007"]), 18);
+    check("linesFloor counts PID span cells whole", api.linesFloor(["\uE000\u0006" + " ".repeat(7) + "\u0007\uE001"]), 7);
 }
 
 console.log("structured chart width");
@@ -230,6 +347,67 @@ console.log("plain lines");
 
     check("body line padded with NBSP", visible(lines[2]), 40);
     check("trailing NBSP stripped by parseContent, not here", lines[2].trimEnd().length, 5);
+}
+
+console.log("process table alignment");
+{
+    // The PID column is drawn in whole cells (body size inside pidMark): the
+    // header, a one-digit PID, a five-digit PID, a multi-PID row, the kernel
+    // PID cell and the rule must all advance on the same integer column grid,
+    // both in the bar and in the desktop compact table.
+    const entries = [
+        { pid: 7, uid: 1000, starttime: "111", name: "init", value: 0, pids: [7], multi: false },
+        { pid: 54321, uid: 1000, starttime: "222", name: "worker", value: 0, pids: [54321], multi: false },
+        {
+            pid: 10,
+            uid: 1000,
+            starttimes: { "10": "111", "20": "222" },
+            name: "app",
+            value: 0,
+            pids: [10, 20],
+            multi: true,
+            multiCount: 2
+        }
+    ];
+    const configs = [
+        { label: "bar", nameWidth: 15, valueWidth: 7 },
+        { label: "desktop compact", nameWidth: 9, valueWidth: 8 }
+    ];
+
+    for (const config of configs) {
+        const block = build(0);
+        const api = block.api;
+        const table = api.processTable(entries, false, config.valueWidth, function () { return "1.0%"; }, true, "cpu", config.nameWidth);
+        const body = [`${centeredMark}\uF0A1 PROC`];
+
+        api.appendTableHeader(body, table, config.nameWidth, config.valueWidth, "CPU", table.rowWidth);
+        api.appendTableRows(body, table, config.nameWidth, config.valueWidth, table.rowWidth);
+        body.push(api.spreadCells("Total", "1.0%".padStart(config.valueWidth), table.rowWidth));
+
+        const lines = block("CPU", body.join("\n")).split("\n");
+        const ruleWidth = table.rowWidth;
+        const sameWidth = function (line) {
+            return Math.abs(advance(line) - ruleWidth) < 1e-9;
+        };
+
+        check(`${config.label}: the rule has the table width`, block.visibleCells(lines[1]), ruleWidth);
+        check(`${config.label}: the rule advance matches rowWidth`, sameWidth(lines[1]), true);
+        check(`${config.label}: the rule is drawn`, lines[1].indexOf("╌") >= 0, true);
+        check(`${config.label}: the header advance matches rowWidth`, sameWidth(lines[2]), true);
+        check(`${config.label}: the one-digit PID row is present`, lines[3].indexOf("7") >= 0, true);
+        check(`${config.label}: the one-digit PID row advance matches rowWidth`, sameWidth(lines[3]), true);
+        check(`${config.label}: the five-digit PID row is present`, lines[4].indexOf("54321") >= 0, true);
+        check(`${config.label}: the five-digit PID row advance matches rowWidth`, sameWidth(lines[4]), true);
+        check(`${config.label}: the multi-PID row is present`, lines[5].indexOf("(x2)") >= 0, true);
+        check(`${config.label}: the multi-PID row advance matches rowWidth`, sameWidth(lines[5]), true);
+
+        for (let i = 0; i < lines.length; i++) {
+            check(`${config.label}: line ${i} ends on the rule column`, block.visibleCells(lines[i]), ruleWidth);
+        }
+
+        check(`${config.label}: the kernel PID cell keeps whole-cell width`, advance(api.pidField(0, table.pidWidth)), table.pidWidth);
+        check(`${config.label}: the kernel PID cell advances the column`, advance(api.pidField(0, table.pidWidth) + "  " + "kernel".padEnd(config.nameWidth) + "  " + "0.0%".padStart(config.valueWidth)), table.pidWidth + 2 + config.nameWidth + 2 + config.valueWidth);
+    }
 }
 
 if (failures > 0) {

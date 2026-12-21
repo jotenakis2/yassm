@@ -195,6 +195,17 @@ console.log("oversized series");
     check("keeps the newest samples", metrics.cpuHistory[299], 7);
 }
 
+console.log("temperature history bounds");
+{
+    const metrics = freshMetrics("boot-a");
+    const api = load(metrics);
+
+    api.restoreHistories({ savedAt: Date.now(), boot: "boot-a", series: { temp: [-201, -150] } });
+
+    check("a -150 °C reading is restored", metrics.tempHistory[299], -150);
+    check("a -201 °C reading is rejected", metrics.tempHistory.indexOf(-201), -1);
+}
+
 console.log("gpu");
 {
     const metrics = freshMetrics("boot-a");

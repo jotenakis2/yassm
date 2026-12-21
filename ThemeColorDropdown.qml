@@ -128,7 +128,9 @@ Item {
     function select(option) {
         const next = root.optionValue(option);
 
-        root.value = next;
+        // The value is a binding owned by the caller (the role table binds it
+        // to the stored token); assigning it here would break that binding and
+        // leave the row showing a stale token after a reset or copy.
         root.changed(next);
         popup.close();
     }

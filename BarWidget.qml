@@ -1461,7 +1461,7 @@ BarWidget {
             }
 
             if (!Number.isInteger(expectedUid) || expectedUid < -1
-                || (expectedStart !== "" && !/^[0-9]+$/.test(expectedStart))
+                || (expectedStart !== "" && !/^(0|[1-9][0-9]*)$/.test(expectedStart))
                 || expectedName.length > 512) {
                 return;
             }
@@ -1566,19 +1566,21 @@ BarWidget {
             for (let i = 0; i < items.length; i++) {
                 const pair = items[i].split(".");
                 const pid = Number(pair[0]);
-                const started = pair.length > 1 ? String(pair[1]) : "";
+                const started = pair.length === 2 ? String(pair[1]) : "";
 
-                if (!Number.isInteger(pid) || pid <= 0 || seen[pid]
-                    || (started !== "" && !/^[0-9]+$/.test(started))) {
+                // Every member needs its canonical start time: a partial spec
+                // cannot identify the group, so refuse the action whole.
+                if (!/^(0|[1-9][0-9]*)$/.test(started)) {
+                    return;
+                }
+
+                if (!Number.isInteger(pid) || pid <= 0 || seen[pid]) {
                     continue;
                 }
 
                 seen[pid] = true;
                 pids.push(pid);
-
-                if (started !== "") {
-                    expectedStarts[String(pid)] = started;
-                }
+                expectedStarts[String(pid)] = started;
             }
         } else {
             const group = root.findAppGroup(match[1], uid, name);
@@ -1649,10 +1651,23 @@ BarWidget {
 
         const members = [];
         const expectedUid = root.pidDialogExpectedUid;
-        const expectedName = root.pidDialogExpectedName;
         const expectedStarts = root.pidDialogExpectedStarts || {};
+        const requestedPids = root.pidDialogPids || [];
+        let incomplete = false;
 
-        if (data && Array.isArray(data.members) && (expectedUid < 0 || data.uid === expectedUid)) {
+        // Every requested PID must carry a canonical expected start time: an
+        // unverified member means the group identity is incomplete, so refuse
+        // the action whole instead of acting on the remaining members.
+        for (let i = 0; i < requestedPids.length; i++) {
+            const expectedStart = String(expectedStarts[String(requestedPids[i])] || "");
+
+            if (!/^(0|[1-9][0-9]*)$/.test(expectedStart)) {
+                incomplete = true;
+                break;
+            }
+        }
+
+        if (!incomplete && data && Array.isArray(data.members) && (expectedUid < 0 || data.uid === expectedUid)) {
             for (let i = 0; i < data.members.length; i++) {
                 const member = data.members[i];
                 const pid = Number(member && member.pid);
@@ -1661,21 +1676,29 @@ BarWidget {
                 const startTime = String(member && member.starttime !== undefined ? member.starttime : "");
                 const expectedStart = String(expectedStarts[String(pid)] || "");
 
-                // The frozen action remembered the app name and owner: a
-                // PID reused by another process is not part of the group.
+                // A member without a canonical expected start time means the
+                // frozen action was partial: refuse the whole group.
+                if (!/^(0|[1-9][0-9]*)$/.test(expectedStart)) {
+                    incomplete = true;
+                    break;
+                }
+
+                // The frozen action remembered the owner and start time: a
+                // PID reused by another process is not part of the group. The
+                // name is display only: tables flatten and sanitize it while
+                // the helper reports the raw stat name.
                 if (expectedUid >= 0 && uid !== expectedUid) {
                     continue;
                 }
 
-                if (expectedName !== "" && name !== expectedName) {
+                // A reused PID or an unreadable live start time is not part of
+                // the group.
+                if (!/^(0|[1-9][0-9]*)$/.test(startTime)
+                    || startTime !== expectedStart) {
                     continue;
                 }
 
-                if (expectedStart !== "" && startTime !== expectedStart) {
-                    continue;
-                }
-
-                if (Number.isInteger(pid) && pid > 0 && Number.isInteger(uid) && uid >= 0 && /^[0-9]+$/.test(startTime)) {
+                if (Number.isInteger(pid) && pid > 0 && Number.isInteger(uid) && uid >= 0) {
                     members.push({
                         pid: pid,
                         uid: uid,
@@ -1685,6 +1708,10 @@ BarWidget {
                     });
                 }
             }
+        }
+
+        if (incomplete) {
+            members.length = 0;
         }
 
         if (members.length === 0) {
@@ -1736,10 +1763,14 @@ BarWidget {
             data = null;
         }
 
-        if (!data || !Number.isInteger(data.uid) || data.uid < 0 || !/^[0-9]+$/.test(String(data.starttime || ""))
+        const expectedStart = String(root.pidDialogExpectedStartTime || "");
+        const actualStart = String(data && data.starttime || "");
+
+        if (!data || !Number.isInteger(data.uid) || data.uid < 0
+            || !/^(0|[1-9][0-9]*)$/.test(actualStart)
             || (root.pidDialogExpectedUid >= 0 && data.uid !== root.pidDialogExpectedUid)
-            || (root.pidDialogExpectedName !== "" && String(data.name || "") !== root.pidDialogExpectedName)
-            || (root.pidDialogExpectedStartTime !== "" && String(data.starttime || "") !== root.pidDialogExpectedStartTime)) {
+            || !/^(0|[1-9][0-9]*)$/.test(expectedStart)
+            || actualStart !== expectedStart) {
             root.pidDialogUid = -1;
             root.pidDialogName = "";
             root.pidDialogStartTime = "";
@@ -1793,14 +1824,14 @@ BarWidget {
                 return Number(member.uid) === selfUid;
             });
             const allStarts = members.length > 0 && members.every(function (member) {
-                return /^[0-9]+$/.test(String(member.starttime || ""));
+                return /^(0|[1-9][0-9]*)$/.test(String(member.starttime || ""));
             });
 
             otherUser = members.length > 0 && !allOwn;
             canSignal = !otherUser && allStarts;
         } else {
             otherUser = root.pidDialogUid >= 0 && selfUid >= 0 && root.pidDialogUid !== selfUid;
-            canSignal = !otherUser && /^[0-9]+$/.test(root.pidDialogStartTime);
+            canSignal = !otherUser && /^(0|[1-9][0-9]*)$/.test(root.pidDialogStartTime);
         }
 
         dialog.multi = root.pidDialogMulti;
@@ -1872,7 +1903,7 @@ BarWidget {
 
         const startTime = String(root.pidDialogStartTime || "");
 
-        if (!/^[0-9]+$/.test(startTime)) {
+        if (!/^(0|[1-9][0-9]*)$/.test(startTime)) {
             root.setPidDialogError(Yassm.I18n.t("pid_dialog.gone"));
             return;
         }
@@ -1901,7 +1932,7 @@ BarWidget {
         const members = root.pidDialogMembers || [];
 
         if (members.length === 0 || !members.every(function (member) {
-            return /^[0-9]+$/.test(String(member.starttime || ""));
+            return /^(0|[1-9][0-9]*)$/.test(String(member.starttime || ""));
         })) {
             root.setPidDialogError(Yassm.I18n.t("pid_dialog.gone"));
             return;
@@ -2127,6 +2158,129 @@ BarWidget {
     readonly property bool thresholdOrangeEnabled: setting("thresholdOrangeEnabled", true) === true
     readonly property bool thresholdRedEnabled: setting("thresholdRedEnabled", true) === true
 
+    // Returns a copy of an imported settings map in which every legacy key
+    // that still drives modern keys through a getter fallback is converted:
+    // for each modern key the legacy value derives, absent from the map, the
+    // result carries the value the getter above derives from it. Keys already
+    // in the map are never overwritten; legacy keys stay in place.
+    function expandLegacyImport(apply) {
+        const source = apply && typeof apply === "object" && !Array.isArray(apply) ? apply : {};
+        const out = {};
+
+        for (const key in source) {
+            if (Object.prototype.hasOwnProperty.call(source, key)) {
+                out[key] = source[key];
+            }
+        }
+
+        const has = function (key) {
+            return Object.prototype.hasOwnProperty.call(source, key);
+        };
+        const read = function (key, fallback) {
+            const value = has(key) ? source[key] : undefined;
+
+            return value === undefined || value === null ? fallback : value;
+        };
+        const threshold = function (key, fallback, minimum, maximum) {
+            const raw = Number(read(key, fallback));
+            const value = Number.isFinite(raw) ? Math.round(raw) : fallback;
+
+            return Math.max(minimum, Math.min(maximum, value));
+        };
+
+        if (has("percentGreen") || has("percentOrange") || has("percentRed")) {
+            const percentGreen = threshold("percentGreen", 10, 1, 98);
+            const percentOrange = threshold("percentOrange", 50, percentGreen + 1, 99);
+            const percentRed = threshold("percentRed", 75, percentOrange + 1, 100);
+            const families = ["cpu", "memory", "swap", "gpu"];
+
+            for (let i = 0; i < families.length; i++) {
+                const family = families[i];
+                const greenKey = family + "Green";
+                const orangeKey = family + "Orange";
+                const redKey = family + "Red";
+                const green = threshold(greenKey, percentGreen, 1, 98);
+                const orange = threshold(orangeKey, percentOrange, green + 1, 99);
+                const red = threshold(redKey, percentRed, orange + 1, 100);
+
+                if (!has(greenKey)) {
+                    out[greenKey] = green;
+                }
+
+                if (!has(orangeKey)) {
+                    out[orangeKey] = orange;
+                }
+
+                if (!has(redKey)) {
+                    out[redKey] = red;
+                }
+            }
+        }
+
+        if (has("rateScale")) {
+            const scale = read("rateScale", "log") === "linear" ? "linear" : "log";
+
+            if (!has("netRateScale")) {
+                out.netRateScale = scale;
+            }
+
+            if (!has("diskRateScale")) {
+                out.diskRateScale = scale;
+            }
+        }
+
+        if (has("desktopRateScale")) {
+            const scale = read("desktopRateScale", "log") === "linear" ? "linear" : "log";
+
+            if (!has("desktopNetRateScale")) {
+                out.desktopNetRateScale = scale;
+            }
+
+            if (!has("desktopDiskRateScale")) {
+                out.desktopDiskRateScale = scale;
+            }
+        }
+
+        if (has("showBattery") && !has("showPower")) {
+            out.showPower = Boolean(read("showBattery", false));
+        }
+
+        if (has("sectionRules") && !has("sectionRuleStyle")) {
+            out.sectionRuleStyle = read("sectionRules", true) === false ? "none" : "solid";
+        }
+
+        if (has("desktopWorkspace") && !has("desktopWorkspaces")) {
+            const valid = /^([1-9]|10)$/;
+            const clean = function (value) {
+                const slot = String(value === undefined || value === null ? "" : value).trim();
+
+                return valid.test(slot) ? slot : "";
+            };
+            const legacy = String(read("desktopWorkspace", "all") || "all");
+            const slot = legacy === "all" ? "all" : clean(legacy);
+
+            out.desktopWorkspaces = [slot === "" ? "all" : slot];
+        }
+
+        if (has("desktopWidget") && !has("desktopWidgets")) {
+            const widgets = {};
+
+            if (read("desktopWidget", false) === true) {
+                const rawModule = String(read("desktopModule", "cpu") || "cpu");
+                const module = rawModule === "battery" ? "power" : rawModule;
+                const corner = String(read("desktopCorner", "top-right") || "top-right");
+
+                widgets[module] = {
+                    corner: corner
+                };
+            }
+
+            out.desktopWidgets = widgets;
+        }
+
+        return out;
+    }
+
     // A pinned tooltip stays open when the pointer leaves, until the pin is
     // clicked again. Its pause button freezes the displayed content.
     property string recordingSession: ""
@@ -2148,6 +2302,11 @@ BarWidget {
     property var tooltipFrozen: null
     property string tooltipFrozenTitleValue: ""
     property string tooltipFrozenTitleIcon: ""
+    // Last bar value shown per segment: conditional hiding can drop a segment
+    // for a few milliseconds before the tooltip closes, and the title must not
+    // flash the desktop reading. Mutated in place, never reassigned, so the
+    // tooltip binding does not loop.
+    readonly property var titleValueCache: ({})
     property bool pidDialogOpen: false
     property bool pidInspectPending: false
     property bool pidGroupInspectPending: false
@@ -3253,27 +3412,57 @@ BarWidget {
         }
     }
 
-    // The desktop bubbles have room for the unit and the direction the bar
-    // segment drops: the network title reads as an oriented rate ("↓ 32M/s",
-    // ↓ download, ↑ upload) and the disk title as an oriented I/O rate
-    // (↓ write, ↑ read). A placeholder ("--") stays a placeholder.
+    // The bar tooltip repeats the reading its hovered bar segment shows
+    // (diskDisplay, netSingle and the hovered NET direction included), not
+    // the desktop-oriented desktopModuleValue() below.
     function titleValueFor(segment) {
         const key = String(segment);
+        const entry = typeof root.segmentEntry === "function" ? root.segmentEntry(key) : null;
+        const cache = root.titleValueCache;
+
+        if (entry && typeof entry.valueText === "string") {
+            const value = String(entry.valueText).trim();
+
+            if (cache) {
+                cache[key] = value;
+            }
+
+            return value;
+        }
+
+        if (cache && typeof cache[key] === "string") {
+            return cache[key];
+        }
+
         const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
 
         return root.desktopModuleValue(module);
     }
 
-    // The title icon follows the same module mapping as the title value: the
-    // two NET segments and the offline one all wear the NET glyph (wifi or
-    // ethernet), and every other key is its own module.
+    // The title icon follows the same module mapping as the title value, with
+    // the two NET directions wearing their arrow; the offline one keeps the
+    // generic NET glyph (wifi, ethernet or off when there is no network), and
+    // every other key is its own module.
     function titleIconFor(segment) {
         const key = String(segment);
-        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
+
+        if (key === "netDown") {
+            return root.iconNetDown;
+        }
+
+        if (key === "netUp") {
+            return root.iconNetUp;
+        }
+
+        const module = key === "netOffline" ? "net" : key;
 
         return root.desktopTitleIcon(module);
     }
 
+    // The desktop bubbles have room for the unit and the direction the bar
+    // segment drops: the network title reads as an oriented rate ("↓ 32M/s",
+    // ↓ download, ↑ upload) and the disk title as an oriented I/O rate
+    // (↓ write, ↑ read). A placeholder ("--") stays a placeholder.
     function desktopModuleValue(key) {
         const value = root.moduleValue(key);
         const metrics = Yassm.SystemMetrics;
@@ -3748,70 +3937,90 @@ BarWidget {
     function memoryProcessRows(content) {
         const text = String(content || "");
 
-        if (text.length === 0 || text.length > 2 * 1024 * 1024) {
+        if (text.length === 0 || text.length > root.procSnapshotMaxChars) {
             return null;
         }
 
         const lines = text.split("\n");
 
-        if (lines.length > 9001) {
+        if (lines[0] !== "--proc-snapshot-v4--" || lines.length > root.procSnapshotMaxLines) {
             return null;
         }
 
         const rows = [];
-        let pending = "";
+        const seen = Object.create(null);
+        let rowCount = 0;
 
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
+        for (let i = 1; i < lines.length; i++) {
+            const line = lines[i];
 
             if (line === "") {
                 continue;
             }
 
-            // `ps` prints comm literally: a newline in the process name splits
-            // its record across lines. Reassemble it until the trailing rss
-            // field makes a complete five-field row instead of rejecting the
-            // whole RAM table.
-            const joined = pending === "" ? line : pending + " " + line;
-            const parts = joined.split(/\s+/);
+            rowCount += 1;
 
-            if (parts.length < 5) {
-                pending = joined;
-                continue;
-            }
-
-            pending = "";
-
-            const uid = Number(parts[0]);
-            const pid = Number(parts[1]);
-            const ppid = Number(parts[2]);
-            const value = Number(parts[parts.length - 1]);
-            const name = parts.slice(3, -1).join(" ") || "?";
-
-            if (!Number.isInteger(pid) || pid <= 0
-                || !Number.isInteger(ppid) || ppid < 0
-                || !Number.isInteger(uid) || uid < -1
-                || !Number.isFinite(value) || value < 0
-                || name.length === 0 || name.length > 128) {
+            if (line.length > root.procSnapshotMaxLine || rowCount > root.procSnapshotMaxProcesses) {
                 return null;
             }
 
-            // Kernel threads and our own probe stay out, like the tables.
-            if (pid === 2 || ppid === 2 || name === "ps" || !(value > 0)) {
+            const parts = line.split("\t");
+
+            if (parts.length < 8) {
+                return null;
+            }
+
+            const pid = Number(parts[0]);
+            const uid = Number(parts[1]);
+            const ppid = Number(parts[2]);
+            const threads = Number(parts[3]);
+            const ticks = Number(parts[4]);
+            const starttime = parts[5];
+            const rssKb = Number(parts[6]);
+            const name = parts.slice(7).join(" ");
+
+            if (!/^[0-9]+$/.test(parts[0])
+                || !/^(-1|[0-9]+)$/.test(parts[1])
+                || !/^[0-9]+$/.test(parts[2])
+                || !/^[0-9]+$/.test(parts[3])
+                || !/^[0-9]+$/.test(parts[4])
+                || !/^(0|[1-9][0-9]*)$/.test(starttime)
+                || !/^[0-9]+$/.test(parts[6])
+                || !Number.isInteger(pid) || pid <= 0
+                || !Number.isInteger(uid) || uid < -1
+                || !Number.isInteger(ppid) || ppid < 0
+                || !Number.isInteger(threads) || threads < 1
+                || !Number.isInteger(ticks) || ticks < 0
+                || !Number.isInteger(rssKb) || rssKb < 0
+                || name.length === 0 || name.length > root.procSnapshotMaxName
+                || seen[pid]) {
+                return null;
+            }
+
+            seen[pid] = true;
+
+            // Kernel threads stay out, like the tables.
+            if (pid === 2 || ppid === 2 || !(rssKb > 0)) {
                 continue;
             }
 
             rows.push({
                 name: name,
                 pid: pid,
-                value: value,
-                uid: uid
+                value: rssKb,
+                rssKb: rssKb,
+                uid: uid,
+                starttime: starttime
             });
         }
 
-        if (pending !== "") {
-            return null;
-        }
+        rows.sort(function (left, right) {
+            if (right.rssKb !== left.rssKb) {
+                return right.rssKb - left.rssKb;
+            }
+
+            return left.pid - right.pid;
+        });
 
         return rows;
     }
@@ -3839,11 +4048,13 @@ BarWidget {
                 name: entry.name,
                 uid: entry.uid,
                 value: 0,
-                pids: []
+                pids: [],
+                starttimes: {}
             };
 
             bucket.value += entry.value;
             bucket.pids.push(entry.pid);
+            bucket.starttimes[String(entry.pid)] = entry.starttime;
             byName[id] = bucket;
             byUid[entry.uid] = (byUid[entry.uid] || 0) + entry.value;
         }
@@ -3873,6 +4084,7 @@ BarWidget {
         root.processMemoryPids = perPid.slice(0, root.processStoreLimit);
         root.processMemoryApps = limitedApps.map(function (entry) {
             const pids = entry.pids.slice();
+            const starttimes = entry.starttimes || {};
 
             return {
                 name: entry.name,
@@ -3880,6 +4092,8 @@ BarWidget {
                 uid: entry.uid,
                 value: entry.value,
                 pids: pids,
+                starttime: pids.length === 1 ? String(starttimes[String(pids[0])] || "") : "",
+                starttimes: starttimes,
                 multi: pids.length > 1
             };
         });
@@ -3960,14 +4174,15 @@ BarWidget {
             const read = Number(parts[2]);
             const write = Number(parts[3]);
             const uid = Number(parts[4]);
-            const starttime = parts[5];
+            // A missing or malformed start time leaves the row visible with no
+            // usable identity: it must never reject the whole table.
+            const starttime = /^(0|[1-9][0-9]*)$/.test(parts[5]) ? parts[5] : "";
 
             if (!Number.isInteger(pid) || pid <= 0
                 || name.length === 0 || name.length > 64
                 || !Number.isFinite(read) || read < 0
                 || !Number.isFinite(write) || write < 0
-                || !Number.isInteger(uid) || uid < -1
-                || !/^[0-9]+$/.test(starttime)) {
+                || !Number.isInteger(uid) || uid < -1) {
                 rejected = true;
                 break;
             }
@@ -4055,6 +4270,7 @@ BarWidget {
         const appEntries = Object.keys(byName).map(function (key) {
             const entry = byName[key];
             const pids = sortedPids(groupPids[key] || []);
+            const starttimes = groupStarttimes[key] || {};
 
             return {
                 name: entry.name,
@@ -4063,7 +4279,8 @@ BarWidget {
                 read: entry.read,
                 write: entry.write,
                 pids: pids,
-                starttimes: groupStarttimes[key] || {},
+                starttime: pids.length === 1 ? String(starttimes[String(pids[0])] || "") : "",
+                starttimes: starttimes,
                 multi: pids.length > 1
             };
         });
@@ -4103,8 +4320,9 @@ BarWidget {
         }
 
         // proc-snapshot.sh reduces /proc to compact tab-separated rows:
-        // pid uid ppid threads ticks comm. Reject an empty, oversized or
-        // malformed snapshot whole; the previous baseline and rows stay.
+        // pid uid ppid threads ticks starttime rssKb comm. Reject an empty,
+        // oversized or malformed snapshot whole; the previous baseline and
+        // rows stay.
         const text = String(content || "");
 
         if (text.length === 0 || text.length > root.procSnapshotMaxChars) {
@@ -4113,7 +4331,7 @@ BarWidget {
 
         const lines = text.split("\n");
 
-        if (lines[0] !== "--proc-snapshot-v3--" || lines.length > root.procSnapshotMaxLines) {
+        if (lines[0] !== "--proc-snapshot-v4--" || lines.length > root.procSnapshotMaxLines) {
             return;
         }
 
@@ -4138,7 +4356,7 @@ BarWidget {
 
             const parts = line.split("\t");
 
-            if (parts.length !== 7) {
+            if (parts.length < 8) {
                 rejected = true;
                 break;
             }
@@ -4149,14 +4367,22 @@ BarWidget {
             const threads = Number(parts[3]);
             const ticks = Number(parts[4]);
             const starttime = parts[5];
-            const comm = parts[6];
+            const rssKb = Number(parts[6]);
+            const comm = parts.slice(7).join(" ");
 
-            if (!Number.isInteger(pid) || pid <= 0
+            if (!/^[0-9]+$/.test(parts[0])
+                || !/^(-1|[0-9]+)$/.test(parts[1])
+                || !/^[0-9]+$/.test(parts[2])
+                || !/^[0-9]+$/.test(parts[3])
+                || !/^[0-9]+$/.test(parts[4])
+                || !/^(0|[1-9][0-9]*)$/.test(starttime)
+                || !/^[0-9]+$/.test(parts[6])
+                || !Number.isInteger(pid) || pid <= 0
                 || !Number.isInteger(knownUid) || knownUid < -1
                 || !Number.isInteger(ppid) || ppid < 0
                 || !Number.isInteger(threads) || threads < 1
                 || !Number.isInteger(ticks) || ticks < 0
-                || !/^[0-9]+$/.test(starttime)
+                || !Number.isInteger(rssKb) || rssKb < 0
                 || comm.length === 0 || comm.length > root.procSnapshotMaxName
                 || current[pid]) {
                 rejected = true;
@@ -4169,6 +4395,7 @@ BarWidget {
             current[pid] = {
                 comm: comm,
                 ppid: ppid,
+                rssKb: rssKb,
                 ticks: ticks,
                 threads: Math.max(1, threads),
                 starttime: starttime,
@@ -4308,6 +4535,7 @@ BarWidget {
         root.applyUserTotals(byUid, false);
         const limitedApps = entries.slice(0, root.processStoreLimit).map(function (entry) {
             const pids = sortedPids(entry.pids);
+            const starttimes = entry.starttimes || {};
 
             return {
                 name: entry.name,
@@ -4315,7 +4543,8 @@ BarWidget {
                 uid: entry.uid,
                 value: entry.value,
                 pids: pids,
-                starttimes: entry.starttimes,
+                starttime: pids.length === 1 ? String(starttimes[String(pids[0])] || "") : "",
+                starttimes: starttimes,
                 multi: pids.length > 1
             };
         });
@@ -4447,24 +4676,25 @@ BarWidget {
         return null;
     }
 
+    function memoryProcessWanted() {
+        return root.hoveredSegment === "memory"
+            || (root.hoveredSegment === "load" && root.loadTopRam)
+            || root.desktopExposure.memory === true
+            || root.desktopLoadTopRam;
+    }
+
     function refreshProcesses() {
         // Independent checks: the LOAD bubble can want both top lists at once,
         // and the old else-if chain let the CPU snapshot hide the RAM one.
+        // Both tables share the one snapshot run.
         if (root.hoveredSegment === "cpu"
             || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))
-            || root.desktopExposure.cpu === true) {
+            || root.desktopExposure.cpu === true
+            || root.memoryProcessWanted()) {
             root.startCpuSnapshot();
         }
 
-        if (root.hoveredSegment === "memory"
-            || (root.hoveredSegment === "load" && root.loadTopRam)
-            || root.desktopExposure.memory === true) {
-            if (!memoryTopProcess.running) {
-                memoryTopProcess.running = true;
-            }
-        }
-
-        if ((root.hoveredSegment === "disk" && root.showExtended)
+        if ((root.hoveredSegment === "disk" && root.extendedFor("disk"))
             || (root.desktopExposure.disk === true && root.desktopExtendedFor("disk"))) {
             root.startDiskIo();
         }
@@ -4514,7 +4744,7 @@ BarWidget {
                 root.processMemoryPids = [];
                 root.processMemoryApps = [];
             }
-        } else if (hit.key === "disk" && root.showExtended) {
+        } else if (hit.key === "disk" && root.extendedFor("disk")) {
             const desktopDiskUsesRows = root.desktopExposure.disk === true && root.desktopExtendedFor("disk");
 
             if (!desktopDiskUsesRows) {
@@ -5049,7 +5279,10 @@ BarWidget {
     }
 
     function recordingModuleOn(module) {
-        return root.recordingModules[String(module)] !== false;
+        const key = String(module);
+        const modules = root.recordingModules || {};
+
+        return Object.prototype.hasOwnProperty.call(modules, key) && modules[key] !== false;
     }
 
     function setRecordingModule(module, on) {
@@ -5202,26 +5435,33 @@ BarWidget {
     function parseRecordingProcSnapshot(content) {
         const text = String(content || "");
 
-        if (text.length === 0 || text.length > 2 * 1024 * 1024) {
+        if (text.length === 0 || text.length > root.procSnapshotMaxChars) {
             return null;
         }
 
         const lines = text.split("\n");
 
-        if (lines[0] !== "--proc-snapshot-v3--" || lines.length > 9000) {
+        if (lines[0] !== "--proc-snapshot-v4--" || lines.length > root.procSnapshotMaxLines) {
             return null;
         }
 
         const current = Object.create(null);
+        let rowCount = 0;
 
         for (let i = 1; i < lines.length; i++) {
             if (lines[i] === "") {
                 continue;
             }
 
+            rowCount += 1;
+
+            if (lines[i].length > root.procSnapshotMaxLine || rowCount > root.procSnapshotMaxProcesses) {
+                return null;
+            }
+
             const parts = lines[i].split("\t");
 
-            if (parts.length !== 7) {
+            if (parts.length < 8) {
                 return null;
             }
 
@@ -5231,15 +5471,23 @@ BarWidget {
             const threads = Number(parts[3]);
             const ticks = Number(parts[4]);
             const starttime = parts[5];
-            const name = parts[6];
+            const rssKb = Number(parts[6]);
+            const name = parts.slice(7).join(" ");
 
-            if (!Number.isInteger(pid) || pid <= 0
+            if (!/^[0-9]+$/.test(parts[0])
+                || !/^(-1|[0-9]+)$/.test(parts[1])
+                || !/^[0-9]+$/.test(parts[2])
+                || !/^[0-9]+$/.test(parts[3])
+                || !/^[0-9]+$/.test(parts[4])
+                || !/^(0|[1-9][0-9]*)$/.test(starttime)
+                || !/^[0-9]+$/.test(parts[6])
+                || !Number.isInteger(pid) || pid <= 0
                 || !Number.isInteger(uid) || uid < -1
                 || !Number.isInteger(ppid) || ppid < 0
                 || !Number.isInteger(threads) || threads < 1
                 || !Number.isInteger(ticks) || ticks < 0
-                || !/^[0-9]+$/.test(starttime)
-                || name.length === 0 || name.length > 64
+                || !Number.isInteger(rssKb) || rssKb < 0
+                || name.length === 0 || name.length > root.procSnapshotMaxName
                 || current[pid]) {
                 return null;
             }
@@ -5252,7 +5500,8 @@ BarWidget {
                 name: name,
                 uid: uid,
                 ticks: ticks,
-                starttime: starttime
+                starttime: starttime,
+                rssKb: rssKb
             };
         }
 
@@ -5363,53 +5612,69 @@ BarWidget {
     function parseRecordingPs(content) {
         const text = String(content || "");
 
-        if (text.length === 0 || text.length > 2 * 1024 * 1024) {
+        if (text.length === 0 || text.length > root.procSnapshotMaxChars) {
             return null;
         }
 
         const lines = text.split("\n");
 
-        if (lines.length > 9001) {
+        if (lines[0] !== "--proc-snapshot-v4--" || lines.length > root.procSnapshotMaxLines) {
             return null;
         }
 
         const rows = [];
-        let pending = "";
+        const seen = Object.create(null);
+        let rowCount = 0;
 
-        for (let i = 0; i < lines.length; i++) {
-            const line = lines[i].trim();
+        for (let i = 1; i < lines.length; i++) {
+            const line = lines[i];
 
             if (line === "") {
                 continue;
             }
 
-            // Same reassembly as memoryProcessRows: a newline in comm must
-            // not drop the recorder's RAM snapshot.
-            const joined = pending === "" ? line : pending + " " + line;
-            const parts = joined.split(/\s+/);
+            rowCount += 1;
 
-            if (parts.length < 5) {
-                pending = joined;
-                continue;
-            }
-
-            pending = "";
-
-            const uid = Number(parts[0]);
-            const pid = Number(parts[1]);
-            const ppid = Number(parts[2]);
-            const rssKb = Number(parts[parts.length - 1]);
-            const name = parts.slice(3, -1).join(" ") || "?";
-
-            if (!Number.isInteger(uid) || uid < -1
-                || !Number.isInteger(pid) || pid <= 0
-                || !Number.isInteger(ppid) || ppid < 0
-                || !Number.isFinite(rssKb) || rssKb < 0
-                || name.length === 0 || name.length > 128) {
+            if (line.length > root.procSnapshotMaxLine || rowCount > root.procSnapshotMaxProcesses) {
                 return null;
             }
 
-            if (pid === 2 || ppid === 2 || name === "ps" || !(rssKb > 0)) {
+            const parts = line.split("\t");
+
+            if (parts.length < 8) {
+                return null;
+            }
+
+            const pid = Number(parts[0]);
+            const uid = Number(parts[1]);
+            const ppid = Number(parts[2]);
+            const threads = Number(parts[3]);
+            const ticks = Number(parts[4]);
+            const starttime = parts[5];
+            const rssKb = Number(parts[6]);
+            const name = parts.slice(7).join(" ");
+
+            if (!/^[0-9]+$/.test(parts[0])
+                || !/^(-1|[0-9]+)$/.test(parts[1])
+                || !/^[0-9]+$/.test(parts[2])
+                || !/^[0-9]+$/.test(parts[3])
+                || !/^[0-9]+$/.test(parts[4])
+                || !/^(0|[1-9][0-9]*)$/.test(starttime)
+                || !/^[0-9]+$/.test(parts[6])
+                || !Number.isInteger(pid) || pid <= 0
+                || !Number.isInteger(uid) || uid < -1
+                || !Number.isInteger(ppid) || ppid < 0
+                || !Number.isInteger(threads) || threads < 1
+                || !Number.isInteger(ticks) || ticks < 0
+                || !Number.isInteger(rssKb) || rssKb < 0
+                || name.length === 0 || name.length > root.procSnapshotMaxName
+                || seen[pid]) {
+                return null;
+            }
+
+            seen[pid] = true;
+
+            if (pid === 2 || ppid === 2 || !(rssKb > 0)) {
                 continue;
             }
 
@@ -5417,12 +5682,9 @@ BarWidget {
                 name: name,
                 pid: pid,
                 uid: uid,
-                rssKb: Math.round(rssKb)
+                starttime: starttime,
+                rssKb: rssKb
             });
-        }
-
-        if (pending !== "") {
-            return null;
         }
 
         rows.sort(function (left, right) {
@@ -5489,15 +5751,15 @@ BarWidget {
         metrics.setNetworkUser(root, root.collects("net") || rec("net"));
         metrics.setWanLookupUser(root, root.wanLookup);
         metrics.setBatteryUser(root, root.collects("power") || rec("power"));
-        metrics.setUptimeUser(root, root.collects("uptime"));
+        metrics.setUptimeUser(root, root.collects("uptime") || (root.recordingEnabled && root.primaryBar));
         // Package and update checks are expensive (pacman, flatpak, mise) and
         // stay idle until the bar segment, the desktop bubble or a hover
         // actually needs them.
-        metrics.setPackagesUser(root, (root.collects("packages") && (root.showPackages || root.hoveredSegment === "packages" || desktop("packages"))) || rec("packages"));
+        metrics.setPackagesUser(root, root.collects("packages") && (root.showPackages || root.hoveredSegment === "packages" || desktop("packages")));
         metrics.setGpuUser(root, root.collects("gpu") || rec("gpu"));
         metrics.setGpuActiveUser(root, (root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
         metrics.setGpuMemoryUser(root, (root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
-        metrics.setGpuProcUser(root, root.collects("gpu") && root.extendedFor("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu")));
+        metrics.setGpuProcUser(root, wants("gpu", root.hoveredSegment === "gpu"));
         metrics.setPressureUser(root, wants("load", root.hoveredSegment === "load") || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
@@ -5519,7 +5781,7 @@ BarWidget {
         const netReads = root.collects("net") && (root.hoveredSegment.indexOf("net") === 0 || desktop("net"));
 
         metrics.setNetSessionUser(root, netReads);
-        metrics.setNetworkProcUser(root, root.collects("net") && root.extendedFor("net") && (root.hoveredSegment.indexOf("net") === 0 || desktop("net")));
+        metrics.setNetworkProcUser(root, wants("net", root.hoveredSegment.indexOf("net") === 0));
         metrics.setWifiDetailUser(root, netReads);
         metrics.setPingUser(root, root.hasPing && netReads);
         // The external probe has its own opt-in and only runs for a widget
@@ -5786,21 +6048,10 @@ BarWidget {
 
             onStreamFinished: {
                 root.applyProcSnapshot(procSnapshotOutput.text);
-            }
-        }
-    }
 
-    Process {
-        id: memoryTopProcess
-
-        command: ["timeout", "5", "ps", "-eo", "uid=,pid=,ppid=,comm=,rss=", "--sort=-rss"]
-
-        stdout: StdioCollector {
-            id: memoryTopOutput
-            waitForEnd: true
-
-            onStreamFinished: {
-                root.applyProcessMemory(memoryTopOutput.text);
+                if (root.memoryProcessWanted()) {
+                    root.applyProcessMemory(procSnapshotOutput.text);
+                }
             }
         }
     }
@@ -5869,7 +6120,7 @@ BarWidget {
         running: root.hoveredSegment === "cpu"
             || root.hoveredSegment === "memory"
             || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadTopRam || root.loadOtherTasks))
-            || (root.hoveredSegment === "disk" && root.showExtended)
+            || (root.hoveredSegment === "disk" && root.extendedFor("disk"))
             || root.desktopExposure.cpu === true
             || root.desktopExposure.memory === true
             || (root.desktopExposure.disk === true && root.desktopExtendedFor("disk"))
@@ -5896,8 +6147,8 @@ BarWidget {
                 root.startCpuSnapshot();
             }
 
-            if (root.desktopLoadTopRam && !memoryTopProcess.running) {
-                memoryTopProcess.running = true;
+            if (root.desktopLoadTopRam) {
+                root.startCpuSnapshot();
             }
         }
     }
@@ -6641,13 +6892,15 @@ BarWidget {
                 return;
             }
 
-            let message = String(pidSignalStderr.text || "").trim();
+            // The helper's stderr is English diagnostics: keep it in the log
+            // and show the localized failure in the dialog.
+            const detail = String(pidSignalStderr.text || "").trim();
 
-            if (message === "") {
-                message = Yassm.I18n.t("pid_dialog.failed");
+            if (detail !== "") {
+                console.warn("yassm: pid signal failed:", detail);
             }
 
-            root.setPidDialogError(message);
+            root.setPidDialogError(Yassm.I18n.t("pid_dialog.failed"));
         }
     }
 
@@ -6690,12 +6943,9 @@ BarWidget {
             root.recordingRamReady = false;
             root.recordingProcWindow = 0;
 
+            // One snapshot run feeds both recorder process tables.
             if (!recordingProcProcess.running) {
                 recordingProcProcess.running = true;
-            }
-
-            if (!recordingPsProcess.running) {
-                recordingPsProcess.running = true;
             }
         }
     }
@@ -6715,25 +6965,16 @@ BarWidget {
         stdout: StdioCollector {
             id: recordingProcOutput
             waitForEnd: true
-            onStreamFinished: root.applyRecordingProcSnapshot(recordingProcOutput.text)
+            onStreamFinished: {
+                root.applyRecordingProcSnapshot(recordingProcOutput.text);
+                root.applyRecordingRamSnapshot(recordingProcOutput.text);
+            }
         }
         onExited: function (exitCode, exitStatus) {
             if (exitCode !== 0 && !root.recordingCpuReady) {
                 root.applyRecordingProcSnapshot("");
             }
-        }
-    }
 
-    Process {
-        id: recordingPsProcess
-
-        command: ["timeout", "5", "ps", "-eo", "uid=,pid=,ppid=,comm=,rss=", "--sort=-rss"]
-        stdout: StdioCollector {
-            id: recordingPsOutput
-            waitForEnd: true
-            onStreamFinished: root.applyRecordingRamSnapshot(recordingPsOutput.text)
-        }
-        onExited: function (exitCode, exitStatus) {
             if (exitCode !== 0 && !root.recordingRamReady) {
                 root.applyRecordingRamSnapshot("");
             }

@@ -20,6 +20,12 @@ signal-group <TERM|KILL> <pid> <starttime> [<pid> <starttime>...]
     then signals all of them through pidfds. A single other-user member
     refuses the whole group before anything is signalled.
 
+The start time is the identity the caller chose from a row it displayed.
+"0" is legitimate (PID 1 and kernel threads start at tick 0); an empty or
+non-digit one is refused as invalid arguments before opening any process.
+inspect and inspect-group take no start time: they read the live one and
+print it.
+
 Exit status: 0 success, 2 process gone or reused, 3 invalid arguments,
 1 other failure.
 """
@@ -75,15 +81,22 @@ def read_stat(pid):
         raise OSError("malformed stat")
 
     name = data[opening + 1:close]
+    name = name.replace("\t", " ").replace("\r", " ").replace("\n", " ")
+    if not name:
+        name = f"pid {pid}"
     fields = data[close + 1:].split()
 
     if len(fields) <= 19:
         raise OSError("malformed stat")
 
-    try:
-        starttime = int(fields[19], 10)
-    except ValueError:
-        raise OSError("malformed stat") from None
+    # Plain ASCII digits only: int() alone would also accept a sign, spaces
+    # or underscores, and the printed value must be a string of digits.
+    token = fields[19]
+
+    if not token.isascii() or not token.isdigit():
+        raise OSError("malformed stat")
+
+    starttime = int(token, 10)
 
     return name, starttime
 
@@ -219,6 +232,7 @@ def send_signal_group(signal_name, pairs):
     opened = []
     gone = 0
     failed = 0
+    changed = False
 
     try:
         for pid, expected in pairs:
@@ -243,6 +257,7 @@ def send_signal_group(signal_name, pairs):
 
                 if actual != expected:
                     gone += 1
+                    changed = True
                     continue
 
                 try:
@@ -261,6 +276,11 @@ def send_signal_group(signal_name, pairs):
                 raise
 
             opened.append((pid, pidfd))
+
+        if gone > 0:
+            # A member whose identity no longer matches refuses the whole
+            # group before anything is signalled.
+            raise Gone("process changed" if changed else "process gone")
 
         if failed > 0:
             # Refuse the group before sending anything when a member cannot

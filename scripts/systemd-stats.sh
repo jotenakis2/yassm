@@ -9,9 +9,21 @@ count_scope() {
 	local scope=$1
 	shift
 
-	{
-		systemctl "$@" list-units --type=service,timer --all --plain --no-legend --no-pager 2>/dev/null || true
-	} | awk -v scope="${scope}" '
+	if ! command -v systemctl >/dev/null 2>&1; then
+		return 0
+	fi
+
+	local listing=""
+	local status=0
+	listing=$(systemctl "$@" list-units --type=service,timer --all --plain --no-legend --no-pager 2>/dev/null) || status=$?
+
+	if ((status != 0)); then
+		# An unreachable or failing systemctl is unknown, not zero services.
+		printf '%s\t-1\t-1\t-1\t-1\n' "${scope}"
+		return 0
+	fi
+
+	awk -v scope="${scope}" '
 		{
 			unit = $1
 			active = $3
@@ -27,7 +39,7 @@ count_scope() {
 		END {
 			printf "%s\t%d\t%d\t%d\t%d\n", scope, sa + 0, sr + 0, ta + 0, tr + 0
 		}
-	'
+	' <<<"${listing}"
 }
 
 count_scope system

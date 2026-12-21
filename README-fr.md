@@ -22,11 +22,15 @@ YASSM 2.0.
 
 - **Gating runtime PM des GPU et collectes par processus.** Les lectures GPU
   respectent l'autosuspend du noyau (fenêtre partagée de 500 ms, refroidissement
-  `autosuspend_delay_ms`, aucune interrogation NVIDIA en veille). NET étendu
+  `autosuspend_delay_ms`, aucune interrogation NVIDIA en veille) ; le
+  collecteur de processus GPU suit le même gate, donc `nvidia-smi pmon` ne
+  tourne que pour les cartes autorisées par le gate, à l'intérieur de la
+  fenêtre partagée de lecture ; une carte endormie n'a aucune ligne de
+  processus et une carte en refroidissement garde ses lignes précédentes. NET étendu
   liste le trafic TCP par processus sans root (`ss` + inodes de sockets, repli
   cgroup) ; GPU étendu liste l'usage des moteurs et la mémoire GPU par
   processus depuis `fdinfo` DRM et `nvidia-smi pmon`. Les relevés de chauffe
-  CPU/disque arrivent après 250 ms au lieu de 1 s.
+  CPU/disque arrivent après 250 ms.
 - **Enregistreur long terme et puissance CPU.** Réglages → Données →
   Enregistreur (opt-in) écrit des flux `CSV.zst` privés sous
   `~/.local/state/yassm/recorder/` avec rétention par âge et taille.
@@ -125,7 +129,7 @@ s'ouvrent sur le côté de la barre.
 | RAM | utilisée % |
 | Swap | utilisée % (masqué sans swap) |
 | Charge | file d'attente, en % normalisé par CPU (peut dépasser 100) |
-| GPU | utilisation % ; `--%` seulement si aucun compteur n'existe ; mémoire dans l'infobulle ; puissance et pilote (étendu) |
+| GPU | utilisation % ; `--%` seulement si aucun compteur n'existe ; mémoire dans l'infobulle ; puissance et température (étendu) |
 | Disque | utilisation de la racine %, ou le débit d'E/S le plus actif en `/s` (Widgets de barre → Disque → Valeur) |
 | Réseau | débits ↓ et ↑ en `/s`, ou icône barrée hors ligne |
 | Capteurs | capteur le plus chaud en °C |
@@ -161,7 +165,10 @@ lancée dans le même terminal mais qui se ferme avec le programme — `syswatch
 `htop` — ou *Rien* pour neutraliser le clic). Une commande personnalisée ou
 interactive ouvre son champ sur la ligne du menu déroulant, à sa gauche, pour
 que le menu et sa liste gardent la même place quel que soit le choix ; la
-carte des réglages est 50 px plus large pour lui faire de la place. Une
+carte des réglages est 50 px plus large pour lui faire de la place. Choisir
+une cible personnalisée ou interactive ouvre son champ de commande sans
+remplacer la cible courante tant qu'aucune commande n'est saisie ; une
+commande vide laisse l'action de clic précédente en place. Une
 commande personnalisée s'exécute avec ton utilisateur, à partir du texte exact
 saisi dans les Réglages : le plugin ne lance aucun autre shell, et le clic
 réseau passe au Test de débit d'Omarchy, le service externe qu'il nomme. Un clic
@@ -267,9 +274,10 @@ l'app/processus au bout à droite de son titre. Quand l'infobulle est figée, cl
 montage de l'infobulle DISK vérifie qu'on peut y entrer puis ouvre le
 gestionnaire de fichiers par défaut à cet emplacement, ou signale que l'accès
 est refusé. Chaque boîte de processus relève le PID, la ligne de commande et
-le temps de démarrage dans `/proc/<pid>/stat` ; TERM ou KILL ouvre un pidfd,
-vérifie le temps de démarrage puis signale via `pidfd_send_signal`, afin
-qu'un processus dont le PID a été
+le temps de démarrage dans `/proc/<pid>/stat` ; les lignes RAM et réseau
+portent désormais aussi ce temps de démarrage, comme les lignes CPU et
+disque, si bien que TERM ou KILL ouvre un pidfd, vérifie le temps de démarrage
+puis signale via `pidfd_send_signal`, afin qu'un processus dont le PID a été
 réutilisé ne soit jamais signalé par erreur. Seuls les processus de
 l'utilisateur courant peuvent être signalés : pour un processus d'un autre
 utilisateur, y compris root, la boîte affiche un avertissement, masque TERM
@@ -316,7 +324,7 @@ pour les piles de bureau par défaut.
   le total avec les lectures en couleur normale et les écritures empilées
   au-dessus en atténué, pour que le trafic de fond reste visible sous une
   rafale ; **Miroir** place les écritures au-dessus de la ligne zéro et les
-  lectures en dessous, dans la même encre, avec une marque W/R à droite et une
+  lectures en dessous, écritures atténuées et lectures en encre normale, avec une marque W/R à droite et une
   échelle ±max propre à chaque moitié, comme le graphe NET (qui garde ↑/↓) ; usage
   uniquement pour les montages cochés dans Réglages → Données → Montages
   (`/` est toujours actif et le seul coché par défaut ; `/boot`, `/boot/efi`
@@ -378,9 +386,12 @@ pour les piles de bureau par défaut.
   marque un débit non nul sous 1 Kio/s et `--` une direction nulle ; UDP/QUIC
   n'est pas attribué ;
 
-- **Capteurs** : un graphe braille du **capteur le plus chaud** — échelle
-  absolue de 0 à 100 °C, ou pic de la fenêtre — puis tous les
-  capteurs gardés dans les réglages et ventilateurs, du plus chaud au plus
+- **Capteurs** : un graphe braille du **capteur le plus chaud** — cadre
+  absolu de 0 à 100 °C, étendu aux 10 °C suivants au-dessus de 100 °C et à la
+  dizaine sous la lecture négative la plus froide, ou pic de la fenêtre
+  (minimum 10 °C), les lectures sous zéro et au-dessus de 100 °C restant ainsi
+  conservées et tracées sans bornage — puis tous les capteurs gardés dans les réglages et
+  ventilateurs, du plus chaud au plus
   froid (dans l'infobulle de barre, le libellé reste au bord gauche et la
   lecture au bord droit du graphe ; un widget de bureau peut ne garder que les
   X plus chauds, voir Widgets de bureau, et apparie les lignes deux par ligne
@@ -460,20 +471,26 @@ pour les piles de bureau par défaut.
   puissance et température (étendu ; sur Apple Silicon depuis `agx_stats`
   `temperature_raw` / `temperature_scale`), et détail de la mémoire GPU
   quand le noyau expose `gpu_memory`. L'utilisation est déjà portée par le
-  graphe braille et la valeur de barre/titre ; la section unique `données` sous
-  le graphe affiche les autres mesures GPU (puissance, température, VRAM,
+  graphe braille et la valeur de barre/titre ; quand le graphe n'est pas
+  dessiné (graphique désactivé ou moins de deux échantillons), une ligne
+  utilisation figure dans la section unique `données` en repli. Sinon cette
+  section affiche les autres mesures GPU (puissance, température, VRAM,
   VRAM UMA et VRAM UMA max) dans un tableau à deux colonnes. La mémoire unifiée
   est la somme de `user_resident` et `kernel_resident`, avec `limit` comme
   maximum. Avec plusieurs GPU, chaque carte reçoit
   son nom (depuis `pci.ids`) et ses lignes utilisation, température, puissance
   et VRAM, tandis que la barre, le graphe et les alertes gardent la carte à la
   plus grande VRAM. Les données étendues ajoutent un tableau **proc** par carte
-  avec les principaux processus par usage des moteurs et mémoire depuis
+  avec les principaux processus par usage des moteurs et mémoire (jusqu'à la
+  limite Processus affichés, 10 par défaut) depuis
   `fdinfo` DRM (`drm-engine-*`, `drm-resident-*`, deltas de cycles conservés
-  dans l'état privé) et `nvidia-smi pmon` pour NVIDIA. Les lectures respectent
-  le runtime PM (fenêtre partagée de 500 ms, puis refroidissement
-  `autosuspend_delay_ms + 1 s` ; une carte NVIDIA en veille n'est pas
-  interrogée) ;
+  dans l'état privé) et `nvidia-smi pmon` pour NVIDIA. Les lectures et le
+  collecteur par processus respectent le runtime PM (fenêtre partagée de
+  500 ms, puis refroidissement `autosuspend_delay_ms + 1 s` ; une carte NVIDIA
+  en veille n'est pas interrogée et n'a aucune ligne de processus, une carte
+  en refroidissement garde ses lignes précédentes, et `nvidia-smi pmon` ne
+  tourne que pour les cartes autorisées par le gate, à l'intérieur de la
+  fenêtre partagée de lecture) ;
 - **Charge** : un graphe braille des cinq dernières minutes dont l'échelle part
   de 0-100 %, passe à 120 % quand la charge atteint 100 %, puis à 150 % quand
   elle atteint 120 %, sans jamais redescendre ni dépasser 150 % ; le bloc de
@@ -519,7 +536,7 @@ pour les piles de bureau par défaut.
 Données étendues ajoute les fréquences et PSI CPU,
 les E/S disque et par processus, les détails swap/zram/zswap, la puissance et
 la bande Wi-Fi, les IP Gateway et WAN (avec leur drapeau), le ping de
-latence NET, la puissance et le pilote GPU, et la puissance du pack, sa
+latence NET, la puissance et la température GPU, et la puissance du pack, sa
 température, ses cycles et sa santé.
 
 La petite valeur « htop » de l'infobulle RAM applique la définition d'htop
@@ -531,8 +548,9 @@ MemAvailable du noyau : MemTotal - MemAvailable (comme l'outil cli free).
 
 Neuf infobulles s'ouvrent sur l'historique en braille de la fenêtre choisie
 dans DONNÉES (cinq minutes par défaut, 10 ou 15 dans **Fenêtre d'historique**) :
-un échantillon par tick rapide, 300 au rythme et à la fenêtre par défaut. Tous
-les graphes font la même largeur (250 px avec la police par défaut, 35
+un échantillon par tick rapide, 150 au rythme par défaut de 2 s et à la
+fenêtre de 5 minutes (300 à 1 s). Tous les graphes font la même largeur
+(250 px avec la police par défaut, 36
 caractères), centrés dans leur infobulle, donc la même fenêtre se lit pareil
 partout. L'échelle commence au bord gauche du bloc et le pic de la fenêtre,
 précédé de `max`, se termine au bord droit ; l'un comme l'autre peut déborder
@@ -570,7 +588,7 @@ le journal des alertes quand deux écrans écrivent en même temps.
 | --- | --- | --- | --- |
 | CPU, RAM, swap, GPU | une | absolue 0-100 %, ou pic de la fenêtre | normale |
 | Charge | une | paliers collants 100 %, puis 120 %, puis 150 % quand la charge atteint le plafond courant (ne redescend jamais) | normale |
-| Capteurs | capteur le plus chaud | 0–100 °C, ou le pic | normale |
+| Capteurs | capteur le plus chaud | cadre 0–100 °C (étendu au-dessus de 100 °C et sous 0 °C au besoin), ou le pic (minimum 10 °C) | normale |
 | Disque | lectures + écritures | logarithmique de 64 Kio/s à la puissance de deux suivante (défaut), ou linéaire | lectures normales, écritures empilées au-dessus, atténuées |
 | Réseau | descendant + montant | logarithmique (défaut) ou linéaire | descendant normal, montant empilé au-dessus, atténué |
 | Puissance (batterie) | flux en watts | pic de la fenêtre | décharge normale, charge atténuée |
@@ -727,7 +745,7 @@ quand c'est utile :
   restant sur l'espace courant s'ils sont autorisés partout ; sans effet s'il
   n'y a aucun widget de bureau) ; **Autres mesures dans CHARGE** ajoute
   **Unités systemd** (services et minuteurs actifs/en cours pour le système et
-  `systemctl --user`) ;
+  `systemctl --user` ; un compteur illisible affiche `--` plutôt que `0`) ;
   une infobulle épinglée garde son widget conditionnel visible même quand le
   critère ne correspond plus, jusqu'au dépinage
   (Alertes n'apparaît déjà que lorsqu'une alerte est active) ;

@@ -13,6 +13,26 @@ readonly max_cards=4
 
 escaped=""
 
+# Cut a string to at most N bytes without splitting a UTF-8 character: count
+# and slice in bytes under LC_ALL=C, then drop an incomplete trailing sequence.
+truncate_utf8() {
+	local text=$1 limit=$2
+	local LC_ALL=C
+
+	if ((${#text} <= limit)); then
+		printf '%s' "${text}"
+		return 0
+	fi
+
+	text=${text:0:limit}
+	printf '%s' "${text}" | LC_ALL=C sed -E '
+		s/[\xF0-\xF4][\x80-\xBF]{2}$//
+		s/[\xE0-\xEF][\x80-\xBF]$//
+		s/[\xF0-\xF4][\x80-\xBF]$//
+		s/[\xC2-\xF4]$//
+	'
+}
+
 json_escape() {
 	escaped=$1
 	escaped=${escaped//\\/\\\\}
@@ -23,6 +43,35 @@ json_escape() {
 	# JSON forbids every other C0 control character unescaped.
 	escaped=${escaped//[$'\001'-$'\037']/ }
 	escaped=${escaped//$'\177'/ }
+	# Also neutralise C1 controls, bidi/format controls, line separators and
+	# the private-use tooltip markers; LC_ALL=C keeps the UTF-8 byte patterns
+	# independent of the caller's locale.
+	escaped=$(printf '%s' "${escaped}" | LC_ALL=C sed -E '
+		s/\xC2[\x80-\x9F]/ /g
+		s/\xC2\xAD/ /g
+		s/\xD8[\x80-\x85]/ /g
+		s/\xD8\x9C/ /g
+		s/\xDB\x9D/ /g
+		s/\xDC\x8F/ /g
+		s/\xE0\xA2[\x90-\x91]/ /g
+		s/\xE0\xA3\xA2/ /g
+		s/\xE1\xA0\x8E/ /g
+		s/\xE2\x80[\x8B-\x8F]/ /g
+		s/\xE2\x80[\xA8-\xAE]/ /g
+		s/\xE2\x81[\xA0-\xA4]/ /g
+		s/\xE2\x81[\xA6-\xAF]/ /g
+		s/\xED[\xA0-\xBF][\x80-\xBF]/ /g
+		s/\xEE\x80[\x80-\x8F]/ /g
+		s/\xEF\xB8[\x80-\x8F]/ /g
+		s/\xEF\xBB\xBF/ /g
+		s/\xEF\xBF[\xB9-\xBB]/ /g
+		s/\xF0\x91\x82\xBD/ /g
+		s/\xF0\x91\x83\x8D/ /g
+		s/\xF0\x93\x90[\xB0-\xBF]/ /g
+		s/\xF0\x9B\xB2[\xA0-\xA3]/ /g
+		s/\xF0\x9D\x85[\xB3-\xBA]/ /g
+		s/\xF3\xA0[\x80\x81][\x80-\xBF]/ /g
+	') || true
 }
 
 # Read DRIVER, PCI_SLOT_NAME and PCI_ID (vendor:device) from a uevent file.
@@ -53,7 +102,7 @@ pci_device_name() {
 	local vendor=${1,,} device=${2,,}
 	[[ -n ${vendor} && -n ${device} && -r ${pci_ids} ]] || return 0
 
-	awk -v vendor="${vendor}" -v device="${device}" '
+	LC_ALL=C awk -v vendor="${vendor}" -v device="${device}" '
 		BEGIN { in_vendor = 0 }
 		{
 			if ($0 == "" || substr($0, 1, 1) == "#") {
@@ -102,7 +151,7 @@ hwmon_for_slot() {
 	for uevent in "${sysfs_root}/sys/class/hwmon"/hwmon*/device/uevent; do
 		[[ -r ${uevent} ]] || continue
 		read_uevent "${uevent}"
-		h_slot=${uevent_slot}
+		h_slot=${uevent_slot,,}
 		if [[ -n ${h_slot} && ${h_slot} == "${slot}" ]]; then
 			printf '%s' "${uevent%/device/uevent}"
 			return 0
@@ -147,7 +196,7 @@ add_card() {
 	local card=$1 device=$2
 	local kind="" path="" command="" memory="" name=""
 	local slot driver vendor device_id hwmon temp_path power_path
-	local vram_used="" vram_total="" vram_bytes=0
+	local vram_used="" vram_total="" vram_bytes=0 power_status=""
 	local uevent="${device}/uevent"
 
 	read_uevent "${uevent}"
@@ -157,6 +206,7 @@ add_card() {
 	if [[ -n ${slot} && ! ${slot} =~ ^[0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7]$ ]]; then
 		slot=""
 	fi
+	slot=${slot,,}
 	driver=${uevent_driver}
 	vendor=${uevent_vendor}
 	device_id=${uevent_device}
@@ -185,14 +235,27 @@ add_card() {
 		memory="${device}/gpu_memory"
 	fi
 
+	if [[ -r ${device}/power/runtime_status ]]; then
+		IFS= read -r power_status <"${device}/power/runtime_status" || power_status=""
+	fi
+
 	if [[ -r ${device}/mem_info_vram_used && -r ${device}/mem_info_vram_total ]]; then
 		vram_used="${device}/mem_info_vram_used"
 		vram_total="${device}/mem_info_vram_total"
 		local raw_total
 
-		if IFS= read -r raw_total <"${vram_total}" && [[ ${raw_total} =~ ^[0-9]{1,18}$ ]]; then
-			vram_bytes=$((10#${raw_total}))
-		fi
+		case ${power_status} in
+		suspended | suspending)
+			# Reading mem_info_vram_total wakes a runtime-PM card; keep the
+			# descriptor topology but report no total bytes.
+			vram_bytes=0
+			;;
+		*)
+			if IFS= read -r raw_total <"${vram_total}" && [[ ${raw_total} =~ ^[0-9]{1,18}$ ]]; then
+				vram_bytes=$((10#${raw_total}))
+			fi
+			;;
+		esac
 	fi
 
 	hwmon=$(hwmon_for_slot "${slot}")
@@ -226,7 +289,7 @@ add_card() {
 	fi
 
 	# Keep the descriptor bounded even if a malformed fixture/device appears.
-	[[ ${#name} -le 64 ]] || name=${name:0:64}
+	name=$(truncate_utf8 "${name}" 64)
 	if [[ -z ${name} ]]; then
 		name="${driver:-gpu}"
 		[[ -n ${slot} ]] && name="${name} ${slot}"

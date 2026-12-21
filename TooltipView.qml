@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Commons
-import qs.Commons as Commons
 import "lib" as Yassm
 
 // The title and the styled lines of a tooltip. Both the bar popup and the
@@ -703,13 +702,18 @@ Item {
 
                             textFormat: Text.PlainText
                             text: runText
-                            y: runSmall ? root.smallBaselineOffset : 0
+                            // A PID cell is drawn in whole body-size cells even
+                            // when it carries the small flag, so the PID column
+                            // stays on the integer grid; only true small runs
+                            // use the smaller size and baseline.
+                            y: runSmall && !runPid ? root.smallBaselineOffset : 0
                             // Each run carries its own type; the most specific
                             // one wins (an alert over a number, a core bar over
                             // a value). The axis is one run by construction.
                             color: runCritical ? Yassm.Roles.color("critical", root.surface)
                                 : runHeader ? Yassm.Roles.color("header", root.surface)
                                 : runSmall ? Yassm.Roles.color("small", root.surface)
+                                : runPid ? Yassm.Roles.color("small", root.surface)
                                 : runLegend ? Yassm.Roles.color("legend", root.surface)
                                 : runAxis ? Yassm.Roles.color("axis", root.surface)
                                 : runCoreBar ? Yassm.Roles.color("coreBar", root.surface)
@@ -722,7 +726,7 @@ Item {
                                 : runDim ? Yassm.Roles.color(tooltipLine.linePlot ? "braille" : "label", root.surface, 0.45)
                                 : (runValue && root.accentFigures ? Yassm.Roles.color("value", root.surface) : tooltipLine.textColor)
                             font.family: root.fontFamily
-                            font.pixelSize: runSmall ? Style.font.body * 0.78 : Style.font.body
+                            font.pixelSize: runSmall && !runPid ? Style.font.body * 0.78 : Style.font.body
                             font.weight: (tooltipLine.lineHeading || tooltipLine.lineBold) && !tooltipLine.linePlot && !runNormal ? Font.Bold : Font.Normal
                             font.italic: tooltipLine.lineItalic
                             font.underline: pidClickArea.enabled && pidClickArea.containsMouse
@@ -734,14 +738,19 @@ Item {
                                 anchors.fill: parent
                                 anchors.topMargin: -Style.space(2)
                                 anchors.bottomMargin: -Style.space(2)
-                                enabled: ((root.pidClickEnabled && runPid) || (root.linkClickEnabled && runLink) || (root.mountClickEnabled && runMount)) && (runText.trim() !== "" || runAction !== "")
+                                // A plain PID without a complete identity is not
+                                // actionable: clicking it would only report a
+                                // live process as gone.
+                                enabled: ((root.pidClickEnabled && runPid && runAction !== "") || (root.linkClickEnabled && runLink) || (root.mountClickEnabled && runMount)) && (runText.trim() !== "" || runAction !== "")
                                 hoverEnabled: enabled
                                 acceptedButtons: Qt.LeftButton
                                 cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
 
                                 onClicked: function (mouse) {
                                     if (runPid) {
-                                        root.pidClicked(runAction !== "" ? runAction : runText.trim());
+                                        if (runAction !== "") {
+                                            root.pidClicked(runAction);
+                                        }
                                     } else if (runLink) {
                                         root.linkClicked(runAction !== "" ? runAction : runText.trim());
                                     } else if (runMount) {
