@@ -14,7 +14,7 @@ import "Graph.js" as Graph
 Singleton {
     id: metrics
 
-    property int fastIntervalMs: 1000
+    property int fastIntervalMs: 2000
     property int slowIntervalMs: 10000
 
     property int nproc: 1
@@ -76,6 +76,9 @@ Singleton {
     // once, then FileViews read them with no process. A level is a percentage
     // of the device's own maximum; the firmware scale is what the keys step.
     property var brightnessPaths: ({})
+    property var brightnessUsers: []
+    property bool brightnessDiscovered: false
+    readonly property bool brightnessEnabled: brightnessUsers.length > 0
     property real screenBrightnessRaw: 0
     property real screenBrightnessMax: 0
     property real keyboardBrightnessRaw: 0
@@ -163,6 +166,10 @@ Singleton {
     property var gpuProcUsers: []
     readonly property bool gpuProcEnabled: gpuProcUsers.length > 0
     property var gpuProcessRows: ({})
+    // User-facing cap ("Processes shown"), bound from the bar widget's
+    // maxProcesses setting. Both NET and GPU extended process tables follow
+    // it instead of fixed row limits.
+    property int processLimit: 10
     readonly property bool gpuEnabled: gpuUsers.length > 0
     readonly property bool gpuActive: gpuActiveUsers.length > 0
     readonly property bool gpuMemoryEnabled: gpuMemoryUsers.length > 0
@@ -183,10 +190,10 @@ Singleton {
     property string gpuPath: ""
     property string gpuCommand: ""
     property string gpuCommandActive: ""
-    // Asahi and some DRM drivers expose their memory breakdown in sysfs.
+    // Asahi and some DRM drivers expose unified GPU memory in sysfs.
     property string gpuMemoryPath: ""
-    property real gpuMemUserKb: 0
-    property real gpuMemKernelKb: 0
+    property real gpuUmaUsedKb: 0
+    property real gpuUmaMaxKb: 0
     property var gpu: null
     property var gpuHistory: []
     // agx_stats: cumulative busy counter, power draw, and the last sample.
@@ -238,6 +245,14 @@ Singleton {
     property var wifiDetailUsers: []
     property var networkProcUsers: []
     readonly property bool networkProcEnabled: networkProcUsers.length > 0
+    property var netSessionUsers: []
+    readonly property bool netSessionEnabled: netSessionUsers.length > 0
+    property var systemdStatsUsers: []
+    readonly property bool systemdStatsEnabled: systemdStatsUsers.length > 0
+    property var systemdStats: ({
+        system: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 },
+        user: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 }
+    })
     property var networkProcRows: []
     property var networkProcPrevious: ({})
     property real networkProcPreviousAt: 0
@@ -276,6 +291,18 @@ Singleton {
 
         if (!metrics.temperatureEnabled) {
             metrics.tempHistory = [];
+        }
+    }
+
+    function setBrightnessUser(widget, enabled) {
+        const wasEnabled = metrics.brightnessEnabled;
+
+        metrics.brightnessUsers = withUser(metrics.brightnessUsers, widget, enabled);
+
+        // Path discovery waits for the first extended POWER consumer; once a
+        // profile has been discovered, later hovers just resume the timer.
+        if (!wasEnabled && metrics.brightnessEnabled && !metrics.brightnessDiscovered) {
+            metrics.refreshBrightnessPaths();
         }
     }
 
@@ -416,7 +443,15 @@ Singleton {
     }
 
     function setBatteryUser(widget, enabled) {
+        const wasEnabled = metrics.batteryEnabled;
+
         metrics.batteryUsers = withUser(metrics.batteryUsers, widget, enabled);
+
+        // Power rails and RAPL paths are only needed once a POWER consumer
+        // exists; in a minimal profile with power unchecked they stay idle.
+        if (enabled && !wasEnabled && metrics.batteryEnabled) {
+            metrics.refreshPowerRails();
+        }
 
         if (!metrics.batteryEnabled) {
             metrics.powerOutHistory = [];
@@ -542,6 +577,73 @@ Singleton {
         }
     }
 
+    function setSystemdStatsUser(widget, enabled) {
+        const wasEnabled = metrics.systemdStatsEnabled;
+
+        metrics.systemdStatsUsers = withUser(metrics.systemdStatsUsers, widget, enabled);
+
+        // Load the counts immediately when a LOAD bubble first asks for them;
+        // the slow timer refreshes them while it stays open.
+        if (enabled && !wasEnabled && !systemdStatsProcess.running) {
+            systemdStatsProcess.running = true;
+        }
+    }
+
+    function applySystemdStats(content) {
+        const lines = metrics.boundedLines(content, 65536, 8, 256);
+
+        if (!lines) {
+            return;
+        }
+
+        const next = {
+            system: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 },
+            user: { serviceActive: 0, serviceRunning: 0, timerActive: 0, timerRunning: 0 }
+        };
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].trim().split("\t");
+
+            if (fields.length < 5 || (fields[0] !== "system" && fields[0] !== "user")) {
+                continue;
+            }
+
+            const values = fields.slice(1, 5).map(function (value) {
+                const number = Number(value);
+
+                return Number.isFinite(number) && number >= 0 ? Math.round(number) : 0;
+            });
+
+            next[fields[0]] = {
+                serviceActive: values[0],
+                serviceRunning: values[1],
+                timerActive: values[2],
+                timerRunning: values[3]
+            };
+        }
+
+        metrics.systemdStats = next;
+    }
+
+    function setNetSessionUser(widget, enabled) {
+        const wasEnabled = metrics.netSessionEnabled;
+        const remaining = withUser(metrics.netSessionUsers, widget, false);
+
+        // Flush the session file when the last NET consumer goes away; while
+        // none is active the 60 s write timer stays stopped.
+        if (wasEnabled && !enabled && remaining.length === 0) {
+            metrics.saveNetSession();
+        }
+
+        metrics.netSessionUsers = withUser(metrics.netSessionUsers, widget, enabled);
+
+        // The saved session totals are only read when a NET tooltip or
+        // exposed desktop NET bubble first consumes them.
+        if (metrics.netSessionEnabled && !metrics.netSessionLoaded && !netSessionProcess.running) {
+            netSessionProcess.running = true;
+        }
+    }
+
     function setWifiDetailUser(widget, enabled) {
         const wasEnabled = metrics.wifiDetailEnabled;
 
@@ -591,7 +693,7 @@ Singleton {
     }
 
     function saveNetSession() {
-        if (!metrics.netSessionLoaded) {
+        if (!metrics.netSessionLoaded || !metrics.netSessionEnabled) {
             return;
         }
 
@@ -607,11 +709,22 @@ Singleton {
     // Owner of the shell process: the process tooltips split their totals
     // between this user, root and everyone else.
     property int selfUid: -1
+    property bool selfUidLoaded: false
+    property bool userNamesLoaded: false
     // uid → login name, read once from /etc/passwd so the process rows can
     // print their owner. Unknown uids fall back to the number.
     property var userNames: ({})
 
+    function ensureUserNames() {
+        if (metrics.userNamesLoaded || passwdProcess.running) {
+            return;
+        }
+
+        passwdProcess.running = true;
+    }
+
     function applyPasswd(content) {
+        metrics.userNamesLoaded = true;
         const lines = metrics.boundedLines(content, 1048576, 65536, 512);
 
         if (!lines) {
@@ -635,6 +748,14 @@ Singleton {
         }
 
         metrics.userNames = names;
+    }
+
+    function ensureSelfUid() {
+        if (metrics.selfUidLoaded || selfUidProcess.running) {
+            return;
+        }
+
+        selfUidProcess.running = true;
     }
 
     function userName(uid) {
@@ -783,8 +904,10 @@ Singleton {
     // until the id arrives, then judge the samples against it.
     property var pendingHistory: null
 
+    readonly property string systemdStatsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/systemd-stats.sh").toString().replace("file://", ""))
     readonly property string installDateScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/system-age.sh").toString().replace("file://", ""))
     property string installDate: ""
+    property bool installDateLoaded: false
     property string updateDate: ""
     property real installEpoch: 0
 
@@ -851,6 +974,7 @@ Singleton {
 
     readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []
+    property bool depsChecked: false
     readonly property var missingRequiredDeps: missingDeps.filter(function (dep) {
         return dep.kind === "required";
     })
@@ -1360,8 +1484,8 @@ Singleton {
                 powerPath: descriptor.power,
                 sysfs: descriptor.sysfs,
                 busy: entry.busy === undefined ? null : entry.busy,
-                memUserKb: Number(entry.memUserKb) || 0,
-                memKernelKb: Number(entry.memKernelKb) || 0,
+                umaUsedKb: Number(entry.umaUsedKb) || 0,
+                umaMaxKb: Number(entry.umaMaxKb) || 0,
                 vramUsedKb: Number(entry.vramUsedKb) || 0,
                 vramTotalKb: Number.isFinite(storedTotal) && storedTotal > 0 ? storedTotal : (Number(descriptor.vramTotalKb) || 0),
                 tempC: Number(entry.tempC) || 0,
@@ -1392,8 +1516,8 @@ Singleton {
             metrics.gpuCommand = "";
             metrics.gpuMemoryPath = "";
             metrics.gpu = null;
-            metrics.gpuMemUserKb = 0;
-            metrics.gpuMemKernelKb = 0;
+            metrics.gpuUmaUsedKb = 0;
+            metrics.gpuUmaMaxKb = 0;
             metrics.gpuVramUsedKb = 0;
             metrics.gpuVramTotalKb = 0;
             metrics.gpuTemperatureC = 0;
@@ -1409,8 +1533,8 @@ Singleton {
         metrics.gpuCommand = primary.command;
         metrics.gpuMemoryPath = primary.memory;
         metrics.gpu = primary.busy;
-        metrics.gpuMemUserKb = primary.memUserKb;
-        metrics.gpuMemKernelKb = primary.memKernelKb;
+        metrics.gpuUmaUsedKb = primary.umaUsedKb;
+        metrics.gpuUmaMaxKb = primary.umaMaxKb;
         metrics.gpuVramUsedKb = primary.vramUsedKb;
         metrics.gpuVramTotalKb = primary.vramTotalKb;
         metrics.gpuTemperatureC = primary.tempC;
@@ -1535,8 +1659,8 @@ Singleton {
         metrics.gpuBusyNs = -1;
         metrics.gpuBusyAt = 0;
         metrics.gpuPowerMw = 0;
-        metrics.gpuMemUserKb = 0;
-        metrics.gpuMemKernelKb = 0;
+        metrics.gpuUmaUsedKb = 0;
+        metrics.gpuUmaMaxKb = 0;
         metrics.gpuVramUsedKb = 0;
         metrics.gpuVramTotalKb = primary.vramTotalKb;
         metrics.gpuTemperatureC = 0;
@@ -1569,10 +1693,13 @@ Singleton {
 
     // gpu_memory is "key value" lines in bytes:
     // user_committed, user_resident, kernel_resident, limit, client_limit.
+    // Unified memory uses the sum of user_resident + kernel_resident; limit is
+    // the driver's ceiling for it.
     function applyGpuMemory(id, content) {
         const lines = String(content || "").split("\n");
         let user = 0;
         let kernel = 0;
+        let limit = 0;
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].trim().split(/\s+/);
@@ -1585,12 +1712,17 @@ Singleton {
                 user = Number(fields[1]) || 0;
             } else if (fields[0] === "kernel_resident") {
                 kernel = Number(fields[1]) || 0;
+            } else if (fields[0] === "limit") {
+                limit = Number(fields[1]) || 0;
             }
         }
 
+        const used = Number.isFinite(user) && user >= 0 && Number.isFinite(kernel) && kernel >= 0
+            ? user + kernel : 0;
+
         metrics.commitGpuState(id, {
-            memUserKb: Number.isFinite(user) && user >= 0 ? user / 1024 : 0,
-            memKernelKb: Number.isFinite(kernel) && kernel >= 0 ? kernel / 1024 : 0
+            umaUsedKb: used / 1024,
+            umaMaxKb: Number.isFinite(limit) && limit >= 0 ? limit / 1024 : 0
         });
     }
 
@@ -1685,12 +1817,14 @@ Singleton {
 
     // agx_stats publishes a cumulative busy counter roughly once per second,
     // so a raw delta alternates between zero and a spike. A time-based EMA
-    // (tau = 2 s) smooths that whatever the Fast interval is.
+    // (tau = 1 s) smooths that whatever the Fast interval is.
     function applyGpuAgx(id, content) {
         const current = (metrics.gpuState || {})[id] || {};
         const lines = String(content || "").split("\n");
         let busy = -1;
         let power = 0;
+        let tempRaw = 0;
+        let tempScale = 0;
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].trim().split(/\s+/);
@@ -1703,6 +1837,10 @@ Singleton {
                 busy = Number(fields[1]);
             } else if (fields[0] === "power_mw") {
                 power = Number(fields[1]) || 0;
+            } else if (fields[0] === "temperature_raw") {
+                tempRaw = Number(fields[1]);
+            } else if (fields[0] === "temperature_scale") {
+                tempScale = Number(fields[1]);
             }
         }
 
@@ -1712,12 +1850,17 @@ Singleton {
 
         const now = Date.now();
         const powerW = Number.isFinite(power) && power >= 0 ? power / 1000 : 0;
+        // agx_stats packs temperature as raw / (scale * 64) in degrees C.
+        const tempValue = Number.isFinite(tempRaw) && tempRaw > 0
+            && Number.isFinite(tempScale) && tempScale > 0 ? tempRaw / (tempScale * 64) : 0;
+        const tempC = Number.isFinite(tempValue) && tempValue >= 0 && tempValue <= 150 ? tempValue : 0;
         const storedNs = current.agxBusyNs === undefined ? -1 : Number(current.agxBusyNs);
         const storedAt = Number(current.agxBusyAt) || 0;
 
         if (storedNs < 0 || busy < storedNs) {
             metrics.commitGpuState(id, {
                 powerW: powerW,
+                tempC: tempC,
                 agxBusyNs: busy,
                 agxBusyAt: now
             });
@@ -1730,18 +1873,19 @@ Singleton {
         const elapsed = now - storedAt;
 
         if (elapsed < 900) {
-            metrics.commitGpuState(id, { powerW: powerW });
+            metrics.commitGpuState(id, { powerW: powerW, tempC: tempC });
             return;
         }
 
         const instant = Math.max(0, Math.min(100, 100 * (busy - storedNs) / (elapsed * 1e6)));
-        const alpha = 1 - Math.exp(-elapsed / 2000);
+        const alpha = 1 - Math.exp(-elapsed / 1000);
         const previousBusy = current.busy === undefined ? null : current.busy;
         const nextBusy = previousBusy === null ? instant : previousBusy + alpha * (instant - previousBusy);
 
         metrics.commitGpuState(id, {
             busy: Math.max(0, Math.min(100, nextBusy)),
             powerW: powerW,
+            tempC: tempC,
             agxBusyNs: busy,
             agxBusyAt: now
         });
@@ -1764,8 +1908,8 @@ Singleton {
         const patch = {
             busy: null,
             powerW: 0,
-            memUserKb: 0,
-            memKernelKb: 0,
+            umaUsedKb: 0,
+            umaMaxKb: 0,
             vramUsedKb: 0,
             tempC: 0
         };
@@ -1785,8 +1929,8 @@ Singleton {
 
     function clearGpuMemory(id) {
         metrics.commitGpuState(id, {
-            memUserKb: 0,
-            memKernelKb: 0
+            umaUsedKb: 0,
+            umaMaxKb: 0
         });
     }
 
@@ -1846,19 +1990,20 @@ Singleton {
         return snapshot;
     }
 
-    // Left-pad a saved series to its ring length, then move it to the right
-    // by the outage gap. The newest sample must stay at the right edge even
-    // when the file was written before the window was full.
+    // Left-pad a saved series to its ring length with nulls, then move it to
+    // the right by the outage gap. The newest sample must stay at the right
+    // edge even when the file was written before the window was full; the
+    // missing part stays empty instead of drawing a flat zero line.
     function restoreSeries(values, length, gap) {
         const target = Math.max(2, Number(length) || 2);
-        const out = new Array(Math.max(0, target - values.length)).fill(0)
+        const out = new Array(Math.max(0, target - values.length)).fill(null)
             .concat(values.slice(Math.max(0, values.length - target)));
 
         if (gap > 0) {
             // The outage is a rest, not a drop to zero: repeat the last known
             // sample across it, otherwise every graph dives to the floor for
             // the seconds the shell was restarting.
-            const last = out.length > 0 ? out[out.length - 1] : 0;
+            const last = out.length > 0 ? out[out.length - 1] : null;
 
             out.splice(0, Math.min(gap, out.length));
 
@@ -3275,7 +3420,9 @@ Singleton {
             return left.uid - right.uid;
         });
 
-        metrics.networkProcRows = list.slice(0, 8).map(function (group) {
+        const limit = Math.max(1, Math.min(30, Math.round(Number(metrics.processLimit) || 10)));
+
+        metrics.networkProcRows = list.slice(0, limit).map(function (group) {
             const multi = group.pids.length > 1;
 
             return {
@@ -3373,7 +3520,9 @@ Singleton {
                 });
             }
 
-            slots[String(slot)] = clean.slice(0, 5);
+            const limit = Math.max(1, Math.min(30, Math.round(Number(metrics.processLimit) || 10)));
+
+            slots[String(slot)] = clean.slice(0, limit);
         }
 
         metrics.gpuProcessRows = slots;
@@ -3671,6 +3820,10 @@ Singleton {
     }
 
     function refreshPowerRails() {
+        if (!metrics.batteryEnabled) {
+            return;
+        }
+
         if (!powerRailProcess.running) {
             powerRailProcess.running = true;
         }
@@ -3694,6 +3847,8 @@ Singleton {
             }
         }
 
+        metrics.brightnessDiscovered = true;
+
         // Only publish when the paths change: the FileViews bind to this map.
         if (JSON.stringify(next) !== JSON.stringify(metrics.brightnessPaths)) {
             metrics.brightnessPaths = next;
@@ -3701,6 +3856,10 @@ Singleton {
     }
 
     function refreshBrightnessPaths() {
+        if (!metrics.brightnessEnabled) {
+            return;
+        }
+
         if (!brightnessPathProcess.running) {
             brightnessPathProcess.running = true;
         }
@@ -3863,7 +4022,16 @@ Singleton {
         metrics.uptimeSeconds = value;
     }
 
+    function ensureDeps() {
+        if (metrics.depsChecked || depsProcess.running) {
+            return;
+        }
+
+        depsProcess.running = true;
+    }
+
     function applyDeps(content) {
+        metrics.depsChecked = true;
         const missing = [];
         const lines = metrics.boundedLines(content, 262144, 1024, 1024);
 
@@ -3893,7 +4061,16 @@ Singleton {
         metrics.missingDeps = missing;
     }
 
+    function ensureInstallDate() {
+        if (metrics.installDateLoaded || installDateProcess.running) {
+            return;
+        }
+
+        installDateProcess.running = true;
+    }
+
     function applyInstallDate(content) {
+        metrics.installDateLoaded = true;
         // system-age.sh prints four lines: installation date, its timestamp,
         // last upgrade date, its timestamp (e.g. "9 sept. 2026", 1788904800).
         const parts = metrics.boundedLines(content, 16384, 16, 512);
@@ -4057,9 +4234,7 @@ Singleton {
             metrics.refreshUpdates(0);
         }
 
-        if (!installDateProcess.running) {
-            installDateProcess.running = true;
-        }
+        metrics.ensureInstallDate();
     }
 
     function setPackagesUser(widget, enabled) {
@@ -4085,19 +4260,19 @@ Singleton {
 
     FileView {
         id: procStat
-        path: "/proc/stat"
+        path: metrics.cpuEnabled || metrics.loadEnabled ? "/proc/stat" : ""
         onLoaded: metrics.applyCpuTimes(text())
     }
 
     FileView {
         id: procMemInfo
-        path: "/proc/meminfo"
+        path: metrics.memoryEnabled || metrics.swapEnabled ? "/proc/meminfo" : ""
         onLoaded: metrics.applyMemoryInfo(text())
     }
 
     FileView {
         id: zswapEnabledFile
-        path: "/sys/module/zswap/parameters/enabled"
+        path: metrics.swapEnabled ? "/sys/module/zswap/parameters/enabled" : ""
         printErrors: false
         onLoaded: metrics.zswapEnabled = String(text()).trim() === "Y"
         onLoadFailed: metrics.zswapEnabled = false
@@ -4105,40 +4280,40 @@ Singleton {
 
     FileView {
         id: procLoadAvg
-        path: "/proc/loadavg"
+        path: metrics.loadEnabled ? "/proc/loadavg" : ""
         onLoaded: metrics.applyLoad(text())
     }
 
     FileView {
         id: memoryPressureFile
-        path: "/proc/pressure/memory"
+        path: metrics.pressureEnabled ? "/proc/pressure/memory" : ""
         printErrors: false
         onLoaded: metrics.applyMemoryPressure(text())
     }
 
     FileView {
         id: ioPressureFile
-        path: "/proc/pressure/io"
+        path: metrics.pressureEnabled ? "/proc/pressure/io" : ""
         printErrors: false
         onLoaded: metrics.applyIoPressure(text())
     }
 
     FileView {
         id: cpuPressureFile
-        path: "/proc/pressure/cpu"
+        path: metrics.pressureEnabled ? "/proc/pressure/cpu" : ""
         printErrors: false
         onLoaded: metrics.applyCpuPressure(text())
     }
 
     FileView {
         id: procDiskStats
-        path: "/proc/diskstats"
+        path: metrics.diskEnabled ? "/proc/diskstats" : ""
         onLoaded: metrics.applyDiskIo(text())
     }
 
     FileView {
         id: procWireless
-        path: "/proc/net/wireless"
+        path: metrics.wifiDetailEnabled ? "/proc/net/wireless" : ""
         printErrors: false
         onLoaded: metrics.applyWireless(text())
     }
@@ -4164,13 +4339,13 @@ Singleton {
 
     FileView {
         id: procUptime
-        path: "/proc/uptime"
+        path: metrics.uptimeEnabled ? "/proc/uptime" : ""
         onLoaded: metrics.applyUptime(text())
     }
 
     FileView {
         id: batteryTempFile
-        path: metrics.batteryTempPath
+        path: metrics.batteryEnabled ? metrics.batteryTempPath : ""
         printErrors: false
         onLoaded: metrics.applyBatteryTemperature(text())
     }
@@ -4187,7 +4362,7 @@ Singleton {
 
     FileView {
         id: batteryCyclesFile
-        path: metrics.batteryCyclePath
+        path: metrics.batteryEnabled ? metrics.batteryCyclePath : ""
         printErrors: false
         onLoaded: metrics.applyBatteryCycles(text())
         onLoadFailed: metrics.batteryCycles = 0
@@ -4195,13 +4370,13 @@ Singleton {
 
     FileView {
         id: procNetRoute
-        path: "/proc/net/route"
+        path: metrics.networkEnabled ? "/proc/net/route" : ""
         onLoaded: metrics.applyNetRoute(text())
     }
 
     FileView {
         id: procNetIpv6Route
-        path: "/proc/net/ipv6_route"
+        path: metrics.networkEnabled ? "/proc/net/ipv6_route" : ""
         printErrors: false
         onLoaded: metrics.applyNetIpv6Route(text())
         onLoadFailed: metrics.networkRouteV6 = ""
@@ -4209,7 +4384,7 @@ Singleton {
 
     FileView {
         id: procNetDev
-        path: "/proc/net/dev"
+        path: metrics.networkEnabled ? "/proc/net/dev" : ""
         onLoaded: metrics.applyNetDev(text())
     }
 
@@ -4225,17 +4400,21 @@ Singleton {
             waitForEnd: true
             onStreamFinished: metrics.applyPasswd(passwdOutput.text)
         }
+
+        onExited: function (exitCode, exitStatus) {
+            metrics.userNamesLoaded = true;
+        }
     }
 
     FileView {
         id: procSwaps
-        path: "/proc/swaps"
+        path: metrics.swapEnabled ? "/proc/swaps" : ""
         onLoaded: metrics.applySwapDevices(text())
     }
 
     FileView {
         id: procCpuInfo
-        path: "/proc/cpuinfo"
+        path: metrics.cpuEnabled || metrics.loadEnabled ? "/proc/cpuinfo" : ""
 
         onLoaded: {
             const lines = metrics.boundedLines(text(), 2097152, 32768, 512);
@@ -4269,7 +4448,7 @@ Singleton {
             FileView {
                 id: zramStat
 
-                path: "/sys/block/" + zramDelegate.modelData + "/mm_stat"
+                path: metrics.swapDetailEnabled ? "/sys/block/" + zramDelegate.modelData + "/mm_stat" : ""
                 printErrors: false
                 onLoaded: metrics.applyZramStat(zramDelegate.modelData, text())
             }
@@ -4411,6 +4590,7 @@ Singleton {
 
         interval: 250
         repeat: false
+        running: metrics.diskEnabled
 
         onTriggered: procDiskStats.reload()
     }
@@ -4419,7 +4599,7 @@ Singleton {
         // Cycle count only changes when a full cycle completes, so an hourly
         // refresh is plenty; the FileView already loads once the path exists.
         interval: 3600000
-        running: metrics.batteryCyclePath !== ""
+        running: metrics.batteryEnabled && metrics.batteryCyclePath !== ""
         repeat: true
 
         onTriggered: batteryCyclesFile.reload()
@@ -4477,11 +4657,12 @@ Singleton {
     }
 
     Timer {
-        // Backlight levels change when the user presses a brightness key; two
-        // sysfs reads every five seconds cost nothing and spawn no process.
+        // Backlight levels change when the user presses a brightness key, but
+        // they only belong to the extended POWER tooltip or desktop bubble.
         interval: 5000
-        running: metrics.hasBrightness
+        running: metrics.brightnessEnabled && metrics.hasBrightness
         repeat: true
+        triggeredOnStart: true
 
         onTriggered: {
             if (metrics.hasScreenBrightness) {
@@ -4660,9 +4841,10 @@ Singleton {
 
     Timer {
         // A minute of traffic at most is lost when the shell restarts; the
-        // write is skipped while the totals did not move.
+        // write is skipped while the totals did not move and the timer only
+        // runs while a NET tooltip or exposed desktop NET bubble consumes it.
         interval: 60000
-        running: metrics.networkEnabled
+        running: metrics.networkEnabled && metrics.netSessionEnabled
         repeat: true
         onTriggered: metrics.saveNetSession()
     }
@@ -4756,7 +4938,7 @@ Singleton {
     Process {
         id: externalPingProcess
 
-        command: ["timeout", "3", "ping", "-c", "1", "-W", "1", "omarchy.org"]
+        command: ["timeout", "3", "ping", "-c", "1", "-W", "1", "ping.omacom.io"]
 
         stdout: StdioCollector {
             id: externalPingOutput
@@ -4830,6 +5012,30 @@ Singleton {
     }
 
     Process {
+        id: systemdStatsProcess
+
+        command: ["timeout", "5", "bash", metrics.systemdStatsScriptPath]
+
+        stdout: StdioCollector {
+            id: systemdStatsOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applySystemdStats(systemdStatsOutput.text)
+        }
+    }
+
+    Timer {
+        interval: metrics.slowIntervalMs
+        running: metrics.systemdStatsEnabled
+        repeat: true
+
+        onTriggered: {
+            if (!systemdStatsProcess.running) {
+                systemdStatsProcess.running = true;
+            }
+        }
+    }
+
+    Process {
         id: depsProcess
 
         command: ["timeout", "5", "bash", metrics.depsScriptPath]
@@ -4838,6 +5044,10 @@ Singleton {
             id: depsOutput
             waitForEnd: true
             onStreamFinished: metrics.applyDeps(depsOutput.text)
+        }
+
+        onExited: function (exitCode, exitStatus) {
+            metrics.depsChecked = true;
         }
     }
 
@@ -4850,6 +5060,10 @@ Singleton {
             id: installDateOutput
             waitForEnd: true
             onStreamFinished: metrics.applyInstallDate(installDateOutput.text)
+        }
+
+        onExited: function (exitCode, exitStatus) {
+            metrics.installDateLoaded = true;
         }
     }
 
@@ -4908,7 +5122,7 @@ Singleton {
     FileView {
         id: pacmanLogFile
 
-        path: "/var/log/pacman.log"
+        path: metrics.packagesEnabled ? "/var/log/pacman.log" : ""
         watchChanges: true
         printErrors: false
         onFileChanged: pacmanLogDebounce.restart()
@@ -4954,6 +5168,10 @@ Singleton {
                     metrics.selfUid = Math.round(value);
                 }
             }
+        }
+
+        onExited: function (exitCode, exitStatus) {
+            metrics.selfUidLoaded = true;
         }
     }
 
@@ -5113,7 +5331,7 @@ Singleton {
     Process {
         id: gpuProcProcess
 
-        command: ["timeout", "5", "/usr/bin/python3", "-I", metrics.gpuProcScriptPath, String(metrics.fastIntervalMs)]
+        command: ["timeout", "5", "/usr/bin/python3", "-I", metrics.gpuProcScriptPath, String(metrics.fastIntervalMs), String(metrics.processLimit)]
         stdout: StdioCollector {
             id: gpuProcOutput
             waitForEnd: true
@@ -5490,12 +5708,5 @@ Singleton {
 
     Component.onCompleted: {
         metrics.updateAlertStates();
-        metrics.refreshPowerRails();
-        metrics.refreshBrightnessPaths();
-        installDateProcess.running = true;
-        depsProcess.running = true;
-        netSessionProcess.running = true;
-        selfUidProcess.running = true;
-        passwdProcess.running = true;
     }
 }

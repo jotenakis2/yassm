@@ -90,6 +90,10 @@ console.log("same boot");
 
     check("series restored", metrics.cpuHistory.length, 300);
     check("newest sample on the right", metrics.cpuHistory[299], 42);
+    check("missing history stays empty, not zero", metrics.cpuHistory[0], null);
+    check("no zero padding before the first sample", metrics.cpuHistory.filter(function (value) {
+        return value === 0;
+    }).length, 0);
     check("history consumed", metrics.pendingHistory, null);
 }
 

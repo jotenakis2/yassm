@@ -5,8 +5,247 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.4.99
 
+- **Bar tooltips no longer redraw the desktop widgets.** Desktop bubbles now
+  pull their live process tables and task counts on their own refresh tick
+  instead of binding the shared arrays that bar LOAD/RAM hovers update, and a
+  bar hover preserves any shared CPU/RAM rows a visible desktop bubble is
+  reading. Hovering LOAD or RAM therefore no longer collapses or rebuilds the
+  desktop stacks on workspace 5.
+
+- **Desktop process tables stay compact and the swap badge reaches the
+  edge.** Desktop CPU/RAM/DISK processes use compact name/value columns and
+  the desktop user split tighter spacing, so RAM no longer widens the whole
+  stack column; the zram/zswap badges on desktop use normal-width cells so
+  `zram (...)` ends flush on the right edge like the other rows.
+
+- **SWAP in RAM desktop shows the zram value again.** Swap detail sampling
+  now follows exposed desktop RAM bubbles with SWAP in RAM (and bar RAM
+  tooltips), not only the Swap surface itself, so zram memory/zswap badges
+  and compression values are available on the desktop as in the tooltip.
+
+- **Desktop widget drag and drop works again.** The drag target calculation
+  now reads the live positions of the desktop widget Repeater rows instead of
+  the removed `desktopModuleList` id, so dragging reorders widgets in their
+  column/row again even after option panels fold.
+
+- **Desktop bubbles show CPU, RAM and DISK processes, with an independent
+  Processes submenu.** The desktop CPU, RAM and DISK bubbles include their
+  process tables and user split again, using a new Desktop → Processes
+  submenu modelled on Bar tooltips: its own Process list mode
+  (`desktopProcessMode`, moved out of LOAD) and Processes shown cap
+  (`desktopMaxProcesses`, 1–30, default 10). The cap is independent from the
+  bar tooltip value and also drives desktop extended NET/GPU process tables;
+  process refresh timers follow exposed desktop CPU/RAM/DISK bubbles.
+
+- **NET and GPU extended process rows follow Processes shown.** Their hardcoded
+  8-row and 5-row caps are gone: both extended tables now honor the
+  **Processes shown** setting (1–30, default 10), the GPU collector receives
+  that limit as an argument, and the bound defaults at 10.
+
+- **Tooltip and Desktop graphs/Bubble merge into Content.** Bar tooltips and
+  Desktop widgets each fold their graph controls and bubble controls into one
+  **Content** / **Contenu** submenu (graphs first), instead of separate Graphs
+  and Bubble subsections.
+
+- **Global Green/Orange/Red switches align with the widget columns.** The
+  coloured enable switches use the same fixed four-column grid as the
+  Text/Icon/Value/Box toggles below them, sitting over Text, Icon and Value
+  while the Box column stays free.
+
+- **Conditional display explains its DISK and other value units.** The
+  Conditional display tooltip now follows the current widgets: NET rate in
+  KiB/s (busier direction with Single), DISK usage % or I/O KiB/s according
+  to its Value, POWER %, W, UPTIME hours, TEMP °C and percentage modules,
+  without the obsolete Alerts mention; If Value gains its own value-choice
+  tooltip, and the unit column fits KiB/s.
+
+- **Disk adaptive thresholds follow the DISK Value choice.** With DISK set to
+  I/O, the bar colour uses new Disk I/O thresholds in KiB/s (default
+  10/1000/10000, like network rates), and the Disk threshold row switches
+  from Disk (%) to Disk I/O (KiB/s); usage mode keeps the old 20/75/95
+  percentage band.
+
+- **Per-widget threshold rows say Thresholds.** Each numeric threshold row in
+  a widget's folded options now starts with **Thresholds ·** / **Seuils ·**
+  before its reading family, so the three fields are self-explanatory.
+
+- **The Settings click wording is explicit.** The option under the Settings
+  widget now reads **Open Settings** with choices such as **Right click (all
+  widgets)**, and its tooltip explains that the same click on every bar
+  widget opens Settings while a normal left click on the Settings widget also
+  opens it.
+
+- **Sensors master toggle keeps its label.** The DATA → Sensors master
+  switch is always labelled **Show all** / **Tout afficher**; it is checked
+  while every sensor is visible and no longer switches to **Hide all** when
+  all rows are shown.
+
+- **Single NET bar icon shows Wi-Fi or Ethernet.** With Single on, the NET
+  segment now uses the Wi-Fi or wired network icon instead of the direction
+  glyph; the arrow stays in the value beside the rate.
+
+- **Thresholds live under each bar widget, with per-widget usage values.**
+  CPU, RAM, swap and GPU no longer share one Usage (%) band: each has its own
+  Green/Orange/Red thresholds (new fields keep the old 10/50/75 defaults and
+  fall back to the legacy shared values), and all numeric threshold rows sit
+  in their widget's folded options alongside the click action. The coloured
+  enable switches are a direct global option at the top of Bar widgets; the
+  old Thresholds submenu is gone. When none of the three colours is enabled, the
+  per-widget threshold rows are hidden while the switches stay visible.
+
+- **Bar widget clicks live under their widget.** The per-widget click target
+  moved from the global Clicks list into each widget's folded options under
+  its chevron, and the Settings button choice now sits under the Settings
+  widget's chevron. Alerts now has the same options chevron so its click
+  target is reachable too. The Clicks subsection is gone and **Pin the
+  tooltip** is a direct option in **Bar tooltips**.
+- **NET tooltip is two cells narrower.** Each rate column drops one leading
+  space before the download and upload readings in the NET process table.
+
+- **Optional missing tools are quieter.** Settings shows a missing required tool
+  in the red warning box; a missing optional tool is now an unframed, dimmed
+  note with no warning icon.
+- **NET tooltip process names fit 8 cells.** The NET process table truncates
+  process names to 8 cells to keep the bubble narrow; CPU, RAM and DISK keep
+  their wider column.
+- **Bar tooltips have a per-widget switch.** Each widget's Bar tooltips options
+  carry **Show tooltip** (on by default), while the global **Show tooltips**
+  switch remains the master off.
+
 - **2.5 beta snapshot.** Pre-release marker to identify the development build
   on the 2.5beta branch.
+- **Adaptive bar colours choose their target.** Settings → THEME → Bar widgets
+  theming turns **Adaptive colors** from a switch into a dropdown: **Off**
+  (default), **Value**, **Icon**, **Text**, **Border** or **All**. The selected
+  parts follow the thresholds and module states, the others keep their role
+  colours; **Border** colours the widget frames and **All** covers the four
+  parts. A **Delay** in seconds can require the threshold or state to hold
+  before the colour switches (`0` applies it immediately). The offline network
+  icon stays red in every mode. Existing boolean configurations and exports map
+  on/off to All/Off.
+- **LOAD trends start empty after startup.** Restored history no longer pads
+  the unreported part of the window with zero samples, so the trends chart
+  leaves it blank instead of drawing a flat 0 % line before the first real
+  reading; trend arrows also ignore those missing samples rather than treating
+  them as zero history.
+- **DISK bar value can read I/O.** Settings → Bar widgets → DISK gains a
+  **Value** choice: **Disk usage** keeps the default usage percentage, while
+  **I/O** shows the compact busier-direction throughput rate (with its `↓`/`↑`
+  arrow) like the desktop title. The DISK tooltip and conditional-display unit
+  follow the selected reading.
+- **Conditional bar widgets can wait.** Each widget's **Conditional display**
+  gains a **Delay** in seconds: `0` keeps the instant behaviour, while a
+  higher value shows the widget only after the criterion has held continuously
+  for that long. The delay is stored with the rule, exported/imported with the
+  rest of the settings, and respects independent NET direction slots.
+- **A pinned tooltip keeps its conditional bar widget.** While a conditional
+  widget's tooltip is pinned, its bar segment stays visible even after its
+  criterion stops matching; unpinning hides it immediately if the criterion is
+  still false, while other NET direction slots keep following their own rules.
+- **Pinned tooltips survive clicking another window.** An outside click now
+  releases Hyprland's input grab without unpinning or closing the tooltip, so
+  a terminal or other window receives the click and keyboard focus while the
+  pinned bubble stays visible; pinning again re-arms the grab.
+- **Bar NET and DISK I/O values show `/s`.** Both compact rate segments now
+  carry the per-second unit (`42M/s`, `↓ 4.1M/s`) while using the disk-usage
+  reading stays a plain percentage.
+- **Export asks before overwriting a file.** Choosing an existing export
+  target now opens a themed confirmation dialog with the path; the export
+  script refuses to replace an existing file unless the confirmed `--force`
+  run asks it to, so cancelling leaves the original file untouched.
+- **Themed dialogs show their full message.** Import and confirmation dialogs
+  are wider, size themselves from the message viewport instead of clipping the
+  warning list, and keep a visible vertical scrollbar whenever the content
+  overflows.
+- **Import shows a wait dialog.** A large import no longer feels frozen: a
+  modal message appears before the settings are applied, lets the frame paint,
+  and then replaces itself with the result notice when the import finishes.
+- **Exports stop carrying legacy settings.** `desktopGap` and `desktopInset`
+  are now explicitly exported like the other desktop options, while the
+  legacy shared keys `rateScale`, `desktopRateScale` and `sectionRules` are
+  migrated into their per-surface replacements and omitted from new exports
+  (and no longer rewritten when changing the section style).
+- **Import confirmation and result counts agree.** Confirming click commands
+  no longer adds a phantom `clickApps` entry to the final imported-setting
+  total, so the result reports the same number shown in the confirmation.
+- **The file picker lists JSON files before folders.** The shared export/import
+  picker filters files to `*.json`, sorts matching files ahead of folders and
+  refreshes its sorted model when a directory loads; its scrollbar stays
+  visible whenever the list overflows.
+- **Desktop widgets and bar tooltips settings are reorganized.** Desktop
+  widgets now keep placement, each widget's options (including extended data,
+  core display, LOAD options, NET/DISK graph options, sensors and packages)
+  and shared Bubble/Graphs sections folded in the same style as Bar widgets.
+  Bar tooltips gain the same per-module folded option panels plus folded
+  Processes, Graphs and Bubble sub-sections instead of one long flat list.
+  Clicking a widget or module name now unfolds its options, not just its
+  chevron, and unfolding an item in Bar widgets, Desktop widgets or Bar
+  tooltips folds the others in its list. Option
+  chevrons in Bar widgets, Desktop widgets and Bar tooltips all sit before
+  their labels, and the
+  per-module switches inside those submenus are labelled
+  **Extended data** instead of repeating the module name, so unchecking
+  LOAD's switch is not mistaken for disabling the LOAD tooltip itself.
+- **Bar tooltips can be turned off.** Bar tooltips gains a **Show tooltips**
+  master switch: off hides bar hover and pinned tooltips and stops the
+  tooltip-only samplers, while desktop widgets keep their own bubbles and
+  required samples; widget clicks and the Settings glyph keep working.
+- **Backlight polling is on demand.** Brightness path discovery and the
+  five-second sysfs reloads now start only while an extended POWER tooltip is
+  hovered or an exposed desktop POWER bubble asks for extended data; without
+  that consumer no brightness files are discovered or polled.
+- **Graph history timers stop when unused.** With no bar or desktop graph
+  consuming a series, the startup history read and the 15 s save timer no
+  longer run, and the graph scope resumes them when a surface needs a series.
+- **NET session writes wait for NET.** The minute `net-session.sh write`
+  timer now runs only while a bar NET tooltip is hovered or an exposed desktop
+  NET bubble consumes the session totals, flushing once when the last
+  consumer leaves; idle minimal profiles spawn no script.
+- **Startup helper scripts move to first use.** `deps.sh` runs on the first
+  Settings open or Alerts need, `getent passwd` and `id -u` on the first
+  process-table/dialog content, `net-session.sh read` on the first NET
+  consumer, `system-age.sh` on the first Uptime bubble, and the power-rail
+  discovery on the first POWER consumer. A minimal profile now spawns no
+  helper script at launch.
+- **Optional FileViews wait for their source or consumer.** Pressure, disk,
+  wireless, swap, uptime, battery, zram and pacman-log files now keep an
+  empty path until their data source or consumer needs them, avoiding initial
+  async preloads and the idle pacman-log watcher. The two route files stay
+  bound to the NET source because the bar needs them to find the active
+  interface (otherwise NET would look offline until a tooltip opens).
+- **Bar segments update per module.** Each bar segment now has its own
+  reactive entry: a CPU change no longer rebuilds the LOAD, RAM, NET or
+  Settings bindings, and the shared `segmentCache`/`segmentMap` objects are
+  gone. This cuts the display-side cost of the minimal bar.
+- **Minimal bar by default.** Fresh installs and **Reset all settings** start
+  with tooltips off and a short bar: **Settings** (no box or label), then
+  **LOAD**, **CPU**, **RAM** and **NET** with icon, label and value. Every
+  other module and data source is off by default, so only those four sources
+  are sampled until enabled in Data or Bar widgets.
+- **Fast sampling defaults to 2 s.** Fresh installs and reset settings use a
+  two-second Fast tick instead of one second, halving the periodic `/proc`
+  reads and bar display updates; the Fast slider still offers 1–5 s.
+- **LOAD bar absolute or relative value.** Bar widgets → LOAD → **Value**
+  chooses **Relative (%)** (load1 divided by cores, the default) or the
+  **Absolute** 1-minute load average; the same choice drives the value shown
+  in the tooltip title and desktop widget title.
+- **Desktop widgets click preset.** Clicks can target **Show desktop
+  widgets**: the click closes the bar tooltip and always shows the stacks
+  (a second click never hides them). When the stacks are restricted to
+  workspaces and the current one cannot show them, the click also switches
+  the desktop screen to the first allowed workspace, while a filter covering
+  every workspace leaves the current one alone. It does nothing when no
+  desktop widget is configured.
+- **Systemd unit stats in LOAD.** Other metrics in LOAD can show active and
+  running service/timer counts for both the system manager and
+  `systemctl --user` on two rows (`systemd services` and `systemd timers`)
+  formatted as `active 61 (33) running 24 (31)`, where each parenthesised
+  number is the user manager count and both rows share fixed numeric column
+  widths so the columns line up; the counts are sampled only while a LOAD
+  bubble with the option enabled is open or exposed.
+- **NET is a single segment by default.** Fresh installs and reset settings
+  show NET as one merged rate segment (`Single` on); the two-direction split
+  remains available by unchecking **Single** in the NET widget options.
 - **Per-disk I/O and busy.** Extended DISK tooltips replace the bare I/O
   line with a Disks table (Disk / R / W / Busy header, one row per whole disk,
   and a Total row, hidden when only one disk is listed). `% busy` comes from
@@ -557,12 +796,12 @@ the current HEAD; pick a tag to stay on a version.
   4 KiB before the collector, so the timeout is no longer the only bound.
 - **The external latency probe is a named opt-in.** The latency row pings the
   local gateway by default; **Settings → Data → External latency probe
-  (omarchy.org)**, off by default, swaps it for the external ping, per widget.
+  (ping.omacom.io)**, off by default, swaps it for the external ping, per widget.
 
 ## 2.0.3
 
 - **The latency row measures the local gateway.** It no longer pings
-  `omarchy.org`; the only external request left is the opt-in WAN lookup.
+  `ping.omacom.io`; the only external request left is the opt-in WAN lookup.
   The README's local-metrics claim is now true with the lookup off.
 
 ## 2.0.2
@@ -599,7 +838,7 @@ the current HEAD; pick a tag to stay on a version.
   right-aligned, like the RAM figures, so the right column starts on one line
   and every value ends on the widget edge; it also drops the country-flag
   glyph, which is narrower than two monospace cells. The latency line is
-  justified the same way (`omarchy.org` left, the reading right). The latency and the Wi-Fi details now sample while a
+  justified the same way (`ping.omacom.io` left, the reading right). The latency and the Wi-Fi details now sample while a
   NET desktop widget exists, not only while the bar tooltip is hovered.
   Extended views stay identical on the bar and on the desktop. The htop comparison stays in
   the bar tooltip, where its column fits.
@@ -787,7 +1026,7 @@ the current HEAD; pick a tag to stay on a version.
 - **The bar NET tooltip's interface is a two-column table.** One entry per row
   in both the default and extended views: the label at the left edge, the value
   right-aligned at the right edge. The cum total is right-aligned at the right
-  edge of its fixed field, and the latency row keeps `omarchy.org` at the left
+  edge of its fixed field, and the latency row keeps `ping.omacom.io` at the left
   with the reading on the right edge in the bar tooltip too.
 - **The machine pair reaches the bar tooltip.** Total and charger share one
   line there too, spanning the graph width; the desktop widget keeps its

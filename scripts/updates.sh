@@ -3,6 +3,15 @@
 set -euo pipefail
 shopt -s inherit_errexit
 
+# Other tools on the machine may run checkupdates with its shared database at
+# the same time; a private temporary database avoids a "Cannot fetch updates"
+# failure that would otherwise leave the pending count unknown for an hour.
+checkupdates_dir=$(mktemp -d "${TMPDIR:-/tmp}/yassm-checkupdates-XXXXXX")
+cleanup_checkupdates() {
+	rm -rf -- "${checkupdates_dir}"
+}
+trap cleanup_checkupdates EXIT INT TERM
+
 # Counts the pending upgrades, one "<key>\t<count>" per line, with -1 when the
 # check cannot be made (tool missing, registry unreachable, timeout).
 #
@@ -28,7 +37,7 @@ if command -v checkupdates >/dev/null 2>&1; then
 	# 0: listings on stdout, 2: nothing to upgrade, anything else (mirror
 	# unreachable, blocked lock): the answer is unknown, not zero.
 	pacman_status=0
-	pacman_listing=$(timeout --kill-after=2 60 checkupdates --nocolor 2>/dev/null) || pacman_status=$?
+	pacman_listing=$(CHECKUPDATES_DB="${checkupdates_dir}/" timeout --kill-after=2 60 checkupdates --nocolor 2>/dev/null) || pacman_status=$?
 
 	if ((pacman_status == 0)); then
 		pacman_count=$(count_lines "${pacman_listing}")

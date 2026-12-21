@@ -38,6 +38,7 @@ Singleton {
         coreValue: { token: "accent", opacity: 100 },
         coreBar: { token: "muted", opacity: 100 },
         icon: { token: "foreground", opacity: 100 },
+        text: { token: "foreground", opacity: 100 },
         box: { token: "foreground", opacity: 3 },
         surface: { token: "tooltip.background", opacity: 100 },
         border: { token: "tooltip.border", opacity: 100 }

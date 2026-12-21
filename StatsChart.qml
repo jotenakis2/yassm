@@ -91,7 +91,9 @@ Item {
     readonly property real plotWidth: columnWidth * 5
     readonly property real gridBottom: topGap + rowCount * rowHeight
     readonly property real tickHeight: Math.max(4, Math.round(Style.font.body * 0.42))
-    readonly property real topGap: Math.max(4, Math.round(Style.font.body * 0.65))
+    // Small column caption above the right-hand readings; the grid starts
+    // below it so the first row never shares its line box.
+    readonly property real topGap: Math.ceil(tinySize * 1.25) + Math.max(2, Math.round(Style.font.body * 0.25))
     readonly property real rowHeight: Math.max(34, Math.round(Style.font.body * 3.1))
     readonly property real axisHeight: Math.max(18, Math.round(Style.font.body * 1.8))
     readonly property real graphInset: Math.max(5, Math.round(Style.font.body * 0.45))
@@ -169,6 +171,17 @@ Item {
         }
 
         return number.toFixed(decimals) + unit;
+    }
+
+    Text {
+        visible: root.rowCount > 0
+        anchors.right: parent.right
+        y: 0
+        text: Yassm.I18n.t("graph.avg_1min")
+        color: root.legendColor
+        font.family: root.fontFamily
+        font.pixelSize: root.tinySize
+        renderType: Text.NativeRendering
     }
 
     // Top border of the grid above the first row: with the vertical minute

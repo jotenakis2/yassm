@@ -36,8 +36,8 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
   per surface.
 - **Settings and theme polish.** Adaptive bar colours are off by default on
   fresh installs and reset; **Network scale** and **Disk scale** are separate
-  log/linear settings; **No box for alerts widget** joins the settings option;
-  **Reset all settings** sits beside export/import; the braille plot role
+  log/linear settings; per-widget **Text**, **Icon** and **Box** toggles join
+  the bar module rows; **Reset all settings** sits beside export/import; the braille plot role
   defaults to **Accent**; confirmations and the settings file picker are
   themed inside the panel instead of using zenity; the Settings glyph tooltip
   shows Recording ON/OFF.
@@ -119,13 +119,13 @@ vertical bar's slot width, and the tooltips open on the side of the bar.
 | Swap | used % (hidden without swap) |
 | Load | run-queue load, as a CPU-normalised % (can exceed 100) |
 | GPU | usage %; `--%` only when no counter exists; memory in the tooltip; power and driver (extended) |
-| Disk | root filesystem usage % |
-| Network | ↓ and ↑ rates, or a crossed icon when offline |
+| Disk | root filesystem usage %, or the busier I/O rate in `/s` (Bar widgets → Disk → Value) |
+| Network | ↓ and ↑ rates in `/s`, or a crossed icon when offline |
 | Sensors | hottest sensor °C |
 | Power | the battery level with its state icon; the machine's draw when there is no battery |
 | Uptime | minutes below one hour, then `hMM` |
 | Packages | every package the machine carries: pacman, flatpak, mise and the local Omarchy plugins |
-| Alerts | icon only, when an alert is active |
+| Alerts | icon and active alert count, when an alert is active |
 
 Each display (bar widgets, desktop widgets) chooses its own modules and order;
 the Data checklist chooses which sources are sampled.
@@ -214,10 +214,10 @@ Desktop widgets**.
 
 - The stacks leave the space the bar reserves: a top-right stack starts under
   a top bar, and a vertical bar pushes it sideways.
-- Each widget shows the module tooltip content without the process tables,
-  and repeats the current value at the right end of its title (`21%`,
-  `7.3 GiB`, `61 °C`). It follows the collected sample whether or not the
-  module is shown in the bar.
+- Each widget shows the module tooltip content, including CPU/RAM/DISK
+  process tables and extended NET/GPU process rows, and repeats the current
+  value at the right end of its title (`21%`, `7.3 GiB`, `61 °C`). It follows
+  the collected sample whether or not the module is shown in the bar.
 - For Network and Disk the title carries an oriented rate instead: Network
   shows the busier direction (`↓ 32M/s`, `↑ 4.1M/s`), Disk the instantaneous
   I/O rate with its direction (`↓` write, `↑` read).
@@ -236,7 +236,9 @@ Desktop widgets**.
 
 The pin button (middle by default, configurable in **Clicks**) pins a
 module's tooltip open — the pin at the top right of the widget shows the
-state, and a second press releases it. On a pinned tooltip, a pause button
+state, and a second press releases it. Clicking another window (for example a
+terminal) releases the input grab so that window receives the click and
+keyboard focus, but leaves the pinned tooltip open. On a pinned tooltip, a pause button
 centred on the title row freezes its display; the same button resumes live
 updates. While frozen, clicking a PID in a process table opens a confirmation
 dialog showing the PID and the process's full command line, with **TERM**
@@ -319,8 +321,8 @@ stacks by default.
   widget that opened the tooltip: another bar or desktop instance with the
   lookup off neither starts the request nor shows a shared WAN address.
   **Single NET segment** (Settings → Bar widgets) collapses the two bar
-  readings into one: the icon follows the busier direction and the value is
-  its rate. On the desktop widget's default view the two directions
+  readings into one: the icon shows Wi-Fi or Ethernet and the value carries
+  the busier direction's arrow and rate. On the desktop widget's default view the two directions
   share one line — `↓ 0 KiB/s cum 20 MiB` at the left, the upload at the
   right — and so do LAN and WAN. In the bar tooltip the interface is a
   two-column table in both views: one entry per row, the label at the left edge
@@ -329,8 +331,8 @@ stacks by default.
   data adds the gateway IP, the interface name, Wi-Fi power and
   band, and a latency ping to the **local gateway** (at open then every Slow
   interval while the tooltip stays open; no external host). A separate
-  **External latency probe (omarchy.org)** toggle in Settings → Data, off by
-  default, swaps that row for a ping to `omarchy.org`; the latency line
+  **External latency probe (ping.omacom.io)** toggle in Settings → Data, off by
+  default, swaps that row for a ping to `ping.omacom.io`; the latency line
   keeps the host at
   the left edge and the reading at the right edge, on both surfaces;
   extended data also shows a **proc** table of per-process TCP traffic (down
@@ -412,13 +414,14 @@ stacks by default.
   since boot is already shown as the module's value. The rows drop the colon
   and right-align their values;
 - **GPU**: a braille graph, utilisation (from `gpu_busy_percent`, or
-  derived from the AGX busy counter on Apple Silicon), power draw (extended;
-  when the GPU exposes it), and the GPU memory breakdown when the kernel
-  exposes `gpu_memory`. In the bar tooltip the consumption section (usage and
-  power, extended) and the memory section (objects and driver) each share one
-  line, spanning the graph width. On the desktop widget the usage section is
-  omitted when extended data is off, since the title already shows it, and
-  objects and driver share one line at the widget edges. With several GPUs,
+  derived from the AGX busy counter on Apple Silicon), power draw and
+  temperature (extended; on Apple Silicon from `agx_stats` `temperature_raw`
+  / `temperature_scale`), and the GPU memory breakdown when the kernel
+  exposes `gpu_memory`. The usage is already carried by the braille graph and
+  the bar/title value; the single `data` section under the graph shows the
+  remaining GPU readings (power, temperature, VRAM, VRAM UMA and VRAM UMA max)
+  in a two-column table. Unified memory is the sum of `user_resident` and
+  `kernel_resident`, with `limit` as its maximum. With several GPUs,
   each card gets its own name (from `pci.ids`) and its usage, temperature,
   power and VRAM rows, while the bar, graph and alerts keep the card with the
   largest VRAM. Extended data adds a per-card **proc** table with the top
@@ -543,8 +546,8 @@ linear scale, where the height reads as the value.
 ![The tooltip's themeable elements and their role names](docs/media/theme-legend.png)
 
 *Every type in a tooltip takes a theme token and an opacity in Settings →
-THEME. The desktop surface has the same roles; the bar surface adds its icons
-and widget boxes.*
+THEME. The desktop surface has the same roles; the bar surface adds its icons,
+text, figures, widget boxes and border.*
 
 Numbers wear the theme accent when **Accent figures** is checked for the
 surface — one switch in THEME → Bar tooltips theming, one in THEME → Desktop
@@ -552,35 +555,45 @@ widgets theming — and a dim or
 faint line keeps its receded tone. The **Braille plot** role defaults to the
 **Accent** token (opacity 100); change it in THEME to recolour the braille
 graphs. The same switch covers the bar's own values;
-there, **Adaptive colors** is off by default (including fresh installs and
-Reset all settings), and owns the colour while it is on: the thresholds win
-(green/orange/red), and the packages count keeps its red while an upgrade
-waits. Thresholds apply to the rounded value shown in the bar:
+there, **Adaptive colors** is a dropdown that defaults to **Off** (including
+fresh installs and Reset all settings). It chooses which parts of a bar widget
+follow the thresholds and states: **Value** (the figures), **Icon** (the
+glyphs), **Text** (the labels), **Border** (the widget frames), or **All**
+(the four together). A **Delay** in seconds can require the threshold or state
+to hold before the adaptive colour switches (`0` switches immediately).
+Thresholds apply to the rounded value shown in the bar (Green is unchecked by
+default; check it to enable the green bands):
 
 | Module | Normal | Green | Orange | Red |
 | --- | --- | --- | --- | --- |
-| CPU, RAM, swap, GPU | < 10 % | 10–32 % | 33–65 % | ≥ 66 % |
-| Disk | < 20 % | 20–32 % | 33–89 % | ≥ 90 % |
-| Load | < 10 % | 10–49 % | 50–89 % | ≥ 90 % |
-| Network | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
-| Power (battery) | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
-| Sensors | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
+| CPU, RAM, swap, GPU | < 10 % | 10–49 % | 50–74 % | ≥ 75 % |
+| Disk | < 20 % | 20–74 % | 75–94 % | ≥ 95 % |
+| Load | < 10 % | 10–49 % | 50–99 % | ≥ 100 % |
+| Network | < 10 KiB/s | 10–999 KiB/s | 1000–9999 KiB/s | ≥ 10000 KiB/s |
+| Power (battery) | ≥ 50 % | 25–49 % | 11–24 % | ≤ 10 % |
+| Sensors | < 40 °C | 40–59 °C | 60–79 °C | ≥ 80 °C |
 | Packages | normal | — | — | an upgrade is pending |
 
 The power segment uses an inverted scale: the lower the battery, the more
 alarming. The packages segment is a count, not a ratio: it only turns red while
 one of the three ecosystems has an upgrade waiting.
-Thresholds are editable per family in Settings. With Adaptive colors on, the battery
-icon turns green on mains power while the value keeps the normal bar colour.
+Thresholds are editable per family in Settings, and the **Green**, **Orange**
+and **Red** checkboxes above the table disable any colour globally; values keep
+the normal bar colour (or the previous enabled colour) until the next enabled
+threshold. With Adaptive colors enabled for a part, the selected parts take
+the threshold or alert colour and the others keep their role colour; icons
+also colour the battery green on mains power and alerts by severity, while the
+offline network icon stays red in every mode.
 
 The bar also keeps the bar's own ink. A THEME role left at **Default** — and
 the **Text** token — is the bar's foreground: the theme colour on an opaque or
 glassy bar, and the black or white the shell picks against the wallpaper while
-the bar is clear. With **Adaptive colors** off, the icons, the values and the
-widget boxes all take that ink, so YASSM stays legible on a light wallpaper
-and on a dark one; a chosen token (Accent, Green, …) still wins, and with
-Adaptive colors on the thresholds keep the values. The bar tooltips and the
-desktop widgets are not affected: their Default stays the theme colour.
+the bar is clear. This applies whatever **Adaptive colors** is set to, so
+icons, figures, labels and widget boxes stay legible on any wallpaper; a
+chosen token (Accent, Green, …) still wins. With adaptive colours enabled for
+a part, thresholds colour matched elements while unmatched figures follow the
+**Figures** role (bar ink by default). The bar tooltips and the desktop
+widgets are not affected: their Default stays the theme colour.
 
 ## Alerts
 
@@ -591,7 +604,7 @@ has lasted that delay. Settings → Bar widgets → **Alerts** sets the five
 thresholds and the delay (which is also the minimum zombie age): the defaults
 are 95 % (disk, RAM, CPU, load), 20 % health and 60 s, and 0 s raises the
 alert at once. The LOAD threshold runs from 0 to 200 %, since the normalised
-load passes 100 % on an overloaded machine. Its icon shows the severity; the tooltip
+load passes 100 % on an overloaded machine. Its icon and value show the severity; the tooltip
 lists the cause and repeats the alert delay it used. It also appears when a
 **required tool** is missing, even if Alerts is disabled.
 
@@ -608,10 +621,10 @@ groups, one open at a time, with collapsible sub-sections where useful:
   **Network scale** and **Disk scale** (logarithmic or linear) choices on
   each; plus a **Public address lookup (ipinfo.io)** toggle,
   off by default, the only path to the WAN query, and an **External latency
-  probe (omarchy.org)** toggle, also off by default, that swaps the gateway
+  probe (ping.omacom.io)** toggle, also off by default, that swaps the gateway
   latency row for an external ping; plus
   **Sensors** (one toggle per detected temperature sensor and fan, a master
-  **Hide all / Show all**, and a pencil to rename a sensor; the pencil keeps
+  **Show all**, and a pencil to rename a sensor; the pencil keeps
   its column on every row, so the boxes stay the same width; the label is the
   unit, so hiding it also covers a device that comes back under a new hwmon
   path), **Mounts** (the
@@ -625,24 +638,39 @@ groups, one open at a time, with collapsible sub-sections where useful:
   `~/.local/state/yassm/recorder/`, independent of displayed modules, with
   retention by days and size; needs `zstd`);
 - **Bar widgets**: the bar consumers, with drag order, a cross to remove and
-  + to add (including **Add all** to append every missing module, and a
-  bar-only **Settings** glyph, installed by default, whose click opens this panel, whose hover shows the YASSM version and **Recording ON/OFF**, with its own **No box for settings widget** option when Boxes is on; **No box for alerts widget** does the same for Alerts); the single NET segment; then boxes, colors (Adaptive colors is off by default for the bar; you can turn it on here), widget background,
-  border width, corner radius, spacing and icon gap, and the **Clicks** and **Thresholds**
-  sub-sections (Thresholds covers usage, disk, load, network, the battery and
-  temperature, and stays visible whatever **Adaptive colors** is set to);
-- **Bar tooltips**: extended data, show plot with its scale, the NET plot
-  (stacked or mirrored), separate **Network scale** and **Disk scale**, LOAD
-  **Stats display** (Graph or Table), mask addresses (only while the bar has
-  NET), section separators (none, solid, dashed or dots), core display (Text or
-  Pulse; Pulse hides the per-core frequency), the module icon and the value in
-  the title, opacity, secondary text opacity, processes shown and sensors
-  shown;
-- **Desktop widgets**: extended data, show plot with its scale, the NET plot
-  (stacked or mirrored), separate **Network scale** and **Disk scale**, LOAD
-  **Stats display** (Graph or Table), screen, stacking, the widgets with their
-  drag handle and corner, then margin, spacing, address mask, core display
-  (Text or Pulse), section separators, opacity, secondary text opacity and
-  sensors shown.
+  + to add (fresh installs start minimal: tooltips off; Settings without frame
+  or label, then LOAD, CPU, RAM and NET with icon, label and value; only those
+  four data sources are checked by default, the other modules and sources are
+  off until enabled) (including **Add all** to append every missing module, and a
+  bar-only **Settings** glyph, installed by default, whose click opens this panel, whose hover shows the YASSM version and **Recording ON/OFF**); LOAD's options choose its bar **Value** (**Relative (%)**, the default, or the **Absolute** 1-minute load average); each module row also carries **Text** (short module name, on by default for the minimal LOAD/CPU/RAM/NET modules, off for others), **Icon** (module glyph, on by default), **Value** (the reading, on by default; at least one of Text/Icon/Value stays on) and **Box** (frame, on by default except Settings and Alerts) toggles; each row except Settings and Alerts opens a folded sub-menu — Packages has its **Value** choice and pending-only switch, DISK has its **Value** choice (disk usage, the default, or I/O), NET adds **Single** (one merged rate segment, on by default), and the other widgets have **Conditional display** with **If Value** `<`/`>` and a threshold, plus a **Delay** in seconds (`0` shows it at once; a higher value waits until the criterion has held that long); a pinned tooltip keeps its own conditional widget visible even when the criterion stops matching, until it is unpinned (Alerts is already shown only while an alert is active); then colors (Adaptive colors is a dropdown defaulting to Off; choose Value, Icon, Text, Border or All, with an optional Delay in seconds), widget background,
+  and the **Layout** sub-section (box border, corner radius, space between
+  widgets and space between label and value), followed by the **Clicks** and
+  **Thresholds** sub-sections (Thresholds covers usage, disk, load, network,
+  the battery and temperature, and stays visible whatever **Adaptive colors**
+  is set to); the **Clicks** preset list also offers **Show desktop widgets**,
+  which closes the bar tooltip, keeps the stacks shown on repeated clicks and
+  brings the target monitor to its first allowed workspace when they are
+  restricted to other workspaces (staying on the current workspace when they
+  are allowed everywhere), with no effect when no desktop widget is
+  configured; **Other metrics in LOAD** gains **Systemd units** (active and
+  running service/timer counts for system and `systemctl --user`);
+- **Bar tooltips**: **Show tooltips** is the master switch for bar hover and
+  pinned tooltips; off disables those tooltip-only samplers while desktop
+  widgets keep their own bubbles and required samples if enabled. The bar
+  modules present on the bar can be unfolded individually for their own options — CPU core display, LOAD processes/stats/
+  top lists/other metrics, RAM swap rows, NET address mask and plot/scale,
+  DISK plot/scale, sensors shown, and per-module extended data. Folded
+  **Processes**, **Graphs** (show plot, rows, scale) and **Bubble** (title
+  icon/value, section separators, compact) sub-sections hold the shared
+  settings;
+- **Desktop widgets**: folded **Placement** (screen, workspaces, stacking,
+  margin, spacing), the widget list with drag handle, remove, corner and a
+  folded options panel per widget, then folded **Bubble** (title text/logo,
+  section separators, compact) and **Graphs** (show plot, rows, scale)
+  sub-sections; module-specific options such as CPU core display, LOAD
+  processes/other metrics/stats/top lists, RAM swap rows, NET mask and
+  plot/scale, DISK plot/scale, sensors shown, packages value and per-module
+  extended data live under their own widget.
 
 Preferences are stored in `~/.config/omarchy/shell.json`. A grip at the top of
 the panel moves it; the position resets when the panel is reopened.
@@ -653,8 +681,8 @@ slider with a step other than 1 rounds it to the nearest step.
 **Export settings**, **Import settings** and **Reset all settings** sit at the
 top right of the panel. Export writes the plugin entry to a JSON file chosen in
 an in-panel themed file picker (folder list, path field, Name field, JSON
-filter); import uses the same picker and validates the file before asking
-before replacing anything. The import never runs a click command: the file's
+filter) and asks before replacing an existing file; import uses the same
+picker and validates the file before asking before replacing anything. The import never runs a click command: the file's
 commands are listed and skipped unless you confirm them separately. Every
 value is checked against its setting: numbers are brought back within their
 bounds, unknown choices and wrong types are ignored, nested maps and lists are
@@ -697,7 +725,7 @@ reads or replaces that file.
 ## Performance
 
 YASSM is optimized to stay light: about **0.07 % of the machine** at the
-default 1 s refresh, no resident process, and unchecking a Data source stops
+default 2 s refresh, no resident process, and unchecking a Data source stops
 its sampling. Measurements: [performance.md](performance.md).
 
 ## Requirements

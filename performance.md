@@ -145,7 +145,7 @@ On demand only:
 | `/proc/net/wireless` | < 1 ms | NET tooltip open, Fast (wireless) |
 | `curl https://ipinfo.io/json` | one HTTPS request, capped at 4 KiB | only with **Public address lookup (ipinfo.io)** enabled; NET tooltip open, cache 5 min or uplink change |
 | `ping` the gateway | one packet | NET tooltip open, at the Slow interval |
-| `ping omarchy.org` | one packet | only with **External latency probe (omarchy.org)** enabled; same cadence |
+| `ping ping.omacom.io` | one packet | only with **External latency probe (ping.omacom.io)** enabled; same cadence |
 | `system-age.sh` | 12 ms | once at startup (Uptime tooltip, install and last-update dates) |
 | `packages.sh` | 150 ms | Slow tick, only while the Packages segment, desktop bubble or hover consumes it (mostly `mise`) |
 | `updates.sh` | ~1 s (a mirror database download when one changed; up to 15 s with a cold `mise` registry cache) | hourly, only while a Packages surface is shown or hovered |

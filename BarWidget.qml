@@ -8,6 +8,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "lib" as Yassm
+import "lib/DesktopGeometry.js" as DesktopGeometry
 
 BarWidget {
     id: root
@@ -111,7 +112,11 @@ BarWidget {
         return {};
     }
     readonly property var desktopModules: Object.keys(root.desktopWidgets || ({}))
-    readonly property bool desktopActive: root.desktopModules.length > 0
+    // Persistent visibility switch for the desktop stacks. The desktop-widgets
+    // click preset only ever shows them; a stored hidden state still keeps
+    // the surfaces off until restored. No widget configured leaves it a no-op.
+    readonly property bool desktopWidgetsVisible: setting("desktopWidgetsVisible", true) === true
+    readonly property bool desktopActive: root.desktopModules.length > 0 && root.desktopWidgetsVisible
     readonly property string desktopScreenSetting: String(root.setting("desktopScreen", "") || "")
     function desktopNumber(name, fallback, minimum, maximum) {
         const raw = Number(root.setting(name, fallback));
@@ -196,6 +201,94 @@ BarWidget {
 
         return values.length > 0 ? values : ["all"];
     }
+    // The desktop stacks live on one screen, but their workspace filter is
+    // expressed in that monitor's slots. Clicking the desktop-widgets preset
+    // focuses that monitor's first allowed slot when the current workspace
+    // does not show the stacks; "all" leaves the current workspace alone.
+    readonly property string desktopMonitorName: {
+        const target = root.desktopScreenTarget;
+        const screens = Quickshell.screens;
+
+        for (let i = 0; i < screens.length; i++) {
+            const screen = screens[i];
+
+            if (screen && String(screen.name) === target) {
+                const monitor = Hyprland.monitorFor(screen);
+
+                return monitor && monitor.name ? String(monitor.name) : target;
+            }
+        }
+
+        return target;
+    }
+    readonly property int desktopFocusSlot: {
+        const filter = root.desktopWorkspaces;
+
+        if (typeof filter === "string") {
+            return filter === "all" ? 0 : (Number(filter) || 0);
+        }
+
+        if (!filter || typeof filter.length !== "number") {
+            return 0;
+        }
+
+        let chosen = 12;
+
+        for (let i = 0; i < filter.length; i++) {
+            const value = String(filter[i] === undefined || filter[i] === null ? "" : filter[i]).trim();
+
+            if (value === "all") {
+                return 0;
+            }
+
+            const slot = Number(value);
+
+            if (/^([1-9]|10)$/.test(value) && slot < chosen) {
+                chosen = slot;
+            }
+        }
+
+        return chosen <= 10 ? chosen : 0;
+    }
+    readonly property bool desktopShownHere: {
+        const monitor = Hyprland.focusedMonitor;
+
+        if (!monitor || String(monitor.name) !== root.desktopMonitorName) {
+            return false;
+        }
+
+        const ipc = monitor.lastIpcObject;
+
+        if (ipc && ipc.specialWorkspace && String(ipc.specialWorkspace.name || "") !== "") {
+            return false;
+        }
+
+        const workspace = monitor.activeWorkspace;
+        const id = workspace ? Number(workspace.id) : -1;
+
+        if (!(id > 0)) {
+            return false;
+        }
+
+        return DesktopGeometry.workspaceVisible(root.desktopWorkspaces, ((id - 1) % 10) + 1);
+    }
+
+    function focusDesktopWorkspace(slot) {
+        const target = Math.round(Number(slot) || 0);
+
+        if (!(target >= 1 && target <= 10)) {
+            return;
+        }
+
+        if (root.desktopMonitorName !== "") {
+            Hyprland.dispatch("o.workspaces.focus(" + target + ", " + JSON.stringify(root.desktopMonitorName) + ")");
+
+            return;
+        }
+
+        Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + target + "\" })");
+    }
+
     // Cap for a bubble's width; a very long mount path must not push a
     // column off the screen. Each stack computes its own shared width or
     // height, per screen.
@@ -376,6 +469,7 @@ BarWidget {
         loadOtherSwap: root.loadOtherSwap,
         loadOtherNet: root.loadOtherNet,
         loadOtherTasks: root.loadOtherTasks,
+        loadOtherSystemd: root.loadOtherSystemd,
         loadStats: root.loadStats === true && root.loadStatsAvailable,
         loadStatsModules: root.loadStatsModules,
         loadStatsDisplay: root.loadStatsDisplay,
@@ -391,6 +485,7 @@ BarWidget {
         globalCpuAccounting: root.globalCpuAccounting,
         processCpuAccounting: root.processCpuAccounting,
         processMode: root.processMode,
+        processLimit: root.maxProcesses,
         pluginVersion: root.pluginVersion,
         recordingEnabled: root.recordingEnabled,
         accentFigures: root.accentFigures,
@@ -513,6 +608,11 @@ BarWidget {
     // tables or the shared mounts width. Keeping those here made every CPU
     // tooltip tick rebuild all desktop bubbles, and let the desktop DISK
     // bubble write the bar width back (a refresh loop).
+    //
+    // This reactive context carries settings and static host values only.
+    // Live samples (task counts, process tables) are pulled by the desktop's
+    // own refresh tick through desktopContext(), so a bar tooltip hover or
+    // sample landing cannot notify and rebuild every desktop stack.
     readonly property var desktopTooltipContext: ({
         desktop: true,
         showExtended: root.desktopExtended,
@@ -533,21 +633,19 @@ BarWidget {
         loadOtherSwap: root.desktopLoadOtherSwap,
         loadOtherNet: root.desktopLoadOtherNet,
         loadOtherTasks: root.desktopLoadOtherTasks,
+        loadOtherSystemd: root.desktopLoadOtherSystemd,
         loadStats: root.desktopLoadStats === true && root.loadStatsAvailable,
         loadStatsModules: root.loadStatsModules,
         loadStatsDisplay: root.desktopLoadStatsDisplay,
-        taskCount: root.desktopLoadOtherTasks ? root.taskCount : 0,
-        threadCount: root.desktopLoadOtherTasks ? root.threadCount : 0,
         loadTopCpu: root.desktopLoadTopCpu,
         loadTopRam: root.desktopLoadTopRam,
-        topCpuPids: root.desktopLoadTopCpu ? (root.desktopProcessMode === "app" ? root.processCpuApps : root.processCpuPids) : [],
-        topRamPids: root.desktopLoadTopRam ? (root.desktopProcessMode === "app" ? root.processMemoryApps : root.processMemoryPids) : [],
         wanLookup: root.wanLookup,
         externalPing: root.externalPing,
         coreDisplay: root.desktopCoreDisplay,
         globalCpuAccounting: root.globalCpuAccounting,
         processCpuAccounting: root.processCpuAccounting,
         processMode: root.desktopProcessMode,
+        processLimit: root.desktopMaxProcesses,
         pluginVersion: root.pluginVersion,
         recordingEnabled: root.recordingEnabled,
         accentFigures: root.desktopAccentFigures,
@@ -588,6 +686,37 @@ BarWidget {
         iconFan: root.iconFan,
         iconGraph: root.iconGraph
     })
+
+    // Live data merged at the desktop refresh tick. Deliberately a function,
+    // not a binding: process tables and task counts update while the bar
+    // tooltip is hovered, and those writes must not invalidate the desktop
+    // bubbles between their own ticks.
+    function desktopDataContext() {
+        return {
+            taskCount: root.desktopLoadOtherTasks ? root.taskCount : 0,
+            threadCount: root.desktopLoadOtherTasks ? root.threadCount : 0,
+            topCpuPids: root.desktopLoadTopCpu ? (root.desktopProcessMode === "app" ? root.processCpuApps : root.processCpuPids) : [],
+            topRamPids: root.desktopLoadTopRam ? (root.desktopProcessMode === "app" ? root.processMemoryApps : root.processMemoryPids) : [],
+            processCpu: root.processCpu,
+            processCpuSelf: root.processCpuSelf,
+            processCpuRoot: root.processCpuRoot,
+            processCpuOther: root.processCpuOther,
+            processMemory: root.processMemory,
+            processCpuPids: root.processCpuPids,
+            processCpuApps: root.processCpuApps,
+            processMemoryPids: root.processMemoryPids,
+            processMemoryApps: root.processMemoryApps,
+            processMemorySelfKb: root.processMemorySelfKb,
+            processMemoryRootKb: root.processMemoryRootKb,
+            processMemoryOtherKb: root.processMemoryOtherKb,
+            diskProcesses: root.diskProcesses,
+            diskApps: root.diskApps
+        };
+    }
+
+    function desktopContext() {
+        return Object.assign({}, root.desktopTooltipContext, root.desktopDataContext());
+    }
 
     // The small run is drawn at 0.78 of the body size, but the advance does
     // not scale exactly with it: measure both cells instead of assuming, or a
@@ -670,13 +799,55 @@ BarWidget {
 
     property bool showCpu: setting("showCpu", true)
     property bool showMemory: setting("showMemory", true)
-    property bool showSwap: setting("showSwap", true)
-    property bool showGpu: setting("showGpu", true)
-    property bool showPower: setting("showPower", setting("showBattery", true))
-    property bool showAlerts: setting("showAlerts", true)
+    property bool showSwap: setting("showSwap", false)
+    property bool showGpu: setting("showGpu", false)
+    property bool showPower: setting("showPower", setting("showBattery", false))
+    property bool showAlerts: setting("showAlerts", false)
     // A bar-only settings glyph: no tooltip, no sampled data, clicking it
     // opens the settings panel. Installed by default.
     property bool showSettings: setting("showSettings", true)
+    // Master bar-tooltip switch: off hides bar hover/pinned tooltips while
+    // desktop widgets keep their own bubbles and the samples they need.
+    readonly property bool showTooltips: setting("showTooltips", false) === true
+    onShowTooltipsChanged: {
+        if (!root.showTooltips) {
+            root.tooltipPinned = false;
+            root.resetTooltipPause();
+            root.clearTooltip();
+        } else if (root.barHovered) {
+            root.updateTooltip();
+        }
+    }
+    // Per-widget bar tooltip switches: absent means shown; the master
+    // showTooltips still turns every bar tooltip off.
+    readonly property var tooltipModules: {
+        const stored = root.setting("tooltipModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
+    function tooltipModuleOn(module) {
+        const key = root.segmentModuleKey(String(module));
+        const map = root.tooltipModules;
+
+        return Object.prototype.hasOwnProperty.call(map, key) ? map[key] === true : true;
+    }
+    function tooltipEnabledFor(module) {
+        return root.showTooltips && root.tooltipModuleOn(module);
+    }
+    function setTooltipModule(module, on) {
+        const key = root.segmentModuleKey(String(module));
+        const next = root.copyMap(root.tooltipModules);
+
+        next[key] = on === true;
+        root.updateSetting("tooltipModules", next);
+    }
+    onTooltipModulesChanged: {
+        if (root.hoveredSegment !== "" && !root.tooltipEnabledFor(root.hoveredSegment)) {
+            root.tooltipPinned = false;
+            root.resetTooltipPause();
+            root.clearTooltip();
+        }
+    }
     // Metric alert thresholds (percent) and the persistence they share, in
     // seconds. The sampler owns the clocks and the flags; these only push its
     // configuration, so the tooltip and the bar read one evaluation.
@@ -703,11 +874,17 @@ BarWidget {
     onAlertCpuChanged: root.applyAlertSettings()
     onAlertLoadChanged: root.applyAlertSettings()
     onGlobalCpuAccountingChanged: root.applyAlertSettings()
-    property bool showUptime: setting("showUptime", true)
+    property bool showUptime: setting("showUptime", false)
     property bool showPackages: setting("showPackages", false)
     // Which number the bar Packages segment shows: the installed total or the
     // pending upgrades. The tooltip always carries both.
     readonly property string packagesDisplay: setting("packagesDisplay", "total") === "updates" ? "updates" : "total"
+    // Which reading the bar DISK segment shows: root filesystem usage (the
+    // default) or the busier I/O direction, like the desktop title.
+    readonly property string diskDisplay: setting("diskDisplay", "usage") === "io" ? "io" : "usage"
+    // LOAD bar reading: relative percentage (load1 / cores) or the absolute
+    // 1-minute load average.
+    readonly property string loadDisplay: setting("loadDisplay", "relative") === "absolute" ? "absolute" : "relative"
     readonly property string desktopPackagesDisplay: setting("desktopPackagesDisplay", "total") === "updates" ? "updates" : "total"
     // The bar Packages segment can wait for the first pending upgrade: hidden
     // at zero or while the check has not answered, so it only appears when
@@ -735,10 +912,10 @@ BarWidget {
     // bubble. Off by default: an existing tooltip keeps its exact title.
     readonly property bool tooltipTitleIcon: setting("tooltipTitleIcon", false) === true
     property bool showNet: setting("showNet", true)
-    // NET as one segment: the icon follows the busier direction and the
-    // value is that direction's rate. The two-segment layout stays the
-    // default, so an existing bar is unchanged.
-    readonly property bool netSingle: setting("netSingle", false) === true
+    // NET as one segment: the icon shows Wi-Fi or Ethernet and the value
+    // carries the busier direction's arrow and rate. The two-segment layout
+    // stays available when Single is off.
+    readonly property bool netSingle: setting("netSingle", true) === true
     // Public-address lookup is a separate opt-in; the provider is named in
     // Settings → Data. Off means the WAN row stays local and reads `--`.
     readonly property bool wanLookup: setting("wanLookup", false) === true
@@ -789,17 +966,84 @@ BarWidget {
     property bool accentFigures: setting("accentFigures", true)
     readonly property string coreDisplay: setting("coreDisplay", "text") === "pulse" ? "pulse" : "text"
     readonly property string desktopCoreDisplay: setting("desktopCoreDisplay", "text") === "pulse" ? "pulse" : "text"
-    property bool showTemp: setting("showTemp", true)
+    property bool showTemp: setting("showTemp", false)
     property bool showLoad: setting("showLoad", true)
-    property bool showDisk: setting("showDisk", true)
-    // Threshold colours (adaptive bar colours) are opt-in: fresh installs
-    // keep the plain bar colour until the user turns them on.
-    property bool showColors: setting("showColors", false)
-    property bool showBoxes: setting("showBoxes", true)
-    // Keep the settings glyph frameless even while Boxes stays on for the
-    // other bar widgets.
-    property bool settingsNoBox: setting("settingsNoBox", false)
-    property bool alertsNoBox: setting("alertsNoBox", false)
+    property bool showDisk: setting("showDisk", false)
+    // Adaptive bar colours: off by default, or applied to the value, the
+    // icon, the text label, the box border, or all four. The legacy boolean
+    // showColors value maps to off/all so existing configurations keep working.
+    readonly property string adaptiveColors: {
+        const stored = setting("showColors", "off");
+
+        if (stored === true) {
+            return "all";
+        }
+
+        const mode = typeof stored === "string" ? stored : "off";
+
+        return mode === "value" || mode === "icon" || mode === "text" || mode === "border" || mode === "all"
+            ? mode : "off";
+    }
+    readonly property bool showColors: root.adaptiveColors !== "off"
+    // Adaptive colours can wait for a threshold or state to hold before they
+    // switch; 0 applies them immediately, like conditional display's delay.
+    readonly property int showColorsDelay: {
+        const raw = Number(setting("showColorsDelay", 0));
+
+        return Number.isFinite(raw) ? Math.max(0, Math.min(3600, Math.round(raw))) : 0;
+    }
+    // Waiting adaptive-colour states keyed by part and segment. The map is
+    // mutated in place; barAdaptiveLastTick invalidates the bindings when the
+    // shared timer marks a state ready.
+    property var barAdaptivePending: ({})
+    property double barAdaptiveLastTick: 0
+    property bool barAdaptiveDelayActive: false
+
+    function adaptiveColorFor(part) {
+        return root.adaptiveColors === "all" || root.adaptiveColors === String(part);
+    }
+
+    onAdaptiveColorsChanged: root.clearBarAdaptivePending()
+    onShowColorsDelayChanged: root.clearBarAdaptivePending()
+    // Per-widget bar content: barTextModules enables the short-name label
+    // (default off), barIconModules controls the icon (default on),
+    // barValueModules controls the value (default on) and barBoxModules
+    // controls the frame (default on except Settings/Alerts).
+    readonly property var barTextModules: {
+        const stored = root.setting("barTextModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
+    readonly property var barIconModules: {
+        const stored = root.setting("barIconModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
+    readonly property var barValueModules: {
+        const stored = root.setting("barValueModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
+    readonly property var barBoxModules: {
+        const stored = root.setting("barBoxModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
+    // Per-widget conditional display:
+    // { module: { enabled, compare, threshold, delay } }. A module with an
+    // enabled rule is kept on the bar only while its numeric value satisfies
+    // the comparison (< or >) for `delay` seconds (0 shows it at once).
+    readonly property var barConditionalModules: {
+        const stored = root.setting("barConditionalModules", {});
+
+        return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+    }
+    // Waiting rules keyed by module/slot: { since, sig, delay, ready }. This
+    // map is mutated in place; barConditionalLastTick invalidates segmentCache
+    // when the shared timer wakes a pending rule.
+    property var barConditionalPending: ({})
+    property double barConditionalLastTick: 0
+    property bool barConditionalDelayActive: false
     // CPU accounting: global readings are per machine by default (a share of
     // every core, 0-100 %); process readings are per core by default (the top
     // convention, 100 % per core, so a process can exceed 100 %).
@@ -854,6 +1098,7 @@ BarWidget {
     // The global task and thread counts read the process snapshot; the switch
     // is what makes the LOAD bubble ask for it.
     readonly property bool loadOtherTasks: setting("loadOtherTasks", false) === true
+    readonly property bool loadOtherSystemd: setting("loadOtherSystemd", false) === true
     // Per-minute averages of the kept histories in the LOAD bubble. The
     // switch only activates when at least one of the six modules exists with
     // its history kept, and the table only lists those modules.
@@ -885,6 +1130,7 @@ BarWidget {
     readonly property bool desktopLoadOtherSwap: setting("desktopLoadOtherSwap", false) === true
     readonly property bool desktopLoadOtherNet: setting("desktopLoadOtherNet", false) === true
     readonly property bool desktopLoadOtherTasks: setting("desktopLoadOtherTasks", false) === true
+    readonly property bool desktopLoadOtherSystemd: setting("desktopLoadOtherSystemd", false) === true
     readonly property bool desktopLoadTopCpu: setting("desktopLoadTopCpu", false) === true
     readonly property bool desktopLoadTopRam: setting("desktopLoadTopRam", false) === true
     readonly property string desktopNetPlot: setting("desktopNetPlot", "stacked") === "mirror" ? "mirror" : "stacked"
@@ -893,20 +1139,26 @@ BarWidget {
     // tooltip graphs on, or in a desktop bubble with its graphs on. The
     // snapshot only persists these, so unused series never reach the disk.
     readonly property var historyScope: ({
-        cpu: (root.showGraphs && root.showCpu) || (root.desktopShowGraphs && root.desktopModules.indexOf("cpu") >= 0),
-        memory: (root.showGraphs && root.showMemory) || (root.desktopShowGraphs && root.desktopModules.indexOf("memory") >= 0),
-        swap: (root.showGraphs && root.showSwap) || (root.desktopShowGraphs && root.desktopModules.indexOf("swap") >= 0),
-        load: (root.showGraphs && root.showLoad) || (root.desktopShowGraphs && root.desktopModules.indexOf("load") >= 0),
-        gpu: (root.showGraphs && root.showGpu) || (root.desktopShowGraphs && root.desktopModules.indexOf("gpu") >= 0),
-        disk: (root.showGraphs && root.showDisk) || (root.desktopShowGraphs && root.desktopModules.indexOf("disk") >= 0),
-        net: (root.showGraphs && root.showNet) || (root.desktopShowGraphs && root.desktopModules.indexOf("net") >= 0),
-        temp: (root.showGraphs && root.showTemp) || (root.desktopShowGraphs && root.desktopModules.indexOf("temp") >= 0),
-        power: (root.showGraphs && root.showPower) || (root.desktopShowGraphs && root.desktopModules.indexOf("power") >= 0)
+        cpu: (root.tooltipEnabledFor("cpu") && root.showGraphs && root.showCpu) || (root.desktopShowGraphs && root.desktopModules.indexOf("cpu") >= 0),
+        memory: (root.tooltipEnabledFor("memory") && root.showGraphs && root.showMemory) || (root.desktopShowGraphs && root.desktopModules.indexOf("memory") >= 0),
+        swap: (root.tooltipEnabledFor("swap") && root.showGraphs && root.showSwap) || (root.desktopShowGraphs && root.desktopModules.indexOf("swap") >= 0),
+        load: (root.tooltipEnabledFor("load") && root.showGraphs && root.showLoad) || (root.desktopShowGraphs && root.desktopModules.indexOf("load") >= 0),
+        gpu: (root.tooltipEnabledFor("gpu") && root.showGraphs && root.showGpu) || (root.desktopShowGraphs && root.desktopModules.indexOf("gpu") >= 0),
+        disk: (root.tooltipEnabledFor("disk") && root.showGraphs && root.showDisk) || (root.desktopShowGraphs && root.desktopModules.indexOf("disk") >= 0),
+        net: (root.tooltipEnabledFor("net") && root.showGraphs && root.showNet) || (root.desktopShowGraphs && root.desktopModules.indexOf("net") >= 0),
+        temp: (root.tooltipEnabledFor("temp") && root.showGraphs && root.showTemp) || (root.desktopShowGraphs && root.desktopModules.indexOf("temp") >= 0),
+        power: (root.tooltipEnabledFor("power") && root.showGraphs && root.showPower) || (root.desktopShowGraphs && root.desktopModules.indexOf("power") >= 0)
     })
+    readonly property bool hasHistoryScope: root.historyScope.cpu === true || root.historyScope.memory === true
+        || root.historyScope.swap === true || root.historyScope.load === true
+        || root.historyScope.gpu === true || root.historyScope.disk === true
+        || root.historyScope.net === true || root.historyScope.temp === true
+        || root.historyScope.power === true
 
     // Which data sources are collected. This is independent from what the bar
     // or the desktop widgets display: Data turns sampling on, each widget list
-    // picks its consumers.
+    // picks its consumers. A fresh profile samples only the four minimal bar
+    // modules (CPU, LOAD, RAM, NET); every other source waits until checked.
     readonly property var dataModules: {
         const stored = setting("dataModules", null);
 
@@ -921,10 +1173,11 @@ BarWidget {
         }
 
         const all = ["uptime", "packages", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts"];
+        const minimal = ["cpu", "load", "memory", "net"];
         const migrated = {};
 
         for (let i = 0; i < all.length; i++) {
-            migrated[all[i]] = true;
+            migrated[all[i]] = minimal.indexOf(all[i]) >= 0;
         }
 
         return migrated;
@@ -1008,8 +1261,8 @@ BarWidget {
     }
 
     // Module frame style. An absent boxBorder means "use the theme's border
-    // width"; boxRadius defaults to 4 px. Both are scaled like the rest of
-    // the shell geometry.
+    // width"; boxBorder is a physical-pixel width, so scale it down by the
+    // screen DPR for Qt's logical geometry. boxRadius defaults to 4 px.
     readonly property int boxBorder: {
         const value = Math.round(Number(setting("boxBorder", -1)));
 
@@ -1019,6 +1272,9 @@ BarWidget {
 
         return Math.max(1, Math.min(4, value));
     }
+    readonly property real screenDevicePixelRatio: Number(Screen.devicePixelRatio) > 0
+        ? Number(Screen.devicePixelRatio) : 1
+    readonly property real boxBorderWidth: root.boxBorder / root.screenDevicePixelRatio
     readonly property int boxRadius: {
         const value = Math.round(Number(setting("boxRadius", 4)));
 
@@ -1513,6 +1769,7 @@ BarWidget {
     }
 
     function presentPidDialog() {
+        Yassm.SystemMetrics.ensureSelfUid();
         const dialog = pidDialogLoader.item;
 
         if (!dialog || !root.pidDialogOpen) {
@@ -1560,6 +1817,7 @@ BarWidget {
 
     function showPidDialog() {
         root.pidDialogOpen = true;
+        root.syncTooltipFocusGrab();
 
         if (pidDialogLoader.item) {
             root.presentPidDialog();
@@ -1571,7 +1829,6 @@ BarWidget {
     }
 
     function closePidDialog() {
-        root.pidDialogOpen = false;
         pidDialogOpenTimer.stop();
         const dialog = pidDialogLoader.item;
 
@@ -1579,10 +1836,18 @@ BarWidget {
             dialog.visible = false;
         }
 
+        // Return to the pinned tooltip live (unfrozen) after closing the PID
+        // dialog, whether the user cancelled or the signal was sent.
+        root.resetTooltipPause();
+        root.pidDialogOpen = false;
+        root.syncTooltipFocusGrab();
+
         Qt.callLater(function () {
             if (!root.pidDialogOpen && pidDialogLoader.item && !pidDialogLoader.item.visible) {
                 pidDialogLoader.active = false;
             }
+
+            root.syncTooltipFocusGrab();
         });
     }
 
@@ -1666,7 +1931,17 @@ BarWidget {
     }
 
     function togglePin() {
-        root.tooltipPinned = !root.tooltipPinned;
+        if (!root.showTooltips) {
+            return;
+        }
+
+        const next = !root.tooltipPinned;
+
+        if (next) {
+            root.tooltipGrabReleased = false;
+        }
+
+        root.tooltipPinned = next;
         pinnedHoverTimer.stop();
         root.pinnedHoverKey = "";
 
@@ -1781,8 +2056,8 @@ BarWidget {
     }
 
     readonly property int refreshInterval: {
-        const value = Math.round(Number(setting("refreshInterval", 1)));
-        return Number.isFinite(value) ? Math.max(1, Math.min(5, value)) : 1;
+        const value = Math.round(Number(setting("refreshInterval", 2)));
+        return Number.isFinite(value) ? Math.max(1, Math.min(5, value)) : 2;
     }
 
     readonly property int slowInterval: {
@@ -1801,8 +2076,8 @@ BarWidget {
     }
 
     readonly property int temperatureWarm: temperatureThreshold("tempWarm", 40, 0, 120)
-    readonly property int temperatureHot: Math.max(temperatureWarm + 1, temperatureThreshold("tempHot", 50, 0, 130))
-    readonly property int temperatureCritical: Math.max(temperatureHot + 1, temperatureThreshold("tempCritical", 60, 0, 140))
+    readonly property int temperatureHot: Math.max(temperatureWarm + 1, temperatureThreshold("tempHot", 60, 0, 130))
+    readonly property int temperatureCritical: Math.max(temperatureHot + 1, temperatureThreshold("tempCritical", 80, 0, 140))
 
     // Colour thresholds for the other families. Ascending families need
     // green < orange < red; the battery is inverted (normal high, red low).
@@ -1814,21 +2089,43 @@ BarWidget {
         return Math.max(minimum, Math.min(maximum, value));
     }
 
+    // Legacy shared percentage thresholds: still read as the fallback for the
+    // per-widget fields below, so existing configurations keep their bands.
     readonly property int percentGreen: thresholdValue("percentGreen", 10, 1, 98)
-    readonly property int percentOrange: thresholdValue("percentOrange", 33, percentGreen + 1, 99)
-    readonly property int percentRed: thresholdValue("percentRed", 66, percentOrange + 1, 100)
+    readonly property int percentOrange: thresholdValue("percentOrange", 50, percentGreen + 1, 99)
+    readonly property int percentRed: thresholdValue("percentRed", 75, percentOrange + 1, 100)
+    readonly property int cpuGreen: thresholdValue("cpuGreen", root.percentGreen, 1, 98)
+    readonly property int cpuOrange: thresholdValue("cpuOrange", root.percentOrange, cpuGreen + 1, 99)
+    readonly property int cpuRed: thresholdValue("cpuRed", root.percentRed, cpuOrange + 1, 100)
+    readonly property int memoryGreen: thresholdValue("memoryGreen", root.percentGreen, 1, 98)
+    readonly property int memoryOrange: thresholdValue("memoryOrange", root.percentOrange, memoryGreen + 1, 99)
+    readonly property int memoryRed: thresholdValue("memoryRed", root.percentRed, memoryOrange + 1, 100)
+    readonly property int swapGreen: thresholdValue("swapGreen", root.percentGreen, 1, 98)
+    readonly property int swapOrange: thresholdValue("swapOrange", root.percentOrange, swapGreen + 1, 99)
+    readonly property int swapRed: thresholdValue("swapRed", root.percentRed, swapOrange + 1, 100)
+    readonly property int gpuGreen: thresholdValue("gpuGreen", root.percentGreen, 1, 98)
+    readonly property int gpuOrange: thresholdValue("gpuOrange", root.percentOrange, gpuGreen + 1, 99)
+    readonly property int gpuRed: thresholdValue("gpuRed", root.percentRed, gpuOrange + 1, 100)
     readonly property int diskGreen: thresholdValue("diskGreen", 20, 1, 98)
-    readonly property int diskOrange: thresholdValue("diskOrange", 33, diskGreen + 1, 99)
-    readonly property int diskRed: thresholdValue("diskRed", 90, diskOrange + 1, 100)
+    readonly property int diskOrange: thresholdValue("diskOrange", 75, diskGreen + 1, 99)
+    readonly property int diskRed: thresholdValue("diskRed", 95, diskOrange + 1, 100)
+    // Disk read/write throughput thresholds (KiB/s), used while the DISK bar
+    // value is set to I/O; same 10/1000/10000 scale as network rates.
+    readonly property int diskIoGreen: thresholdValue("diskIoGreen", 10, 1, 9998)
+    readonly property int diskIoOrange: thresholdValue("diskIoOrange", 1000, diskIoGreen + 1, 9999)
+    readonly property int diskIoRed: thresholdValue("diskIoRed", 10000, diskIoOrange + 1, 10000)
     readonly property int loadGreen: thresholdValue("loadGreen", 10, 0, 198)
     readonly property int loadOrange: thresholdValue("loadOrange", 50, loadGreen + 1, 199)
-    readonly property int loadRed: thresholdValue("loadRed", 90, loadOrange + 1, 200)
+    readonly property int loadRed: thresholdValue("loadRed", 100, loadOrange + 1, 200)
     readonly property int netGreen: thresholdValue("netGreen", 10, 1, 9998)
-    readonly property int netOrange: thresholdValue("netOrange", 500, netGreen + 1, 9999)
-    readonly property int netRed: thresholdValue("netRed", 1000, netOrange + 1, 10000)
+    readonly property int netOrange: thresholdValue("netOrange", 1000, netGreen + 1, 9999)
+    readonly property int netRed: thresholdValue("netRed", 10000, netOrange + 1, 10000)
     readonly property int batteryGreen: thresholdValue("batteryGreen", 50, 2, 100)
-    readonly property int batteryOrange: thresholdValue("batteryOrange", 20, 1, batteryGreen - 1)
+    readonly property int batteryOrange: thresholdValue("batteryOrange", 25, 1, batteryGreen - 1)
     readonly property int batteryRed: thresholdValue("batteryRed", 10, 0, batteryOrange - 1)
+    readonly property bool thresholdGreenEnabled: setting("thresholdGreenEnabled", false) === true
+    readonly property bool thresholdOrangeEnabled: setting("thresholdOrangeEnabled", true) === true
+    readonly property bool thresholdRedEnabled: setting("thresholdRedEnabled", true) === true
 
     // A pinned tooltip stays open when the pointer leaves, until the pin is
     // clicked again. Its pause button freezes the displayed content.
@@ -1844,6 +2141,10 @@ BarWidget {
     property bool recordingRamReady: false
     property bool tooltipPinned: false
     property bool tooltipPaused: false
+    // An outside click clears Hyprland's focus grab so that window receives
+    // input again; keep the pinned tooltip visible and leave the grab released
+    // until the user pins again.
+    property bool tooltipGrabReleased: false
     property var tooltipFrozen: null
     property string tooltipFrozenTitleValue: ""
     property string tooltipFrozenTitleIcon: ""
@@ -1870,6 +2171,13 @@ BarWidget {
         const value = Math.round(Number(setting("maxProcesses", 10)));
         return Number.isFinite(value) ? Math.max(1, Math.min(30, value)) : 10;
     }
+    // Desktop process tables have their own row cap, independent from the
+    // bar tooltips' Processes shown value.
+    readonly property int desktopMaxProcesses: {
+        const value = Math.round(Number(setting("desktopMaxProcesses", 10)));
+        return Number.isFinite(value) ? Math.max(1, Math.min(30, value)) : 10;
+    }
+    readonly property int processStoreLimit: Math.max(root.maxProcesses, root.desktopMaxProcesses)
 
     // Two pixels is the floor: at zero spaces the glyphs can touch or overlap.
     readonly property real moduleGap: Math.max(2, separatorMetrics.advanceWidth)
@@ -1969,173 +2277,417 @@ BarWidget {
         };
     }
 
-    readonly property var segmentCache: {
+    readonly property var segmentPalette: root.paletteMissing ? ({
+        key: "palette",
+        icon: "",
+        valueText: "",
+        text: Yassm.I18n.t("bar.omarchy_too_old"),
+        value: null,
+        kind: "palette"
+    }) : null
+
+    readonly property var segmentUptime: {
         if (root.paletteMissing) {
-            return [
-                {
-                    key: "palette",
-                    icon: "",
-                    valueText: "",
-                    text: Yassm.I18n.t("bar.omarchy_too_old"),
-                    value: null,
-                    kind: "palette"
-                }
-            ];
+            return null;
         }
 
         const metrics = Yassm.SystemMetrics;
         const collected = root.dataModules || {};
-        const segments = [];
 
-        if (showUptime && collected["uptime"] !== false) {
-            const uptimeText = Yassm.Format.formatUptime(metrics.uptimeSeconds);
-
-            segments.push({
-                key: "uptime",
-                icon: iconUptime,
-                valueText: uptimeText,
-                text: iconUptime + " " + uptimeText,
-                value: metrics.uptimeSeconds,
-                kind: "uptime"
-            });
+        if (!(root.showUptime && collected["uptime"] !== false
+            && root.barConditionalAllows("uptime", metrics.uptimeSeconds / 3600))) {
+            return null;
         }
 
-        if (showPackages && collected["packages"] !== false && (!root.packagesPendingOnly || metrics.packagesPending > 0)) {
-            // The field follows the number shown: the pending-upgrade count
-            // keeps four cells, the installed total reads four digits and
-            // keeps five. PadStart only grows the field when a value outruns
-            // it.
-            const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
-            const packageWidth = root.packagesDisplay === "updates" ? 4 : 5;
+        const uptimeText = Yassm.Format.formatUptime(metrics.uptimeSeconds);
 
-            if (packageValue >= 0) {
-                segments.push(makeSegment("packages", root.packageIcon(), packageValue, "", "packages", packageWidth));
+        return {
+            key: "uptime",
+            icon: root.iconUptime,
+            valueText: uptimeText,
+            text: root.iconUptime + " " + uptimeText,
+            value: metrics.uptimeSeconds,
+            kind: "uptime"
+        };
+    }
+
+    readonly property var segmentPackages: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showPackages && collected["packages"] !== false
+            && (!root.packagesPendingOnly || metrics.packagesPending > 0))) {
+            return null;
+        }
+
+        // The field follows the number shown: the pending-upgrade count keeps
+        // four cells, the installed total reads four digits and keeps five.
+        const packageValue = root.packagesDisplay === "updates" ? metrics.packagesPending : metrics.packagesInstalled;
+        const packageWidth = root.packagesDisplay === "updates" ? 4 : 5;
+
+        return packageValue >= 0
+            ? root.makeSegment("packages", root.packageIcon(), packageValue, "", "packages", packageWidth)
+            : null;
+    }
+
+    readonly property var segmentCpu: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showCpu && collected["cpu"] !== false)) {
+            return null;
+        }
+
+        const cpuValue = Math.round(Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting));
+
+        return root.barConditionalAllows("cpu", cpuValue)
+            ? root.makeSegment("cpu", root.iconCpu, cpuValue, "%", "percent", root.cpuValueWidth)
+            : null;
+    }
+
+    readonly property var segmentLoad: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showLoad && collected["load"] !== false)) {
+            return null;
+        }
+
+        const loadValue = Math.round(metrics.loadPercent);
+
+        if (!root.barConditionalAllows("load", loadValue)) {
+            return null;
+        }
+
+        if (root.loadDisplay === "absolute") {
+            const absolute = Yassm.Format.formatLoad(metrics.load1).trim();
+            const valueText = absolute.padStart(4, " ");
+
+            return {
+                key: "load",
+                icon: root.loadIcon(metrics.loadPercent),
+                valueText: valueText,
+                text: root.loadIcon(metrics.loadPercent) + " " + valueText,
+                value: loadValue,
+                kind: "load"
+            };
+        }
+
+        return root.makeSegment("load", root.loadIcon(metrics.loadPercent), loadValue, "%", "load");
+    }
+
+    readonly property var segmentGpu: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const collected = root.dataModules || {};
+
+        if (!(root.showGpu && collected["gpu"] !== false)) {
+            return null;
+        }
+
+        const gpuValue = Yassm.SystemMetrics.gpu === null ? null : Math.round(Yassm.SystemMetrics.gpu);
+
+        return root.barConditionalAllows("gpu", gpuValue)
+            ? root.makeSegment("gpu", root.iconGpu, gpuValue, "%", "percent")
+            : null;
+    }
+
+    readonly property var segmentMemory: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showMemory && collected["memory"] !== false)) {
+            return null;
+        }
+
+        const memoryValue = Math.round(metrics.memoryPercent);
+
+        return root.barConditionalAllows("memory", memoryValue)
+            ? root.makeSegment("memory", root.iconMemory, memoryValue, "%", "percent")
+            : null;
+    }
+
+    readonly property var segmentSwap: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showSwap && collected["swap"] !== false && metrics.hasSwap)) {
+            return null;
+        }
+
+        const swapValue = Math.round(metrics.swapPercent);
+
+        return root.barConditionalAllows("swap", swapValue)
+            ? root.makeSegment("swap", root.iconSwap, swapValue, "%", "percent")
+            : null;
+    }
+
+    readonly property var segmentDisk: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showDisk && collected["disk"] !== false)) {
+            return null;
+        }
+
+        if (root.diskDisplay === "io") {
+            const read = Number(metrics.diskReadKib) || 0;
+            const write = Number(metrics.diskWriteKib) || 0;
+            const rate = Math.max(read, write);
+            const arrow = write >= read ? "↓" : "↑";
+            const diskValue = Math.round(rate);
+
+            if (!root.barConditionalAllows("disk", diskValue)) {
+                return null;
             }
+
+            const valueText = arrow + Yassm.Format.formatRate(rate) + "/s";
+
+            return {
+                key: "disk",
+                icon: root.iconDisk,
+                valueText: valueText,
+                text: root.iconDisk + " " + valueText,
+                value: diskValue,
+                kind: "diskIo"
+            };
         }
 
-        if (showCpu && collected["cpu"] !== false) {
-            const cpuValue = Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting);
+        const diskValue = Yassm.Format.roundToTen(metrics.diskPercent);
 
-            segments.push(makeSegment("cpu", iconCpu, Math.round(cpuValue), "%", "percent", root.cpuValueWidth));
+        return root.barConditionalAllows("disk", diskValue)
+            ? root.makeSegment("disk", root.iconDisk, diskValue, "%", "disk")
+            : null;
+    }
+
+    readonly property var segmentNetEntries: {
+        if (root.paletteMissing) {
+            return {};
         }
 
-        if (showLoad && collected["load"] !== false) {
-            segments.push(makeSegment("load", loadIcon(metrics.loadPercent), Math.round(metrics.loadPercent), "%", "load"));
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+        const entries = {};
+
+        if (!(root.showNet && collected["net"] !== false)) {
+            return entries;
         }
 
-        if (showGpu && collected["gpu"] !== false) {
-            segments.push(makeSegment("gpu", iconGpu, Yassm.SystemMetrics.gpu === null ? null : Math.round(Yassm.SystemMetrics.gpu), "%", "percent"));
-        }
+        if (metrics.hasNetwork) {
+            const down = metrics.networkRxKib;
+            const up = metrics.networkTxKib;
 
-        if (showMemory && collected["memory"] !== false) {
-            segments.push(makeSegment("memory", iconMemory, Math.round(metrics.memoryPercent), "%", "percent"));
-        }
+            if (root.netSingle) {
+                const busier = down >= up ? down : up;
+                const rateValue = Math.round(busier);
+                const icon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;
+                const arrow = down >= up ? "↓" : "↑";
+                const valueText = arrow + Yassm.Format.formatRate(busier) + "/s";
 
-        if (showSwap && collected["swap"] !== false && metrics.hasSwap) {
-            segments.push(makeSegment("swap", iconSwap, Math.round(metrics.swapPercent), "%", "percent"));
-        }
-
-        if (showDisk && collected["disk"] !== false) {
-            segments.push(makeSegment("disk", iconDisk, Yassm.Format.roundToTen(metrics.diskPercent), "%", "disk"));
-        }
-
-        if (showNet && collected["net"] !== false) {
-            if (metrics.hasNetwork) {
-                const down = metrics.networkRxKib;
-                const up = metrics.networkTxKib;
-
-                if (root.netSingle) {
-                    const busier = down >= up ? down : up;
-                    const icon = down >= up ? iconNetDown : iconNetUp;
-                    const valueText = Yassm.Format.formatRate(busier);
-
-                    segments.push({
+                if (root.barConditionalAllows("net", rateValue)) {
+                    entries["net"] = {
                         key: "net",
                         icon: icon,
                         valueText: valueText,
                         text: icon + " " + valueText,
-                        value: Math.round(busier),
+                        value: rateValue,
                         kind: "net"
-                    });
-                } else {
-                    const downText = Yassm.Format.formatRate(down);
-                    const upText = Yassm.Format.formatRate(up);
-
-                    segments.push({
-                        key: "netDown",
-                        icon: iconNetDown,
-                        valueText: downText,
-                        text: iconNetDown + " " + downText,
-                        value: Math.round(down),
-                        kind: "net"
-                    });
-
-                    segments.push({
-                        key: "netUp",
-                        icon: iconNetUp,
-                        valueText: upText,
-                        text: iconNetUp + " " + upText,
-                        value: Math.round(up),
-                        kind: "net"
-                    });
+                    };
                 }
             } else {
-                segments.push({
-                    key: "netOffline",
-                    icon: iconNetOff,
-                    valueText: " --",
-                    text: iconNetOff + " --",
-                    value: null,
-                    kind: "netOffline"
-                });
+                const downValue = Math.round(down);
+                const upValue = Math.round(up);
+
+                if (root.barConditionalAllows("net", downValue, "netDown")) {
+                    const downText = Yassm.Format.formatRate(down) + "/s";
+
+                    entries["netDown"] = {
+                        key: "netDown",
+                        icon: root.iconNetDown,
+                        valueText: downText,
+                        text: root.iconNetDown + " " + downText,
+                        value: downValue,
+                        kind: "net"
+                    };
+                }
+
+                if (root.barConditionalAllows("net", upValue, "netUp")) {
+                    const upText = Yassm.Format.formatRate(up) + "/s";
+
+                    entries["netUp"] = {
+                        key: "netUp",
+                        icon: root.iconNetUp,
+                        valueText: upText,
+                        text: root.iconNetUp + " " + upText,
+                        value: upValue,
+                        kind: "net"
+                    };
+                }
             }
+        } else if (root.barConditionalAllows("net", 0, "netOffline")) {
+            entries["netOffline"] = {
+                key: "netOffline",
+                icon: root.iconNetOff,
+                valueText: " --",
+                text: root.iconNetOff + " --",
+                value: null,
+                kind: "netOffline"
+            };
         }
 
-        // One module, two readings: the pack when a battery exists, the
-        // machine's draw from the SMC rail when it does not.
-        if (showPower && collected["power"] !== false && (metrics.hasBattery || metrics.hasPowerRail)) {
-            if (metrics.hasBattery) {
-                segments.push(makeSegment("power", root.batteryIcon(metrics.batteryPercent, metrics.batteryStatus, metrics.batteryPlugged), Math.round(metrics.batteryPercent), "%", "power"));
-            } else {
-                segments.push(makeSegment("power", root.iconPower, Math.round(metrics.systemPowerW), "W", "power"));
-            }
+        return entries;
+    }
+
+    readonly property var segmentPower: {
+        if (root.paletteMissing) {
+            return null;
         }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showPower && collected["power"] !== false && (metrics.hasBattery || metrics.hasPowerRail))) {
+            return null;
+        }
+
+        if (metrics.hasBattery) {
+            const batteryValue = Math.round(metrics.batteryPercent);
+
+            return root.barConditionalAllows("power", batteryValue)
+                ? root.makeSegment("power", root.batteryIcon(metrics.batteryPercent, metrics.batteryStatus, metrics.batteryPlugged), batteryValue, "%", "power")
+                : null;
+        }
+
+        const powerValue = Math.round(metrics.systemPowerW);
+
+        return root.barConditionalAllows("power", powerValue)
+            ? root.makeSegment("power", root.iconPower, powerValue, "W", "power")
+            : null;
+    }
+
+    readonly property var segmentAlerts: {
+        if (root.paletteMissing) {
+            return null;
+        }
+
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
 
         // A missing required tool is a real alert: surface it even when the
         // Alerts module is switched off.
-        if ((showAlerts && collected["alerts"] !== false && metrics.hasAlerts) || metrics.missingRequiredDeps.length > 0) {
-            segments.push({
-                key: "alerts",
-                icon: iconAlert,
-                valueText: "",
-                text: iconAlert,
-                value: null,
-                kind: "alerts"
-            });
+        if (!((root.showAlerts && collected["alerts"] !== false && metrics.hasAlerts)
+            || metrics.missingRequiredDeps.length > 0)) {
+            return null;
         }
 
-        if (showTemp && collected["temp"] !== false) {
-            segments.push(makeSegment("temp", iconTemp, metrics.hasTemperature ? Math.round(metrics.temperatureC) : null, "°C", "temp"));
+        const alertValue = root.alertCount();
+
+        return {
+            key: "alerts",
+            icon: root.iconAlert,
+            valueText: String(alertValue),
+            text: root.iconAlert + " " + alertValue,
+            value: alertValue,
+            kind: "alerts"
+        };
+    }
+
+    readonly property var segmentTemp: {
+        if (root.paletteMissing) {
+            return null;
         }
 
-        if (showSettings) {
-            segments.push({
-                key: "settings",
-                icon: iconSettings,
-                valueText: "",
-                text: iconSettings,
-                value: null,
-                kind: "settings"
-            });
+        const metrics = Yassm.SystemMetrics;
+        const collected = root.dataModules || {};
+
+        if (!(root.showTemp && collected["temp"] !== false)) {
+            return null;
         }
 
-        return segments;
+        const tempValue = metrics.hasTemperature ? Math.round(metrics.temperatureC) : null;
+
+        return root.barConditionalAllows("temp", tempValue)
+            ? root.makeSegment("temp", root.iconTemp, tempValue, "°C", "temp")
+            : null;
+    }
+
+    readonly property var segmentSettings: root.paletteMissing || !root.showSettings ? null : ({
+        key: "settings",
+        icon: root.iconSettings,
+        valueText: "",
+        text: root.iconSettings,
+        value: null,
+        kind: "settings"
+    })
+
+    function segmentEntry(key) {
+        switch (String(key)) {
+        case "palette":
+            return root.segmentPalette;
+        case "uptime":
+            return root.segmentUptime;
+        case "packages":
+            return root.segmentPackages;
+        case "cpu":
+            return root.segmentCpu;
+        case "load":
+            return root.segmentLoad;
+        case "gpu":
+            return root.segmentGpu;
+        case "memory":
+            return root.segmentMemory;
+        case "swap":
+            return root.segmentSwap;
+        case "disk":
+            return root.segmentDisk;
+        case "net":
+        case "netDown":
+        case "netUp":
+        case "netOffline":
+            return root.segmentNetEntries[String(key)] || null;
+        case "power":
+            return root.segmentPower;
+        case "alerts":
+            return root.segmentAlerts;
+        case "temp":
+            return root.segmentTemp;
+        case "settings":
+            return root.segmentSettings;
+        default:
+            return null;
+        }
     }
 
     // User-visible module order (Settings, drag & drop). "net" expands to the
     // three network segment keys; unknown or missing keys are repaired here so
     // an old config, a removed module or a future addition never breaks the bar.
-    readonly property var defaultModuleOrder: ["uptime", "packages", "cpu", "load", "gpu", "memory", "swap", "disk", "net", "temp", "power", "alerts", "settings"]
+    readonly property var defaultModuleOrder: ["settings", "load", "cpu", "memory", "net", "uptime", "packages", "gpu", "swap", "disk", "temp", "power", "alerts"]
     readonly property var moduleOrder: {
         // Values loaded from shell.json arrive as a QVariantList, for which
         // Array.isArray() is false even though it behaves like an array;
@@ -2214,23 +2766,14 @@ BarWidget {
         return keys;
     }
 
-    readonly property var segmentMap: {
-        const map = {};
-        const segments = segmentCache;
-
-        for (let i = 0; i < segments.length; i++) {
-            map[segments[i].key] = segments[i];
-        }
-
-        return map;
-    }
-
     function packageIcon() {
         return Yassm.SystemMetrics.packagesPending > 0 ? root.iconPackageUpdate : root.iconPackage;
     }
 
     function segmentIcon(key) {
-        return segmentMap[key] ? segmentMap[key].icon : "";
+        const entry = root.segmentEntry(key);
+
+        return entry ? entry.icon : "";
     }
 
     // Nerd Font glyphs do not share one ink height: the clock fills 92 % of
@@ -2257,7 +2800,383 @@ BarWidget {
     }
 
     function segmentValue(key) {
-        return segmentMap[key] ? segmentMap[key].valueText : "";
+        const entry = root.segmentEntry(key);
+
+        return entry ? entry.valueText : "";
+    }
+
+    function segmentModuleKey(key) {
+        return key === "net" || key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
+    }
+
+    readonly property var barTextDefaultModules: ["load", "cpu", "memory", "net"]
+
+    function barTextFor(module) {
+        const key = String(module);
+
+        return Object.prototype.hasOwnProperty.call(root.barTextModules, key)
+            ? root.barTextModules[key] === true : root.barTextDefaultModules.indexOf(key) >= 0;
+    }
+
+    function barIconFor(module) {
+        const key = String(module);
+
+        return Object.prototype.hasOwnProperty.call(root.barIconModules, key)
+            ? root.barIconModules[key] === true : true;
+    }
+
+    function barValueFor(module) {
+        const key = String(module);
+
+        return Object.prototype.hasOwnProperty.call(root.barValueModules, key)
+            ? root.barValueModules[key] === true : true;
+    }
+
+    function barBoxFor(module) {
+        const key = String(module);
+
+        if (Object.prototype.hasOwnProperty.call(root.barBoxModules, key)) {
+            return root.barBoxModules[key] === true;
+        }
+
+        return key !== "settings" && key !== "alerts";
+    }
+
+    // Settings is the only glyph/text bar widget without a numeric value.
+    function barHasValue(module) {
+        const key = String(module);
+
+        return key !== "settings";
+    }
+
+    // A bar widget must keep at least one of Text, Icon and Value visible.
+    function barContentCount(module) {
+        return (root.barTextFor(module) ? 1 : 0)
+            + (root.barIconFor(module) ? 1 : 0)
+            + (root.barValueFor(module) && root.barHasValue(module) ? 1 : 0);
+    }
+
+    function setBarText(module, on) {
+        if (on === false && root.barContentCount(module) <= 1 && root.barTextFor(module)) {
+            return;
+        }
+
+        const next = root.copyMap(root.barTextModules);
+
+        next[String(module)] = on === true;
+        root.updateSetting("barTextModules", next);
+    }
+
+    function setBarIcon(module, on) {
+        if (on === false && root.barContentCount(module) <= 1 && root.barIconFor(module)) {
+            return;
+        }
+
+        const next = root.copyMap(root.barIconModules);
+
+        next[String(module)] = on === true;
+        root.updateSetting("barIconModules", next);
+    }
+
+    function setBarValue(module, on) {
+        if (on === false && root.barContentCount(module) <= 1 && root.barValueFor(module)) {
+            return;
+        }
+
+        const next = root.copyMap(root.barValueModules);
+
+        next[String(module)] = on === true;
+        root.updateSetting("barValueModules", next);
+    }
+
+    function setBarBox(module, on) {
+        const next = root.copyMap(root.barBoxModules);
+
+        next[String(module)] = on === true;
+        root.updateSetting("barBoxModules", next);
+    }
+
+    function barConditional(module) {
+        const key = String(module);
+        const raw = root.barConditionalModules[key];
+        const entry = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+        const rawThreshold = entry ? Number(entry.threshold) : 0;
+        const threshold = Number.isFinite(rawThreshold)
+            ? Math.max(0, Math.min(1000000000, Math.round(rawThreshold))) : 0;
+        const rawDelay = entry ? Number(entry.delay) : 0;
+        const delay = Number.isFinite(rawDelay)
+            ? Math.max(0, Math.min(3600, Math.round(rawDelay))) : 0;
+
+        return {
+            enabled: entry ? entry.enabled === true : false,
+            compare: entry && entry.compare === "lt" ? "lt" : "gt",
+            threshold: threshold,
+            delay: delay
+        };
+    }
+
+    function barConditionalEnabled(module) {
+        return root.barConditional(module).enabled;
+    }
+
+    function barConditionalCompare(module) {
+        return root.barConditional(module).compare;
+    }
+
+    function barConditionalThreshold(module) {
+        return root.barConditional(module).threshold;
+    }
+
+    function barConditionalDelay(module) {
+        return root.barConditional(module).delay;
+    }
+
+    function setBarConditional(module, enabled, compare, threshold, delay) {
+        const key = String(module);
+        const next = root.copyMap(root.barConditionalModules);
+        const raw = Number(threshold);
+        const value = Number.isFinite(raw)
+            ? Math.max(0, Math.min(1000000000, Math.round(raw))) : 0;
+        const rawDelay = Number(delay);
+        const delayValue = Number.isFinite(rawDelay)
+            ? Math.max(0, Math.min(3600, Math.round(rawDelay))) : 0;
+
+        next[key] = {
+            enabled: enabled === true,
+            compare: compare === "lt" ? "lt" : "gt",
+            threshold: value,
+            delay: delayValue
+        };
+        root.updateSetting("barConditionalModules", next);
+    }
+
+    function setBarConditionalEnabled(module, on) {
+        const rule = root.barConditional(module);
+
+        root.setBarConditional(module, on === true, rule.compare, rule.threshold, rule.delay);
+    }
+
+    function setBarConditionalCompare(module, compare) {
+        const rule = root.barConditional(module);
+
+        root.setBarConditional(module, rule.enabled, compare === "lt" ? "lt" : "gt", rule.threshold, rule.delay);
+    }
+
+    function setBarConditionalThreshold(module, threshold) {
+        const rule = root.barConditional(module);
+
+        root.setBarConditional(module, rule.enabled, rule.compare, threshold, rule.delay);
+    }
+
+    function setBarConditionalDelay(module, delay) {
+        const rule = root.barConditional(module);
+
+        root.setBarConditional(module, rule.enabled, rule.compare, rule.threshold, delay);
+    }
+
+    function barConditionalHasWaiting() {
+        const pending = root.barConditionalPending;
+
+        for (const key in pending) {
+            const entry = pending[key];
+
+            if (entry && entry.ready !== true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    function clearBarConditionalPending(key) {
+        const pending = root.barConditionalPending;
+
+        if (key === undefined || key === null) {
+            for (const name in pending) {
+                delete pending[name];
+            }
+
+            root.barConditionalDelayActive = false;
+            return;
+        }
+
+        const stateKey = String(key);
+
+        if (!Object.prototype.hasOwnProperty.call(pending, stateKey)) {
+            return;
+        }
+
+        delete pending[stateKey];
+        root.barConditionalDelayActive = root.barConditionalHasWaiting();
+    }
+
+    function tickBarConditionalDelays() {
+        const now = Date.now();
+        const pending = root.barConditionalPending;
+        let waiting = false;
+
+        for (const key in pending) {
+            const entry = pending[key];
+
+            if (!entry || entry.ready === true) {
+                continue;
+            }
+
+            if (now >= entry.since + entry.delay * 1000) {
+                entry.ready = true;
+            } else {
+                waiting = true;
+            }
+        }
+
+        root.barConditionalDelayActive = waiting;
+        root.barConditionalLastTick = now;
+    }
+
+    function barConditionalPinned(slot) {
+        return root.tooltipPinned && root.hoveredSegment !== ""
+            && root.hoveredSegment === String(slot);
+    }
+
+    function barConditionalAllows(module, value, slot) {
+        const key = String(module);
+
+        // Settings and Packages keep their own rules (Packages has its
+        // pending-only option), and Alerts is conditional by design (only
+        // surfaced while an alert is active); none belong to this map.
+        if (key === "settings" || key === "packages" || key === "alerts") {
+            return true;
+        }
+
+        const rule = root.barConditional(key);
+        const stateKey = slot === undefined || slot === null ? key : String(slot);
+
+        if (!rule.enabled) {
+            root.clearBarConditionalPending(stateKey);
+            return true;
+        }
+
+        // A pinned tooltip keeps its own bar segment visible even while the
+        // criterion no longer matches; the rule state still tracks the
+        // criterion so unpinning hides it at once when it is still false.
+        const pinned = root.barConditionalPinned(stateKey);
+
+        // Reading the tick keeps the binding fresh when the shared timer wakes
+        // a rule, even though wall-clock changes are otherwise invisible.
+        const now = Math.max(Date.now(), root.barConditionalLastTick);
+
+        if (value === null || value === undefined || typeof value === "boolean") {
+            root.clearBarConditionalPending(stateKey);
+            return pinned;
+        }
+
+        const numeric = Number(value);
+
+        if (!Number.isFinite(numeric)) {
+            root.clearBarConditionalPending(stateKey);
+            return pinned;
+        }
+
+        const met = rule.compare === "lt" ? numeric < rule.threshold : numeric > rule.threshold;
+
+        if (!met) {
+            root.clearBarConditionalPending(stateKey);
+            return pinned;
+        }
+
+        if (rule.delay <= 0) {
+            root.clearBarConditionalPending(stateKey);
+            return true;
+        }
+
+        const pending = root.barConditionalPending;
+        const signature = rule.compare + ":" + rule.threshold + ":" + rule.delay;
+        let entry = pending[stateKey];
+
+        if (!entry || entry.sig !== signature) {
+            pending[stateKey] = {
+                since: now,
+                sig: signature,
+                delay: rule.delay,
+                ready: false
+            };
+            root.barConditionalDelayActive = true;
+            return pinned;
+        }
+
+        if (entry.ready === true) {
+            return true;
+        }
+
+        if (now >= entry.since + entry.delay * 1000) {
+            entry.ready = true;
+            root.barConditionalDelayActive = root.barConditionalHasWaiting();
+            return true;
+        }
+
+        return pinned;
+    }
+
+    function copyConditionalMap() {
+        const source = root.barConditionalModules;
+        const out = {};
+
+        for (const key in source) {
+            if (key === "settings" || key === "packages" || key === "alerts") {
+                continue;
+            }
+
+            const rule = root.barConditional(key);
+
+            out[String(key)] = {
+                enabled: rule.enabled,
+                compare: rule.compare,
+                threshold: rule.threshold,
+                delay: rule.delay
+            };
+        }
+
+        return out;
+    }
+
+    // Short module name shown in a bar segment when the Text option is on.
+    function segmentLabel(key) {
+        switch (key) {
+        case "cpu":
+            return Yassm.I18n.t("title.cpu");
+        case "load":
+            return Yassm.I18n.t("title.load");
+        case "gpu":
+            return Yassm.I18n.t("title.gpu");
+        case "memory":
+            return Yassm.I18n.t("title.ram");
+        case "swap":
+            return Yassm.I18n.t("title.swap");
+        case "disk":
+            return Yassm.I18n.t("title.disk");
+        case "net":
+            return Yassm.I18n.t("title.net");
+        case "netDown":
+            return Yassm.I18n.t("title.net") + " ↓";
+        case "netUp":
+            return Yassm.I18n.t("title.net") + " ↑";
+        case "netOffline":
+            return Yassm.I18n.t("title.net");
+        case "power":
+            return Yassm.I18n.t("title.power");
+        case "alerts":
+            return Yassm.I18n.t("title.alerts");
+        case "temp":
+            return Yassm.I18n.t("title.temp");
+        case "uptime":
+            return Yassm.I18n.t("title.uptime");
+        case "packages":
+            return Yassm.I18n.t("title.packages");
+        case "settings":
+            return Yassm.I18n.t("module.settings");
+        default:
+            return "";
+        }
     }
 
     // The value a desktop widget repeats from the collected sample, whether
@@ -2302,7 +3221,9 @@ BarWidget {
         case "cpu":
             return pad(Math.round(Yassm.SystemMetrics.accountCpuPercent(metrics.cpuPercent, root.globalCpuAccounting)), "%", root.cpuValueWidth);
         case "load":
-            return pad(Math.round(metrics.loadPercent), "%");
+            return root.loadDisplay === "absolute"
+                ? Yassm.Format.formatLoad(metrics.load1).trim()
+                : pad(Math.round(metrics.loadPercent), "%");
         case "gpu":
             return pad(metrics.gpu === null ? null : Math.round(metrics.gpu), "%");
         case "memory":
@@ -2383,13 +3304,11 @@ BarWidget {
     }
 
     function segmentVisible(key) {
-        return segmentMap[key] !== undefined;
+        return root.segmentEntry(key) !== null;
     }
 
     function segmentBoxVisible(key) {
-        return root.showBoxes
-            && !(String(key) === "settings" && root.settingsNoBox)
-            && !(String(key) === "alerts" && root.alertsNoBox);
+        return root.barBoxFor(root.segmentModuleKey(key));
     }
 
     // The host bar's ink. On an opaque or glassy bar it is the theme
@@ -2398,21 +3317,14 @@ BarWidget {
     // built-in widgets, which all draw with bar.barForeground.
     readonly property color barInk: root.bar ? root.bar.barForeground : Commons.Color.foreground
 
-    // One bar role, resolved on the bar surface. Default means "the bar's own
-    // ink": with the threshold colours off, the icon, the values and the
-    // boxes all follow the wallpaper-adaptive colour, which is what the roles
-    // used to do before the THEME tables pinned them to the theme palette. A
+    // One bar role, resolved on the bar surface. Default means the bar's own
+    // ink: on a clear bar the shell picks black or white against the
+    // wallpaper, on an opaque/glassy one it uses the theme foreground. A
     // chosen token always wins; on the bar, Text is the ink too (see
-    // Roles.tokenColor). With the thresholds on, a Default icon keeps the
-    // theme foreground and a Default value keeps the accent, so the state
-    // palette reads as before.
+    // Roles.tokenColor). Threshold colours still override the value when
+    // Adaptive colors includes Value.
     function barRoleColor(name) {
         if (Yassm.Roles.isDefault(name, "bar")) {
-            if (root.showColors) {
-                return Yassm.Roles.color(name, "bar");
-            }
-
-            // Default follows the ink, and the role's slider still thins it.
             const ink = root.barInk;
 
             return Qt.rgba(ink.r, ink.g, ink.b, ink.a * Yassm.Roles.opacity(name, "bar"));
@@ -2421,77 +3333,195 @@ BarWidget {
         return Yassm.Roles.color(name, "bar", 1, root.barInk);
     }
 
-    function segmentIconColor(key) {
-        if (root.paletteMissing || !root.showColors) {
-            return root.barRoleColor("icon");
+    function adaptiveColorSignature(color) {
+        if (color === null || color === undefined) {
+            return "";
         }
 
-        const metrics = Yassm.SystemMetrics;
+        const channels = [color.r, color.g, color.b, color.a];
 
-        if (key === "alerts") {
-            return metrics.missingRequiredDeps.length > 0 || metrics.hasSystemFailure || metrics.diskAlert || metrics.memoryAlert || metrics.batteryHealthAlert || metrics.cpuAlert || metrics.loadAlert ? Yassm.ThemePalette.red : Yassm.ThemePalette.orange;
-        }
-
-        if (key === "netOffline") {
-            return Yassm.ThemePalette.red;
-        }
-
-        if (key !== "power" || !metrics.hasBattery) {
-            return root.barRoleColor("icon");
-        }
-
-        // On mains power, charging or held at a charge threshold, the battery
-        // icon uses the theme green. The value stays in the normal bar color.
-        if (metrics.batteryPlugged) {
-            return Yassm.ThemePalette.green;
-        }
-
-        return root.barRoleColor("icon");
+        return channels.map(function (channel) {
+            return Math.round(Math.max(0, Math.min(1, Number(channel) || 0)) * 255);
+        }).join(",");
     }
 
-    // The accent belongs to the Colors mode: unchecked, the bar keeps its plain
-    // colour. Checked, a value wears the accent unless its threshold answers
-    // (and the packages count keeps its red while an upgrade waits). The icon
-    // keeps the bar ink, so value and picture differ.
-    function segmentColor(key) {
-        const accent = root.barRoleColor("value");
+    function barAdaptiveHasWaiting() {
+        const pending = root.barAdaptivePending;
 
-        if (root.paletteMissing) {
-            return button.foreground;
+        for (const key in pending) {
+            const entry = pending[key];
+
+            if (entry && entry.ready !== true) {
+                return true;
+            }
         }
 
-        // Colors off: the accent carries the figures when the setting is on.
-        if (!root.showColors) {
-            return root.accentFigures ? accent : button.foreground;
+        return false;
+    }
+
+    function clearBarAdaptivePending(key) {
+        const pending = root.barAdaptivePending;
+
+        if (key === undefined || key === null) {
+            for (const name in pending) {
+                delete pending[name];
+            }
+
+            root.barAdaptiveDelayActive = false;
+            return;
         }
 
+        const stateKey = String(key);
+
+        if (!Object.prototype.hasOwnProperty.call(pending, stateKey)) {
+            return;
+        }
+
+        delete pending[stateKey];
+        root.barAdaptiveDelayActive = root.barAdaptiveHasWaiting();
+    }
+
+    function tickBarAdaptiveDelays() {
+        const now = Date.now();
+        const pending = root.barAdaptivePending;
+        let waiting = false;
+
+        for (const key in pending) {
+            const entry = pending[key];
+
+            if (!entry || entry.ready === true) {
+                continue;
+            }
+
+            if (now >= entry.since + entry.delay * 1000) {
+                entry.ready = true;
+            } else {
+                waiting = true;
+            }
+        }
+
+        root.barAdaptiveDelayActive = waiting;
+        root.barAdaptiveLastTick = now;
+    }
+
+    // Returns the adaptive colour once its state has held for the configured
+    // delay, or null while it is still waiting or there is no adaptive state.
+    function adaptiveDelayedColor(key, raw) {
+        const stateKey = String(key);
+
+        if (root.showColorsDelay <= 0) {
+            root.clearBarAdaptivePending(stateKey);
+            return raw;
+        }
+
+        if (raw === null || raw === undefined) {
+            root.clearBarAdaptivePending(stateKey);
+            return null;
+        }
+
+        const now = Math.max(Date.now(), root.barAdaptiveLastTick);
+        const signature = root.adaptiveColorSignature(raw) + ":" + String(root.showColorsDelay);
+        const pending = root.barAdaptivePending;
+        let entry = pending[stateKey];
+
+        if (!entry || entry.sig !== signature) {
+            pending[stateKey] = {
+                since: now,
+                sig: signature,
+                delay: root.showColorsDelay,
+                ready: false
+            };
+            root.barAdaptiveDelayActive = true;
+            return null;
+        }
+
+        if (entry.ready === true) {
+            return raw;
+        }
+
+        if (now >= entry.since + entry.delay * 1000) {
+            entry.ready = true;
+            root.barAdaptiveDelayActive = root.barAdaptiveHasWaiting();
+            return raw;
+        }
+
+        return null;
+    }
+
+    // Adaptive colours can target the values, the icons, the labels, the box
+    // border, or all four. A value that matches no threshold keeps the accent
+    // when Accent figures is on; the other parts fall back to their own roles.
+    function normalValueColor() {
+        return root.accentFigures ? root.barRoleColor("value") : button.foreground;
+    }
+
+    // Default border keeps the subtle 20 % bar-ink rule; an explicit colour
+    // token selected in THEME → Bar widgets uses the role colour directly.
+    // Border adaptive mode paints the frame with the segment's state colour.
+    function barBorderColor(key) {
+        if (!root.paletteMissing && root.adaptiveColorFor("border")) {
+            const adaptive = root.adaptiveDelayedColor("border:" + String(key), root.segmentStateColor(key));
+
+            if (adaptive !== null) {
+                return adaptive;
+            }
+        }
+
+        if (Yassm.Roles.isDefault("border", "bar")) {
+            return Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b,
+                0.20 * Yassm.Roles.opacity("border"));
+        }
+
+        return root.barRoleColor("border");
+    }
+
+    function alertSeverityColor() {
         const metrics = Yassm.SystemMetrics;
-        const segment = segmentMap[key];
+
+        return metrics.missingRequiredDeps.length > 0 || metrics.hasSystemFailure
+            || metrics.diskAlert || metrics.memoryAlert || metrics.batteryHealthAlert
+            || metrics.cpuAlert || metrics.loadAlert
+            ? Yassm.ThemePalette.red : Yassm.ThemePalette.orange;
+    }
+
+    // The threshold or state colour of one segment, or null when it sits in
+    // its normal band and must keep the role colour of the part being drawn.
+    function segmentStateColor(key) {
+        const metrics = Yassm.SystemMetrics;
+        const segment = root.segmentEntry(key);
 
         if (!segment) {
-            return button.foreground;
+            return null;
         }
 
         if (segment.kind === "netOffline") {
             return Yassm.ThemePalette.red;
         }
 
+        if (key === "alerts") {
+            return root.alertSeverityColor();
+        }
+
         if (segment.kind === "uptime") {
-            return accent;
+            return null;
+        }
+
+        if (segment.kind === "diskIo") {
+            return diskIoColor(segment.value);
         }
 
         // A package count is not a ratio, so the thresholds do not apply to
         // it; the one colour it takes is the red of a pending upgrade.
         if (segment.kind === "packages") {
-            return Yassm.SystemMetrics.packagesPending > 0 ? Yassm.ThemePalette.red : accent;
+            return metrics.packagesPending > 0 ? Yassm.ThemePalette.red : null;
         }
 
         if (segment.value === null || !Number.isFinite(segment.value)) {
-            return accent;
+            return null;
         }
 
         if (segment.kind === "power") {
-            return metrics.hasBattery ? batteryColor(segment.value) : button.foreground;
+            return metrics.hasBattery ? batteryColor(segment.value) : null;
         }
 
         if (segment.kind === "disk") {
@@ -2515,43 +3545,110 @@ BarWidget {
         if (key === "cpu") {
             // Thresholds stay on the per-machine figure (0-100 %): the
             // displayed value can be per core when CPU accounting asks for it.
-            return percentColor(metrics.cpuPercent);
+            return percentColor("cpu", metrics.cpuPercent);
         }
 
-        return percentColor(segment.value);
+        return percentColor(String(key), segment.value);
     }
 
-    function percentColor(value) {
-        if (!Number.isFinite(value) || value < root.percentGreen) {
+    function segmentIconColor(key) {
+        // Offline is a state, not a threshold: always red, whatever the mode.
+        if (key === "netOffline") {
+            return Yassm.ThemePalette.red;
+        }
+
+        if (root.paletteMissing || !root.adaptiveColorFor("icon")) {
+            return root.barRoleColor("icon");
+        }
+
+        const metrics = Yassm.SystemMetrics;
+
+        let raw = root.segmentStateColor(key);
+
+        // On mains power, charging or held at a charge threshold, the battery
+        // icon uses the theme green. The value keeps its own colour rule.
+        if (key === "power" && metrics.hasBattery && metrics.batteryPlugged) {
+            raw = Yassm.ThemePalette.green;
+        }
+
+        const adaptive = root.adaptiveDelayedColor("icon:" + String(key), raw);
+
+        return adaptive !== null ? adaptive : root.barRoleColor("icon");
+    }
+
+    // A threshold colour wins for matched values; otherwise the value takes
+    // the accent when Accent figures is on. Icons and labels only take the
+    // state colour when their own adaptive mode includes them.
+    function segmentColor(key) {
+        if (root.paletteMissing) {
             return button.foreground;
         }
 
-        if (value < root.percentOrange) {
-            return Yassm.ThemePalette.green;
+        if (root.adaptiveColorFor("value")) {
+            const adaptive = root.adaptiveDelayedColor("value:" + String(key), root.segmentStateColor(key));
+
+            if (adaptive !== null) {
+                return adaptive;
+            }
         }
 
-        if (value < root.percentRed) {
-            return Yassm.ThemePalette.orange;
+        return root.normalValueColor();
+    }
+
+    function segmentTextColor(key) {
+        if (!root.paletteMissing && root.adaptiveColorFor("text")) {
+            const adaptive = root.adaptiveDelayedColor("text:" + String(key), root.segmentStateColor(key));
+
+            if (adaptive !== null) {
+                return adaptive;
+            }
         }
 
-        return Yassm.ThemePalette.red;
+        return root.barRoleColor("text");
+    }
+
+    // Ascending scales share one rule: a disabled colour is skipped and the
+    // previous enabled colour holds until the next enabled threshold.
+    function thresholdColor(value, greenThreshold, orangeThreshold, redThreshold) {
+        if (!Number.isFinite(value) || value < greenThreshold) {
+            return null;
+        }
+
+        let color = root.thresholdGreenEnabled ? Yassm.ThemePalette.green : null;
+
+        if (root.thresholdOrangeEnabled && value >= orangeThreshold) {
+            color = Yassm.ThemePalette.orange;
+        }
+
+        if (root.thresholdRedEnabled && value >= redThreshold) {
+            color = Yassm.ThemePalette.red;
+        }
+
+        return color;
+    }
+
+    function percentColor(module, value) {
+        switch (String(module)) {
+        case "cpu":
+            return root.thresholdColor(value, root.cpuGreen, root.cpuOrange, root.cpuRed);
+        case "memory":
+            return root.thresholdColor(value, root.memoryGreen, root.memoryOrange, root.memoryRed);
+        case "swap":
+            return root.thresholdColor(value, root.swapGreen, root.swapOrange, root.swapRed);
+        case "gpu":
+            return root.thresholdColor(value, root.gpuGreen, root.gpuOrange, root.gpuRed);
+        default:
+            return null;
+        }
     }
 
     function diskColor(value) {
         // Disks fill slowly: the green boundary is higher than for RAM/CPU.
-        if (!Number.isFinite(value) || value < root.diskGreen) {
-            return button.foreground;
-        }
+        return root.thresholdColor(value, root.diskGreen, root.diskOrange, root.diskRed);
+    }
 
-        if (value < root.diskOrange) {
-            return Yassm.ThemePalette.green;
-        }
-
-        if (value < root.diskRed) {
-            return Yassm.ThemePalette.orange;
-        }
-
-        return Yassm.ThemePalette.red;
+    function diskIoColor(value) {
+        return root.thresholdColor(Number(value), root.diskIoGreen, root.diskIoOrange, root.diskIoRed);
     }
 
     function loadIcon(percent) {
@@ -2607,77 +3704,34 @@ BarWidget {
     function loadColor(value) {
         // Load is not a utilization ratio: it is the run-queue length, so it
         // may legitimately exceed 100 % on an oversubscribed machine.
-        if (!Number.isFinite(value) || value < root.loadGreen) {
-            return button.foreground;
-        }
-
-        if (value < root.loadOrange) {
-            return Yassm.ThemePalette.green;
-        }
-
-        if (value < root.loadRed) {
-            return Yassm.ThemePalette.orange;
-        }
-
-        return Yassm.ThemePalette.red;
+        return root.thresholdColor(value, root.loadGreen, root.loadOrange, root.loadRed);
     }
 
     function networkColor(value) {
-        const kib = Number(value);
-
-        if (!Number.isFinite(kib) || kib < root.netGreen) {
-            return button.foreground;
-        }
-
-        if (kib < root.netOrange) {
-            return Yassm.ThemePalette.green;
-        }
-
-        if (kib < root.netRed) {
-            return Yassm.ThemePalette.orange;
-        }
-
-        return Yassm.ThemePalette.red;
+        return root.thresholdColor(Number(value), root.netGreen, root.netOrange, root.netRed);
     }
 
     function batteryColor(value) {
-        if (Yassm.SystemMetrics.batteryPlugged) {
-            return button.foreground;
+        if (Yassm.SystemMetrics.batteryPlugged || !Number.isFinite(value)
+            || value >= root.batteryGreen) {
+            return null;
         }
 
-        if (!Number.isFinite(value)) {
-            return button.foreground;
+        let color = root.thresholdGreenEnabled ? Yassm.ThemePalette.green : null;
+
+        if (root.thresholdOrangeEnabled && value < root.batteryOrange) {
+            color = Yassm.ThemePalette.orange;
         }
 
-        if (value <= root.batteryRed) {
-            return Yassm.ThemePalette.red;
+        if (root.thresholdRedEnabled && value <= root.batteryRed) {
+            color = Yassm.ThemePalette.red;
         }
 
-        if (value < root.batteryOrange) {
-            return Yassm.ThemePalette.orange;
-        }
-
-        if (value < root.batteryGreen) {
-            return Yassm.ThemePalette.green;
-        }
-
-        return button.foreground;
+        return color;
     }
 
     function temperatureColor(value) {
-        if (!Number.isFinite(value) || value < root.temperatureWarm) {
-            return button.foreground;
-        }
-
-        if (value < root.temperatureHot) {
-            return Yassm.ThemePalette.green;
-        }
-
-        if (value < root.temperatureCritical) {
-            return Yassm.ThemePalette.orange;
-        }
-
-        return Yassm.ThemePalette.red;
+        return root.thresholdColor(value, root.temperatureWarm, root.temperatureHot, root.temperatureCritical);
     }
 
     // A rate is split into a 6-character number and a 5-character unit, so
@@ -2813,10 +3867,10 @@ BarWidget {
             return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
         });
 
-        const limitedApps = apps.slice(0, root.maxProcesses);
+        const limitedApps = apps.slice(0, root.processStoreLimit);
 
         root.processMemory = limitedApps;
-        root.processMemoryPids = perPid.slice(0, root.maxProcesses);
+        root.processMemoryPids = perPid.slice(0, root.processStoreLimit);
         root.processMemoryApps = limitedApps.map(function (entry) {
             const pids = entry.pids.slice();
 
@@ -2996,7 +4050,7 @@ BarWidget {
             return (right.read + right.write) - (left.read + left.write);
         });
 
-        root.diskProcesses = entries.slice(0, root.maxProcesses);
+        root.diskProcesses = entries.slice(0, root.processStoreLimit);
 
         const appEntries = Object.keys(byName).map(function (key) {
             const entry = byName[key];
@@ -3025,7 +4079,7 @@ BarWidget {
             return left.name < right.name ? -1 : (left.name > right.name ? 1 : 0);
         });
 
-        root.diskApps = appEntries.slice(0, root.maxProcesses);
+        root.diskApps = appEntries.slice(0, root.processStoreLimit);
     }
 
     function startCpuSnapshot() {
@@ -3037,6 +4091,7 @@ BarWidget {
     function applyProcSnapshot(content) {
         const wanted = root.hoveredSegment === "cpu"
             || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))
+            || root.desktopExposure.cpu === true
             || root.desktopLoadTopCpu
             || root.desktopLoadOtherTasks;
 
@@ -3251,7 +4306,7 @@ BarWidget {
         });
 
         root.applyUserTotals(byUid, false);
-        const limitedApps = entries.slice(0, root.maxProcesses).map(function (entry) {
+        const limitedApps = entries.slice(0, root.processStoreLimit).map(function (entry) {
             const pids = sortedPids(entry.pids);
 
             return {
@@ -3270,7 +4325,7 @@ BarWidget {
         perPid.sort(function (left, right) {
             return right.value - left.value;
         });
-        root.processCpuPids = perPid.slice(0, root.maxProcesses);
+        root.processCpuPids = perPid.slice(0, root.processStoreLimit);
     }
 
     // Braille graph of the CPU history: one glyph is two samples wide and four
@@ -3395,23 +4450,28 @@ BarWidget {
     function refreshProcesses() {
         // Independent checks: the LOAD bubble can want both top lists at once,
         // and the old else-if chain let the CPU snapshot hide the RAM one.
-        if (root.hoveredSegment === "cpu" || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))) {
+        if (root.hoveredSegment === "cpu"
+            || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadOtherTasks))
+            || root.desktopExposure.cpu === true) {
             root.startCpuSnapshot();
         }
 
-        if (root.hoveredSegment === "memory" || (root.hoveredSegment === "load" && root.loadTopRam)) {
+        if (root.hoveredSegment === "memory"
+            || (root.hoveredSegment === "load" && root.loadTopRam)
+            || root.desktopExposure.memory === true) {
             if (!memoryTopProcess.running) {
                 memoryTopProcess.running = true;
             }
         }
 
-        if (root.hoveredSegment === "disk" && root.showExtended) {
+        if ((root.hoveredSegment === "disk" && root.showExtended)
+            || (root.desktopExposure.disk === true && root.desktopExtendedFor("disk"))) {
             root.startDiskIo();
         }
     }
 
     function applyTooltipHit(hit) {
-        if (!hit || root.hoveredSegment === hit.key) {
+        if (!hit || !root.tooltipEnabledFor(hit.key) || root.hoveredSegment === hit.key) {
             return;
         }
 
@@ -3431,16 +4491,37 @@ BarWidget {
             // rows from the fresh sample instead of showing the old average.
             root.cpuSnapshot = null;
             root.cpuSnapshotTime = 0;
-            root.processCpuPids = [];
-            root.processCpuApps = [];
+
+            // A bar hover must not blank the shared CPU rows a desktop bubble
+            // is showing; it keeps its own tick and refreshes from the new
+            // sample once the baseline is ready.
+            const desktopCpuUsesRows = root.desktopExposure.cpu === true
+                || (root.desktopExposure.load === true && root.desktopLoadTopCpu);
+
+            if (!desktopCpuUsesRows) {
+                root.processCpuPids = [];
+                root.processCpuApps = [];
+            }
         } else if (hit.key === "memory") {
-            root.processMemory = [];
-            root.processMemoryPids = [];
-            root.processMemoryApps = [];
+            // Same for the RAM rows: clearing them on hover collapsed the
+            // desktop RAM bubble's process table and summary until the next
+            // sample landed.
+            const desktopMemoryUsesRows = root.desktopExposure.memory === true
+                || (root.desktopExposure.load === true && root.desktopLoadTopRam);
+
+            if (!desktopMemoryUsesRows) {
+                root.processMemory = [];
+                root.processMemoryPids = [];
+                root.processMemoryApps = [];
+            }
         } else if (hit.key === "disk" && root.showExtended) {
-            root.diskProcesses = [];
-            root.diskApps = [];
-            root.diskIoSnapshot = null;
+            const desktopDiskUsesRows = root.desktopExposure.disk === true && root.desktopExtendedFor("disk");
+
+            if (!desktopDiskUsesRows) {
+                root.diskProcesses = [];
+                root.diskApps = [];
+                root.diskIoSnapshot = null;
+            }
         }
 
         root.refreshProcesses();
@@ -3465,7 +4546,7 @@ BarWidget {
     }
 
     function updateTooltip() {
-        if (root.opened) {
+        if (root.opened || !root.showTooltips) {
             root.hideSegmentTooltip();
             return;
         }
@@ -3477,7 +4558,7 @@ BarWidget {
 
         const hit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY);
 
-        if (!hit) {
+        if (!hit || !root.tooltipEnabledFor(hit.key)) {
             root.hideSegmentTooltip();
             return;
         }
@@ -3546,6 +4627,16 @@ BarWidget {
         root.hoveredSegment = "";
     }
 
+    // A click that acts on the bar closes the bubble at once, pinned or not:
+    // clearTooltip alone keeps a pinned bubble mapped while its segment is
+    // still visible, and the pointer is still over the bar after the click.
+    function dismissTooltip() {
+        root.tooltipPinned = false;
+        root.tooltipGrabReleased = false;
+        root.resetTooltipPause();
+        root.clearTooltip();
+    }
+
     function recenterTooltip() {
         if (!root.hoveredSegment) {
             return;
@@ -3602,7 +4693,9 @@ BarWidget {
         entry.dataModules = root.copyMap(root.dataModules);
         entry.desktopCorner = String(setting("desktopCorner", "top-right"));
         entry.desktopDirection = root.desktopDirection;
+        entry.desktopGap = root.desktopGap;
         entry.desktopGraphScale = root.desktopGraphScale;
+        entry.desktopInset = root.desktopInset;
         entry.desktopMaskAddresses = root.desktopMaskAddresses;
         entry.desktopOrder = root.desktopOrder.slice();
         entry.desktopScreen = root.desktopScreenSetting;
@@ -3611,6 +4704,7 @@ BarWidget {
         entry.desktopTitleLogo = root.desktopTitleLogo;
         entry.desktopTitleText = root.desktopTitleText;
         entry.desktopWidgets = root.copyMap(root.desktopWidgets);
+        entry.desktopWidgetsVisible = root.desktopWidgetsVisible;
         entry.desktopWorkspaces = root.desktopWorkspaceValues.slice();
         entry.externalPing = root.externalPing;
         entry.maskAddresses = root.maskAddresses;
@@ -3622,6 +4716,8 @@ BarWidget {
         delete entry.showBattery;
         entry.showAlerts = root.showAlerts;
         entry.showSettings = root.showSettings;
+        entry.showTooltips = root.showTooltips;
+        entry.tooltipModules = root.copyMap(root.tooltipModules);
         entry.alertAge = root.alertAge;
         entry.alertDisk = root.alertDisk;
         entry.alertMemory = root.alertMemory;
@@ -3648,10 +4744,15 @@ BarWidget {
         entry.showTemp = root.showTemp;
         entry.showLoad = root.showLoad;
         entry.showDisk = root.showDisk;
-        entry.showColors = root.showColors;
-        entry.showBoxes = root.showBoxes;
-        entry.settingsNoBox = root.settingsNoBox;
-        entry.alertsNoBox = root.alertsNoBox;
+        entry.diskDisplay = root.diskDisplay;
+        entry.loadDisplay = root.loadDisplay;
+        entry.showColors = root.adaptiveColors;
+        entry.showColorsDelay = root.showColorsDelay;
+        entry.barTextModules = root.copyMap(root.barTextModules);
+        entry.barIconModules = root.copyMap(root.barIconModules);
+        entry.barValueModules = root.copyMap(root.barValueModules);
+        entry.barBoxModules = root.copyMap(root.barBoxModules);
+        entry.barConditionalModules = root.copyConditionalMap();
         entry.iconGap = root.iconGap;
         entry.spacing = root.moduleSpacing;
         entry.refreshInterval = root.refreshInterval;
@@ -3660,6 +4761,7 @@ BarWidget {
         // Older configs still carry the removed Processes interval.
         delete entry.processInterval;
         entry.maxProcesses = root.maxProcesses;
+        entry.desktopMaxProcesses = root.desktopMaxProcesses;
         entry.sensorCount = root.sensorCount;
         entry.recordingEnabled = root.recordingEnabled;
         entry.recordingDays = root.recordingDays;
@@ -3672,9 +4774,24 @@ BarWidget {
         entry.percentGreen = root.percentGreen;
         entry.percentOrange = root.percentOrange;
         entry.percentRed = root.percentRed;
+        entry.cpuGreen = root.cpuGreen;
+        entry.cpuOrange = root.cpuOrange;
+        entry.cpuRed = root.cpuRed;
+        entry.memoryGreen = root.memoryGreen;
+        entry.memoryOrange = root.memoryOrange;
+        entry.memoryRed = root.memoryRed;
+        entry.swapGreen = root.swapGreen;
+        entry.swapOrange = root.swapOrange;
+        entry.swapRed = root.swapRed;
+        entry.gpuGreen = root.gpuGreen;
+        entry.gpuOrange = root.gpuOrange;
+        entry.gpuRed = root.gpuRed;
         entry.diskGreen = root.diskGreen;
         entry.diskOrange = root.diskOrange;
         entry.diskRed = root.diskRed;
+        entry.diskIoGreen = root.diskIoGreen;
+        entry.diskIoOrange = root.diskIoOrange;
+        entry.diskIoRed = root.diskIoRed;
         entry.loadGreen = root.loadGreen;
         entry.loadOrange = root.loadOrange;
         entry.loadRed = root.loadRed;
@@ -3684,6 +4801,9 @@ BarWidget {
         entry.batteryGreen = root.batteryGreen;
         entry.batteryOrange = root.batteryOrange;
         entry.batteryRed = root.batteryRed;
+        entry.thresholdGreenEnabled = root.thresholdGreenEnabled;
+        entry.thresholdOrangeEnabled = root.thresholdOrangeEnabled;
+        entry.thresholdRedEnabled = root.thresholdRedEnabled;
         entry.showGraphs = root.showGraphs;
         entry.graphScale = root.graphScale;
         entry.graphRows = root.graphRows;
@@ -3706,6 +4826,7 @@ BarWidget {
         entry.loadOtherSwap = root.loadOtherSwap;
         entry.loadOtherNet = root.loadOtherNet;
         entry.loadOtherTasks = root.loadOtherTasks;
+        entry.loadOtherSystemd = root.loadOtherSystemd;
         entry.loadStats = root.loadStats;
         entry.desktopLoadStats = root.desktopLoadStats;
         entry.loadStatsDisplay = root.loadStatsDisplay;
@@ -3719,6 +4840,7 @@ BarWidget {
         entry.desktopLoadOtherSwap = root.desktopLoadOtherSwap;
         entry.desktopLoadOtherNet = root.desktopLoadOtherNet;
         entry.desktopLoadOtherTasks = root.desktopLoadOtherTasks;
+        entry.desktopLoadOtherSystemd = root.desktopLoadOtherSystemd;
         entry.desktopLoadTopCpu = root.desktopLoadTopCpu;
         entry.desktopLoadTopRam = root.desktopLoadTopRam;
         entry.desktopGraphRows = root.desktopGraphRows;
@@ -3734,6 +4856,11 @@ BarWidget {
         entry.desktopThemeRoles = root.copyMap(root.desktopThemeRoles);
         entry.hiddenSensors = root.hiddenSensors.slice();
         entry.sensorNames = root.copyMap(root.sensorNames);
+        // The per-surface rate scales and sectionRuleStyle above already carry
+        // the values of these legacy shared keys; never re-export them.
+        delete entry.rateScale;
+        delete entry.desktopRateScale;
+        delete entry.sectionRules;
 
         return entry;
     }
@@ -3762,14 +4889,13 @@ BarWidget {
         }
     }
 
-    // Section separators are one choice, shared by the bar tooltip and the
-    // desktop bubbles: keep the legacy boolean in sync so an old
-    // sectionRules=false cannot override a newly chosen style.
     // Reset every plugin setting to its built-in default: the shell entry keeps
     // only its id, so all bindings fall back and any stored/legacy key goes.
     function resetAllSettings() {
         const entry = { id: root.moduleName };
 
+        root.clearBarConditionalPending();
+        root.clearBarAdaptivePending();
         root.settings = entry;
 
         if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
@@ -3781,7 +4907,6 @@ BarWidget {
         const entry = root.settingsEntry();
 
         entry.sectionRuleStyle = value;
-        entry.sectionRules = value !== "none";
         root.settings = entry;
 
         if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
@@ -3894,6 +5019,29 @@ BarWidget {
 
         if (preset === "alerts") {
             Quickshell.execDetached(["omarchy-launch-or-focus-tui", "--app-id=org.omarchy.yassm-alerts", "bash", root.alertsViewScriptPath, String(root.alertAge)]);
+            return;
+        }
+
+        if (preset === "desktopWidgets") {
+            if (root.desktopModules.length === 0) {
+                return;
+            }
+
+            // Showing the widgets closes the bar bubble that was in the way.
+            root.dismissTooltip();
+
+            // Always show, never hide on a second click. Restricted to chosen
+            // workspaces: bring the target monitor to its first allowed slot
+            // when the current workspace cannot show the stacks; a filter
+            // covering every workspace leaves the current workspace alone.
+            if (!root.desktopWidgetsVisible) {
+                root.updateSetting("desktopWidgetsVisible", true);
+            }
+
+            if (root.desktopFocusSlot > 0 && !root.desktopShownHere) {
+                root.focusDesktopWorkspace(root.desktopFocusSlot);
+            }
+
             return;
         }
 
@@ -4354,23 +5502,43 @@ BarWidget {
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
         metrics.setCpuFreqUser(root, wants("cpu", root.hoveredSegment === "cpu"));
-        // Per-process I/O stays tooltip-only: the desktop widget shows the
-        // module content without the process tables.
-        metrics.setDiskIoUser(root, root.extendedFor("disk") && root.collects("disk") && root.hoveredSegment === "disk");
+        metrics.setDiskIoUser(root, wants("disk", root.hoveredSegment === "disk"));
         metrics.setNetworkMountUser(root, root.collects("disk") && (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
-        metrics.setSwapDetailUser(root, wants("swap", root.hoveredSegment === "swap"));
+        // Swap details feed both the Swap bubble and the SWAP in RAM section
+        // (including the zram/zswap badges in the default view), so sample
+        // them whenever any Swap or swapInRam surface is visible.
+        const swapReads = root.collects("swap") && (root.hoveredSegment === "swap"
+            || (root.hoveredSegment === "memory" && root.swapInRam)
+            || desktop("swap")
+            || (desktop("memory") && root.desktopSwapInRam));
+        metrics.setSwapDetailUser(root, swapReads);
         // The SSID, the frequency and the latency are default rows now: the
         // radio and the ping sample while the bar's NET tooltip is hovered
         // (extended or not) and while a NET bubble lives on a desktop stack.
         // `wants()` alone would keep them off in the default view.
         const netReads = root.collects("net") && (root.hoveredSegment.indexOf("net") === 0 || desktop("net"));
 
+        metrics.setNetSessionUser(root, netReads);
         metrics.setNetworkProcUser(root, root.collects("net") && root.extendedFor("net") && (root.hoveredSegment.indexOf("net") === 0 || desktop("net")));
         metrics.setWifiDetailUser(root, netReads);
         metrics.setPingUser(root, root.hasPing && netReads);
         // The external probe has its own opt-in and only runs for a widget
         // that enabled it: the local gateway row stays the default.
         metrics.setExternalPingUser(root, root.externalPing && root.hasPing && netReads);
+        // Backlights appear only in extended POWER data: a hovered POWER
+        // tooltip or an exposed desktop POWER bubble with extended data.
+        metrics.setBrightnessUser(root, wants("power", root.hoveredSegment === "power"));
+        // Systemd unit counts are a LOAD Other-metrics row: sample them only
+        // while a LOAD bubble with the option enabled is open or exposed.
+        const systemdLoad = root.collects("load") && ((root.hoveredSegment === "load" && root.loadOtherSystemd)
+            || (desktop("load") && root.desktopLoadOtherSystemd));
+        metrics.setSystemdStatsUser(root, systemdLoad);
+        // Dependency checks feed the Settings banner, missing-tool alerts and
+        // the Alerts bubble; defer the script until one of them is needed.
+        if (root.collects("alerts") || root.showAlerts
+            || ((root.desktopModules || []).indexOf("alerts") >= 0 && desktop("alerts"))) {
+            Yassm.SystemMetrics.ensureDeps();
+        }
     }
 
     function releaseMetricsSubscriptions() {
@@ -4401,6 +5569,9 @@ BarWidget {
         metrics.setWifiDetailUser(root, false);
         metrics.setPingUser(root, false);
         metrics.setExternalPingUser(root, false);
+        metrics.setBrightnessUser(root, false);
+        metrics.setNetSessionUser(root, false);
+        metrics.setSystemdStatsUser(root, false);
     }
 
     readonly property bool opened: settingsLoader.item !== null && settingsLoader.item.visible === true
@@ -4430,6 +5601,7 @@ BarWidget {
         root.tooltipPinned = false;
         root.resetTooltipPause();
         root.clearTooltip();
+        Yassm.SystemMetrics.ensureDeps();
         settingsLoader.active = true;
 
         const panel = settingsLoader.item;
@@ -4648,6 +5820,28 @@ BarWidget {
         }
     }
 
+    // Sustained adaptive colours: one shared second timer wakes the waiting
+    // colour states and refreshes the segments when their delay expires.
+    Timer {
+        id: barAdaptiveDelayTimer
+        interval: 1000
+        repeat: true
+        running: root.barAdaptiveDelayActive
+
+        onTriggered: root.tickBarAdaptiveDelays()
+    }
+
+    // Sustained conditional display: one shared second timer wakes every
+    // waiting rule and refreshes the bar segments when a delay expires.
+    Timer {
+        id: barConditionalDelayTimer
+        interval: 1000
+        repeat: true
+        running: root.barConditionalDelayActive
+
+        onTriggered: root.tickBarConditionalDelays()
+    }
+
     // First CPU sample only gives a baseline; take a second one quickly so the
     // tooltip does not stay empty for the whole slow interval.
     Timer {
@@ -4676,6 +5870,9 @@ BarWidget {
             || root.hoveredSegment === "memory"
             || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadTopRam || root.loadOtherTasks))
             || (root.hoveredSegment === "disk" && root.showExtended)
+            || root.desktopExposure.cpu === true
+            || root.desktopExposure.memory === true
+            || (root.desktopExposure.disk === true && root.desktopExtendedFor("disk"))
 
         onTriggered: root.refreshProcesses()
     }
@@ -4772,6 +5969,13 @@ BarWidget {
         target: Yassm.SystemMetrics
         property: "historySeconds"
         value: root.historyWindow * 60
+        restoreMode: Binding.RestoreNone
+    }
+
+    Binding {
+        target: Yassm.SystemMetrics
+        property: "processLimit"
+        value: root.processStoreLimit
         restoreMode: Binding.RestoreNone
     }
 
@@ -4921,21 +6125,29 @@ BarWidget {
                     required property string modelData
 
                     readonly property string metricKey: modelData
+                    readonly property string styleModule: root.segmentModuleKey(metricKey)
+                    readonly property string labelText: root.segmentLabel(metricKey).toUpperCase()
+                    readonly property string valueText: root.segmentValue(metricKey)
+                    readonly property bool iconShown: root.barIconFor(styleModule) && root.segmentIcon(metricKey) !== ""
+                    readonly property bool labelShown: root.barTextFor(styleModule) && labelText !== "" && !root.barVertical
+                    readonly property bool valueShown: root.barValueFor(styleModule) && valueText !== "" && !root.barVertical
                     readonly property bool boxed: root.segmentBoxVisible(metricKey)
                     // Keep the boxed vertical padding when only the frame is
                     // hidden so the glyph stays on the same baseline, but drop
                     // the horizontal box padding: without a box it only adds
                     // empty space between the glyph and its neighbours.
-                    readonly property int paddingX: (metricKey === "settings" || metricKey === "alerts") && !boxed ? 0 : (metricKey === "alerts" || metricKey === "settings" ? (root.showBoxes ? Style.space(8) : Style.space(4)) : (root.showBoxes ? Style.space(4) : 0))
-                    readonly property int paddingY: root.showBoxes ? Style.space(2) : 0
+                    readonly property int paddingX: boxed ? ((metricKey === "alerts" || metricKey === "settings") ? Style.space(8) : Style.space(4)) : 0
+                    // Keep the boxed baseline padding even without the frame so
+                    // hiding Box never lifts the glyph/value above its neighbours.
+                    readonly property int paddingY: Style.space(2)
 
                     visible: root.segmentVisible(metricKey)
                     implicitWidth: segmentContent.implicitWidth + paddingX * 2
                     implicitHeight: segmentContent.implicitHeight + paddingY * 2
                     radius: boxed ? Style.space(root.boxRadius) : 0
                     color: boxed ? root.barRoleColor("box") : "transparent"
-                    border.width: boxed ? root.boxBorder : 0
-                    border.color: boxed ? Qt.rgba(button.foreground.r, button.foreground.g, button.foreground.b, 0.20 * Yassm.Roles.opacity("border")) : "transparent"
+                    border.width: boxed ? root.boxBorderWidth : 0
+                    border.color: boxed ? root.barBorderColor(metricKey) : "transparent"
 
                     Row {
                         id: segmentContent
@@ -4950,16 +6162,37 @@ BarWidget {
                             font.family: button.fontFamily
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
+                            visible: segmentBox.iconShown
+                        }
+
+                        Item {
+                            // Half a cell separates the icon from its module
+                            // label (2 px floor); the icon/value gap never
+                            // moves it.
+                            width: segmentBox.labelShown
+                                ? Math.max(2, Math.round(cellMetrics.advanceWidth * 0.5))
+                                : Math.max(2, root.iconGap * cellMetrics.advanceWidth)
+                            height: 1
+                            visible: segmentBox.iconShown && (segmentBox.labelShown || segmentBox.valueShown)
+                        }
+
+                        Text {
+                            text: segmentBox.labelText
+                            color: root.segmentTextColor(segmentBox.metricKey)
+                            font.family: button.fontFamily
+                            font.pixelSize: button.fontSize
+                            renderType: Text.NativeRendering
+                            visible: segmentBox.labelShown
                         }
 
                         Item {
                             width: Math.max(2, root.iconGap * cellMetrics.advanceWidth)
                             height: 1
-                            visible: !root.barVertical && root.segmentValue(segmentBox.metricKey) !== ""
+                            visible: segmentBox.labelShown && segmentBox.valueShown
                         }
 
                         Text {
-                            text: root.segmentValue(segmentBox.metricKey)
+                            text: segmentBox.valueText
                             color: root.segmentColor(segmentBox.metricKey)
                             // No usable GPU source: keep the "--%" readable
                             // but dimmed so it reads as unavailable.
@@ -4967,7 +6200,7 @@ BarWidget {
                             font.family: button.fontFamily
                             font.pixelSize: button.fontSize
                             renderType: Text.NativeRendering
-                            visible: !root.barVertical && root.segmentValue(segmentBox.metricKey) !== ""
+                            visible: segmentBox.valueShown
                         }
                     }
                 }
@@ -4978,7 +6211,9 @@ BarWidget {
             id: emptyLabel
 
             anchors.centerIn: parent
-            visible: root.segmentCache.length === 0
+            visible: !root.segmentOrder.some(function (key) {
+                return root.segmentVisible(key);
+            })
             text: Yassm.I18n.t("bar.empty")
             color: button.foreground
             font.family: button.fontFamily
@@ -5021,10 +6256,11 @@ BarWidget {
         // expression here left it mapped as a tiny bubble holding only the pin.
         // The explicit comparisons keep this a bool from the first evaluation.
         visible: {
-            // The PID modal is an overlay, but a Wayland popup can still be
-            // stacked above it: hide the tooltip while the dialog is open so
-            // no part of the KILL/TERM card can ever be masked.
-            if (root.pidDialogOpen) {
+            if (!root.showTooltips) {
+                return false;
+            }
+
+            if (root.hoveredSegment !== "" && !root.tooltipEnabledFor(root.hoveredSegment)) {
                 return false;
             }
 
@@ -5041,6 +6277,12 @@ BarWidget {
         color: "transparent"
         implicitWidth: tooltipBubble.implicitWidth
         implicitHeight: tooltipBubble.implicitHeight
+        // Keep the popup surface mapped while the PID modal is open: hiding
+        // it destroys the backing Wayland window, which invalidates the
+        // focus grab and leaves the returned tooltip non-interactive. The
+        // empty mask and hidden bubble make it click-through and invisible.
+        mask: Region { item: root.pidDialogOpen ? null : tooltipBubble }
+        onVisibleChanged: root.syncTooltipFocusGrab()
         anchor {
             id: widgetTooltipAnchor
 
@@ -5093,6 +6335,8 @@ BarWidget {
             // the right border (visible on the NET tooltip).
             implicitWidth: Math.ceil(tooltipColumn.implicitWidth + Style.space(20)) + 2
             implicitHeight: Math.ceil(tooltipColumn.implicitHeight + Style.space(14)) + 2
+            opacity: root.pidDialogOpen ? 0 : 1
+            enabled: !root.pidDialogOpen
             color: Yassm.Roles.color("surface", "tooltip")
             borderSpec: {
                 const spec = Border.surfaceSpec("tooltip", "border", Commons.Color.tooltip.border, 1);
@@ -5124,8 +6368,13 @@ BarWidget {
                 MouseArea {
                     anchors.fill: parent
                     anchors.margins: -Style.space(6)
+                    acceptedButtons: Qt.LeftButton
+                    preventStealing: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.toggleTooltipPause()
+                    // Fire on press: the live tooltip can resize between
+                    // press and release, moving this icon away from the
+                    // pointer and swallowing a clicked() signal.
+                    onPressed: root.toggleTooltipPause()
                 }
             }
 
@@ -5149,8 +6398,12 @@ BarWidget {
                 MouseArea {
                     anchors.fill: parent
                     anchors.margins: -Style.space(6)
+                    acceptedButtons: Qt.LeftButton
+                    preventStealing: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.togglePin()
+                    // Fire on press: a live update can resize the bubble
+                    // between press and release and move the pin icon.
+                    onPressed: root.togglePin()
                 }
             }
 
@@ -5180,6 +6433,41 @@ BarWidget {
                     root.openWanLink(link);
                 }
             }
+        }
+    }
+
+    // A pinned tooltip is interactive: HyprlandFocusGrab whitelists the popup
+    // and the bar so its pause/pin/PID controls receive pointer input while
+    // the pointer leaves the bar. Drive active explicitly because Hyprland
+    // clears the grab internally on teardown, which breaks a QML binding.
+    function syncTooltipFocusGrab() {
+        if (!tooltipFocusGrab) {
+            return;
+        }
+
+        const want = root.tooltipPinned && widgetTooltip.visible
+            && !root.pidDialogOpen && !root.tooltipGrabReleased;
+
+        if (tooltipFocusGrab.active !== want) {
+            tooltipFocusGrab.active = want;
+        }
+    }
+
+    HyprlandFocusGrab {
+        id: tooltipFocusGrab
+
+        active: false
+        windows: root.QsWindow.window ? [widgetTooltip, root.QsWindow.window] : [widgetTooltip]
+
+        onCleared: {
+            if (!root.tooltipPinned || root.pidDialogOpen) {
+                return;
+            }
+
+            // Clicking another window releases Hyprland's input grab so the click and
+            // keyboard go there; the pinned tooltip stays mapped and visible. Leave
+            // the grab released until the user pins again.
+            root.tooltipGrabReleased = true;
         }
     }
 
@@ -5251,7 +6539,7 @@ BarWidget {
         id: historyLoad
 
         command: ["timeout", "5", "bash", root.historyLoadScriptPath, root.primaryBar ? root.stateDir + "/history.json" : ""]
-        running: root.primaryBar
+        running: root.primaryBar && root.hasHistoryScope
 
         stdout: StdioCollector {
             id: historyLoadOutput
@@ -5541,7 +6829,7 @@ BarWidget {
 
     Timer {
         interval: 15000
-        running: root.primaryBar
+        running: root.primaryBar && root.hasHistoryScope
         repeat: true
 
         onTriggered: {
@@ -5723,6 +7011,8 @@ BarWidget {
         root.syncMetricsSubscriptions();
     }
     onRecordingModulesChanged: root.syncMetricsSubscriptions()
+    onTooltipPinnedChanged: root.syncTooltipFocusGrab()
+    onPidDialogOpenChanged: root.syncTooltipFocusGrab()
     onShowGpuChanged: root.syncMetricsSubscriptions()
     onShowCpuChanged: root.syncMetricsSubscriptions()
     onShowMemoryChanged: root.syncMetricsSubscriptions()
@@ -5750,6 +7040,7 @@ BarWidget {
     onBarScreenNameChanged: root.syncDesktopStacks()
     onDesktopScreenTargetChanged: root.syncDesktopStacks()
     onDesktopActiveChanged: root.syncDesktopStacks()
+    onDesktopWidgetsVisibleChanged: root.syncDesktopStacks()
     onDesktopExtendedChanged: {
         root.syncMetricsSubscriptions();
 

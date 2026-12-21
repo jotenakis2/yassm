@@ -40,8 +40,8 @@ YASSM 2.0.
 - **Finitions réglages et thème.** Les couleurs adaptatives de la barre sont
   désactivées par défaut à l'installation et après réinitialisation ;
   **Échelle réseau** et **Échelle disque** sont des réglages log/linéaire
-  séparés ; **Pas de cadre pour le widget Alertes** rejoint l'option des
-  réglages ; **Réinitialiser tous les réglages** est à côté d'exporter/importer ;
+  séparés ; les bascules par widget **Texte**, **Icône** et **Cadre** rejoignent
+  les lignes de modules de la barre ; **Réinitialiser tous les réglages** est à côté d'exporter/importer ;
   le rôle Graphe braille pointe par défaut sur **Accent** ; confirmations et
   sélecteur de fichier sont intégrés au panneau avec le thème au lieu de zenity ;
   le survol du glyphe Réglages affiche Enregistrement ON/OFF.
@@ -126,13 +126,13 @@ s'ouvrent sur le côté de la barre.
 | Swap | utilisée % (masqué sans swap) |
 | Charge | file d'attente, en % normalisé par CPU (peut dépasser 100) |
 | GPU | utilisation % ; `--%` seulement si aucun compteur n'existe ; mémoire dans l'infobulle ; puissance et pilote (étendu) |
-| Disque | utilisation de la racine % |
-| Réseau | débits ↓ et ↑, ou icône barrée hors ligne |
+| Disque | utilisation de la racine %, ou le débit d'E/S le plus actif en `/s` (Widgets de barre → Disque → Valeur) |
+| Réseau | débits ↓ et ↑ en `/s`, ou icône barrée hors ligne |
 | Capteurs | capteur le plus chaud en °C |
 | Puissance | le niveau de batterie avec son icône d'état ; la consommation machine quand il n'y a pas de batterie |
 | Uptime | minutes sous une heure, puis `hMM` |
 | Paquets | tous les paquets que porte la machine : pacman, flatpak, mise et les plugins Omarchy locaux |
-| Alertes | icône seule, quand une alerte est active |
+| Alertes | icône et nombre d'alertes actives, quand une alerte est active |
 
 Chaque affichage (widgets de barre, widgets de bureau) choisit ses modules et
 son ordre ; la section Données choisit les sources échantillonnées.
@@ -230,9 +230,9 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 - Les piles laissent la place réservée par la barre : une pile en haut à
   droite commence sous une barre haute, et une barre verticale la décale sur
   le côté.
-- Chaque widget affiche le contenu de l'infobulle du module, sans les tables de
-  processus, et répète la valeur courante à droite de son titre (`21 %`,
-  `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le module soit
+- Chaque widget affiche le contenu de l'infobulle du module, y compris les
+  tables de processus CPU/RAM/DISK et les lignes étendues NET/GPU, et répète
+  la valeur courante à droite de son titre (`21 %`, `7,3 Gio`, `61 °C`). Elle suit l'échantillon collecté, que le module soit
   affiché ou non dans la barre.
 - Pour le réseau et le disque, le titre affiche un débit orienté : le réseau
   la direction la plus active des deux (`↓ 32M/s`, `↑ 4,1M/s`), le disque le
@@ -254,7 +254,9 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
 
 Le bouton d'épinglage (clic du milieu par défaut, réglable dans **Clics**)
 épingle l'infobulle d'un module — l'épingle en haut à droite du widget
-indique l'état, une seconde pression la libère. Sur une infobulle épinglée,
+indique l'état, une seconde pression la libère. Cliquer dans une autre
+fenêtre (par exemple un terminal) libère la saisie pour que cette fenêtre
+reçoive le clic et le clavier, sans fermer ni désépingler l'infobulle. Sur une infobulle épinglée,
 un bouton pause au milieu de la ligne de titre fige son affichage ; le même
 bouton reprend le direct. Quand l'infobulle est figée, cliquer sur un PID
 d'une table de processus ouvre une boîte de confirmation qui affiche le PID
@@ -344,11 +346,11 @@ pour les piles de bureau par défaut.
   **passerelle locale** (à l'ouverture puis à chaque intervalle lent, dans
   l'infobulle de barre comme sur un widget de bureau ; aucun hôte externe).
   **Segment NET unique** (Réglages → Widgets de barre) replie les deux
-  lectures de la barre en une seule : l'icône suit la direction la plus active
-  et la valeur est son débit.
-  Une sonde séparée, **Sonde de latence externe (omarchy.org)** dans Réglages →
+  lectures de la barre en une seule : l'icône indique le Wi-Fi ou l'Ethernet
+  et la valeur porte la flèche et le débit de la direction la plus active.
+  Une sonde séparée, **Sonde de latence externe (ping.omacom.io)** dans Réglages →
   Données, désactivée par défaut, remplace cette ligne par un ping vers
-  `omarchy.org` ;
+  `ping.omacom.io` ;
   les cumuls
   suivent l'unité — dizaine en MiB, entier en GiB, une décimale sous dix ; la ligne est
   justifiée — `passerelle` à gauche, la valeur à droite). Sur la vue par
@@ -455,13 +457,14 @@ pour les piles de bureau par défaut.
   alignées à droite ;
 - **GPU** : un graphe braille des cinq dernières minutes, utilisation (via
   `gpu_busy_percent`, ou calculée depuis le compteur AGX sur Apple Silicon),
-  puissance (étendu ; quand le GPU l'expose), et détail de la mémoire GPU
-  quand le noyau expose `gpu_memory`. Dans l'infobulle de barre, la section
-  consommation (utilisation et puissance, étendu) et la section mémoire
-  (objets et pilote) tiennent chacune sur une ligne, calées sur la largeur du
-  graphe. Sur le widget de bureau, la section utilisation est masquée quand les
-  données étendues sont coupées, puisque le titre l'affiche déjà, et objets et
-  pilote partagent une seule ligne. Avec plusieurs GPU, chaque carte reçoit
+  puissance et température (étendu ; sur Apple Silicon depuis `agx_stats`
+  `temperature_raw` / `temperature_scale`), et détail de la mémoire GPU
+  quand le noyau expose `gpu_memory`. L'utilisation est déjà portée par le
+  graphe braille et la valeur de barre/titre ; la section unique `données` sous
+  le graphe affiche les autres mesures GPU (puissance, température, VRAM,
+  VRAM UMA et VRAM UMA max) dans un tableau à deux colonnes. La mémoire unifiée
+  est la somme de `user_resident` et `kernel_resident`, avec `limit` comme
+  maximum. Avec plusieurs GPU, chaque carte reçoit
   son nom (depuis `pci.ids`) et ses lignes utilisation, température, puissance
   et VRAM, tandis que la barre, le graphe et les alertes gardent la carte à la
   plus grande VRAM. Les données étendues ajoutent un tableau **proc** par carte
@@ -600,7 +603,7 @@ linéaire, où la hauteur se lit comme la valeur.
 
 *Chaque type d'une infobulle prend un jeton de thème et une opacité dans
 Réglages → THÈME. La surface bureau a les mêmes rôles ; la surface barre y
-ajoute ses icônes et ses boîtes.*
+ajoute ses icônes, son texte, ses chiffres, ses boîtes et sa bordure.*
 
 Les chiffres portent l'accent du thème quand **Chiffres en accent** est coché
 pour la surface — un interrupteur dans THÈME → Thème des infobulles de barre,
@@ -608,36 +611,47 @@ un dans THÈME → Thème des widgets de bureau — et une ligne atténuée ou e
 garde son retrait. Le rôle **Graphe braille** pointe par défaut sur le jeton
 **Accent** (opacité 100) ; modifiez-le dans THÈME pour recolorer les graphes
 braille. Le même interrupteur couvre les valeurs de la barre ; là,
-**Couleurs adaptatives** est désactivée par défaut (y compris à l'installation
-et après Réinitialiser tous les réglages) et garde la main tant qu'elle est
-cochée : les seuils l'emportent (vert/orange/rouge), et le compte de paquets
-garde son rouge tant qu'une mise à jour attend. Les seuils
-s'appliquent à la valeur arrondie affichée :
+**Couleurs adaptatives** est une liste déroulante qui vaut **Désactivé** par
+défaut (y compris à l'installation et après Réinitialiser tous les réglages).
+Elle choisit quelles parties d'un widget de barre suivent les seuils et les
+états : **Valeur** (les chiffres), **Icône** (les glyphes), **Texte** (les
+libellés), **Bordure** (les cadres des widgets) ou **Tout** (les quatre
+ensemble). Un **Délai** en secondes peut exiger que le seuil ou l'état tienne
+avant que la couleur adaptative change (`0` change immédiatement). Les seuils
+s'appliquent à la valeur arrondie affichée (Vert est décoché par défaut,
+cochez-le pour activer les plages vertes) :
 
 | Module | Normale | Verte | Orange | Rouge |
 | --- | --- | --- | --- | --- |
-| CPU, RAM, swap, GPU | < 10 % | 10–32 % | 33–65 % | ≥ 66 % |
-| Disque | < 20 % | 20–32 % | 33–89 % | ≥ 90 % |
-| Charge | < 10 % | 10–49 % | 50–89 % | ≥ 90 % |
-| Réseau | < 10 KiB/s | 10–499 KiB/s | 500–999 KiB/s | ≥ 1000 KiB/s |
-| Puissance (batterie) | ≥ 50 % | 20–49 % | 11–19 % | ≤ 10 % |
-| Capteurs | < 40 °C | 40–49 °C | 50–59 °C | ≥ 60 °C |
+| CPU, RAM, swap, GPU | < 10 % | 10–49 % | 50–74 % | ≥ 75 % |
+| Disque | < 20 % | 20–74 % | 75–94 % | ≥ 95 % |
+| Charge | < 10 % | 10–49 % | 50–99 % | ≥ 100 % |
+| Réseau | < 10 KiB/s | 10–999 KiB/s | 1000–9999 KiB/s | ≥ 10000 KiB/s |
+| Puissance (batterie) | ≥ 50 % | 25–49 % | 11–24 % | ≤ 10 % |
+| Capteurs | < 40 °C | 40–59 °C | 60–79 °C | ≥ 80 °C |
 | Paquets | normale | — | — | une mise à jour attend |
 
 Le segment puissance suit une logique inversée : plus la batterie baisse, plus la couleur
-est alarmante. Les seuils sont modifiables par famille dans les Réglages. Avec
-Couleurs adaptatives, l'icône de batterie passe au vert sur secteur ; la valeur garde la
-couleur normale de la barre.
+est alarmante. Les seuils sont modifiables par famille dans les Réglages, et
+les cases **Vert**, **Orange** et **Rouge** au-dessus du tableau désactivent
+une couleur pour toutes les familles ; les valeurs gardent la couleur normale
+de la barre (ou la couleur active précédente) jusqu'au seuil actif suivant.
+Quand Couleurs adaptatives est actif pour une partie, les parties choisies
+prennent la couleur de seuil ou d'alerte et les autres gardent leur couleur de
+rôle ; les icônes colorent aussi la batterie en vert sur secteur et Alertes
+selon la gravité, tandis que Réseau hors ligne reste rouge dans tous les modes.
 
 La barre garde aussi sa propre encre. Un rôle THÈME laissé sur **Défaut** — et le
 jeton **Texte** — prend l'avant-plan de la barre : la couleur du thème sur une barre
 opaque ou vitrée, et le noir ou le blanc choisi par le shell face au fond d'écran
-quand la barre est transparente. Avec **Couleurs adaptatives** désactivé, les icônes,
-les valeurs et les boîtes des widgets prennent tous cette encre : YASSM reste lisible
-sur un fond clair comme sur un fond sombre ; un jeton choisi (Accent, Vert, …) garde
-la main, et avec Couleurs adaptatives activé les seuils continuent de colorer les
-valeurs. Les infobulles de barre et les widgets de bureau ne changent pas : leur
-Défaut reste la couleur du thème.
+quand la barre est transparente. Cela vaut quel que soit le réglage
+**Couleurs adaptatives** : icônes, chiffres, libellés et boîtes des widgets
+restent lisibles sur n'importe quel fond ; un jeton choisi (Accent, Vert, …)
+garde la main. Quand Couleurs adaptatives est actif pour une partie, les seuils
+colorent les éléments qui en matchent un tandis que les chiffres non concernés
+suivent le rôle **Chiffres** (l'encre de la barre par défaut). Les infobulles de
+barre et les widgets de bureau ne changent pas : leur Défaut reste la couleur du
+thème.
 
 ## Alertes
 
@@ -648,7 +662,7 @@ pendant cette durée. Réglages → Widgets de barre → **Alertes** règle les 
 seuils et la durée (qui est aussi l'âge minimum des zombies) : les défauts sont
 95 % (disque, RAM, CPU, charge), 20 % de santé et 60 s, et 0 s déclenche
 immédiatement. Le seuil de charge va de 0 à 200 %, la charge normalisée
-dépassant 100 % sur une machine surchargée. Son icône donne la gravité, l'infobulle en
+dépassant 100 % sur une machine surchargée. Son icône et sa valeur donnent la gravité, l'infobulle en
 liste la cause et rappelle le délai d'alerte utilisé. Il apparaît aussi
 lorsqu'un **outil requis** manque, même si Alertes est désactivé.
 
@@ -667,11 +681,11 @@ quand c'est utile :
   **Échelle réseau** et **Échelle disque** (logarithmique ou linéaire) sur
   chacune, plus un interrupteur **Adresse publique (ipinfo.io)**,
   désactivé par défaut, seul chemin vers la requête WAN, et un interrupteur
-  **Sonde de latence externe (omarchy.org)**, également désactivé par défaut,
+  **Sonde de latence externe (ping.omacom.io)**, également désactivé par défaut,
   qui remplace la latence de la passerelle par un ping externe ; plus
   **Capteurs** (un
   interrupteur par capteur de température et par ventilateur détecté, un
-  interrupteur maître « Tout masquer / Tout afficher » et un crayon pour
+  interrupteur maître « Tout afficher » et un crayon pour
   renommer ; le crayon garde sa colonne sur chaque ligne, donc toutes les
   boîtes ont la même largeur ; c'est le libellé qui compte, donc un
   périphérique qui revient sous
@@ -686,33 +700,63 @@ quand c'est utile :
   `~/.local/state/yassm/recorder/`, indépendants des modules affichés, avec
   rétention par jours et taille ; nécessite `zstd`) ;
 - **Widgets de barre** : les consommateurs de la barre, avec poignée pour
-  l'ordre, croix pour retirer et + pour ajouter (dont **Tout ajouter** pour
+  l'ordre, croix pour retirer et + pour ajouter (une installation neuve démarre
+  minimaliste : infobulles désactivées, Réglages sans cadre ni libellé, puis
+  CHARGE, CPU, RAM et NET avec icône, libellé et valeur ; seules ces quatre
+  sources de données sont cochées par défaut, les autres modules et sources
+  restent désactivés jusqu'à activation) (dont **Tout ajouter** pour
   ajouter tous les modules manquants, et un glyphe **Réglages** réservé à la
   barre, installé par défaut, dont le clic ouvre ce panneau, dont le survol
-  affiche la version de YASSM et **Enregistrement ON/OFF**, avec sa case **Pas
-  de cadre pour le widget Réglages** quand Cadres est actif ; **Pas de cadre
-  pour le widget Alertes** fait de même pour Alertes) ; le segment NET unique ;
-  puis cadres, couleurs (Couleurs adaptatives est désactivée par défaut pour la
-  barre ; activez-la ici), fond des widgets, bordure, rayon des coins,
-  espacements et écart icône/valeur,
-  et les sous-sections **Clics** et **Seuils** (Seuils couvre utilisation,
-  disque, charge, réseau, la batterie et température ; il reste visible quel que
-  soit **Couleurs adaptatives**) ;
-- **Infobulles de barre** : données étendues, afficher le graphique avec son
-  échelle, le graphe NET (empilé ou miroir), les échelles **Échelle réseau** et
-  **Échelle disque** séparées, **Affichage des stats** de CHARGE (Graphe ou
-  Tableau), masquer les adresses (seulement tant que la barre a NET),
-  séparateurs de sections (aucun, plein, pointillés ou points), affichage des
-  cœurs (Texte ou Pulse), tableau de pression LOAD, l'icône du module et la
-  valeur dans le titre, opacité, opacité du texte secondaire, processus
-  affichés et capteurs affichés ;
-- **Widgets de bureau** : données étendues, afficher le graphique avec son
-  échelle, le graphe NET (empilé ou miroir), les échelles **Échelle réseau** et
-  **Échelle disque** séparées, **Affichage des stats** de CHARGE (Graphe ou
-  Tableau), écran, empilement, les widgets avec leur poignée de glissement et
-  leur coin, puis marge, espacement, masquage des adresses, affichage des cœurs
-  (Texte ou Pulse), tableau de pression LOAD, séparateurs de sections, opacité,
-  opacité du texte secondaire et capteurs affichés.
+  affiche la version de YASSM et **Enregistrement ON/OFF**) ; chaque ligne de
+  module porte aussi les bascules **Texte** (nom court du module, activée par
+  défaut sur les modules du démarrage minimaliste), **Icône** (glyphe du module, activée par défaut), **Valeur** (la
+  mesure, activée par défaut ; au moins un de Texte/Icône/Valeur reste actif)
+  et **Cadre** (bordure, activée par défaut sauf pour Réglages et Alertes) ;
+  chaque ligne sauf Réglages et Alertes ouvre un sous-menu replié — Paquets
+  porte son choix **Valeur** et l'option de mise à jour en attente, DISQUE
+  porte son choix **Valeur** (usage disque, par défaut, ou E/S), NET ajoute
+  **Unique** (un seul segment de débit fusionné, activé par défaut), et les
+  autres widgets portent **Affichage conditionnel** avec **Si Value** `<`/`>`
+  et un seuil, plus un **Délai** en secondes (`0` l'affiche tout de suite ;
+  une valeur plus grande attend que le critère tienne pendant ce temps) ; LOAD
+  propose aussi sa **Valeur** dans la barre (**Relative (%)**, par défaut, ou
+  **Absolue**, la charge sur 1 minute) ; le préréglage **Clics** ajoute
+  **Afficher les widgets de bureau** (ferme l'infobulle de la barre, garde les
+  widgets affichés lors d'un nouveau clic et amène l'écran cible sur son
+  premier espace autorisé quand ils sont limités à d'autres espaces, tout en
+  restant sur l'espace courant s'ils sont autorisés partout ; sans effet s'il
+  n'y a aucun widget de bureau) ; **Autres mesures dans CHARGE** ajoute
+  **Unités systemd** (services et minuteurs actifs/en cours pour le système et
+  `systemctl --user`) ;
+  une infobulle épinglée garde son widget conditionnel visible même quand le
+  critère ne correspond plus, jusqu'au dépinage
+  (Alertes n'apparaît déjà que lorsqu'une alerte est active) ;
+  puis couleurs (Couleurs adaptatives est une liste déroulante sur Désactivé
+  par défaut ; choisissez Valeur, Icône, Texte, Bordure ou Tout, avec un **Délai** en secondes facultatif), fond des widgets, et le sous-menu **Affichage**
+  (bordure des cadres, rayon des coins, espace entre les widgets et espace
+  entre le libellé et la valeur), puis les sous-sections **Clics** et
+  **Seuils** (Seuils couvre utilisation, disque, charge, réseau, la batterie et
+  température ; il reste visible quel que soit **Couleurs adaptatives**) ;
+- **Infobulles de barre** : **Afficher les infobulles** est l'interrupteur
+  général des infobulles de survol et épinglées de la barre ; désactivé, les
+  métriques réservées aux infobulles s'arrêtent, les widgets de bureau gardant
+  leurs bulles et les mesures nécessaires s'ils sont configurés. Les modules
+  présents dans la barre se déplient individuellement pour leurs propres options — affichage des cœurs CPU,
+  processus/stats/top listes/autres mesures de CHARGE, SWAP dans RAM, masque
+  d'adresses et graphe/échelle NET, graphe/échelle DISK, capteurs affichés et
+  données étendues par module. Les sous-sections repliées **Processus**,
+  **Graphiques** (afficher le graphique, hauteur, échelle) et **Bulle** (icône
+  et valeur dans le titre, séparateurs de sections, compact) regroupent les
+  réglages communs ;
+- **Widgets de bureau** : **Placement** replié (écran, espaces de travail,
+  empilement, marge, espacement), la liste des widgets avec poignée de
+  glissement, suppression, coin et panneau d'options replié par widget, puis
+  les sous-sections repliées **Bulle** (titre texte/logo, séparateurs de
+  sections, compact) et **Graphiques** (afficher le graphique, hauteur,
+  échelle) ; les options propres à un module (affichage des cœurs CPU,
+  processus/autres mesures/stats/top listes de CHARGE, SWAP dans RAM, masque
+  et graphe/échelle NET, graphe/échelle DISK, capteurs affichés, valeur des
+  paquets et données étendues par module) sont sous leur widget.
 
 Les préférences sont stockées dans `~/.config/omarchy/shell.json`. Double-cliquez
 sur la valeur d'un curseur pour la saisir : Entrée (ou la sortie du champ) valide,
@@ -724,9 +768,10 @@ place à la réouverture.
 **Exporter les réglages**, **Importer les réglages** et **Réinitialiser tous
 les réglages** sont en haut à droite du panneau. L'export écrit l'entrée du
 plugin dans un fichier JSON choisi dans un sélecteur de fichier intégré au
-panneau et thémé (liste de dossiers, champ chemin, champ Nom, filtre JSON) ;
-l'import utilise le même sélecteur, valide le fichier et demande confirmation
-avant de remplacer quoi que ce soit. L'import n'exécute jamais une commande de
+panneau et thémé (liste de dossiers, champ chemin, champ Nom, filtre JSON) et
+demande confirmation avant d'écraser un fichier existant ; l'import utilise le
+même sélecteur, valide le fichier et demande confirmation avant de remplacer
+quoi que ce soit. L'import n'exécute jamais une commande de
 clic : celles du fichier sont listées et ignorées sauf confirmation séparée.
 Chaque valeur est vérifiée contre son réglage : les nombres sont ramenés dans
 leurs bornes, les choix inconnus et les mauvais types sont ignorés, les cartes
@@ -772,7 +817,7 @@ ne lit et ne remplace jamais ce fichier.
 ## Performances
 
 YASSM est optimisé pour rester léger : environ **0,07 % de la machine** au
-rafraîchissement par défaut (1 s), aucun processus résident, et décocher une
+rafraîchissement par défaut (2 s), aucun processus résident, et décocher une
 source dans Données arrête son échantillonnage. Mesures :
 [performance-fr.md](performance-fr.md).
 

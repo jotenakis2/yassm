@@ -25,6 +25,7 @@ function check(label, condition) {
 function memoryApi(maxProcesses) {
     const root = {
         maxProcesses: maxProcesses,
+        processStoreLimit: maxProcesses,
         processMemory: [],
         processMemoryPids: [],
         processMemoryApps: [],

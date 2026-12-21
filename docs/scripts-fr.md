@@ -847,7 +847,7 @@ configuration Hyprland ; imprime l'exemple de raccourci à la place.
 | Répertoire d'état privé | `umask 077`, refus d'un répertoire lié, `chmod 700` |
 | Pas de shell implicite | argv directs ; seul `command-*-.sh` exécute un texte utilisateur |
 | Sorties stables | formats tabulés ou JSON sur une ligne, champs validés côté QML |
-| Aucun réseau sauf opt-in | `wan-lookup.sh` (ipinfo.io) et le ping `omarchy.org`, tous deux désactivés par défaut |
+| Aucun réseau sauf opt-in | `wan-lookup.sh` (ipinfo.io) et le ping `ping.omacom.io`, tous deux désactivés par défaut |
 
 ---
 

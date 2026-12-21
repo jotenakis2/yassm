@@ -87,6 +87,7 @@ armed when a module is extended and hovered/exposed:
 | `memoryBuffersKb`, `memorySharedKb`, `kernelTotalKb` | `/proc/meminfo`: `Buffers`, `Shmem`, and `max(0, Slab − SReclaimable) + KernelStack + PageTables + VmallocUsed + Percpu` | fast tick while `memoryEnabled` |
 | `kernelPercent` | `/proc/stat`: `(system + irq + softirq)` delta ÷ total delta × 100 | fast tick while `cpuEnabled` |
 | `gpuPowerMw` | `/sys/class/drm/card*/device/agx_stats`, field `power_mw` (mW) | `gpuSampleInterval` (fast for `agx`), while `gpuEnabled` and `gpuKind === "agx"` |
+| `gpuTemperatureC` (AGX) | `/sys/class/drm/card*/device/agx_stats`, fields `temperature_raw` and `temperature_scale`: `raw / (scale × 64)`, accepted in `[0, 150]` °C; hwmon `temp*_input` stays the `/ 1000` path for other cards | `gpuSampleInterval` (fast for `agx`), while `gpuEnabled` and `gpuKind === "agx"` |
 | `powerAverageW`, `powerAverageAt` | exponential average of pack flow (out or in depending on charging), 15-minute time constant, recomputed from `batteryPowerNowW` (sysfs `power_now`) or `batteryPowerW` (UPower `changeRate`) | fast tick while `batteryEnabled && hasBattery`; reset on charger/charging state changes |
 | `batteryTemperatureC` | `/sys/class/power_supply/<nativePath>/temp` (tenths of °C ÷ 10); fallback to a `temperatures` sensor whose name contains `batt` | FileView + re-read every 60 s while the path exists and `batteryEnabled` |
 | `batteryCycles` | `/sys/class/power_supply/<nativePath>/cycle_count` | FileView + hourly re-read (1 h) while the path exists |
@@ -107,7 +108,7 @@ armed when a module is extended and hovered/exposed:
 | 2 | `packages` | Packages | yes | Names of pending updates under each ecosystem (20 max total, + counter of the rest) |
 | 3 | `cpu` | CPU | yes | Per-core frequencies (Text mode), CPU PSI `some`, `kernel` row in `proc` |
 | 4 | `load` | Load | yes | Two PSI tables: `some` (CPU, RAM, disk) and `full` (RAM, disk) |
-| 5 | `gpu` | GPU | yes | GPU power (AGX only), and consumption/usage section visible on desktop |
+| 5 | `gpu` | GPU | yes | GPU power (AGX only) and temperature, single `data` section with all GPU rows visible on desktop when extended |
 | 6 | `memory` | RAM | yes | Buffer, Shared, `htop` column (bar), RAM PSI `some`/`full`, `kernel` row in `proc` |
 | 7 | `swap` | Swap | yes | Device table, zram and zswap sections with compression lines and ratio |
 | 8 | `disk` | Disk | yes | I/O rates, I/O PSI `some`/`full` table, per-process I/O (bar) |
@@ -218,19 +219,20 @@ are disabled by default.
 
 | Displayed item | `SystemMetrics` property/properties | Format / unit | Source / calculation | Conditions and surface |
 | --- | --- | --- | --- | --- |
-| `Power` / `Puissance` row in the consumption section | `gpuPowerMw` | `x.x W` (one decimal), `gpuPowerMw / 1000` | `agx_stats`: `power_mw` field (milliwatts) read by `applyAgxStats` on `/sys/class/drm/card*/device/agx_stats` | Added only if `showExtended` **and** `gpuKind === "agx"` **and** `gpuPowerMw > 0`. No power row for `sysfs`/`nvidia` GPUs without that reading. Bar and desktop. |
-| Section title | — | `consumption` / `consommation` if the section has two rows (usage + power), otherwise `usage` / `utilisation` | `gpuSectionTitle(rowCount)` | The power row shares one spread line with `Usage` (left edge / right edge) on both surfaces. |
-| Visibility of the consumption/usage section on desktop | `gpu` (usage), `gpuPowerMw` | — | `skipUsage = desktop && !showExtended` | On **desktop**, the `usage` section (and thus power) is **entirely hidden** when extended is off, since the usage value is already in the widget title. With extended on, it reappears, with power if available. On the **bar**, usage is always present by default. |
+| `Power` / `Puissance` row in the `data` section | `gpuPowerMw` | `x.x W` (one decimal), `gpuPowerMw / 1000` | `agx_stats`: `power_mw` field (milliwatts) read by `applyAgxStats` on `/sys/class/drm/card*/device/agx_stats` | Added only if `showExtended` **and** `gpuKind === "agx"` **and** `gpuPowerMw > 0`. No power row for `sysfs`/`nvidia` GPUs without that reading. Bar and desktop. |
+| `Température` / `Temperature` row | `gpuTemperatureC` for the primary card, `card.tempC` in multi-GPU | `x °C` rounded | AGX: `agx_stats` fields `temperature_raw` / (`temperature_scale` × 64), valid only in `[0, 150]` °C, read by `applyGpuAgx`; other cards keep the hwmon `temp*_input / 1000` path | Added only if `showExtended` **and** the reading is > 0. AGX has no hwmon temperature path; bar and desktop. |
+| Section title | — | `data` / `données` | `Yassm.I18n.t("head.data")` | One section holds the GPU readings other than usage (power, temperature, VRAM, VRAM UMA, VRAM UMA max) in a two-column table: consecutive rows are paired with `spreadCells()` and an odd last row stays alone; no separate consumption or memory headings. |
+| Usage row | `gpu` | — | Usage is already shown by the braille graph and the bar/title value | Single-GPU tooltip omits the usage row on both bar and desktop. |
 | `proc` section — per-process GPU use and memory | `gpuProcessRows` (`{slot: [{name,pid,count,util,memKb}]}`, top 5 per card) | `Proc` heading, `Process / GPU / memory` columns (same PID / Process / value / User grid with `Process`, `GPU`, `memory` headings), percentage one decimal, memory `formatKib(memKb)` | `scripts/gpu-procs.py`: DRM `/proc/<pid>/fdinfo/<fd>` (`drm-engine-*`, `drm-total-cycles-*`, `drm-resident-*`, `drm-client-id`, `drm-pdev`), engine cycle deltas against `~/.local/state/yassm/gpu-procs-state.json`, plus `nvidia-smi pmon` for NVIDIA mapped by PCI slot | Shown if `showExtended` and rows exist, after each card's rows; one table per card. Collectors run only while extended GPU is hovered/exposed (250 ms warm-up then fast tick). Bar and desktop. |
 
 **Not extended:**
 
-- The GPU graph (`gpuHistory`), the usage value (`gpu`) and the memory section
-  (`Objects` / `Objets` = `gpuMemUserKb`, `Driver` / `Pilote` =
-  `gpuMemKernelKb`, read via `gpu_memory`: `user_resident` and
-  `kernel_resident` in bytes ÷ 1024 → KiB, formatted with `formatKib`) are
-  present **without** extended mode. The driver row is not gated by Extended
-  data.
+- The GPU graph (`gpuHistory`) carries the usage value (`gpu`); the
+  unified-memory rows (`VRAM UMA` = `gpuUmaUsedKb`, `VRAM UMA max` =
+  `gpuUmaMaxKb`, read via `gpu_memory`: `user_resident + kernel_resident`
+  bytes ÷ 1024 → KiB and `limit` bytes ÷ 1024 → KiB, formatted with
+  `formatKib`) sit in the single `data` section **without** extended mode on
+  the bar. Neither row is gated by Extended data.
 - `gpuPowerMw` sampling follows `gpuEnabled`/`gpuKind` (AGX is read on the fast
   tick); the extended flag only hides/shows the row.
 
@@ -316,7 +318,7 @@ is gated.
   `formatBand`) is a **default** row as soon as the link is Wi-Fi; it is not
   reserved for extended mode despite some summaries.
 - The `latency` / `latence` row (`pingMs` to `gatewayV4`, or `externalPingMs` to
-  `omarchy.org` if `externalPing` is enabled) is displayed as soon as the
+  `ping.omacom.io` if `externalPing` is enabled) is displayed as soon as the
   `hasPing` capability is true, **without** depending on Extended data. The
   external probe is a separate option; ping sampling follows `hasPing &&
   netReads` and `externalPing`.
@@ -426,7 +428,7 @@ in `alertsTooltip`). No extended fields on any surface.
 | `packages` | `updatesPacmanNames`, `updatesFlatpakNames`, `updatesMiseNames`, `updates*` counters for `… +N` |
 | `cpu` | `coreFreqMhz`, `cpuPressure10/60/300`, `kernelPercent` |
 | `load` | `cpuPressure10/60/300`, `memoryPressure10/60/300`, `ioPressure10/60/300`, `memoryPressureFull10/60/300`, `ioPressureFull10/60/300` |
-| `gpu` | `gpuKind`, `gpuPowerMw` (and `gpu` for the usage section on desktop) |
+| `gpu` | `gpuKind`, `gpuPowerMw` |
 | `memory` | `memoryBuffersKb`, `memorySharedKb`, `memoryTotalKb`, `memoryFreeKb`, `memoryCacheKb`, `memoryPressure*`, `memoryPressureFull*`, `kernelTotalKb` |
 | `swap` | `swapDevices`, `zramStats`, `hasZswap`, `zswapOriginalKb`, `zswapCompressedKb`, `swapUsedKb`, `swapTotalKb` |
 | `disk` | `diskReadKib`, `diskWriteKib`, `diskDeviceRows`, `ioPressure*`, `ioPressureFull*`, `diskProcesses` |
@@ -449,16 +451,15 @@ Points to keep in mind when reviewing `README*` or comments:
    surfaces: `Current date`, `Time since install`, `Install date`, `Last
    update`; time since boot is already in the module's value/title.
 3. **NET:** the Wi-Fi band (`Band`) and the latency row (`gateway` /
-   `omarchy.org`) are **default** in the current code; extended adds
+   `ping.omacom.io`) are **default** in the current code; extended adds
    `IP Gateway`, `iface` and `Power` (Wi-Fi dBm), the per-process `proc`
    table (TCP only), plus the WAN country flag on extended desktop and the
    desktop one-entry-per-line layout. WAN and its address remain default
    (separate `wanLookup` option).
-4. **GPU:** `Driver` / `Pilote` and `Objects` / `Objets` are in the default
-   view; extended adds `Power` (when the card exposes it), the per-card
-   per-process `proc` table (DRM `fdinfo`/`nvidia-smi pmon`), and makes the
-   consumption section visible on desktop (it is hidden without extended on
-   desktop).
+4. **GPU:** all GPU metrics (usage, power, temperature, VRAM, objects,
+   driver) live in a single `data` section; extended adds `Power` and
+   `Temperature` (when exposed) and the per-card per-process `proc` table
+   (DRM `fdinfo`/`nvidia-smi pmon`).
 5. **RAM:** the `htop` column is **bar-only**; extended desktop shows
    Buffer/Shared and PSI but no htop column. The CPU/RAM kernel rows and the
    per-process disk I/O table are also bar-only (`withProcesses`).

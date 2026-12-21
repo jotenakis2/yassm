@@ -54,8 +54,8 @@ const metrics = {
     gpuCommand: "",
     gpuCommandActive: "",
     gpuMemoryPath: "",
-    gpuMemUserKb: 0,
-    gpuMemKernelKb: 0,
+    gpuUmaUsedKb: 0,
+    gpuUmaMaxKb: 0,
     gpuVramUsedKb: 0,
     gpuVramTotalKb: 0,
     gpuTemperatureC: 0,
@@ -123,12 +123,12 @@ api.applyGpuVram("gpu2", "used", "1048576");
 api.applyGpuVram("gpu2", "total", "8589934592");
 api.applyGpuTemperature("gpu2", "45000");
 api.applyGpuPower("gpu2", "12000000");
-api.applyGpuMemory("gpu2", "user_resident 2048\nkernel_resident 1024\n");
+api.applyGpuMemory("gpu2", "user_resident 2048\nkernel_resident 1024\nlimit 10485760\n");
 
 check("VRAM is converted to KiB", metrics.gpuCards[1].vramUsedKb === 1024 && metrics.gpuCards[1].vramTotalKb === 8388608);
 check("temperature and power are converted", metrics.gpuCards[1].tempC === 45 && metrics.gpuCards[1].powerW === 12);
-check("memory breakdown is per card", metrics.gpuCards[1].memUserKb === 2 && metrics.gpuCards[1].memKernelKb === 1);
-check("legacy primary values follow the primary card", metrics.gpuVramUsedKb === 1024 && metrics.gpuTemperatureC === 45 && metrics.gpuPowerW === 12 && metrics.gpuMemUserKb === 2);
+check("UMA memory sums user and kernel residents with its limit", metrics.gpuCards[1].umaUsedKb === 3 && metrics.gpuCards[1].umaMaxKb === 10240);
+check("legacy primary values follow the primary card", metrics.gpuVramUsedKb === 1024 && metrics.gpuTemperatureC === 45 && metrics.gpuPowerW === 12 && metrics.gpuUmaUsedKb === 3 && metrics.gpuUmaMaxKb === 10240);
 
 api.applyGpuBusy("gpu", "99");
 check("secondary update leaves the primary value alone", metrics.gpu === 73 && metrics.gpuCards[0].busy === 99);
@@ -157,10 +157,15 @@ api.applyGpuDetection({
     primary: "gpu",
     cards: [{ id: "gpu", name: "Apple", kind: "agx", path: "/agx", command: "", memory: "/mem", vramTotalBytes: "0" }]
 });
-api.applyGpuAgx("gpu", "busy_ns 1000\npower_mw 2500\n");
-api.applyGpuAgx("gpu", "busy_ns 2000\npower_mw 2500\n");
+api.applyGpuAgx("gpu", "busy_ns 1000\npower_mw 2500\ntemperature_raw 21117\ntemperature_scale 8\n");
+api.applyGpuAgx("gpu", "busy_ns 2000\npower_mw 2500\ntemperature_raw 2501\ntemperature_scale 1\n");
 
 check("agx power is kept in watts", metrics.gpuCards[0].powerW === 2.5);
+check("agx temperature uses the sample's raw and scale", Math.abs(metrics.gpuCards[0].tempC - 2501 / 64) < 1e-9
+    && metrics.gpuTemperatureC === metrics.gpuCards[0].tempC);
+
+api.applyGpuAgx("gpu", "busy_ns 2000\npower_mw 2500\ntemperature_raw 21117\ntemperature_scale 0\n");
+check("agx temperature rejects a missing scale", metrics.gpuCards[0].tempC === 0 && metrics.gpuTemperatureC === 0);
 
 api.clearGpuBusy("gpu");
 check("a failed AGX read clears busy and power", metrics.gpu === null && metrics.gpuCards[0].busy === null && metrics.gpuCards[0].powerW === 0);

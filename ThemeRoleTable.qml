@@ -33,7 +33,7 @@ ColumnLayout {
     // role only thinned the alpha).
     readonly property var roleNames: {
         if (root.surface === "bar") {
-            return ["icon", "value", "box", "border"];
+            return ["icon", "text", "value", "box", "border"];
         }
 
         if (root.surface === "tooltip") {
@@ -52,7 +52,7 @@ ColumnLayout {
             }
 
             if (name === "value") {
-                return Yassm.I18n.t("settings.accent_figures");
+                return Yassm.I18n.t("theme.role.bar_value");
             }
         }
 
@@ -114,9 +114,9 @@ ColumnLayout {
     function defaultColor(name) {
         const fallback = Yassm.Roles.defaults[String(name)];
 
-        // With the threshold colours off, Default is the bar ink for every bar
-        // role, whatever its built-in token, so the swatch shows the ink.
-        if (root.surface === "bar" && root.hostWidget && root.hostWidget.showColors !== true) {
+        // Every bar Default follows the bar ink (black/white on a clear bar),
+        // whatever its built-in token and whether Adaptive colors is on.
+        if (root.surface === "bar") {
             return Yassm.Roles.swatchColor("foreground", "bar", root.barInk);
         }
 
@@ -137,15 +137,6 @@ ColumnLayout {
         root.hostWidget.updateSetting(root.settingKey, next);
     }
 
-    Label {
-        Layout.fillWidth: true
-        Layout.topMargin: Style.space(6)
-        text: Yassm.I18n.t("settings.theme_roles")
-        palette.windowText: Commons.Color.popups.text
-        font.family: Style.font.family
-        font.pixelSize: Style.font.body
-    }
-
     Repeater {
         model: root.roleNames
 
@@ -154,14 +145,8 @@ ColumnLayout {
 
             required property string modelData
 
-            // The bar box border takes the segment's own ink and only its
-            // opacity from the role: a colour droplist there would lie.
-            readonly property bool tokenUsed: !(root.surface === "bar" && roleRow.modelData === "border")
-
             Layout.fillWidth: true
             Layout.preferredHeight: Style.space(34)
-            // The rows belong to the heading above: indent them as one block.
-            Layout.leftMargin: Style.space(14)
             spacing: Style.space(6)
 
             WheelHandler {
@@ -189,7 +174,6 @@ ColumnLayout {
                 Layout.minimumWidth: Style.space(120)
                 Layout.maximumWidth: Style.space(200)
                 Layout.alignment: Qt.AlignVCenter
-                visible: roleRow.tokenUsed
                 value: root.tokenChoice(roleRow.modelData)
                 options: {
                     const list = [{

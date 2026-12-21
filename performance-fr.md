@@ -148,7 +148,7 @@ ces processus ne survit entre deux exécutions.
 | `/proc/net/wireless` | < 1 ms | tooltip NET ouvert, Fast (sans fil) |
 | `curl https://ipinfo.io/json` | une requête HTTPS, plafonnée à 4 Kio | uniquement si **Adresse publique (ipinfo.io)** est activé ; tooltip NET ouvert, cache 5 min ou changement de lien |
 | `ping` la passerelle | un paquet | tooltip NET ouvert, à l'intervalle lent |
-| `ping omarchy.org` | un paquet | uniquement si **Sonde de latence externe (omarchy.org)** est activé ; même cadence |
+| `ping ping.omacom.io` | un paquet | uniquement si **Sonde de latence externe (ping.omacom.io)** est activé ; même cadence |
 | `system-age.sh` | 12 ms | une fois au démarrage (tooltip Uptime, installation et dernière mise à jour) |
 | `packages.sh` | 150 ms | tick lent, seulement tant qu’un segment, une bulle desktop ou un survol Paquets le consomme (surtout `mise`) |
 | `updates.sh` | ~1 s (téléchargement d'une base miroir quand elle a changé ; jusqu'à 15 s avec un cache de registre `mise` froid) | toutes les heures, seulement tant qu’une surface Paquets est affichée ou survolée |

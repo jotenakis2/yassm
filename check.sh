@@ -184,6 +184,16 @@ settings_mode=$(stat -c %a "${settings_tmp}/out.json") || fail "settings-export.
 [[ ${settings_mode} == 600 ]] || fail "settings-export.sh did not make the file private"
 grep -q '"probe":true' "${settings_tmp}/out.json" || fail "settings-export.sh lost the payload"
 
+if printf '%s' '{"probe":false}' | bash scripts/settings-export.sh "${settings_tmp}/out.json" >/dev/null 2>&1; then
+	fail "settings-export.sh overwrote an existing file without --force"
+fi
+
+grep -q '"probe":true' "${settings_tmp}/out.json" || fail "settings-export.sh changed the file on refusal"
+
+printf '%s' '{"probe":true,"forced":true}' | bash scripts/settings-export.sh --force "${settings_tmp}/out.json" \
+	|| fail "settings-export.sh refused --force"
+grep -q '"forced":true' "${settings_tmp}/out.json" || fail "settings-export.sh --force did not replace the file"
+
 settings_out=$(bash scripts/settings-import.sh "${settings_tmp}/out.json") \
 	|| fail "settings-import.sh could not read the file"
 [[ ${settings_out} == *'"probe":true'* ]] || fail "settings-import.sh did not print the file"

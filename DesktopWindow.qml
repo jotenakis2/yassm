@@ -455,7 +455,6 @@ PanelWindow {
                 TooltipContent {
                     id: itemModel
 
-                    ctx: root.host ? (root.host.desktopTooltipContext || root.host.tooltipContext) : ({})
                     // A column draws every bubble at the shared width; a row
                     // keeps the natural widths, so the block stays its own size.
                     blockWidthChars: root.blockWidthChars
@@ -463,7 +462,16 @@ PanelWindow {
                 }
 
                 function refresh() {
-                    bubble.content = itemModel.content(String(bubble.modelData), false);
+                    // Pull the live process tables and task counts here instead
+                    // of binding them: bar tooltip hovers mutate those shared
+                    // arrays, and a binding would rebuild every desktop bubble
+                    // on each hover tick. The desktop refreshes on its own timer
+                    // and when its settings change.
+                    if (root.host) {
+                        itemModel.ctx = root.host.desktopContext ? root.host.desktopContext() : (root.host.desktopTooltipContext || root.host.tooltipContext);
+                    }
+
+                    bubble.content = itemModel.content(String(bubble.modelData), true);
                 }
 
                 Component.onCompleted: {

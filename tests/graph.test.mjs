@@ -60,6 +60,8 @@ check("700 to 1100 KiB/s is a normal rise", historyTrend(series(120, (i) => (i <
 check("500 to 1000 KiB/s is a fast rise", historyTrend(series(120, (i) => (i < 60 ? 500 : 1000)), 60, 1000), 2);
 check("1200 to 600 KiB/s is a fast fall", historyTrend(series(120, (i) => (i < 60 ? 1200 : 600)), 60, 1000), -2);
 check("1000 to 2000 KiB/s is a fast rise", historyTrend(series(120, (i) => (i < 60 ? 1000 : 2000)), 60, 1000), 2);
+check("missing older history stays steady", historyTrend(new Array(60).fill(null).concat(new Array(6).fill(50)), 6), 0);
+check("null holes are not zero samples", historyTrend([10, null, 10, 10, null, 10], 6), 0);
 
 console.log("arrow");
 check("up", trendArrow(1), "↗");
@@ -214,6 +216,10 @@ console.log("line segments");
     const gap = lineSegments([1, null, null, 3], 100, 20, 0.1, 4);
 
     check("a gap splits the line", gap.length < 3, true);
+
+    const partial = lineSeries([null, null, null, 50, 60], 100, 20, 0.1, 5);
+
+    check("leading nulls leave the left of the line empty", partial.segments.length > 0 && partial.segments[0].x > 40, true);
 
     // A one-sample spike is averaged into its time bucket instead of blinking
     // in and out as the history shifts past the bucket boundaries. The scale

@@ -18,9 +18,10 @@ QtObject {
 
     // Structured chart payloads stay as JS objects for the current content
     // build: the line carries only a short numeric token, so the trends chart
-    // no longer round-trips all histories through JSON on every tick.
-    property var chartCache: ({})
-    property int chartSerial: 0
+    // no longer round-trips all histories through JSON on every tick. Only
+    // the nested object is mutated: reassigning this property from inside
+    // content() made the caller's tooltipContent binding loop.
+    readonly property var chartCache: ({ next: 1, entries: {} })
 
     // The desktop columns give every bubble of a stack the same width. The
     // block is measured on its own lines, so a narrow module (GPU, swap) kept
@@ -122,13 +123,25 @@ QtObject {
         const module = segment === "netDown" || segment === "netUp" || segment === "netOffline" ? "net" : segment;
         const modules = context.extendedModules;
 
+        // Startup helper scripts wait for the first tooltip/desktop content
+        // that actually needs them: process owners and pid ownership for
+        // process tables, missing deps for Alerts, install date for Uptime.
+        Yassm.SystemMetrics.ensureUserNames();
+        Yassm.SystemMetrics.ensureSelfUid();
+
+        if (module === "alerts") {
+            Yassm.SystemMetrics.ensureDeps();
+        } else if (module === "uptime") {
+            Yassm.SystemMetrics.ensureInstallDate();
+        }
+
         if (modules && Object.prototype.hasOwnProperty.call(modules, module)) {
             context = Object.assign({}, context, { showExtended: modules[module] === true });
         }
 
-        model.chartCache = ({});
+        model.chartCache.entries = ({});
         const parsed = parseContent(moduleTooltip(segment, withProcesses, context));
-        model.chartCache = ({});
+        model.chartCache.entries = ({});
 
         return parsed;
     }
@@ -164,8 +177,8 @@ QtObject {
                     const separator = payload.indexOf(":");
                     const chartWidth = separator > 0 ? Number(payload.slice(0, separator)) : 0;
                     const chartToken = separator >= 0 ? payload.slice(separator + 1) : "";
-                    const chartData = Object.prototype.hasOwnProperty.call(model.chartCache, chartToken)
-                        ? model.chartCache[chartToken]
+                    const chartData = Object.prototype.hasOwnProperty.call(model.chartCache.entries, chartToken)
+                        ? model.chartCache.entries[chartToken]
                         : null;
 
                     lines.push({
@@ -315,11 +328,13 @@ QtObject {
 
         return ctx.sectionRuleStyle === "dashed" ? "╌" : "─";
     }
-    function userSummaryLine(selfValue, rootValue, otherValue, memory) {
+    function userSummaryLine(selfValue, rootValue, otherValue, memory, compact) {
         // Both lines read in percent: of the total CPU for the fast sampler,
-        // of the total RAM for the RSS sums.
+        // of the total RAM for the RSS sums. The desktop uses tighter columns
+        // so its process section does not widen the whole stack column.
+        const tight = compact === true;
         const valueWidth = 6;
-        const labelWidth = 7;
+        const labelWidth = tight ? 6 : 7;
         const totalRamKb = Number(Yassm.SystemMetrics.memoryTotalKb);
         const format = function (value) {
             if (!memory) {
@@ -333,7 +348,7 @@ QtObject {
         };
         const parts = [column("group.you", selfValue), column("group.root", rootValue), column("group.others", otherValue)];
 
-        return parts.join("  ");
+        return parts.join(tight ? " " : "  ");
     }
 
     function historyTrend(history, minuteSamples, secondHistory, stableBelow) {
@@ -753,6 +768,16 @@ QtObject {
         return Yassm.SystemMetrics.accountCpuPercent(value, mode);
     }
 
+    // Each surface carries its own ProcessLimit (bar tooltips maxProcesses,
+    // desktop desktopMaxProcesses); the shared arrays hold the larger list.
+    function limitedProcessRows(rows, context) {
+        const list = Array.isArray(rows) ? rows : [];
+        const raw = Number(context && context.processLimit);
+        const limit = Number.isFinite(raw) ? Math.max(1, Math.min(30, Math.round(raw))) : 10;
+
+        return list.slice(0, limit);
+    }
+
     function processCpuPercent(value) {
         const mode = ctx.processCpuAccounting === "machine" ? "machine" : "core";
 
@@ -814,8 +839,8 @@ QtObject {
         return pidField(row.pid, column);
     }
 
-    function processTable(entries, memory, valueColumn, valueBuilder, forceOwner, actionSource) {
-        const nameColumn = 15;
+    function processTable(entries, memory, valueColumn, valueBuilder, forceOwner, actionSource, nameWidthOverride) {
+        const nameColumn = Math.max(1, Math.round(Number(nameWidthOverride) || 15));
         // Eight cells: the accounts people run fit (mbanjieu is exactly
         // eight), and a long system account is clipped with an ellipsis.
         // Sizing this column from the widest user widened every bubble the
@@ -876,11 +901,15 @@ QtObject {
 
     // The DISK table uses the same PID / Process / value / User grid as CPU
     // and RAM; its value cell carries the fixed-width read and write rates.
-    function diskProcessTable(entries) {
-        const valueWidth = 26;
+    function diskProcessTable(entries, context) {
+        const compact = context && context.desktop === true;
+        const valueWidth = compact ? 24 : 26;
+        const rateField = function (kib) {
+            return compact ? netRateField(kib) : Yassm.Format.formatRateField(kib);
+        };
         const table = processTable(entries || [], false, valueWidth, function (entry) {
-            return Yassm.Format.formatRateField(entry.read / 1024) + "  " + Yassm.Format.formatRateField(entry.write / 1024);
-        }, true, "disk");
+            return rateField(entry.read / 1024) + "  " + rateField(entry.write / 1024);
+        }, true, "disk", compact ? 9 : undefined);
 
         table.valueWidth = Math.max(table.valueWidth, valueWidth);
         return table;
@@ -888,22 +917,31 @@ QtObject {
 
     function netRateField(kib) {
         const value = Number(kib);
-        let text = "--";
 
-        if (Number.isFinite(value) && value > 0) {
-            text = value < 1 ? "<\u00A01 KiB/s" : Yassm.Format.formatRateField(value);
+        if (!Number.isFinite(value) || value <= 0) {
+            return "--".padStart(11, " ");
         }
 
-        return text.padStart(12);
+        if (value < 1) {
+            return "<\u00A01 KiB/s".padStart(11, " ");
+        }
+
+        const source = Yassm.Format.formatRateField(value);
+
+        // Keep the field's right alignment, but drop one leading space before
+        // each NET rate column to keep the bubble narrow.
+        return source.charAt(0) === " " ? source.slice(1).padEnd(11, " ") : source;
     }
 
     // The NET table mirrors DISK's PID / Process / value / User grid; the
     // value cell carries the down and up rates.
     function netProcessTable(entries) {
-        const valueWidth = 26;
+        const valueWidth = 24;
+        // The NET table already carries two rate columns: keep its process
+        // names short (8 cells) so the bubble stays compact.
         const table = processTable(entries || [], false, valueWidth, function (entry) {
             return netRateField(entry.rxKib) + "  " + netRateField(entry.txKib);
-        }, true, "net");
+        }, true, "net", 8);
 
         table.valueWidth = Math.max(table.valueWidth, valueWidth);
         return table;
@@ -1437,8 +1475,8 @@ QtObject {
         // IO and usage values right-align on that width (and on the graph,
         // whichever is wider), so no row stops short of the block edge. DISK
         // uses the same PID / Process / value / User grid as CPU and RAM.
-        const diskRows = ctx.processMode === "app" ? (ctx.diskApps || []) : (ctx.diskProcesses || []);
-        const diskTable = withProcesses ? diskProcessTable(diskRows) : null;
+        const diskRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.diskApps || []) : (ctx.diskProcesses || []), ctx);
+        const diskTable = withProcesses ? diskProcessTable(diskRows, ctx) : null;
         const processWidth = diskTable ? diskTable.rowWidth : 0;
         const usageNatural = targetWidth + 2 + usedWidth + 3 + totalWidth + 1 + percentWidth;
         const usageFloor = Math.max(usageNatural, graphBlockWidth(), ctx.showExtended && withProcesses ? processWidth : 0, Number(ctx.mountsWidth) || 0);
@@ -1592,7 +1630,8 @@ QtObject {
 
                 lines.push("");
                 lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc_user"));
-                appendTableHeader(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, "R".padStart(12) + "  " + "W".padStart(12), diskTableFloor);
+                const diskRateWidth = ctx.desktop === true ? 11 : 12;
+                appendTableHeader(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, "R".padStart(diskRateWidth) + "  " + "W".padStart(diskRateWidth), diskTableFloor);
 
                 if (diskTable.rows.length === 0) {
                     // Keep the row width so the bubble does not shrink when the
@@ -1647,12 +1686,6 @@ QtObject {
         }
 
         return tooltipBlock(Yassm.I18n.t("title.disk"), lines.join("\n"), ctx.mountsWidth);
-    }
-
-    // The GPU block holds the power reading only when the GPU exposes one;
-    // without it, "usage" describes the single row it has.
-    function gpuSectionTitle(hasPower) {
-        return String(Yassm.I18n.t(hasPower === true ? "gpu.consumption" : "gpu.usage")).toLowerCase();
     }
 
     // The rows of the Swap bubble, shared by the Swap tooltip and the optional
@@ -1774,7 +1807,7 @@ QtObject {
                 // included. It is context, not a reading: the small type,
                 // like the note lines.
                 const swapFloor = Math.max(linesFloor(lines), floor);
-                const badges = smallMark + cells.join("  ") + smallEndMark;
+                const badges = ctx.desktop === true ? dimMark + cells.join("  ") + dimEndMark : smallMark + cells.join("  ") + smallEndMark;
 
                 lines.push(spreadCells(usage, badges, swapFloor));
             } else {
@@ -2061,7 +2094,7 @@ QtObject {
 
         if (present.temp === true) {
             columns.push({
-                label: Yassm.I18n.t("title.temp"),
+                label: Yassm.I18n.t("graph.temp"),
                 color: "orange",
                 format: temperature,
                 decimals: 0,
@@ -2227,9 +2260,10 @@ QtObject {
         const targetWidth = Math.max(36, graphBlockWidth(), Number(model.blockWidthChars) || 0);
         const chart = { rows: rows, minutes: minutes };
 
-        model.chartSerial += 1;
-        const token = String(model.chartSerial);
-        model.chartCache[token] = chart;
+        const cache = model.chartCache;
+        const token = String(cache.next);
+        cache.next = Number(cache.next) + 1;
+        cache.entries[token] = chart;
 
         return [
             "",
@@ -2448,6 +2482,60 @@ QtObject {
             });
         }
 
+        if (ctx.loadOtherSystemd === true) {
+            const systemd = metrics.systemdStats || {};
+            const systemCounts = systemd.system || {};
+            const userCounts = systemd.user || {};
+            const countsFor = function (scope, unit) {
+                const counts = scope === "user" ? userCounts : systemCounts;
+
+                return {
+                    active: Number(unit === "service" ? counts.serviceActive : counts.timerActive) || 0,
+                    running: Number(unit === "service" ? counts.serviceRunning : counts.timerRunning) || 0
+                };
+            };
+            // One compact row per unit kind: each system count is followed
+            // immediately by the user manager's count in parentheses. Both
+            // rows share each numeric field's width so active/running and the
+            // parenthesised user counts stay in the same columns.
+            const units = ["service", "timer"];
+            const rows = [];
+            let activeWidth = 1;
+            let runningWidth = 1;
+            let userActiveWidth = 1;
+            let userRunningWidth = 1;
+
+            for (let i = 0; i < units.length; i++) {
+                const row = {
+                    unit: units[i],
+                    system: countsFor("system", units[i]),
+                    user: countsFor("user", units[i])
+                };
+
+                rows.push(row);
+                activeWidth = Math.max(activeWidth, String(row.system.active).length);
+                runningWidth = Math.max(runningWidth, String(row.system.running).length);
+                userActiveWidth = Math.max(userActiveWidth, String(row.user.active).length);
+                userRunningWidth = Math.max(userRunningWidth, String(row.user.running).length);
+            }
+
+            const padCount = function (value, width) {
+                return String(value).padStart(width, " ");
+            };
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+
+                otherRows.push({
+                    label: Yassm.I18n.t("head.systemd") + " " + Yassm.I18n.t(row.unit === "service" ? "systemd.services" : "systemd.timers"),
+                    value: headerMark + Yassm.I18n.t("systemd.active") + headerEndMark + " " + padCount(row.system.active, activeWidth)
+                        + " (" + padCount(row.user.active, userActiveWidth) + ")"
+                        + " " + headerMark + Yassm.I18n.t("systemd.running") + headerEndMark + " " + padCount(row.system.running, runningWidth)
+                        + " (" + padCount(row.user.running, userRunningWidth) + ")"
+                });
+            }
+        }
+
         // The busiest processes close the Other metrics section. They use
         // the same per-PID table as the CPU and RAM tooltips: PID in small,
         // then the process, the value and the owner, under the same header.
@@ -2463,7 +2551,7 @@ QtObject {
             let otherFloor = Math.max(linesFloor(lines), linesFloor(statsLines), Number(blockWidthChars) || 0, loadFloor);
 
             for (let i = 0; i < otherRows.length; i++) {
-                otherFloor = Math.max(otherFloor, otherRows[i].label.length + 3 + otherRows[i].value.length);
+                otherFloor = Math.max(otherFloor, visibleCells(otherRows[i].label) + 3 + visibleCells(otherRows[i].value));
             }
 
             if (topCpuTable !== null) {
@@ -2522,20 +2610,23 @@ QtObject {
 
         }
         const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
-        const ramRows = ctx.processMode === "app" ? (ctx.processMemoryApps || []) : (ctx.processMemoryPids || []);
-        const table = withProcesses ? processTable(ramRows, true, 10, undefined, undefined, "memory") : [];
-        const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true).length, table.rowWidth || 0) : 0;
+        const ramCompact = ctx.desktop === true;
+        const ramRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.processMemoryApps || []) : (ctx.processMemoryPids || []), ctx);
+        const ramNameWidth = ramCompact ? 9 : 15;
+        const ramValueWidth = ramCompact ? 8 : 10;
+        const table = withProcesses ? processTable(ramRows, true, ramValueWidth, undefined, undefined, "memory", ramCompact ? ramNameWidth : undefined) : [];
+        const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true, ramCompact).length, table.rowWidth || 0) : 0;
         const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
         // Fixed columns: the process list follows the bar refresh and the
         // values must not shift when the longest name or value changes.
-        const nameWidth = 15;
-        const valueWidth = 10;
+        const nameWidth = ramNameWidth;
+        const valueWidth = ramValueWidth;
 
         const lines = [];
 
         if (withProcesses && ctx.processMemory.length > 0) {
             lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
-            lines.push(userSummaryLine(ctx.processMemorySelfKb, ctx.processMemoryRootKb, ctx.processMemoryOtherKb, true));
+            lines.push(userSummaryLine(ctx.processMemorySelfKb, ctx.processMemoryRootKb, ctx.processMemoryOtherKb, true, ramCompact));
             lines.push("");
         }
 
@@ -2688,20 +2779,22 @@ QtObject {
         const metrics = Yassm.SystemMetrics;
         const cores = metrics.corePercents || [];
         const lines = [];
+        const cpuCompact = ctx.desktop === true;
 
         // Hidden until the first pair of snapshots lands: before that the
         // split is a meaningless row of zeros.
         if (withProcesses && ctx.processCpu.length > 0) {
             lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
-            lines.push(userSummaryLine(ctx.processCpuSelf, ctx.processCpuRoot, ctx.processCpuOther, false));
+            lines.push(userSummaryLine(ctx.processCpuSelf, ctx.processCpuRoot, ctx.processCpuOther, false, cpuCompact));
             lines.push("");
         }
 
         // The graph opens the tooltip: the usage split reads under it.
         const graphAt = 0;
-        const cpuRows = ctx.processMode === "app" ? (ctx.processCpuApps || []) : (ctx.processCpuPids || []);
-        const table = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu") : [];
-        const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false).length, table.rowWidth || 0) : 0;
+        const cpuRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.processCpuApps || []) : (ctx.processCpuPids || []), ctx);
+        const cpuNameWidth = cpuCompact ? 9 : 15;
+        const table = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu", cpuCompact ? cpuNameWidth : undefined) : [];
+        const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false, cpuCompact).length, table.rowWidth || 0) : 0;
 
         if (cores.length > 0) {
             const frequencies = ctx.showExtended ? (metrics.coreFreqMhz || []) : [];
@@ -2866,7 +2959,7 @@ QtObject {
 
         const showKernel = ctx.showExtended;
         const kernelValue = showKernel ? globalCpuPercent(metrics.kernelPercent).toFixed(1) + "%" : "";
-        const nameWidth = 15;
+        const nameWidth = cpuNameWidth;
         // 1200.0% is seven cells on a 12-core machine: the value column must
         // fit the per-core figure of a process using every core.
         const valueWidth = 7;
@@ -2929,7 +3022,7 @@ QtObject {
     }
 
     function appendGpuProcs(lines, card, ctx) {
-        const rows = gpuProcRowsFor(card);
+        const rows = limitedProcessRows(gpuProcRowsFor(card), ctx);
 
         if (rows.length === 0) {
             return;
@@ -3013,8 +3106,8 @@ QtObject {
             }
 
             if (String(card.memory || "") !== "") {
-                add(Yassm.I18n.t("gpu.objects"), Number(card.memUserKb) > 0 ? Yassm.Format.formatKib(Number(card.memUserKb)) : "--");
-                add(Yassm.I18n.t("gpu.driver"), Number(card.memKernelKb) > 0 ? Yassm.Format.formatKib(Number(card.memKernelKb)) : "--");
+                add(Yassm.I18n.t("gpu.vramUma"), Number(card.umaUsedKb) > 0 ? Yassm.Format.formatKib(Number(card.umaUsedKb)) : "--");
+                add(Yassm.I18n.t("gpu.vramUmaMax"), Number(card.umaMaxKb) > 0 ? Yassm.Format.formatKib(Number(card.umaMaxKb)) : "--");
             }
 
             sets.push({
@@ -3055,12 +3148,9 @@ QtObject {
             return multiGpuTooltip(ctx, cards);
         }
 
-        const headRows = [
-            {
-                label: Yassm.I18n.t("gpu.usage"),
-                value: Yassm.SystemMetrics.gpu === null ? Yassm.I18n.t("common.unavailable") : Math.round(Yassm.SystemMetrics.gpu) + "%",
-            }
-        ];
+        // Usage is already on the braille graph and the bar/title value;
+        // the data section carries only the readings that complement it.
+        const headRows = [];
 
         if (ctx.showExtended && Number(Yassm.SystemMetrics.gpuPowerW) > 0) {
             headRows.push({
@@ -3081,8 +3171,8 @@ QtObject {
             });
         }
 
-        // Memory is its own block: driver-side allocations and the buffers
-        // the applications asked for ("objects").
+        // Unified-memory readings join the same data section as
+        // power/temperature.
         const memoryRows = [];
 
         if (Number(Yassm.SystemMetrics.gpuVramTotalKb) > 0) {
@@ -3097,37 +3187,23 @@ QtObject {
 
         if (Yassm.SystemMetrics.gpuMemoryPath !== "") {
             memoryRows.push({
-                label: Yassm.I18n.t("gpu.objects"),
-                value: Yassm.SystemMetrics.gpuMemUserKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemUserKb) : "--"
+                label: Yassm.I18n.t("gpu.vramUma"),
+                value: Yassm.SystemMetrics.gpuUmaUsedKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuUmaUsedKb) : "--"
             });
-            // Both shares are one reading, in both views: the bar tooltip
-            // stacks them, the desktop bubble keeps them on one line.
             memoryRows.push({
-                label: Yassm.I18n.t("gpu.driver"),
-                value: Yassm.SystemMetrics.gpuMemKernelKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuMemKernelKb) : "--"
+                label: Yassm.I18n.t("gpu.vramUmaMax"),
+                value: Yassm.SystemMetrics.gpuUmaMaxKb > 0 ? Yassm.Format.formatKib(Yassm.SystemMetrics.gpuUmaMaxKb) : "--"
             });
         }
 
-        // On the desktop bubble, the usage value is already in the title.
-        // With extended data off the usage section would repeat it alone,
-        // so drop that section there only.
-        const skipUsage = ctx.desktop === true && !ctx.showExtended;
+        const dataRows = headRows.concat(memoryRows);
 
-        // One label and value column for both blocks, so Usage's value
-        // sits under Objects' and Power's under Driver's.
         let gpuLabelWidth = 0;
         let gpuValueWidth = 0;
 
-        if (!skipUsage) {
-            for (let i = 0; i < headRows.length; i++) {
-                gpuLabelWidth = Math.max(gpuLabelWidth, headRows[i].label.length);
-                gpuValueWidth = Math.max(gpuValueWidth, headRows[i].value.length);
-            }
-        }
-
-        for (let i = 0; i < memoryRows.length; i++) {
-            gpuLabelWidth = Math.max(gpuLabelWidth, memoryRows[i].label.length);
-            gpuValueWidth = Math.max(gpuValueWidth, memoryRows[i].value.length);
+        for (let i = 0; i < dataRows.length; i++) {
+            gpuLabelWidth = Math.max(gpuLabelWidth, dataRows[i].label.length);
+            gpuValueWidth = Math.max(gpuValueWidth, dataRows[i].value.length);
         }
 
         const lines = [];
@@ -3136,45 +3212,19 @@ QtObject {
             return row.label.padEnd(gpuLabelWidth) + "  " + row.value.padStart(gpuValueWidth);
         };
 
-        if (!skipUsage) {
-            const hasPower = ctx.showExtended && (Number(Yassm.SystemMetrics.gpuPowerW) > 0
-                || (Yassm.SystemMetrics.gpuKind === "agx" && Number(Yassm.SystemMetrics.gpuPowerMw) > 0));
-            lines.push(centeredMark + ctx.iconGpu + " " + gpuSectionTitle(hasPower));
+        if (dataRows.length > 0) {
+            lines.push(centeredMark + ctx.iconGpu + " " + Yassm.I18n.t("head.data"));
 
-            if (headRows.length === 2) {
-                // Both surfaces, extended: usage and power as one
-                // two-column line, the label at the left edge and the
-                // power at the right one.
-                const gpuFloor = Math.max(graphBlockWidth(), linesFloor(lines));
+            // Two-column table: pair consecutive readings on one line,
+            // left edge / right edge of the bubble.
+            const gpuFloor = Math.max(graphBlockWidth(), linesFloor(lines));
 
-                lines.push(spreadCells(gpuCell(headRows[0]), gpuCell(headRows[1]), gpuFloor));
-            } else {
-                for (let i = 0; i < headRows.length; i++) {
-                    lines.push(gpuCell(headRows[i]));
-                }
-            }
-        }
+            for (let i = 0; i < dataRows.length; i += 2) {
+                const left = gpuCell(dataRows[i]);
 
-        if (memoryRows.length > 0) {
-            // Only separate the blocks when the usage block is there; on
-            // the desktop without extended data the memory block follows
-            // the graph directly, like the other modules.
-            if (lines.length > 0) {
-                lines.push("");
-            }
-
-            lines.push(centeredMark + ctx.iconMemory + " " + Yassm.I18n.t("gpu.memory"));
-
-            if (memoryRows.length === 2) {
-                // The two figures are one reading: both surfaces keep them
-                // on a single line, the bar tooltip on the graph width.
-                const gpuFloor = Math.max(graphBlockWidth(), linesFloor(lines));
-
-                lines.push(spreadCells(gpuCell(memoryRows[0]), gpuCell(memoryRows[1]), gpuFloor));
-            } else {
-                for (let i = 0; i < memoryRows.length; i++) {
-                    lines.push(gpuCell(memoryRows[i]));
-                }
+                lines.push(i + 1 < dataRows.length
+                    ? spreadCells(left, gpuCell(dataRows[i + 1]), gpuFloor)
+                    : left);
             }
         }
 
@@ -3304,7 +3354,7 @@ QtObject {
         }
 
         // The external probe is a separate opt-in: the row reads the
-        // shipped gateway sample unless this widget asked for omarchy.org.
+        // shipped gateway sample unless this widget asked for ping.omacom.io.
         const externalPing = ctx.externalPing === true;
         const latencyText = function () {
             if (externalPing) {
@@ -3319,7 +3369,7 @@ QtObject {
         );
         const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
         const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
-        const netProcRows = ctx.showExtended ? (Yassm.SystemMetrics.networkProcRows || []) : [];
+        const netProcRows = ctx.showExtended ? limitedProcessRows(Yassm.SystemMetrics.networkProcRows || [], ctx) : [];
         // Reserve the table grid even before the first rows land (two samples
         // are needed): the bubble must not widen when processes appear.
         const netProcTable = ctx.showExtended ? netProcessTable(netProcRows) : null;
@@ -3474,7 +3524,7 @@ QtObject {
 
             lines.push("");
             lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
-            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, "↓".padStart(12) + "  " + "↑".padStart(12), netProcFloor);
+            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, "↓".padStart(11) + "  " + "↑".padStart(11), netProcFloor);
             appendTableRows(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, netProcFloor);
         }
 

@@ -822,7 +822,7 @@ Hyprland configuration; it prints the keybinding example instead.
 | Private state directory | `umask 077`, refuse a linked directory, `chmod 700` |
 | No implicit shell | direct argv; only `command-*-.sh` runs user text |
 | Stable output | tab-separated or one-line JSON, fields validated on the QML side |
-| No network unless opt-in | `wan-lookup.sh` (ipinfo.io) and the `omarchy.org` ping, both off by default |
+| No network unless opt-in | `wan-lookup.sh` (ipinfo.io) and the `ping.omacom.io` ping, both off by default |
 
 ---
 

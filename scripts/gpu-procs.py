@@ -23,7 +23,8 @@ PROCESS_LIMIT = 16384
 FD_LIMIT = 4096
 FD_BUDGET = 131072
 FDINFO_LIMIT = 64 * 1024
-TOP = 5
+DEFAULT_LIMIT = 10
+MAX_LIMIT = 30
 
 VENDORS = {"0x1002": "amd", "0x10de": "nvidia", "0x8086": "intel"}
 GPU_HWMON = {"amdgpu", "nouveau", "i915", "xe", "radeon"}
@@ -593,6 +594,12 @@ def main():
             interval_ms = float(sys.argv[1])
         except ValueError:
             interval_ms = 1000.0
+    limit = DEFAULT_LIMIT
+    if len(sys.argv) > 2:
+        try:
+            limit = max(1, min(MAX_LIMIT, int(sys.argv[2])))
+        except ValueError:
+            limit = DEFAULT_LIMIT
     cards = discover_cards()
     proc = proc_root()
     usage = compute_drm(cards, proc, interval_ms)
@@ -635,7 +642,7 @@ def main():
                 "util": round(row["util"], 1),
                 "memKb": row["mem"] / 1024.0,
             }
-            for row in rows[:TOP]
+            for row in rows[:limit]
         ]
     print(json.dumps({"slots": slots}, ensure_ascii=False, separators=(",", ":")))
     return 0
