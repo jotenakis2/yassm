@@ -1084,12 +1084,12 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
     titleContext.root = netRoot;
     titleContext.Yassm = netYassm;
 
-    check("the NET download segment reads the download rate with its arrow before the value",
-        netEntries.netDown.valueText.trim() === "↓ 12M/s");
+    check("the NET download segment reads the download rate without a second arrow",
+        netEntries.netDown.valueText.trim() === "12M/s");
     check("the split NET segments keep the link icon (Ethernet when wired)",
         netEntries.netDown.icon === "e" && netEntries.netUp.icon === "e");
-    check("the NET upload segment carries the up arrow before its rate",
-        netEntries.netUp.valueText.trim() === "↑ 98M/s");
+    check("the NET upload segment reads the upload rate without a second arrow",
+        netEntries.netUp.valueText.trim() === "98M/s");
     check("a hovered netDown uses the download rate, not the busier upload",
         titleContext.titleValueFor("netDown") === netEntries.netDown.valueText.trim()
         && titleContext.titleValueFor("netDown") !== netEntries.netUp.valueText.trim());

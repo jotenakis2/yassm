@@ -331,7 +331,8 @@ stacks by default.
   **Single NET segment** (Settings → Bar widgets) collapses the two bar
   readings into one: the icon shows Wi-Fi or Ethernet and the value carries
   the busier direction's arrow and rate; with Single off, each direction
-  keeps the Wi-Fi/Ethernet icon and puts its own `↓`/`↑` arrow before the rate. On the desktop widget's default view the two directions
+  keeps the Wi-Fi/Ethernet icon while its existing `↓`/`↑` direction
+  indicator stays before the rate. On the desktop widget's default view the two directions
   share one line — `↓ 0 KiB/s cum 20 MiB` at the left, the upload at the
   right — and so do LAN and WAN. In the bar tooltip the interface is a
   two-column table in both views: one entry per row, the label at the left edge

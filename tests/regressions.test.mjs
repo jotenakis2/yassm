@@ -1385,8 +1385,8 @@ checkFor("The disk I/O reading uses the busier direction", bar, 'const rate = Ma
 checkFor("The disk I/O segment uses the compact rate per second", bar, 'const valueText = arrow + Yassm.Format.formatRate(rate) + "/s";');
 checkFor("The single NET segment shows its direction arrow and rate per second", bar, 'const arrow = down >= up ? "↓" : "↑";\n                const valueText = arrow + Yassm.Format.formatRate(busier) + "/s";');
 checkFor("The single NET segment uses Wi-Fi or Ethernet icon", bar, "const icon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;");
-checkFor("The NET download segment puts its arrow before the rate", bar, 'const downText = "↓" + Yassm.Format.formatRate(down) + "/s";');
-checkFor("The NET upload segment puts its arrow before the rate", bar, 'const upText = "↑" + Yassm.Format.formatRate(up) + "/s";');
+checkFor("The NET download segment shows its rate per second", bar, 'const downText = Yassm.Format.formatRate(down) + "/s";');
+checkFor("The NET upload segment shows its rate per second", bar, 'const upText = Yassm.Format.formatRate(up) + "/s";');
 checkFor("The disk I/O segment keeps its kind", bar, 'kind: "diskIo"');
 checkFor("The disk I/O reading uses its own throughput thresholds", bar, 'if (segment.kind === "diskIo") {\n            return diskIoColor(segment.value);\n        }');
 checkFor("Disk I/O threshold colours use diskIo thresholds", bar, 'return root.thresholdColor(Number(value), root.diskIoGreen, root.diskIoOrange, root.diskIoRed);');

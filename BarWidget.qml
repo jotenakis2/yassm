@@ -2704,11 +2704,11 @@ BarWidget {
                 const downValue = Math.round(down);
                 const upValue = Math.round(up);
                 // Both directions keep the link icon (Wi-Fi or Ethernet); the
-                // direction arrow sits before the rate in the value.
+                // segment label already carries the direction arrow.
                 const icon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;
 
                 if (root.barConditionalAllows("net", downValue, "netDown")) {
-                    const downText = "↓" + Yassm.Format.formatRate(down) + "/s";
+                    const downText = Yassm.Format.formatRate(down) + "/s";
 
                     entries["netDown"] = {
                         key: "netDown",
@@ -2721,7 +2721,7 @@ BarWidget {
                 }
 
                 if (root.barConditionalAllows("net", upValue, "netUp")) {
-                    const upText = "↑" + Yassm.Format.formatRate(up) + "/s";
+                    const upText = Yassm.Format.formatRate(up) + "/s";
 
                     entries["netUp"] = {
                         key: "netUp",
