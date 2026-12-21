@@ -8,8 +8,10 @@
 
 import { readFileSync } from "node:fs";
 
-const panel = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
-const lines = panel.split("\n");
+const panelSource = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
+const panel = panelSource
+    + "\n" + readFileSync(new URL("../SettingsDesktopSection.qml", import.meta.url), "utf8").replaceAll("root.panel.", "root.");
+const lines = panelSource.split("\n");
 const colorDropdown = readFileSync(new URL("../ThemeColorDropdown.qml", import.meta.url), "utf8");
 const roleTable = readFileSync(new URL("../ThemeRoleTable.qml", import.meta.url), "utf8");
 const indent = " ".repeat(16);
@@ -53,9 +55,9 @@ for (let i = 0; i < lines.length; i++) {
     }
 }
 
-if (panels !== 11) {
+if (panels !== 10) {
     failures += 1;
-    console.error(`FAIL ${panels} content panels found, expected 11`);
+    console.error(`FAIL ${panels} content panels found, expected 10`);
 }
 
 function checkTrue(label, condition) {
@@ -144,6 +146,10 @@ checkTrue("The Settings widget double-click option is wired with its help text",
     countKey("settings.settings_double_desktop_widgets") === 1
     && countKey("settings.settings_double_desktop_widgets_tip") === 1
     && panel.includes('root.hostWidget.updateSetting("settingsDoubleClickDesktopWidgets", !checked);'));
+
+checkTrue("The extracted desktop section follows the desktop accordion",
+    readFileSync(new URL("../SettingsDesktopSection.qml", import.meta.url), "utf8")
+        .includes('visible: root.panel ? root.panel.openSection === "desktop" : false'));
 
 if (failures > 0) {
     process.exit(1);

@@ -4,7 +4,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const bar = readFileSync(new URL("../BarWidget.qml", import.meta.url), "utf8");
-const panel = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
+const panelText = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
+const desktopSection = readFileSync(new URL("../SettingsDesktopSection.qml", import.meta.url), "utf8")
+    .replaceAll("root.panel.", "root.");
+const panel = panelText + "\n" + desktopSection;
 const rolesFile = readFileSync(new URL("../lib/Roles.qml", import.meta.url), "utf8");
 const tooltip = readFileSync(new URL("../TooltipContent.qml", import.meta.url), "utf8");
 const metrics = readFileSync(new URL("../lib/SystemMetrics.qml", import.meta.url), "utf8");
@@ -1594,7 +1597,10 @@ checkFor("The extended module maps are exported", bar, "entry.desktopExtendedMod
 checkFor("Extended data is per module in bar tooltips", panel, 'root.extendedModuleOn("tooltip", "cpu")');
 checkFor("Extended data is per module on the desktop", panel, 'root.extendedModuleOn("desktop", "cpu")');
 checkTrue("Extended data sits in the bar tooltip content", panel.indexOf('Yassm.I18n.t("settings.bar_tooltips")') < panel.indexOf('root.extendedModuleOn("tooltip", "cpu")') && panel.indexOf('root.extendedModuleOn("tooltip", "cpu")') < panel.indexOf('Yassm.I18n.t("settings.desktop")'));
-checkTrue("Extended data sits in the desktop content", panel.indexOf('Yassm.I18n.t("settings.desktop")') < panel.indexOf('root.extendedModuleOn("desktop", "cpu")') && panel.indexOf('root.extendedModuleOn("desktop", "cpu")') < panel.indexOf('Yassm.I18n.t("settings.theme")'));
+checkTrue("Extended data sits in the desktop content",
+    desktopSection.includes('root.extendedModuleOn("desktop", "cpu")')
+    && panelText.indexOf('Yassm.I18n.t("settings.desktop")') < panelText.indexOf("SettingsDesktopSection {")
+    && panelText.indexOf("SettingsDesktopSection {") < panelText.indexOf('Yassm.I18n.t("settings.theme")'));
 checkTrue("Bar tooltip NET options sit in the NET submenu", panel.indexOf('visible: root.tooltipOptionsShown(tooltipModuleRow.modelData.module) && tooltipModuleRow.modelData.module === "net"') >= 0 && panel.indexOf('Yassm.I18n.t("settings.net_plot")') > panel.indexOf('tooltipModuleRow.modelData.module === "net"'));
 checkTrue("Desktop NET options sit in the NET submenu", panel.indexOf('visible: root.desktopOptionsShown(desktopRow.modelData.module) && desktopRow.modelData.module === "net"') >= 0 && panel.lastIndexOf('Yassm.I18n.t("settings.net_plot")') > panel.indexOf('desktopRow.modelData.module === "net"'));
 checkFor("The panel fits its folded menus", panel, "settingsColumn.implicitHeight + root.panelHeaderHeight + root.panelPadding");

@@ -313,7 +313,7 @@ fi
 lint_log=${qml_root}/bar-widget.log
 lint_status=0
 "${QML_LINT}" -I "${qml_root}" -I /usr/lib/qt6/qml \
-	BarWidget.qml SettingsPanel.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml ThresholdSwitches.qml ClickTargetRow.qml EditableValue.qml PidConfirmDialog.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml lib/Roles.qml >"${lint_log}" 2>&1 || lint_status=$?
+	BarWidget.qml SettingsPanel.qml SettingsDesktopSection.qml SettingsSectionHeader.qml ThemeRoleTable.qml ThemeColorDropdown.qml ThresholdRow.qml ThresholdSwitches.qml ClickTargetRow.qml EditableValue.qml PidConfirmDialog.qml TooltipView.qml TooltipContent.qml StatsChart.qml YassmToolTip.qml DesktopWindow.qml CompactToggle.qml PillButton.qml lib/Roles.qml >"${lint_log}" 2>&1 || lint_status=$?
 
 if (( lint_status > 1 )); then
 	cat "${lint_log}" >&2
