@@ -80,8 +80,8 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
 ![YASSM desktop widgets on a light theme](docs/screenshots/desktop-light.png)
 
-*The settings panel, one section at a time: Data, Bar widgets, Bar tooltips
-and Desktop widgets.*
+*The settings panel, one section at a time: Data, Bar widgets, Bar tooltips,
+Desktop widgets and Theme.*
 
 <table>
   <tr>
@@ -91,6 +91,9 @@ and Desktop widgets.*
   <tr>
     <td><img src="docs/screenshots/settings-tooltip.png" alt="Settings: Bar tooltips" width="340"></td>
     <td><img src="docs/screenshots/settings-desktop.png" alt="Settings: Desktop widgets" width="340"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/settings-theme.png" alt="Settings: Theme" width="340"></td>
   </tr>
 </table>
 

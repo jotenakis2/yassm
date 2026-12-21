@@ -84,7 +84,7 @@ YASSM 2.0.
 ![Les widgets de bureau de YASSM sur un thème clair](docs/screenshots/desktop-light.png)
 
 *Le panneau de réglages, section par section : Données, Widgets de barre,
-Infobulles de barre et Widgets de bureau.*
+Infobulles de barre, Widgets de bureau et Thème.*
 
 <table>
   <tr>
@@ -94,6 +94,9 @@ Infobulles de barre et Widgets de bureau.*
   <tr>
     <td><img src="docs/screenshots/settings-tooltip.png" alt="Réglages : Infobulles de barre" width="340"></td>
     <td><img src="docs/screenshots/settings-desktop.png" alt="Réglages : Widgets de bureau" width="340"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/screenshots/settings-theme.png" alt="Réglages : Thème" width="340"></td>
   </tr>
 </table>
 
