@@ -2378,8 +2378,6 @@ BarWidget {
     readonly property string iconElectric: String.fromCodePoint(0xF0E7)
     readonly property string iconBatteryEmpty: String.fromCodePoint(0xF008E)
     readonly property string iconBatteryPlug: String.fromCodePoint(0xF06A5)
-    readonly property string iconNetDown: String.fromCodePoint(0xF01DA)
-    readonly property string iconNetUp: String.fromCodePoint(0xF0552)
     readonly property string iconNetOff: String.fromCodePoint(0xF0C9B)
     readonly property string iconWifi: String.fromCodePoint(0xF05A9)
     readonly property string iconEthernet: String.fromCodePoint(0xF0200)
@@ -2705,28 +2703,31 @@ BarWidget {
             } else {
                 const downValue = Math.round(down);
                 const upValue = Math.round(up);
+                // Both directions keep the link icon (Wi-Fi or Ethernet); the
+                // direction arrow sits before the rate in the value.
+                const icon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;
 
                 if (root.barConditionalAllows("net", downValue, "netDown")) {
-                    const downText = Yassm.Format.formatRate(down) + "/s";
+                    const downText = "↓" + Yassm.Format.formatRate(down) + "/s";
 
                     entries["netDown"] = {
                         key: "netDown",
-                        icon: root.iconNetDown,
+                        icon: icon,
                         valueText: downText,
-                        text: root.iconNetDown + " " + downText,
+                        text: icon + " " + downText,
                         value: downValue,
                         kind: "net"
                     };
                 }
 
                 if (root.barConditionalAllows("net", upValue, "netUp")) {
-                    const upText = Yassm.Format.formatRate(up) + "/s";
+                    const upText = "↑" + Yassm.Format.formatRate(up) + "/s";
 
                     entries["netUp"] = {
                         key: "netUp",
-                        icon: root.iconNetUp,
+                        icon: icon,
                         valueText: upText,
-                        text: root.iconNetUp + " " + upText,
+                        text: icon + " " + upText,
                         value: upValue,
                         kind: "net"
                     };
@@ -3462,22 +3463,12 @@ BarWidget {
         return root.desktopModuleValue(module);
     }
 
-    // The title icon follows the same module mapping as the title value, with
-    // the two NET directions wearing their arrow; the offline one keeps the
-    // generic NET glyph (wifi, ethernet or off when there is no network), and
-    // every other key is its own module.
+    // The title icon follows the same module mapping as the title value: the
+    // NET segments all wear the link glyph (Wi-Fi, Ethernet or off when there
+    // is no network), and every other key is its own module.
     function titleIconFor(segment) {
         const key = String(segment);
-
-        if (key === "netDown") {
-            return root.iconNetDown;
-        }
-
-        if (key === "netUp") {
-            return root.iconNetUp;
-        }
-
-        const module = key === "netOffline" ? "net" : key;
+        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
 
         return root.desktopTitleIcon(module);
     }

@@ -1064,8 +1064,6 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
         showNet: true,
         dataModules: { net: true },
         netSingle: false,
-        iconNetDown: "v",
-        iconNetUp: "^",
         iconNetOff: "x",
         iconWifi: "w",
         iconEthernet: "e",
@@ -1086,8 +1084,12 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
     titleContext.root = netRoot;
     titleContext.Yassm = netYassm;
 
-    check("the NET download segment reads the download rate",
-        netEntries.netDown.valueText.trim() === "12M/s");
+    check("the NET download segment reads the download rate with its arrow before the value",
+        netEntries.netDown.valueText.trim() === "↓ 12M/s");
+    check("the split NET segments keep the link icon (Ethernet when wired)",
+        netEntries.netDown.icon === "e" && netEntries.netUp.icon === "e");
+    check("the NET upload segment carries the up arrow before its rate",
+        netEntries.netUp.valueText.trim() === "↑ 98M/s");
     check("a hovered netDown uses the download rate, not the busier upload",
         titleContext.titleValueFor("netDown") === netEntries.netDown.valueText.trim()
         && titleContext.titleValueFor("netDown") !== netEntries.netUp.valueText.trim());
@@ -1117,16 +1119,14 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
 
     vm.runInContext(extractFunction(bar, "titleIconFor") + "\nthis.titleIconFor = titleIconFor;", iconContext);
     iconContext.root = {
-        iconNetDown: "DN",
-        iconNetUp: "UP",
         desktopTitleIcon: function (key) {
             return "generic:" + key;
         }
     };
-    check("the netDown title icon is the download icon", iconContext.titleIconFor("netDown") === "DN");
-    check("the netUp title icon is the upload icon", iconContext.titleIconFor("netUp") === "UP");
-    check("the offline and combined NET title icons keep the generic glyph",
-        iconContext.titleIconFor("netOffline") === "generic:net"
+    check("the split, offline and combined NET title icons share the link glyph",
+        iconContext.titleIconFor("netDown") === "generic:net"
+        && iconContext.titleIconFor("netUp") === "generic:net"
+        && iconContext.titleIconFor("netOffline") === "generic:net"
         && iconContext.titleIconFor("net") === "generic:net");
 }
 

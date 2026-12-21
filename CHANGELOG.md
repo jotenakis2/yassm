@@ -14,6 +14,10 @@ the current HEAD; pick a tag to stay on a version.
   whole file in one settings write instead of rebuilding and persisting the
   entry for every key.
 
+- **Split NET segments keep the link icon.** With **Single NET segment** off,
+  each direction now shows the Wi-Fi or Ethernet glyph and puts its own `↓`/`↑`
+  arrow before the rate, like the single segment.
+
 - **The GPU process collector follows the runtime-PM gate.** `gpu-procs.py`
   now obeys the same gate as the GPU readings: `nvidia-smi` is queried only
   for the NVIDIA cards the gate allows, inside the 500 ms shared read window,
