@@ -175,9 +175,23 @@ try {
         pidOneIdentity = null;
     }
 
+    // PID 1's start time is 0 on a normal boot but not in a container, where
+    // the host PID namespace starts later: compare with the live stat value.
+    const pidOneStart = (function () {
+        try {
+            const stat = readFileSync("/proc/1/stat", "utf8");
+
+            return stat.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/)[19] || "";
+        } catch (error) {
+            return "";
+        }
+    })();
+
     check(
-        "inspect reports start time 0 for PID 1",
-        pidOne.status === 0 && pidOneIdentity !== null && pidOneIdentity.starttime === "0"
+        "inspect reports the live start time of PID 1",
+        pidOne.status === 0 && pidOneIdentity !== null
+        && /^[0-9]+$/.test(String(pidOneIdentity.starttime))
+        && (pidOneStart === "" || pidOneIdentity.starttime === pidOneStart)
     );
 
     // A helper that clears its own comm with prctl(PR_SET_NAME, "") must be
