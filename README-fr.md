@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.4.99
+Version 2.5.0
 
 [English](README.md) | **Français**
 
@@ -18,37 +18,34 @@ disque, réseau, capteurs, puissance (batterie et rails machine), uptime,
 paquets et alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
 YASSM 2.0.
 
-## Nouveautés de la 2.5 bêta
+## Nouveautés de la 2.5
 
-- **Gating runtime PM des GPU et collectes par processus.** Les lectures GPU
-  respectent l'autosuspend du noyau (fenêtre partagée de 500 ms, refroidissement
-  `autosuspend_delay_ms`, aucune interrogation NVIDIA en veille) ; le
-  collecteur de processus GPU suit le même gate, donc `nvidia-smi pmon` ne
-  tourne que pour les cartes autorisées par le gate, à l'intérieur de la
-  fenêtre partagée de lecture ; une carte endormie n'a aucune ligne de
-  processus et une carte en refroidissement garde ses lignes précédentes. NET étendu
-  liste le trafic TCP par processus sans root (`ss` + inodes de sockets, repli
-  cgroup) ; GPU étendu liste l'usage des moteurs et la mémoire GPU par
-  processus depuis `fdinfo` DRM et `nvidia-smi pmon`. Les relevés de chauffe
-  CPU/disque arrivent après 250 ms.
-- **Enregistreur long terme et puissance CPU.** Réglages → Données →
-  Enregistreur (opt-in) écrit des flux `CSV.zst` privés sous
-  `~/.local/state/yassm/recorder/` avec rétention par âge et taille.
-  PUISSANCE affiche une ligne de puissance CPU via RAPL quand la plateforme
-  l'expose.
-- **Tendances dans CHARGE.** **Stats dans CHARGE** peut tracer un graphe en
-  lignes **trends** par métrique gardée — CHARGE d'abord, puis CPU, RAM, Temp,
-  GPU, PUISSANCE — avec de minuscules libellés min/max, des colonnes fixes et
-  sa propre échelle, ou le **Tableau** de moyennes glissantes par minute.
-  **Affichage des stats** choisit **Graphe** ou **Tableau** par surface.
-- **Finitions réglages et thème.** Les couleurs adaptatives de la barre sont
-  désactivées par défaut à l'installation et après réinitialisation ;
-  **Échelle réseau** et **Échelle disque** sont des réglages log/linéaire
-  séparés ; les bascules par widget **Texte**, **Icône** et **Cadre** rejoignent
-  les lignes de modules de la barre ; **Réinitialiser tous les réglages** est à côté d'exporter/importer ;
-  le rôle Graphe braille pointe par défaut sur **Accent** ; confirmations et
-  sélecteur de fichier sont intégrés au panneau avec le thème au lieu de zenity ;
-  le survol du glyphe Réglages affiche Enregistreur ON/OFF.
+### Menu Réglages repensé
+- **Options repliées et hiérarchisées** : dans Bar widgets, Bar tooltips et Desktop widgets, chaque widget/module déplie désormais ses propres réglages (texte/icône/valeur/cadre, données étendues, affichage conditionnel, seuils, action de clic, options propres au module), avec les sections **Contenu**, **Processus** et **Placement** regroupées au même endroit. Déplier un élément replie les autres de la même liste.
+- **Seuils par widget** (CPU, RAM, swap, GPU, disque, E/S disque, réseau, charge, batterie, température) et **affichage conditionnel avec délai** : un widget n'apparaît qu'après X secondes de condition tenue ; une infobulle épinglée le garde visible.
+- **Infobulles de barre désactivables** par widget ou globalement ; épinglage conservé même en cliquant ailleurs.
+- **Réglages plus agiles** : panneau préchargé et conservé entre les ouvertures, **import appliqué en une seule écriture** au lieu d'une par clé, imports/exports durcis (clés sensibles, commandes de clic, cartes rejetées sans effacer l'existant) et messages d'aide alignés sur le comportement réel.
+
+### Widgets de bureau
+- **Tables de processus sur le bureau** : les bulles CPU, RAM et DISK affichent enfin leurs processus, avec un sous-menu **Processus** propre au bureau (mode Par processus / Par app, nombre de lignes 1–30, indépendant de la barre).
+- **SWAP in RAM** retrouve ses valeurs zram sur le bureau.
+
+### Affichage et personnalisation
+- **Couleurs adaptatives par cible** : choisissez ce qui suit les seuils et états — Valeur, Icône, Texte, Bordure ou Tout — avec un **délai** avant application.
+- **Nouvelles lectures** : DISK en valeur E/S, LOAD en absolu ou relatif, NET en segment unique par défaut, unité `/s` sur les débits, valeurs en accents dans les graphes.
+
+### Surveillance système
+- **Multi-GPU complet** (jusqu'à 4 cartes : VRAM, température, puissance, % busy) avec **gate runtime-PM strict** : une carte NVIDIA ou AMD qui peut s'endormir n'est lue que dans une fenêtre partagée de 500 ms, puis laissée tranquille pendant son cooldown ; une carte endormie n'a plus de lignes de processus, une carte en cooldown garde les siennes.
+- **Nouveaux collecteurs par processus** : trafic TCP par processus (NET étendu) et usage moteur/mémoire GPU (DRM `fdinfo` + `nvidia-smi pmon`), sans root.
+- **Tendances LOAD** : la section STATS de LOAD devient un vrai graphe de courbes intitulé **tendances** pour chaque métrique gardée (Charge, CPU, RAM, Temp, GPU, Puissance), aux couleurs du thème, avec min/max sur la courbe lissée, dernière moyenne par minute à droite et graduations de temps ; **Affichage Stats** choisit **Graphe** ou l'ancien **Tableau** par surface.
+- **Systemd dans LOAD** (services et timers actifs/en cours, système et `--user`), **tableau Disques** (R/W/busy), déduplication des montages, **puissance CPU RAPL**, date actuelle dans UPTIME.
+- **Températures hors cadre** : le graphe des capteurs trace les valeurs négatives et au-dessus de 100 °C au lieu de les écrêter.
+- **Enregistreur long terme** : flux `CSV.zst` privés (échantillons + top 5 CPU/RAM toutes les 30 s), rétention par âge et taille, prêt à analyser (prompt copiable).
+- **Profil minimal par défaut** : barre courte (Réglages, LOAD, CPU, RAM, NET), 2 s de rafraîchissement, sources et modules activables à la demande ; les scripts auxiliaires ne tournent qu'au premier usage.
+
+### Sécurité et fiabilité
+- **Identité des processus complète** : l'heure de démarrage accompagne désormais toutes les tables (CPU, RAM, DISK, NET, GPU) ; une action sans identité valide est refusée, le PID 1 (démarrage à 0) reste ciblable, et un PID réutilisé ne peut plus recevoir un signal à la place du processus affiché.
+- **Scripts durcis** : état et instantanés bornés et vérifiés (propriétaire, taille, fichiers spéciaux), assainissement Unicode cohérent partout, troncature UTF-8 sûre, budgets de temps respectés (mises à jour 45 s, alertes).
 
 ## Nouveautés de la 2.4
 

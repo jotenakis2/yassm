@@ -9,7 +9,7 @@
   <img alt="Omarchy" src="https://img.shields.io/badge/Omarchy-4.5%2B-fee4b7?style=flat-square">
 </p>
 
-Version 2.4.99
+Version 2.5.0
 
 **English** | [Français](README-fr.md)
 
@@ -17,33 +17,34 @@ A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
 sensors, power (battery and machine rails), uptime, package counts and alerts,
 each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
-## What's new in 2.5 beta
+## What's new in 2.5
 
-- **GPU runtime-PM gate and per-process collectors.** GPU readers follow the
-  kernel autosuspend state (500 ms shared read window, `autosuspend_delay_ms`
-  cooldown, no NVIDIA polling while suspended); the GPU process collector
-  follows the same gate, so `nvidia-smi pmon` runs only for the cards the gate
-  allows, inside the shared read window; an asleep card has no process rows
-  and a cooling-down card keeps its previous rows. Extended NET lists per-process
-  TCP throughput without root (`ss` byte counters + socket inodes, cgroup
-  fallback); extended GPU lists per-process engine use and GPU memory from DRM
-  `fdinfo` and `nvidia-smi pmon`. CPU/disk warm-up samples arrive after 250 ms.
-- **Long-term recorder and CPU power.** Opt-in Settings → Data → Recorder
-  writes private `CSV.zst` streams under `~/.local/state/yassm/recorder/`
-  with age/size retention. POWER shows a CPU power row from RAPL when the
-  platform exposes it.
-- **LOAD trends.** **Stats in LOAD** can draw a line chart named **trends**
-  per kept metric — Load first, then CPU, RAM, Temp, GPU, Power — with tiny
-  min/max labels, fixed columns and its own scale, or the per-minute
-  sliding-average **Table**. **Stats display** chooses **Graph** or **Table**
-  per surface.
-- **Settings and theme polish.** Adaptive bar colours are off by default on
-  fresh installs and reset; **Network scale** and **Disk scale** are separate
-  log/linear settings; per-widget **Text**, **Icon** and **Box** toggles join
-  the bar module rows; **Reset all settings** sits beside export/import; the braille plot role
-  defaults to **Accent**; confirmations and the settings file picker are
-  themed inside the panel instead of using zenity; the Settings glyph tooltip
-  shows Recording ON/OFF.
+### Settings menu revamped
+- **Folded, structured options**: in Bar widgets, Bar tooltips and Desktop widgets, each widget/module now unfolds its own settings (text/icon/value/box, extended data, conditional display, thresholds, click action, module-specific options), with **Content**, **Processes** and **Placement** sections grouped in the same place. Unfolding one item folds the others in the same list.
+- **Per-widget thresholds** (CPU, RAM, swap, GPU, disk, disk I/O, network, load, battery, temperature) and **conditional display with delay**: a widget appears only after X seconds of the condition holding; a pinned tooltip keeps it visible.
+- **Bar tooltips can be turned off** per widget or globally; pinning survives clicks elsewhere.
+- **Faster settings**: the panel is preloaded and kept between opens, **import applies in one write** instead of one per key, hardened imports/exports (sensitive keys, click commands, rejected maps leave existing bindings intact) and help texts aligned with actual behaviour.
+
+### Desktop widgets
+- **Process tables on the desktop**: CPU, RAM and DISK bubbles finally list their processes, with a desktop-specific **Processes** submenu (Per process / Per app mode, 1–30 rows, independent of the bar).
+- **SWAP in RAM** shows its zram values again on the desktop.
+
+### Display and customisation
+- **Adaptive colours per target**: choose what follows thresholds and states — Value, Icon, Text, Border or All — with a **delay** before applying.
+- **New readings**: DISK as I/O value, LOAD absolute or relative, NET as a single segment by default, `/s` unit on rates, accent-coloured figures in graphs.
+
+### System monitoring
+- **Full multi-GPU support** (up to 4 cards: VRAM, temperature, power, % busy) with a **strict runtime-PM gate**: an NVIDIA or AMD card that can autosuspend is read only inside a shared 500 ms window, then left alone for its cooldown; a sleeping card has no process rows, a card in cooldown keeps its own.
+- **New per-process collectors**: per-process TCP throughput (extended NET) and GPU engine/memory use (DRM `fdinfo` + `nvidia-smi pmon`), without root.
+- **LOAD trends**: the STATS section of LOAD becomes a real line graph titled **trends** for each kept metric (Load, CPU, RAM, Temp, GPU, Power), in theme colours, with min/max on the smoothed curve, latest per-minute average on the right and time ticks; **Stats display** chooses **Graph** or the legacy **Table** per surface.
+- **Systemd in LOAD** (active/running service and timer counts, system and `--user`), **Disks table** (R/W/busy), mount deduplication, **RAPL CPU power**, current date in UPTIME.
+- **Off-frame temperatures**: the sensors graph plots negative and above-100 °C readings instead of clamping them.
+- **Long-term recorder**: private `CSV.zst` streams (samples + top 5 CPU/RAM every 30 s), age and size retention, ready to analyse (copyable prompt).
+- **Minimal default profile**: short bar (Settings, LOAD, CPU, RAM, NET), 2 s refresh, sources and modules enabled on demand; helper scripts run only on first use.
+
+### Security and reliability
+- **Complete process identity**: start times now accompany every table (CPU, RAM, DISK, NET, GPU); an action without a valid identity is refused, PID 1 (start time 0) remains targetable, and a reused PID can no longer receive a signal in place of the displayed process.
+- **Hardened scripts**: bounded and checked state and snapshots (owner, size, special files), consistent Unicode sanitisation everywhere, safe UTF-8 truncation, respected time budgets (updates 45 s, alerts).
 
 ## What's new in 2.4
 

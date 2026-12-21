@@ -1,4 +1,4 @@
-// Real-script checks from the 2.5beta audit: v4 process snapshot with rssKb,
+// Real-script checks from the 2.5 audit: v4 process snapshot with rssKb,
 // systemd unknown counts, bounded alert-log rotation and stream sanitizers.
 import { spawn, spawnSync } from "node:child_process";
 import {

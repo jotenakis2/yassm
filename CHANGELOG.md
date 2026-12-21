@@ -3,7 +3,7 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
-## 2.4.99
+## 2.5.0
 
 - **Settings opens without a rebuild.** The settings panel is preloaded
   after startup and stays loaded while hidden, so reopening is immediate;
@@ -159,8 +159,6 @@ the current HEAD; pick a tag to stay on a version.
   carry **Show tooltip** (on by default), while the global **Show tooltips**
   switch remains the master off.
 
-- **2.5 beta snapshot.** Pre-release marker to identify the development build
-  on the 2.5beta branch.
 - **Adaptive bar colours choose their target.** Settings → THEME → Bar widgets
   theming turns **Adaptive colors** from a switch into a dropdown: **Off**
   (default), **Value**, **Icon**, **Text**, **Border** or **All**. The selected

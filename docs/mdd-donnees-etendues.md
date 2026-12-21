@@ -5,7 +5,7 @@
 **Purpose:** reference inventory of all information added or changed by
 **Extended data** (`showExtended`), for the **12 `dataModules` sources**.
 
-**Verified on:** `2.5beta`, 17 December 2026.
+**Verified on:** `2.5`, 17 December 2026.
 **Reference files:** `TooltipContent.qml`, `lib/SystemMetrics.qml`,
 `BarWidget.qml`, `SettingsPanel.qml`, `DesktopWindow.qml`, `lib/Format.qml`,
 `lib/I18n.qml`, `scripts/*.sh`.

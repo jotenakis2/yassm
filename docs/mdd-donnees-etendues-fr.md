@@ -6,7 +6,7 @@
 modifiées par **Données étendues** (`showExtended`), pour les **12 sources de
 `dataModules`**.
 
-**Vérifié sur :** `2.5beta`, 17 décembre 2026.
+**Vérifié sur :** `2.5`, 17 décembre 2026.
 **Fichiers de référence :** `TooltipContent.qml`, `lib/SystemMetrics.qml`,
 `BarWidget.qml`, `SettingsPanel.qml`, `DesktopWindow.qml`, `lib/Format.qml`,
 `lib/I18n.qml`, `scripts/*.sh`.
