@@ -334,7 +334,7 @@ checkFor("The import reports clamped values", panel, 'plural("import_adjusted", 
 checkFor("The import reports filtered entries", panel, 'plural("import_dropped", stats.dropped)');
 checkFor("The import reports unknown keys", panel, 'plural("import_unknown", stats.unknown)');
 checkFor("The final import dialog repeats the guard report", panel, "done += \"\\n\\n\" + guards;");
-checkFor("The import applies any setting key", panel, "host.updateSetting(key, pending.apply[key]);");
+checkFor("The import applies any setting key", panel, "updates[key] = pending.apply[key];");
 
 // Every setting added recently must reach the exported entry; the guard is
 // the line itself, so a rename or a dropped export fails here.
@@ -350,7 +350,8 @@ const recentExports = [
     "alertAge", "alertDisk", "alertMemory", "alertBattery", "alertCpu", "alertLoad",
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay", "diskDisplay", "showColorsDelay",
     "desktopGap", "desktopInset", "showTooltips",
-    "desktopWidgetsVisible", "loadDisplay", "loadOtherSystemd", "desktopLoadOtherSystemd"
+    "desktopWidgetsVisible", "loadDisplay", "loadOtherSystemd", "desktopLoadOtherSystemd",
+    "settingsDoubleClickDesktopWidgets"
 ];
 
 for (const key of recentExports) {
@@ -406,7 +407,7 @@ checkFor("Export overwrite confirmation names the file", panel, 'Yassm.I18n.tf("
 checkFor("Confirmed export replaces the file with force", panel, 'root.startExport(path, true);');
 checkFor("The export overwrite choice is translated", i18n, '"settings.export_overwrite_title": "Overwrite existing file"');
 checkFor("Imported commands need a second confirmation", panel, "root.commandQuestionText(");
-checkFor("Written click bindings count once in the imported setting total", panel, 'host.updateSetting("clickApps", clickApps);\n\n            // Written click bindings count as one imported setting');
+checkFor("Written click bindings count once in the imported setting total", panel, 'updates.clickApps = clickApps;\n\n            // Written click bindings count as one imported setting');
 checkFor("Import shows a wait message before applying", panel, 'root.showDialog("wait", Yassm.I18n.t("settings.import_title"), Yassm.I18n.t("settings.import_wait"));');
 checkFor("Import waits for the wait dialog to paint", panel, 'id: importApplyTimer');
 checkFor("The wait dialog has no confirmation button", panel, 'visible: root.dialogKind !== "wait"');
@@ -1353,11 +1354,11 @@ checkFor("The LOAD display options are in settings", panel, 'label: Yassm.I18n.t
 checkFor("LOAD display imports both choices", panel, 'loadDisplay: ["relative", "absolute"]');
 checkFor("Desktop widgets can be hidden persistently", bar, 'readonly property bool desktopWidgetsVisible: setting("desktopWidgetsVisible", true) === true');
 checkFor("Hidden desktop widgets drop their stacks", bar, 'readonly property bool desktopActive: root.desktopModules.length > 0 && root.desktopWidgetsVisible');
-checkFor("The desktop widgets click preset only shows the stacks", bar, 'if (!root.desktopWidgetsVisible) {\n                root.updateSetting("desktopWidgetsVisible", true);\n            }');
+checkFor("The desktop widgets click preset only shows the stacks", bar, 'if (!root.desktopWidgetsVisible) {\n            root.updateSetting("desktopWidgetsVisible", true);\n        }');
 checkNotFor("The desktop widgets click preset never hides the stacks", bar, 'updateSetting("desktopWidgetsVisible", !root.desktopWidgetsVisible)');
 checkFor("The desktop widgets click preset dismisses the tooltip", bar, 'root.dismissTooltip();');
 checkFor("Dismissing a tooltip releases its pin first", bar, 'function dismissTooltip() {\n        root.tooltipPinned = false;\n        root.tooltipGrabReleased = false;\n        root.resetTooltipPause();\n        root.clearTooltip();\n    }');
-checkFor("The desktop widgets click preset finds the first allowed slot", bar, 'if (root.desktopFocusSlot > 0 && !root.desktopShownHere) {\n                root.focusDesktopWorkspace(root.desktopFocusSlot);');
+checkFor("The desktop widgets click preset finds the first allowed slot", bar, 'if (root.desktopFocusSlot > 0 && !root.desktopShownHere) {\n            root.focusDesktopWorkspace(root.desktopFocusSlot);');
 checkFor("The desktop widgets click preset focuses the target monitor slot", bar, 'Hyprland.dispatch("o.workspaces.focus(" + target + ", " + JSON.stringify(root.desktopMonitorName) + ")");');
 checkFor("Deskop widgets stay put on every workspace", bar, 'return filter === "all" ? 0 : (Number(filter) || 0);');
 checkFor("The desktop preset checks the focused workspace", bar, 'return DesktopGeometry.workspaceVisible(root.desktopWorkspaces, ((id - 1) % 10) + 1);');

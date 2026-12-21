@@ -1210,6 +1210,96 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
         && state.clickRow.panel.calls.length === 1 && state.clickRow.pendingCustom === "");
 }
 
+// Settings opening is kept warm; the Settings gear can show desktop widgets
+// on a double click.
+{
+    const closeBody = extractFunction(bar, "close");
+    const reloadBody = extractFunction(bar, "reloadSettingsPanel");
+    const openBody = extractFunction(bar, "open");
+
+    checkFor("Closing Settings keeps the panel loaded", bar, "// Keep the hidden panel loaded");
+    checkNotFor("Closing Settings no longer unloads the panel", closeBody, "settingsLoader.active = false");
+    checkFor("Reloading Settings unloads the panel once", reloadBody,
+        "settingsLoader.active = false;\n            Qt.callLater(root.open);");
+    checkFor("The settings panel loads with the widget", bar, "active: !root.paletteMissing");
+    checkNotFor("No timer delays the settings panel load", bar, "settingsPreloadTimer");
+    checkFor("Opening Settings assigns the host only on change", openBody, "if (panel.hostWidget !== root) {");
+    checkFor("The Settings double-click option is read from its setting", bar,
+        'readonly property bool settingsDoubleClickDesktopWidgets: setting("settingsDoubleClickDesktopWidgets", false) === true');
+    checkFor("The Settings double-click option is exported", bar,
+        "entry.settingsDoubleClickDesktopWidgets = root.settingsDoubleClickDesktopWidgets;");
+    checkFor("The settings widget delay handles the desktop-widget double click", bar,
+        "if (isLeft && root.settingsDoubleClickDesktopWidgets) {");
+    checkFor("The overlay catches the Settings double click before the global trigger", bar,
+        'if (root.settingsDoubleClickDesktopWidgets && root.pendingClickKey === "settings") {');
+    checkFor("The show-desktop-widgets preset uses the shared action", bar,
+        'if (preset === "desktopWidgets") {\n            root.showDesktopWidgets();\n            return;\n        }');
+
+    const state = { root: {} };
+    const context = vm.createContext(state);
+
+    vm.runInContext(extractFunction(bar, "showDesktopWidgets") + "\nthis.show = showDesktopWidgets;", context);
+
+    let dismissed = 0;
+    let focus = 0;
+    const updates = [];
+
+    state.root = {
+        desktopModules: ["cpu"],
+        desktopWidgetsVisible: false,
+        desktopFocusSlot: 3,
+        desktopShownHere: false,
+        dismissTooltip: function () { dismissed += 1; },
+        updateSetting: function (key, value) { updates.push([key, value]); },
+        focusDesktopWorkspace: function (slot) { focus = slot; }
+    };
+    context.show();
+    check("the shared action shows the widgets, closes the bubble and focuses the slot",
+        dismissed === 1 && updates.length === 1 && updates[0][0] === "desktopWidgetsVisible"
+        && updates[0][1] === true && focus === 3);
+
+    state.root.desktopModules = [];
+    dismissed = 0;
+    focus = 0;
+    updates.length = 0;
+    context.show();
+    check("without desktop widgets the shared action is inert",
+        dismissed === 0 && updates.length === 0 && focus === 0);
+
+    checkFor("Opening Settings still starts the deps check and the loader", openBody,
+        "Yassm.SystemMetrics.ensureDeps();\n        settingsLoader.active = true;");
+}
+
+// A settings import writes the whole entry once instead of once per key.
+{
+    const state = { root: {}, calls: [] };
+    const context = vm.createContext(state);
+
+    vm.runInContext(extractFunction(bar, "applySettingsBatch") + "\nthis.apply = applySettingsBatch;", context);
+
+    state.root = {
+        moduleName: "io.github.jotenakis2.yassm",
+        settings: {},
+        settingsEntry: function () { return { refreshInterval: 2, cpuGreen: 10 }; },
+        bar: {
+            shell: {
+                updateEntryInline: function (id, entry) { state.calls.push([id, entry]); }
+            }
+        }
+    };
+
+    context.apply({ refreshInterval: 3, cpuGreen: 60 });
+
+    check("the batched settings update rebuilds and writes the entry once",
+        state.calls.length === 1 && state.calls[0][0] === "io.github.jotenakis2.yassm"
+        && state.calls[0][1].refreshInterval === 3 && state.calls[0][1].cpuGreen === 60
+        && state.root.settings === state.calls[0][1]);
+
+    state.calls.length = 0;
+    context.apply({});
+    check("an empty batch leaves the stored entry untouched", state.calls.length === 0);
+}
+
 if (failures > 0) {
     console.error(`\n${failures} failure(s)`);
     process.exit(1);

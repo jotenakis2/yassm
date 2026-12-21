@@ -5,6 +5,15 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.4.99
 
+- **Settings opens without a rebuild.** The settings panel is preloaded
+  after startup and stays loaded while hidden, so reopening is immediate;
+  reset, import and theme copy still rebuild it. The Settings glyph gains a
+  **Double-click: show desktop widgets** option, off by default: a
+  double-click shows the desktop widgets, a single click still opens
+  Settings after the double-click window. Importing settings applies the
+  whole file in one settings write instead of rebuilding and persisting the
+  entry for every key.
+
 - **The GPU process collector follows the runtime-PM gate.** `gpu-procs.py`
   now obeys the same gate as the GPU readings: `nvidia-smi` is queried only
   for the NVIDIA cards the gate allows, inside the 500 ms shared read window,

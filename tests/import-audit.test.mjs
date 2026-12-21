@@ -262,6 +262,23 @@ function makeEnv(options = {}) {
         host.expandLegacyImport = options.expandLegacyImport;
     }
 
+    if (options.batch) {
+        calls.batch = [];
+        host.applySettingsBatch = function (map) {
+            calls.batch.push(Object.assign({}, map));
+            calls.order.push("batch");
+            const entry = this.settingsEntry();
+
+            for (const key in map) {
+                if (Object.prototype.hasOwnProperty.call(map, key)) {
+                    entry[key] = map[key];
+                }
+            }
+
+            this.settings = entry;
+        };
+    }
+
     const root = {
         importRanges: importRanges,
         importEnums: importEnums,
@@ -1046,6 +1063,27 @@ function makeModeHost(startMode) {
         && env.host.settings.clickApps.memory === "cmd:echo old");
     check("refusing commands counts only the applied setting", env.calls.reloads.length === 1
         && env.calls.reloads[0].includes("settings.import_done:1"));
+}
+
+// A host with applySettingsBatch receives the whole import in one write.
+{
+    const env = makeEnv({ batch: true, stored: { clickApps: { memory: "preset:memory" } } });
+
+    env.root.parseImport(importFile({ refreshInterval: 3, globalCpuAccounting: "core", alertCpu: 500, clickApps: { cpu: "preset:monitor" } }));
+    applyPending(env, false);
+
+    check("a batched import writes every setting in one call", env.calls.batch.length === 1
+        && env.calls.update.length === 0
+        && env.calls.batch[0].refreshInterval === 3
+        && env.calls.batch[0].globalCpuAccounting === "core"
+        && env.calls.batch[0].alertCpu === 500
+        && env.calls.batch[0].clickApps.cpu === "preset:monitor");
+    check("a batched import stores the imported values", env.host.settings.refreshInterval === 3
+        && env.host.settings.globalCpuAccounting === "core"
+        && env.host.settings.alertCpu === 500
+        && env.host.settings.clickApps.cpu === "preset:monitor");
+    check("a batched import counts every imported setting once", env.calls.reloads.length === 1
+        && env.calls.reloads[0].includes("settings.import_done:4"));
 }
 
 if (failures > 0) {

@@ -1349,6 +1349,10 @@ BarWidget {
 
         return selected;
     }
+    // Per-widget option on the Settings gear: a double-click shows the
+    // desktop widgets instead of opening Settings; a single click still opens
+    // Settings after the double-click window.
+    readonly property bool settingsDoubleClickDesktopWidgets: setting("settingsDoubleClickDesktopWidgets", false) === true
 
     function resetTooltipPause() {
         root.tooltipPaused = false;
@@ -2006,6 +2010,25 @@ BarWidget {
         const isLeft = buttonCode === Qt.LeftButton;
         const isRight = buttonCode === Qt.RightButton;
         const isMiddle = buttonCode === Qt.MiddleButton;
+
+        // Double-click on the Settings gear can show the desktop widgets; the
+        // single click still opens Settings once the double-click window ends.
+        if (isLeft && root.settingsDoubleClickDesktopWidgets) {
+            const gearHit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY, true);
+
+            if (gearHit && gearHit.key === "settings") {
+                if (settingsClickTimer.running && root.pendingClickKey === "settings") {
+                    settingsClickTimer.stop();
+                    root.pendingClickKey = "";
+                    root.showDesktopWidgets();
+                    return;
+                }
+
+                root.pendingClickKey = "settings";
+                settingsClickTimer.restart();
+                return;
+            }
+        }
 
         // The settings button has priority over the pin button.
         if (root.settingsButton === "double") {
@@ -4941,6 +4964,7 @@ BarWidget {
         entry.mounts = root.copyMap(root.mounts);
         entry.pinButton = root.pinButton;
         entry.settingsButton = root.settingsButton;
+        entry.settingsDoubleClickDesktopWidgets = root.settingsDoubleClickDesktopWidgets;
         entry.wanLookup = root.wanLookup;
         // The module used to be called Battery: read once, then stop writing it.
         delete entry.showBattery;
@@ -5119,6 +5143,35 @@ BarWidget {
         }
     }
 
+    // Apply many settings with one entry rebuild and one shell write: a
+    // settings import touches a hundred keys, and one updateSetting per key
+    // rewrote and re-serialised the whole entry each time.
+    function applySettingsBatch(updates) {
+        if (!updates || typeof updates !== "object") {
+            return;
+        }
+
+        const entry = root.settingsEntry();
+        let changed = false;
+
+        for (const name in updates) {
+            if (Object.prototype.hasOwnProperty.call(updates, name)) {
+                entry[name] = updates[name];
+                changed = true;
+            }
+        }
+
+        if (!changed) {
+            return;
+        }
+
+        root.settings = entry;
+
+        if (root.bar && root.bar.shell && typeof root.bar.shell.updateEntryInline === "function") {
+            root.bar.shell.updateEntryInline(root.moduleName, entry);
+        }
+    }
+
     // Reset every plugin setting to its built-in default: the shell entry keeps
     // only its id, so all bindings fall back and any stored/legacy key goes.
     function resetAllSettings() {
@@ -5168,6 +5221,29 @@ BarWidget {
 
         // Neither monitor is installed: keep the left click useful.
         root.togglePanel();
+    }
+
+    // Shared by the "Show desktop widgets" click preset and the Settings
+    // widget's double-click option.
+    function showDesktopWidgets() {
+        if (root.desktopModules.length === 0) {
+            return;
+        }
+
+        // Showing the widgets closes the bar bubble that was in the way.
+        root.dismissTooltip();
+
+        // Always show, never hide on a second click. Restricted to chosen
+        // workspaces: bring the target monitor to its first allowed slot when
+        // the current workspace cannot show the stacks; a filter covering
+        // every workspace leaves the current workspace alone.
+        if (!root.desktopWidgetsVisible) {
+            root.updateSetting("desktopWidgetsVisible", true);
+        }
+
+        if (root.desktopFocusSlot > 0 && !root.desktopShownHere) {
+            root.focusDesktopWorkspace(root.desktopFocusSlot);
+        }
     }
 
     // Left click follows the module under the cursor; a gap resolves to the
@@ -5253,25 +5329,7 @@ BarWidget {
         }
 
         if (preset === "desktopWidgets") {
-            if (root.desktopModules.length === 0) {
-                return;
-            }
-
-            // Showing the widgets closes the bar bubble that was in the way.
-            root.dismissTooltip();
-
-            // Always show, never hide on a second click. Restricted to chosen
-            // workspaces: bring the target monitor to its first allowed slot
-            // when the current workspace cannot show the stacks; a filter
-            // covering every workspace leaves the current workspace alone.
-            if (!root.desktopWidgetsVisible) {
-                root.updateSetting("desktopWidgetsVisible", true);
-            }
-
-            if (root.desktopFocusSlot > 0 && !root.desktopShownHere) {
-                root.focusDesktopWorkspace(root.desktopFocusSlot);
-            }
-
+            root.showDesktopWidgets();
             return;
         }
 
@@ -5850,8 +5908,13 @@ BarWidget {
         }
 
         root.close();
+
+        // The panel stays loaded between opens for an instant reopen; a
+        // reset, an import or a theme copy needs a freshly built panel, so
+        // unload it first and open it again on the next turn.
         Qt.callLater(function () {
-            root.open();
+            settingsLoader.active = false;
+            Qt.callLater(root.open);
         });
     }
 
@@ -5888,11 +5951,14 @@ BarWidget {
         // qmllint disable missing-property
         // Quickshell hands the loaded panel back as a QObject: its members
         // are the SettingsPanel ones, which qmllint cannot see through the
-        // LazyLoader.
-        panel.hostWidget = root;
+        // LazyLoader. Assign only on change: rewriting the same host object
+        // would re-notify every host-bound control on each open.
+        if (panel.hostWidget !== root) {
+            panel.hostWidget = root;
+        }
 
         const barWindow = root.QsWindow.window;
-        if (barWindow && barWindow.screen) {
+        if (barWindow && barWindow.screen && panel.screen !== barWindow.screen) {
             panel.screen = barWindow.screen;
         }
 
@@ -5952,14 +6018,10 @@ BarWidget {
             root.bar.releasePopout(root);
         }
 
-        // Drop the panel so the next open reads the current file. A plugin
-        // edit reloads the bar widget, but an already loaded panel would keep
-        // the code it was built from; unloading it costs one lazy load.
-        Qt.callLater(function () {
-            if (settingsLoader.item === panel && !panel.visible) {
-                settingsLoader.active = false;
-            }
-        });
+        // Keep the hidden panel loaded: reopening only shows the already
+        // built card instead of recompiling the whole panel on every open.
+        // A plugin edit reloads the bar widget itself, and reset/import go
+        // through reloadSettingsPanel(), which forces a fresh panel.
     }
 
     function closeForPopoutSwitch() {
@@ -6260,7 +6322,7 @@ BarWidget {
     Timer {
         id: settingsClickTimer
 
-        interval: 600
+        interval: 400
         repeat: false
 
         onTriggered: {
@@ -6309,6 +6371,15 @@ BarWidget {
 
             onDoubleClicked: function (mouse) {
                 if (mouse.button !== Qt.LeftButton) {
+                    return;
+                }
+
+                if (root.settingsDoubleClickDesktopWidgets && root.pendingClickKey === "settings") {
+                    settingsClickTimer.stop();
+                    root.pendingClickKey = "";
+                    root.lastPressHandledAt = Date.now();
+                    root.showDesktopWidgets();
+                    mouse.accepted = true;
                     return;
                 }
 
@@ -6746,10 +6817,13 @@ BarWidget {
         }
     }
 
+    // Load the hidden settings panel with the widget so the first click only
+    // has to show an already built card; no timer delays it and the panel
+    // stays loaded for every reopen.
     LazyLoader {
         id: settingsLoader
 
-        active: false
+        active: !root.paletteMissing
         source: Qt.resolvedUrl("SettingsPanel.qml").toString()
     }
 

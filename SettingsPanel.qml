@@ -1243,16 +1243,18 @@ PanelWindow {
             Object.assign(clickApps, pending.commands);
         }
 
-        // The export writes keys in settingsEntry() order, where alertCpu can
-        // precede globalCpuAccounting. updateSetting materialises the current
-        // entry before writing, so setting the mode second would clamp alertCpu
-        // with the old machine bound: apply the new mode first.
+        // Older hosts without applySettingsBatch apply the map key by key, so
+        // the CPU accounting mode still goes first: updateSetting
+        // materialises the current entry before writing and would otherwise
+        // clamp alertCpu with the old bound.
         const keys = Object.keys(pending.apply);
 
         if (keys.indexOf("globalCpuAccounting") >= 0) {
             keys.splice(keys.indexOf("globalCpuAccounting"), 1);
             keys.unshift("globalCpuAccounting");
         }
+
+        const updates = {};
 
         for (let i = 0; i < keys.length; i += 1) {
             const key = keys[i];
@@ -1264,7 +1266,7 @@ PanelWindow {
             if (key === "sectionRuleStyle" && typeof host.setSectionRuleStyle === "function") {
                 host.setSectionRuleStyle(pending.apply[key]);
             } else {
-                host.updateSetting(key, pending.apply[key]);
+                updates[key] = pending.apply[key];
             }
 
             // Only the settings the file carried count: a modern key derived
@@ -1276,12 +1278,26 @@ PanelWindow {
         }
 
         if (writesClick) {
-            host.updateSetting("clickApps", clickApps);
+            updates.clickApps = clickApps;
 
             // Written click bindings count as one imported setting, whether
             // the file carried them as a map or they came from confirmed
             // commands; safe bindings and commands together are still one map.
             count += 1;
+        }
+
+        // One batched write when the host offers it: a hundred keys otherwise
+        // rebuild and persist the whole settings entry a hundred times.
+        if (typeof host.applySettingsBatch === "function") {
+            if (Object.keys(updates).length > 0) {
+                host.applySettingsBatch(updates);
+            }
+        } else {
+            for (const key in updates) {
+                if (Object.prototype.hasOwnProperty.call(updates, key)) {
+                    host.updateSetting(key, updates[key]);
+                }
+            }
         }
 
         let done = Yassm.I18n.tf("settings.import_done", [count]);
@@ -5802,6 +5818,37 @@ PanelWindow {
                                             settingsButtonDropdown.value = Qt.binding(function () {
                                                 return root.hostWidget ? root.hostWidget.settingsButton : "right";
                                             });
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: root.toggleRowHeight
+                                    spacing: Style.space(6)
+
+                                    HoverHandler {
+                                        id: settingsDoubleDesktopHover
+                                    }
+
+                                    YassmToolTip {
+                                        visible: settingsDoubleDesktopHover.hovered
+                                        text: Yassm.I18n.t("settings.settings_double_desktop_widgets_tip")
+                                    }
+
+                                    CompactToggle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: root.toggleRowHeight
+                                        label: Yassm.I18n.t("settings.settings_double_desktop_widgets")
+                                        fontFamily: Style.font.family
+                                        titleSize: Style.font.body
+                                        foreground: Commons.Color.popups.text
+                                        checked: root.hostWidget ? root.hostWidget.settingsDoubleClickDesktopWidgets : false
+
+                                        onClicked: {
+                                            if (root.hostWidget) {
+                                                root.hostWidget.updateSetting("settingsDoubleClickDesktopWidgets", !checked);
+                                            }
                                         }
                                     }
                                 }

@@ -48,7 +48,7 @@ YASSM 2.0.
   les lignes de modules de la barre ; **Réinitialiser tous les réglages** est à côté d'exporter/importer ;
   le rôle Graphe braille pointe par défaut sur **Accent** ; confirmations et
   sélecteur de fichier sont intégrés au panneau avec le thème au lieu de zenity ;
-  le survol du glyphe Réglages affiche Enregistrement ON/OFF.
+  le survol du glyphe Réglages affiche Enregistreur ON/OFF.
 
 ## Nouveautés de la 2.4
 
@@ -725,7 +725,11 @@ quand c'est utile :
   restent désactivés jusqu'à activation) (dont **Tout ajouter** pour
   ajouter tous les modules manquants, et un glyphe **Réglages** réservé à la
   barre, installé par défaut, dont le clic ouvre ce panneau, dont le survol
-  affiche la version de YASSM et **Enregistrement ON/OFF**) ; chaque ligne de
+  affiche la version de YASSM et **Enregistreur ON/OFF**, et dont les options
+  repliées ajoutent **Double-clic : afficher les widgets de bureau**,
+  désactivée par défaut, qui affiche les widgets de bureau au double-clic
+  tandis qu'un clic simple ouvre toujours les réglages après la fenêtre de
+  double-clic) ; chaque ligne de
   module porte aussi les bascules **Texte** (nom court du module, activée par
   défaut sur les modules du démarrage minimaliste), **Icône** (glyphe du module, activée par défaut), **Valeur** (la
   mesure, activée par défaut ; au moins un de Texte/Icône/Valeur reste actif)
@@ -734,7 +738,7 @@ quand c'est utile :
   porte son choix **Valeur** et l'option de mise à jour en attente, DISQUE
   porte son choix **Valeur** (usage disque, par défaut, ou E/S), NET ajoute
   **Unique** (un seul segment de débit fusionné, activé par défaut), et les
-  autres widgets portent **Affichage conditionnel** avec **Si Value** `<`/`>`
+  autres widgets portent **Affichage conditionnel** avec **Si Valeur** `<`/`>`
   et un seuil, plus un **Délai** en secondes (`0` l'affiche tout de suite ;
   une valeur plus grande attend que le critère tienne pendant ce temps) ; LOAD
   propose aussi sa **Valeur** dans la barre (**Relative (%)**, par défaut, ou

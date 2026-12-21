@@ -35,27 +35,28 @@ Item {
     // the scene root), so the room was measured from the top and a bottom row
     // opened below the screen. Summing the ancestors' y is the layout's own
     // position and stays exact through the scrolling list.
-    readonly property real triggerTop: {
+    // Window coordinates of the trigger, measured when the popup opens: the
+    // panel can be built hidden, before the trigger sits in a parented
+    // layout, so a construction-time parent walk would fail.
+    property real triggerTop: 0
+    property real triggerLeft: 0
+    function measureTrigger() {
         let y = 0;
-        let item = trigger;
-
-        while (item) {
-            y += Number(item.y) || 0;
-            item = item.parent;
-        }
-
-        return y;
-    }
-    readonly property real triggerLeft: {
         let x = 0;
         let item = trigger;
 
-        while (item) {
-            x += Number(item.x) || 0;
-            item = item.parent;
+        try {
+            while (item) {
+                y += Number(item.y) || 0;
+                x += Number(item.x) || 0;
+                item = item.parent;
+            }
+        } catch (error) {
+            // Keep what was measured up to the ancestor that cannot be read.
         }
 
-        return x;
+        root.triggerTop = y;
+        root.triggerLeft = x;
     }
     readonly property real windowHeight: trigger.Window.window ? trigger.Window.window.height : trigger.Window.height
     readonly property real windowWidth: trigger.Window.window ? trigger.Window.window.width : trigger.Window.width
@@ -122,6 +123,7 @@ Item {
     }
 
     function openPopup() {
+        root.measureTrigger();
         popup.open();
     }
 
@@ -155,7 +157,7 @@ Item {
 
         Keys.onPressed: function (event) {
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space || event.key === Qt.Key_Down) {
-                popup.opened ? popup.close() : popup.open();
+                popup.opened ? popup.close() : root.openPopup();
                 event.accepted = true;
             } else if (event.key === Qt.Key_Escape && popup.opened) {
                 popup.close();
@@ -209,7 +211,7 @@ Item {
 
             onClicked: {
                 trigger.forceActiveFocus();
-                popup.opened ? popup.close() : popup.open();
+                popup.opened ? popup.close() : root.openPopup();
             }
         }
 

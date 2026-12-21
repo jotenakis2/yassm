@@ -140,6 +140,10 @@ checkTrue("The plot switch carries the plots help text, not the scale row",
     countKey("settings.graphs_tip") === 1
     && countKey("settings.graphs_desktop_tip") === 1
     && countKey("settings.graph_scale_tip") === 2);
+checkTrue("The Settings widget double-click option is wired with its help text",
+    countKey("settings.settings_double_desktop_widgets") === 1
+    && countKey("settings.settings_double_desktop_widgets_tip") === 1
+    && panel.includes('root.hostWidget.updateSetting("settingsDoubleClickDesktopWidgets", !checked);'));
 
 if (failures > 0) {
     process.exit(1);
