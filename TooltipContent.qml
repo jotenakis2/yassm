@@ -3595,6 +3595,16 @@ QtObject {
             });
         }
 
+        if (ctx.showExtended && metrics.vpnInterface !== "") {
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.vpn"),
+                value: metrics.vpnInterface,
+                // An interface name is one text value: its digits must not be
+                // split into a number run.
+                typed: "value"
+            });
+        }
+
         if (ctx.showExtended && metrics.activeWifi) {
             ifaceRows.push({
                 label: Yassm.I18n.t("net.signal"),

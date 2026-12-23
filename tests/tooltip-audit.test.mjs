@@ -177,6 +177,7 @@ function createHarness() {
         swapUsedKb: 0,
         zramStats: {},
         hasZswap: false,
+        vpnInterface: "",
         missingDeps: [],
         kernelVersion: "7.3.0-test",
         omarchyVersion: "4.6.0-test",
@@ -212,6 +213,7 @@ function createHarness() {
         "common.cum": "cum",
         "net.lan": "LAN",
         "net.wan": "WAN",
+        "net.vpn": "VPN",
         "title.packages": "Packages",
         "packages.pacman": "pacman",
         "packages.flatpak": "flatpak",
@@ -912,6 +914,15 @@ console.log("NET tooltip follows Single and split directions");
     const downExtended = textOf(content("netDown", false));
 
     check("the extended split download tooltip lists only its direction column", downExtended.indexOf("↓") >= 0 && downExtended.indexOf("↑") < 0, true);
+
+    metrics.vpnInterface = "proton0";
+    const vpnExtended = textOf(content("net", false));
+
+    check("the extended NET interface lists the VPN tunnel", /VPN\s+proton0/.test(vpnExtended), true);
+    metrics.vpnInterface = "";
+    const noVpnExtended = textOf(content("net", false));
+
+    check("no VPN row appears without a tunnel", /VPN\s/.test(noVpnExtended), false);
 
     const bothTable = netProcessTable(metrics.networkProcRows, "");
     const downTable = netProcessTable(metrics.networkProcRows, "down");

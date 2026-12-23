@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **Extended NET interface shows the VPN tunnel.** A small helper finds the
+  active tunnel by its ARPHRD_NONE link type (tun/WireGuard) and route, not
+  by a hardcoded name, and the extended interface table adds a `VPN` row
+  with the tunnel interface (for example `proton0`).
+
 - **Extended NET processes appear without the extra wait.** The `net-procs.py`
   baseline stays warm with a 15 s background sample while NET is collected,
   so a hover shows the last rows at once and the immediate scan refines

@@ -668,6 +668,8 @@ Singleton {
     }
 
     property string networkInterface: ""
+    property string vpnInterface: ""
+    readonly property string vpnScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/vpn-interface.sh").toString().replace("file://", ""))
     property string networkRouteV4: ""
     property string gatewayV4: ""
     property string networkRouteV6: ""
@@ -824,6 +826,9 @@ Singleton {
 
         procNetRoute.reload();
         procNetIpv6Route.reload();
+        if (!vpnInterfaceProcess.running) {
+            vpnInterfaceProcess.running = true;
+        }
     }
 
     readonly property var wifiNetwork: {
@@ -3997,7 +4002,18 @@ Singleton {
         }
     }
 
+    function applyVpnInterface(content) {
+        const lines = metrics.boundedLines(content, 4096, 8, 64);
+        const name = lines && lines.length > 0 ? String(lines[0]).trim() : "";
+
+        metrics.vpnInterface = /^[A-Za-z0-9_.:-]{1,15}$/.test(name) ? name : "";
+    }
+
     function refreshNetworkDetails(allowWan) {
+        if (!vpnInterfaceProcess.running) {
+            vpnInterfaceProcess.running = true;
+        }
+
         if (metrics.networkInterface === "") {
             return;
         }
@@ -4801,6 +4817,9 @@ Singleton {
             if (metrics.networkEnabled) {
                 procNetRoute.reload();
                 procNetIpv6Route.reload();
+                if (!vpnInterfaceProcess.running) {
+                    vpnInterfaceProcess.running = true;
+                }
             }
 
             // A desktop NET bubble stays open: keep the frequency and the
@@ -5616,6 +5635,18 @@ Singleton {
         metrics.wanCountry = "";
         metrics.wanIpUpdatedAt = 0;
         metrics.networkDetailsInvalidated();
+    }
+
+    Process {
+        id: vpnInterfaceProcess
+
+        command: ["timeout", "1", "bash", metrics.vpnScriptPath]
+
+        stdout: StdioCollector {
+            id: vpnInterfaceOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applyVpnInterface(vpnInterfaceOutput.text)
+        }
     }
 
     Process {
