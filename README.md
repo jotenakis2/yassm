@@ -440,7 +440,8 @@ stacks by default.
   Otherwise that section shows the remaining GPU readings (power, temperature,
   VRAM, VRAM UMA and VRAM UMA max) in a two-column table. Unified memory is
   the sum of `user_resident` and
-  `kernel_resident`, with `limit` as its maximum. With several GPUs,
+  `kernel_resident`, with `limit` as its maximum (or `unreclaimable_limit`
+  on kernels that report `limit 0`, which means no ceiling). With several GPUs,
   each card gets its own name (from `pci.ids`) and its usage, temperature,
   power and VRAM rows, while the bar, graph and alerts keep the card with the
   largest VRAM. Extended data adds a per-card **proc** table with the top

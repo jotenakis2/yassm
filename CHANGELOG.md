@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.6.0
 
+- **VRAM UMA max reads again on recent aurora kernels.** These kernels
+  report `limit 0` in `gpu_memory` (no ceiling on reclaimable memory), which
+  left the row at `--`. YASSM now falls back to `unreclaimable_limit`, the
+  ceiling that refuses an allocation, whenever `limit` is zero.
+
 - **NET tooltips follow the split NET segments.** With **Single** on, the NET
   tooltip keeps both directions and follows **NET plot** (stacked or mirror);
   the plot choice is hidden while Single is off. With Single off, hovering the

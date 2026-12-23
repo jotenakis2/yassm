@@ -1861,11 +1861,16 @@ Singleton {
     // user_committed, user_resident, kernel_resident, limit, client_limit.
     // Unified memory uses the sum of user_resident + kernel_resident; limit is
     // the driver's ceiling for it.
+    // Recent aurora kernels report "limit 0": zero means no ceiling on the
+    // memory they can reclaim, not a missing reading. The ceiling that then
+    // refuses an allocation is unreclaimable_limit, so it stands in for the
+    // maximum whenever limit is zero.
     function applyGpuMemory(id, content) {
         const lines = String(content || "").split("\n");
         let user = 0;
         let kernel = 0;
         let limit = 0;
+        let unreclaimableLimit = 0;
 
         for (let i = 0; i < lines.length; i++) {
             const fields = lines[i].trim().split(/\s+/);
@@ -1880,15 +1885,18 @@ Singleton {
                 kernel = Number(fields[1]) || 0;
             } else if (fields[0] === "limit") {
                 limit = Number(fields[1]) || 0;
+            } else if (fields[0] === "unreclaimable_limit") {
+                unreclaimableLimit = Number(fields[1]) || 0;
             }
         }
 
         const used = Number.isFinite(user) && user >= 0 && Number.isFinite(kernel) && kernel >= 0
             ? user + kernel : 0;
+        const ceiling = limit > 0 ? limit : unreclaimableLimit;
 
         metrics.commitGpuState(id, {
             umaUsedKb: used / 1024,
-            umaMaxKb: Number.isFinite(limit) && limit >= 0 ? limit / 1024 : 0
+            umaMaxKb: Number.isFinite(ceiling) && ceiling >= 0 ? ceiling / 1024 : 0
         });
     }
 

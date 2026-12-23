@@ -130,6 +130,15 @@ check("temperature and power are converted", metrics.gpuCards[1].tempC === 45 &&
 check("UMA memory sums user and kernel residents with its limit", metrics.gpuCards[1].umaUsedKb === 3 && metrics.gpuCards[1].umaMaxKb === 10240);
 check("legacy primary values follow the primary card", metrics.gpuVramUsedKb === 1024 && metrics.gpuTemperatureC === 45 && metrics.gpuPowerW === 12 && metrics.gpuUmaUsedKb === 3 && metrics.gpuUmaMaxKb === 10240);
 
+api.applyGpuMemory("gpu2", "user_resident 2048\nkernel_resident 1024\nlimit 0\nclient_limit 0\nheld_limit 8061337600\nunreclaimable_limit 10802192384\n");
+check("a zero limit falls back to the unreclaimable ceiling", metrics.gpuCards[1].umaMaxKb === 10802192384 / 1024 && metrics.gpuUmaMaxKb === 10802192384 / 1024);
+
+api.applyGpuMemory("gpu2", "user_resident 2048\nkernel_resident 1024\nlimit 10485760\nunreclaimable_limit 10802192384\n");
+check("a reported limit still wins over the unreclaimable ceiling", metrics.gpuCards[1].umaMaxKb === 10240);
+
+api.applyGpuMemory("gpu2", "user_resident 2048\nkernel_resident 1024\nlimit 0\n");
+check("no ceiling at all reads as unavailable", metrics.gpuCards[1].umaMaxKb === 0);
+
 api.applyGpuBusy("gpu", "99");
 check("secondary update leaves the primary value alone", metrics.gpu === 73 && metrics.gpuCards[0].busy === 99);
 

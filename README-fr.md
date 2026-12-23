@@ -481,7 +481,8 @@ pour les piles de bureau par défaut.
   section affiche les autres mesures GPU (puissance, température, VRAM,
   VRAM UMA et VRAM UMA max) dans un tableau à deux colonnes. La mémoire unifiée
   est la somme de `user_resident` et `kernel_resident`, avec `limit` comme
-  maximum. Avec plusieurs GPU, chaque carte reçoit
+  maximum (ou `unreclaimable_limit` sur les noyaux qui renvoient `limit 0`,
+  c'est-à-dire sans plafond). Avec plusieurs GPU, chaque carte reçoit
   son nom (depuis `pci.ids`) et ses lignes utilisation, température, puissance
   et VRAM, tandis que la barre, le graphe et les alertes gardent la carte à la
   plus grande VRAM. Les données étendues ajoutent un tableau **proc** par carte
