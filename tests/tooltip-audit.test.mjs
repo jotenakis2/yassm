@@ -184,6 +184,7 @@ function createHarness() {
         hyprlandVersion: "0.57.2",
         quickshellVersion: "0.3.2",
         ensureSystemVersions: function () {},
+        accountCpuPercent: function (value) { return Number(value) || 0; },
         temperatures: [],
         fans: []
     };
@@ -229,6 +230,9 @@ function createHarness() {
         "settings.recording_on": "Recorder ON",
         "settings.recording_off": "Recorder OFF",
         "settings.system": "System",
+        "group.you": "you",
+        "group.root": "root",
+        "group.others": "others",
         "head.systemd": "Systemd",
         "systemd.services": "services",
         "systemd.timers": "timers",
@@ -287,7 +291,7 @@ function createHarness() {
     });
 
     vm.runInContext(
-        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable, processTable, pidField };`,
+        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable, processTable, pidField, userSummaryLine };`,
         context,
     );
 
@@ -687,6 +691,18 @@ console.log("PID column is left-aligned and only as wide as its content");
 
     check("a longer PID widens the column instead of overflowing", wide.pidWidth, 7);
     check("a wider column keeps its left edge", stripMarkers(pidField(1677, wide.pidWidth)), "1677   ");
+}
+
+console.log("usage rows spread their three groups across the bubble");
+{
+    const { userSummaryLine } = createHarness().api;
+    const line = userSummaryLine(47.4, 1.2, 0.3, false, false, 44);
+
+    check("the usage row fills its target width", line.length, 44);
+    check("the usage row starts at the left edge", line.indexOf("you"), 0);
+    check("the usage row ends at the right edge", line.endsWith("0.3%"), true);
+    check("the usage row keeps the three labels in order", line.indexOf("you") < line.indexOf("root") && line.indexOf("root") < line.indexOf("others"), true);
+    check("the usage row keeps one label-value pair together", line.indexOf("you ") >= 0 && line.indexOf("root ") >= 0 && line.indexOf("others ") >= 0, true);
 }
 
 console.log("settings tooltip lists the system versions");

@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **CPU and RAM usage rows spread across the bubble.** The `you`, `root` and
+  `others` readings keep each label next to its fixed-width value and share
+  the row's full width, so the last value reaches the block edge instead of
+  stopping short with uneven gaps.
+
 - **The Settings tooltip lists the system stack.** Below the YASSM version
   and recorder state, a System section shows the kernel, Omarchy, Wayland,
   Hyprland and Quickshell versions, queried once on first use.

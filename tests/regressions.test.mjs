@@ -880,6 +880,9 @@ checkFor("The top lists are per process", bar, "property var processCpuPids: []"
 checkFor("The CPU table follows the process mode", tooltip, 'const cpuBase = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu", cpuCompact ? 9 : undefined) : null;');
 checkFor("The RAM table follows the process mode", tooltip, 'const ramBase = withProcesses ? processTable(ramRows, true, ramValueWidth, undefined, undefined, "memory", ramCompact ? 9 : undefined) : null;');
 checkFor("Desktop process names take the room up to the graph edge", tooltip, "return Math.max(base, Math.floor(graphBlockWidth()) - fixed);");
+checkFor("CPU and RAM usage rows spread across the bubble", tooltip, 'return spreadThree(cell("group.you", selfValue), cell("group.root", rootValue), cell("group.others", otherValue), Number(targetWidth) || 0);');
+checkFor("The CPU usage row reaches the graph edge", tooltip, "const cpuUsageWidth = Math.max(Number(blockWidthChars) || 0, graphBlockWidth());");
+checkFor("The RAM usage row reaches its table edge", tooltip, "const ramUsageWidth = Math.max(Number(blockWidthChars) || 0, graphBlockWidth(), table.rowWidth || 0);");
 checkFor("A desktop without graphs keeps the compact name column", tooltip, "if (ctx.showGraphs === false) {\n            return base;\n        }");
 checkFor("Desktop process tables use compact columns", tooltip, 'const ramCompact = ctx.desktop === true;\n        const ramRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.processMemoryApps || []) : (ctx.processMemoryPids || []), ctx);\n        const ramValueWidth = ramCompact ? 8 : 10;');
 checkFor("The DISK table follows the process mode", tooltip, 'const diskRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.diskApps || []) : (ctx.diskProcesses || []), ctx);');

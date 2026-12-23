@@ -346,13 +346,13 @@ QtObject {
 
         return ctx.sectionRuleStyle === "dashed" ? "╌" : "─";
     }
-    function userSummaryLine(selfValue, rootValue, otherValue, memory, compact) {
+    function userSummaryLine(selfValue, rootValue, otherValue, memory, compact, targetWidth) {
         // Both lines read in percent: of the total CPU for the fast sampler,
-        // of the total RAM for the RSS sums. The desktop uses tighter columns
-        // so its process section does not widen the whole stack column.
-        const tight = compact === true;
+        // of the total RAM for the RSS sums. Each pair stays together, the
+        // values keep a fixed field so digits do not shift, and the three
+        // pairs spread across the bubble edge like the pressure row instead
+        // of leaving the last value short of it.
         const valueWidth = 6;
-        const labelWidth = tight ? 6 : 7;
         const totalRamKb = Number(Yassm.SystemMetrics.memoryTotalKb);
         const format = function (value) {
             if (!memory) {
@@ -361,12 +361,10 @@ QtObject {
 
             return (totalRamKb > 0 ? 100 * value / totalRamKb : 0).toFixed(1) + "%";
         };
-        const column = function (label, value) {
-            return Yassm.I18n.t(label).padEnd(labelWidth) + format(value).padStart(valueWidth);
+        const cell = function (label, value) {
+            return Yassm.I18n.t(label) + " " + format(value).padStart(valueWidth);
         };
-        const parts = [column("group.you", selfValue), column("group.root", rootValue), column("group.others", otherValue)];
-
-        return parts.join(tight ? " " : "  ");
+        return spreadThree(cell("group.you", selfValue), cell("group.root", rootValue), cell("group.others", otherValue), Number(targetWidth) || 0);
     }
 
     function historyTrend(history, minuteSamples, secondHistory, stableBelow) {
@@ -2846,7 +2844,8 @@ QtObject {
         const ramBase = withProcesses ? processTable(ramRows, true, ramValueWidth, undefined, undefined, "memory", ramCompact ? 9 : undefined) : null;
         const ramNameWidth = ramCompact && ramBase ? roomyNameWidth(ramBase, 9) : 15;
         const table = !withProcesses ? [] : ramCompact && ramNameWidth !== 9 ? processTable(ramRows, true, ramValueWidth, undefined, undefined, "memory", ramNameWidth) : ramBase;
-        const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true, ramCompact).length, table.rowWidth || 0) : 0;
+        const ramUsageWidth = Math.max(Number(blockWidthChars) || 0, graphBlockWidth(), table.rowWidth || 0);
+        const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true, ramCompact, ramUsageWidth).length, table.rowWidth || 0) : 0;
         const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
         // Fixed columns: the process list follows the bar refresh and the
         // values must not shift when the longest name or value changes.
@@ -2857,7 +2856,7 @@ QtObject {
 
         if (withProcesses && ctx.processMemory.length > 0) {
             lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
-            lines.push(userSummaryLine(ctx.processMemorySelfKb, ctx.processMemoryRootKb, ctx.processMemoryOtherKb, true, ramCompact));
+            lines.push(userSummaryLine(ctx.processMemorySelfKb, ctx.processMemoryRootKb, ctx.processMemoryOtherKb, true, ramCompact, ramUsageWidth));
             lines.push("");
         }
 
@@ -3014,9 +3013,11 @@ QtObject {
 
         // Hidden until the first pair of snapshots lands: before that the
         // split is a meaningless row of zeros.
+        const cpuUsageWidth = Math.max(Number(blockWidthChars) || 0, graphBlockWidth());
+
         if (withProcesses && ctx.processCpu.length > 0) {
             lines.push(centeredMark + ctx.iconUser + " " + Yassm.I18n.t("head.usage"));
-            lines.push(userSummaryLine(ctx.processCpuSelf, ctx.processCpuRoot, ctx.processCpuOther, false, cpuCompact));
+            lines.push(userSummaryLine(ctx.processCpuSelf, ctx.processCpuRoot, ctx.processCpuOther, false, cpuCompact, cpuUsageWidth));
             lines.push("");
         }
 
@@ -3026,7 +3027,7 @@ QtObject {
         const cpuBase = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu", cpuCompact ? 9 : undefined) : null;
         const cpuNameWidth = cpuCompact && cpuBase ? roomyNameWidth(cpuBase, 9) : 15;
         const table = !withProcesses ? [] : cpuCompact && cpuNameWidth !== 9 ? processTable(cpuRows, false, 7, undefined, undefined, "cpu", cpuNameWidth) : cpuBase;
-        const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false, cpuCompact).length, table.rowWidth || 0) : 0;
+        const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false, cpuCompact, cpuUsageWidth).length, table.rowWidth || 0) : 0;
 
         if (cores.length > 0) {
             const frequencies = ctx.showExtended ? (metrics.coreFreqMhz || []) : [];
