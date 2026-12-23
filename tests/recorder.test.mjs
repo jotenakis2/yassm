@@ -2,7 +2,7 @@
 // written once per file, private permissions/link refusal hold, retention
 // pruning works, and process loops are parsed and ranked.
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,20 @@ function run(mode, input, extra) {
         input: input,
         env: Object.assign({}, process.env, { XDG_STATE_HOME: root })
     });
+}
+
+function zstdSize(text) {
+    const result = spawnSync("zstd", ["-q", "-1", "-T1", "-c"], { input: text });
+
+    if (result.status !== 0) {
+        throw new Error("zstd size probe failed");
+    }
+
+    return result.stdout.length;
+}
+
+function directorySize(dir) {
+    return readdirSync(dir).reduce((total, name) => total + statSync(join(dir, name)).size, 0);
 }
 
 const root = mkdtempSync(join(tmpdir(), "yassm-recorder-"));
@@ -60,12 +74,53 @@ try {
     check("linked recorder target is refused", linked.status !== 0 && readFileSync(outside, "utf8") === "keep");
 
     // Size pruning removes the oldest completed file, never the active one.
+    rmSync(join(root, "yassm/recorder"), { recursive: true, force: true });
     const big = "x".repeat(200);
-    run(["samples", "111", "h", "16", "7"], big);
-    run(["samples", "222", "h", "16", "7"], big);
+    const singleSize = zstdSize(`h\n${big}\n`);
+    const budget = String(Math.floor(singleSize * 3 / 2));
+    const oldest = run(["samples", "111", "h", budget, "7"], big);
+    const newest = run(["samples", "222", "h", budget, "7"], big);
 
+    check("size pruning writes both streams", oldest.status === 0 && newest.status === 0);
     check("size pruning drops the oldest stream", !existsSync(join(root, "yassm/recorder/samples-111.csv.zst")));
     check("size pruning keeps the active stream", existsSync(join(root, "yassm/recorder/samples-222.csv.zst")));
+    check("size pruning stays within the cap", directorySize(join(root, "yassm/recorder")) <= Number(budget));
+
+    // A single long session rotates within the shared size budget instead of
+    // growing the active file forever.
+    rmSync(join(root, "yassm/recorder"), { recursive: true, force: true });
+    const longPayload = "y".repeat(200);
+    const longHeader = "t_ms,cpu";
+    const longBudget = String(zstdSize(`${longHeader}\n${longPayload}\n`) * 6);
+    const recorderDir = join(root, "yassm/recorder");
+
+    for (let i = 0; i < 14; i += 1) {
+        const write = run(["samples", "333", longHeader, longBudget, "7"], longPayload);
+
+        if (write.status !== 0) {
+            check(`rotation write ${i} succeeds`, false);
+        }
+        if (directorySize(recorderDir) > Number(longBudget)) {
+            check(`rotation write ${i} stays within the cap`, false);
+        }
+    }
+
+    const rotatedFiles = readdirSync(recorderDir).filter((name) => name.endsWith(".csv.zst"));
+    check("a long session splits into rotated segments", rotatedFiles.length >= 2);
+    check("rotation keeps an active file", existsSync(join(recorderDir, "samples-333.csv.zst")));
+    check("rotated segments stay within the cap", directorySize(recorderDir) <= Number(longBudget));
+    check("every rotated segment starts with the header once", rotatedFiles.every((name) => {
+        const segment = spawnSync("zstd", ["-dc", join(recorderDir, name)], { encoding: "utf8" });
+
+        return segment.status === 0
+            && segment.stdout.split("\n")[0] === longHeader
+            && segment.stdout.split(longHeader).length === 2;
+    }));
+
+    // A single compressed frame larger than the cap is refused without
+    // creating the stream.
+    const refused = run(["samples", "444", "h", "16", "7"], big);
+    check("a frame larger than the cap is refused", refused.status !== 0 && !existsSync(join(recorderDir, "samples-444.csv.zst")));
 } finally {
     rmSync(root, { recursive: true, force: true });
 }

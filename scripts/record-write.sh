@@ -103,28 +103,73 @@ if [[ -e ${file} ]]; then
 	[[ ${original_size} =~ ^[0-9]+$ ]] || original_size=0
 fi
 
-# Each flush is one independent zstd frame; dd opens with O_APPEND|O_NOFOLLOW
-# and syncs the file before returning. If compression, the timeout or the
-# write fails midway, truncate back to the previous frame boundary.
-if ! {
-	if ((new_file == 1)); then
-		printf '%s\n' "${header}"
-	fi
-	printf '%s\n' "${payload}"
-} | zstd -q -1 -T1 -c | timeout 5 dd of="${file}" oflag=append,nofollow conv=notrunc,fsync status=none; then
-	if [[ -L ${file} ]] || { [[ -e ${file} ]] && [[ ! -f ${file} ]]; }; then
-		printf 'refusing non-regular recorder file %s\n' "${file}" >&2
+frame=$(mktemp -- "${recorder_dir}/.record-frame.XXXXXX")
+trap 'rm -f -- "${frame}"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+if ((new_file == 1)); then
+	if ! { printf '%s\n' "${header}"; printf '%s\n' "${payload}"; } | zstd -q -1 -T1 -c >"${frame}"; then
+		printf 'recorder compression failed\n' >&2
 		exit 1
 	fi
-	if [[ -e ${file} ]]; then
-		truncate -s "${original_size}" -- "${file}" 2>/dev/null || true
-	fi
-	printf 'recorder append failed; rolled back\n' >&2
+elif ! printf '%s\n' "${payload}" | zstd -q -1 -T1 -c >"${frame}"; then
+	printf 'recorder compression failed\n' >&2
 	exit 1
 fi
 
-# Retention by age, then by total size (oldest files first, never the file
-# that was just written).
+frame_size=$(stat -c %s -- "${frame}" 2>/dev/null || printf '0')
+[[ ${frame_size} =~ ^[0-9]+$ ]] || frame_size=0
+if ((frame_size == 0)); then
+	printf 'recorder compression failed\n' >&2
+	exit 1
+fi
+if ((frame_size > max_bytes)); then
+	printf 'recorder frame exceeds size cap\n' >&2
+	exit 1
+fi
+
+# Rotate the active stream at half the total budget: the renamed segment is
+# an ordinary completed file the oldest-first prune can shed, while the fresh
+# segment still fits beside it. Without this, one long session would be
+# exempt from pruning and could grow past max_bytes.
+rotate_bytes=$((max_bytes / 2))
+if ((new_file == 0)) && ((original_size + frame_size > rotate_bytes)); then
+	new_file=1
+	if ! { printf '%s\n' "${header}"; printf '%s\n' "${payload}"; } | zstd -q -1 -T1 -c >"${frame}"; then
+		printf 'recorder compression failed\n' >&2
+		exit 1
+	fi
+	frame_size=$(stat -c %s -- "${frame}" 2>/dev/null || printf '0')
+	[[ ${frame_size} =~ ^[0-9]+$ ]] || frame_size=0
+	if ((frame_size == 0)); then
+		printf 'recorder compression failed\n' >&2
+		exit 1
+	fi
+	if ((frame_size > max_bytes)); then
+		printf 'recorder frame exceeds size cap\n' >&2
+		exit 1
+	fi
+
+	stamp=$(date +%s%N)
+	base=${file%.csv.zst}
+	archive="${base}-${stamp}.csv.zst"
+	suffix=1
+	while [[ -e ${archive} || -L ${archive} ]]; do
+		archive="${base}-${stamp}-${suffix}.csv.zst"
+		suffix=$((suffix + 1))
+	done
+	mv -T -- "${file}" "${archive}" || {
+		printf 'recorder rotation failed\n' >&2
+		exit 1
+	}
+	original_size=0
+fi
+
+# Retention by age, then by total size. Prune before appending so the total
+# never exceeds max_bytes, and keep the active file being written only while
+# the rotated segments and other streams make room oldest-first.
 if ((retention_days > 0)); then
 	timeout 5 find "${recorder_dir}" -maxdepth 1 -type f -name '*.csv.zst' -mmin +"$((retention_days * 1440))" -delete 2>/dev/null || true
 fi
@@ -134,17 +179,44 @@ files=("${recorder_dir}"/*.csv.zst)
 total=0
 
 for tracked in "${files[@]}"; do
+	[[ -f ${tracked} && ! -L ${tracked} ]] || continue
 	size=$(stat -c %s -- "${tracked}" 2>/dev/null || printf '0')
+	[[ ${size} =~ ^[0-9]+$ ]] || size=0
 	total=$((total + size))
 done
 
-if ((total > max_bytes)); then
+while ((total + frame_size > max_bytes)); do
+	pruned=0
 	while IFS=$'\t' read -r _ path; do
-		((total > max_bytes)) || break
+		((total + frame_size > max_bytes)) || break
 		[[ -n ${path} && ${path} != "${file}" && -f ${path} && ! -L ${path} ]] || continue
 		size=$(stat -c %s -- "${path}" 2>/dev/null || printf '0')
+		[[ ${size} =~ ^[0-9]+$ ]] || size=0
 		((size > 0)) || continue
 		rm -f -- "${path}" || continue
 		total=$((total - size))
+		pruned=1
 	done < <(timeout 5 find "${recorder_dir}" -maxdepth 1 -type f -name '*.csv.zst' -printf '%T@\t%p\n' 2>/dev/null | sort -n || true)
+
+	((pruned == 1)) || break
+done
+
+if ((total + frame_size > max_bytes)); then
+	printf 'recorder size cap could not be met\n' >&2
+	exit 1
+fi
+
+# Each flush is one independent zstd frame; dd opens with O_APPEND|O_NOFOLLOW
+# and syncs the file before returning. A failed write is truncated back to the
+# previous frame boundary.
+if ! timeout 5 dd of="${file}" oflag=append,nofollow conv=notrunc,fsync status=none <"${frame}"; then
+	if [[ -L ${file} ]] || { [[ -e ${file} ]] && [[ ! -f ${file} ]]; }; then
+		printf 'refusing non-regular recorder file %s\n' "${file}" >&2
+		exit 1
+	fi
+	if [[ -e ${file} ]]; then
+		truncate -s "${original_size}" -- "${file}" 2>/dev/null || true
+	fi
+	printf 'recorder append failed; rolled back\n' >&2
+	exit 1
 fi

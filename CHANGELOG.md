@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.0
 
+- **Recorder streams rotate within their size cap.** The active `CSV.zst`
+  stream rotates at half the configured budget and oldest files are pruned
+  before each append, so a single long recording session can no longer grow
+  past the size limit.
+
 - **Settings opens without a rebuild.** The settings panel is preloaded
   after startup and stays loaded while hidden, so reopening is immediate;
   reset, import and theme copy still rebuild it. The Settings glyph gains a

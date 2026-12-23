@@ -771,9 +771,12 @@ importées.
 <retention_days>` ; stdin porte les lignes CSV (≤ 1 Mio). Nécessite `zstd`,
 lancé en mono-thread au niveau 1 (`-q -1 -T1 --no-check -c`), ajoute une trame
 compressée indépendante à un fichier privé sous
-`~/.local/state/yassm/recorder/` avec `O_APPEND|O_NOFOLLOW` + fsync, et
-applique la rétention par âge et taille. Refuse les chemins d'état liés et les
-arguments invalides.
+`~/.local/state/yassm/recorder/` avec `O_APPEND|O_NOFOLLOW` + fsync. Le flux
+actif tourne à la moitié du budget de taille, afin qu'une longue session soit
+elle aussi découpée en segments supprimables ; les fichiers sont retirés par
+âge puis du plus ancien au plus récent avant chaque ajout, pour que le total du
+dossier reste sous `max_bytes`. Refuse les chemins d'état liés et les arguments
+invalides.
 
 ## 5. Rapports et actions
 

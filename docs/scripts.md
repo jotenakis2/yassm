@@ -746,9 +746,11 @@ guardrail changed, and never executes imported commands.
 <retention_days>`; stdin carries CSV lines (≤ 1 MiB). Requires `zstd`, runs it
 single-threaded at level 1 (`-q -1 -T1 --no-check -c`), appends an independent
 compressed frame to a private file under
-`~/.local/state/yassm/recorder/` with `O_APPEND|O_NOFOLLOW` + fsync, and
-rotates/removes old files according to age and size caps. Refuses linked state
-paths and invalid arguments.
+`~/.local/state/yassm/recorder/` with `O_APPEND|O_NOFOLLOW` + fsync. The active
+stream rotates when it reaches half the size budget, so a single long session
+also splits into prunable segments; files are removed by age and oldest-first
+by size before each append, keeping the directory total within `max_bytes`.
+Refuses linked state paths and invalid arguments.
 
 ## 5. Reports and actions
 
