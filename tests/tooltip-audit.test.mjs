@@ -681,16 +681,17 @@ console.log("PID column is left-aligned and only as wide as its content");
         return stripMarkers(rowPidField(row, table.pidWidth));
     });
 
-    check("the PID column shrinks to five cells", table.pidWidth, 5);
-    check("a five-digit PID fills the column", cells[0], "65960");
-    check("a four-digit PID keeps the same left edge", cells[1], "1677 ");
-    check("a group label keeps the same left edge", cells[2], "(x15)");
-    check("an empty PID cell keeps the column width", stripMarkers(pidField(0, table.pidWidth)), "     ");
+    check("the PID column is six cells wide", table.pidWidth, 6);
+    check("a six-digit PID fits the column", cells[0], "65960 ");
+    check("a four-digit PID keeps the same left edge", cells[1], "1677  ");
+    check("a group label keeps the same left edge", cells[2], "(x15) ");
+    check("an empty PID cell keeps the column width", stripMarkers(pidField(0, table.pidWidth)), "      ");
 
     const wide = processTable([{ pid: 1234567, name: "x" }], false, 10, value, false, "", 15);
 
     check("a longer PID widens the column instead of overflowing", wide.pidWidth, 7);
     check("a wider column keeps its left edge", stripMarkers(pidField(1677, wide.pidWidth)), "1677   ");
+    check("six-digit PIDs do not change the table width", processTable([{ pid: 100000, name: "x" }], false, 10, value, false, "", 15).rowWidth, processTable([{ pid: 99999, name: "x" }], false, 10, value, false, "", 15).rowWidth);
 }
 
 console.log("usage rows spread their three groups across the bubble");
@@ -836,7 +837,7 @@ console.log("desktop process names use the room up to the graph edge");
 
     check("the bar tooltip cuts the name at 15 cells", barName, "a-very-long-pr…");
     check("the desktop name column grows towards the graph edge", desktopName.length > barName.length, true);
-    check("the desktop name column stays within the graph block", desktopName, "a-very-long-proc…");
+    check("the desktop name column stays within the graph block", desktopName, "a-very-long-pro…");
     check("a desktop without graphs keeps the 9-cell name", noGraphName, "a-very-l…");
 }
 

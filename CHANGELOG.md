@@ -5,6 +5,11 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **NET tooltip width stops ticking by one cell.** The PID column keeps six
+  cells instead of growing from five to six when a six-digit PID enters the
+  extended NET process table, so the table (and the whole bubble) no longer
+  widens and narrows between ticks.
+
 - **CPU and RAM usage rows spread across the bubble.** The `you`, `root` and
   `others` readings keep each label next to its fixed-width value and share
   the row's full width, so the last value reaches the block edge instead of
