@@ -1291,6 +1291,18 @@ BarWidget {
         return Number.isFinite(value) ? Math.max(0, Math.min(3, value)) : 1;
     }
 
+    // Layout padding before the first segment and after the last one, in
+    // character cells (0–5), both 0 by default.
+    readonly property int spaceBeforeFirst: {
+        const value = Math.round(Number(setting("spaceBeforeFirst", 0)));
+        return Number.isFinite(value) ? Math.max(0, Math.min(5, value)) : 0;
+    }
+
+    readonly property int spaceAfterLast: {
+        const value = Math.round(Number(setting("spaceAfterLast", 0)));
+        return Number.isFinite(value) ? Math.max(0, Math.min(5, value)) : 0;
+    }
+
     // Left-click target per module: preset:<id>, app:<desktop-id>, cmd:<command>
     // or cmd2:<command> (interactive terminal).
     readonly property var clickApps: {
@@ -5000,6 +5012,8 @@ BarWidget {
         entry.barConditionalModules = root.copyConditionalMap();
         entry.iconGap = root.iconGap;
         entry.spacing = root.moduleSpacing;
+        entry.spaceBeforeFirst = root.spaceBeforeFirst;
+        entry.spaceAfterLast = root.spaceAfterLast;
         entry.refreshInterval = root.refreshInterval;
         entry.slowInterval = root.slowInterval;
         entry.historyWindow = root.historyWindow;
@@ -6031,8 +6045,8 @@ BarWidget {
         }
     }
 
-    implicitWidth: root.barVertical ? Math.ceil(labelRow.width) : (emptyLabel.visible ? Math.ceil(emptyLabel.implicitWidth) : Math.ceil(labelRow.width))
-    implicitHeight: root.barVertical ? Math.ceil(labelRow.height) : button.implicitHeight
+    implicitWidth: root.barVertical ? Math.ceil(barBox.implicitWidth) : (emptyLabel.visible ? Math.ceil(emptyLabel.implicitWidth) : Math.ceil(barBox.implicitWidth))
+    implicitHeight: root.barVertical ? Math.ceil(barBox.implicitHeight) : button.implicitHeight
 
     Process {
         id: toolCheck
@@ -6419,10 +6433,26 @@ BarWidget {
             text: " "
         }
 
+        Item {
+            id: barBox
+
+            anchors.centerIn: parent
+            // Cell-based padding in front of the first segment and/or behind
+            // the last one, on the bar's own axis.
+            readonly property real leading: root.spaceBeforeFirst > 0
+                ? Math.max(2, root.spaceBeforeFirst * cellMetrics.advanceWidth) : 0
+            readonly property real trailing: root.spaceAfterLast > 0
+                ? Math.max(2, root.spaceAfterLast * cellMetrics.advanceWidth) : 0
+            implicitWidth: labelRow.width + (root.barVertical ? 0 : leading + trailing)
+            implicitHeight: labelRow.height + (root.barVertical ? leading + trailing : 0)
+            width: implicitWidth
+            height: implicitHeight
+
         Grid {
             id: labelRow
 
-            anchors.centerIn: parent
+            x: root.barVertical ? 0 : barBox.leading
+            y: root.barVertical ? barBox.leading : 0
             // Horizontal bar: one row. Vertical bar: one column of icons.
             columns: root.barVertical ? 1 : Math.max(1, root.segmentOrder.length)
             flow: Grid.LeftToRight
@@ -6518,6 +6548,7 @@ BarWidget {
                     }
                 }
             }
+        }
         }
 
         Text {

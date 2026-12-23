@@ -354,7 +354,8 @@ const recentExports = [
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay", "diskDisplay", "showColorsDelay",
     "desktopGap", "desktopInset", "showTooltips",
     "desktopWidgetsVisible", "loadDisplay", "loadOtherSystemd", "desktopLoadOtherSystemd",
-    "settingsDoubleClickDesktopWidgets"
+    "settingsDoubleClickDesktopWidgets",
+    "spaceBeforeFirst", "spaceAfterLast"
 ];
 
 for (const key of recentExports) {
@@ -1253,6 +1254,11 @@ checkFor("Settings exposes the per-widget Text toggle", panel, 'label: Yassm.I18
 checkFor("Settings exposes the per-widget Icon toggle", panel, 'label: Yassm.I18n.t("settings.bar_icon")');
 checkFor("The per-widget Text toggle updates its module", panel, "root.hostWidget.setBarText(barStyleToggle.module, !barStyleToggle.on)");
 checkFor("The per-widget Icon toggle updates its module", panel, "root.hostWidget.setBarIcon(barStyleToggle.module, !barStyleToggle.on)");
+checkFor("The leading bar layout space is 0 by default", bar, 'setting("spaceBeforeFirst", 0)');
+checkFor("The trailing bar layout space is 0 by default", bar, 'setting("spaceAfterLast", 0)');
+checkFor("The layout leading space slider lives in Layout", panel, 'root.hostWidget.updateSetting("spaceBeforeFirst", Math.round(value));');
+checkFor("The layout trailing space slider lives in Layout", panel, 'root.hostWidget.updateSetting("spaceAfterLast", Math.round(value));');
+checkFor("The bar layout reserves the leading and trailing spaces", bar, "implicitWidth: labelRow.width + (root.barVertical ? 0 : leading + trailing)");
 checkFor("The single NET segment follows the busier direction", bar, "const busier = down >= up ? down : up;");
 checkFor("The single NET segment joins the order", bar, 'keys.push("net", "netOffline");');
 checkFor("The single NET toggle lives in the NET options submenu", panel, 'visible: barWidgetItem.modelData.module === "net"');
@@ -1519,7 +1525,7 @@ checkNotFor("The role rows are no longer indented under a heading", roleTable, "
 checkFor("The colour selector paints its trigger", colorDropdown, "color: root.optionColor(root.currentOption())");
 checkFor("The theme opacity value is editable", roleTable, "slider: opacitySlider");
 checkFor("The theme opacity commits a typed value", roleTable, "root.writeRole(roleRow.modelData, root.tokenChoice(roleRow.modelData), value);");
-checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 20);
+checkTrue("Every settings slider value is editable", (panel.match(/EditableValue \{/g) || []).length === 22);
 checkFor("A slider value opens on double-click", editableValue, "onDoubleClicked: root.beginEdit()");
 checkFor("The value field commits on Enter", editableValue, "onAccepted: root.commit()");
 checkFor("Escape cancels the value edit", editableValue, "Keys.onEscapePressed");

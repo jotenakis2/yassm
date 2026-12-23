@@ -364,6 +364,8 @@ PanelWindow {
         boxBorder: [1, 4],
         boxRadius: [0, 12],
         spacing: [0, 5],
+        spaceBeforeFirst: [0, 5],
+        spaceAfterLast: [0, 5],
         iconGap: [0, 3],
         tempWarm: [0, 120],
         tempHot: [0, 130],
@@ -6241,6 +6243,132 @@ PanelWindow {
                             onReleased: function (value) {
                                 if (root.hostWidget) {
                                     root.hostWidget.updateSetting("iconGap", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: spaceBeforeFirstHover
+                        }
+
+                        YassmToolTip {
+                            visible: spaceBeforeFirstHover.hovered
+                            text: Yassm.I18n.t("settings.space_before_first_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.space_before_first")
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: spaceBeforeFirstSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "spaceBeforeFirst"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: spaceBeforeFirstSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 5
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.spaceBeforeFirst : 0
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("spaceBeforeFirst", Math.round(value));
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Style.space(32)
+                        spacing: Style.space(8)
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+
+                            onWheel: function (event) {
+                                root.scrollPanel(event.angleDelta.y);
+                                event.accepted = true;
+                            }
+                        }
+
+                        HoverHandler {
+                            id: spaceAfterLastHover
+                        }
+
+                        YassmToolTip {
+                            visible: spaceAfterLastHover.hovered
+                            text: Yassm.I18n.t("settings.space_after_last_tip")
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: Yassm.I18n.t("settings.space_after_last")
+                            palette.windowText: Commons.Color.popups.text
+                            font.family: Style.font.family
+                            font.pixelSize: Style.font.body
+                        }
+
+                        EditableValue {
+                            Layout.preferredWidth: Style.space(30)
+                            Layout.alignment: Qt.AlignVCenter
+                            slider: spaceAfterLastSlider
+                            hostWidget: root.hostWidget
+                            settingKey: "spaceAfterLast"
+                            foreground: Commons.Color.popups.text
+                            fontFamily: Style.font.family
+                            fontSize: Style.font.body
+                        }
+
+                        PanelSlider {
+                            id: spaceAfterLastSlider
+
+                            Layout.preferredWidth: Style.space(162)
+                            Layout.alignment: Qt.AlignVCenter
+                            bar: root.hostBar
+                            minimum: 0
+                            maximum: 5
+                            step: 1
+                            integer: true
+                            value: root.hostWidget ? root.hostWidget.spaceAfterLast : 0
+
+                            onReleased: function (value) {
+                                if (root.hostWidget) {
+                                    root.hostWidget.updateSetting("spaceAfterLast", Math.round(value));
                                 }
                             }
                         }

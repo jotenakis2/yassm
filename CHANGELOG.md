@@ -5,6 +5,10 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **Bar widgets Layout gains two side spaces.** **Space before first widget**
+  and **Space after last widget** add 0–5 cells of empty space on either
+  side of the group, both 0 by default.
+
 - **PACKAGES mutes its flatpak rows when flatpak is not installed.** The
   installed entry and the pending-upgrades entry recede like an empty reading
   instead of looking like live counts.
