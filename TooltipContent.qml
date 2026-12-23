@@ -4403,7 +4403,9 @@ QtObject {
 
         // Extended adds the package names behind the counts, in the order
         // the check reported them, capped at twenty across the three
-        // ecosystems; one last line says how many are left out. A name is
+        // ecosystems. Each ecosystem with pending names gets at least one
+        // name before the remaining slots are filled in order, and each
+        // ecosystem that does not fit keeps its own "… +N" line. A name is
         // a text value, so a label run keeps digits in names such as
         // "python3.12" out of the value type.
         const pendingNameLists = [
@@ -4413,38 +4415,51 @@ QtObject {
         ];
         const nameLimit = 20;
         const shownNames = [[], [], []];
+        const hiddenNames = [0, 0, 0];
         const clipName = function (name) {
             const text = safeText(name);
 
             return text.length > 30 ? text.slice(0, 29) + "…" : text;
         };
         let shownCount = 0;
-        let pendingCount = 0;
 
-        for (let i = 0; i < pending.length; i++) {
-            pendingCount += Math.max(0, Number(pending[i].value) || 0);
-        }
-
+        // First pass: one name for every ecosystem that has any, so a
+        // large pacman list cannot hide flatpak and mise entirely.
         for (let i = 0; i < pendingNameLists.length; i++) {
             const list = pendingNameLists[i];
 
-            for (let j = 0; j < list.length && shownCount < nameLimit; j++) {
+            if (list.length > 0 && shownCount < nameLimit) {
+                shownNames[i].push(clipName(list[0]));
+                shownCount += 1;
+            }
+        }
+
+        // Second pass: fill the remaining slots in ecosystem order.
+        for (let i = 0; i < pendingNameLists.length; i++) {
+            const list = pendingNameLists[i];
+
+            for (let j = shownNames[i].length; j < list.length && shownCount < nameLimit; j++) {
                 shownNames[i].push(clipName(list[j]));
                 shownCount += 1;
             }
         }
 
-        const moreNames = Math.max(0, pendingCount - shownCount);
+        for (let i = 0; i < pendingNameLists.length; i++) {
+            const reported = Math.max(0, Number(pending[i].value) || 0);
+
+            hiddenNames[i] = Math.max(pendingNameLists[i].length, reported) - shownNames[i].length;
+        }
+
         let namesWidth = 0;
 
         for (let i = 0; i < shownNames.length; i++) {
             for (let j = 0; j < shownNames[i].length; j++) {
                 namesWidth = Math.max(namesWidth, 2 + visibleCells(shownNames[i][j]));
             }
-        }
 
-        if (moreNames > 0) {
-            namesWidth = Math.max(namesWidth, 2 + visibleCells("… +" + moreNames));
+            if (hiddenNames[i] > 0) {
+                namesWidth = Math.max(namesWidth, 2 + visibleCells("… +" + hiddenNames[i]));
+            }
         }
 
         // `pacman -Qm`: the packages no repository provides. A footnote on
@@ -4509,11 +4524,11 @@ QtObject {
                 for (let j = 0; j < shownNames[i].length; j++) {
                     lines.push("  " + packageRun(shownNames[i][j]));
                 }
-            }
-        }
 
-        if (ctx.showExtended && moreNames > 0) {
-            lines.push(smallMark + "  … +" + moreNames + smallEndMark);
+                if (hiddenNames[i] > 0) {
+                    lines.push(smallMark + "  … +" + hiddenNames[i] + smallEndMark);
+                }
+            }
         }
 
         lines.push(rightLine(updateText));
