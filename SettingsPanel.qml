@@ -1462,10 +1462,6 @@ PanelWindow {
     onHostWidgetChanged: {
         root.refreshHostBar();
         root.syncDetectedSensors();
-        // Application names are needed by the CLICS labels before that section
-        // is opened: a target set to an app would otherwise display its raw
-        // "app:<id>" value.
-        root.loadClickApps();
     }
     Component.onCompleted: {
         root.refreshHostBar();
@@ -1696,6 +1692,7 @@ PanelWindow {
         // Accordion: unfolding one desktop widget folds the others.
         if (root.desktopOptionsOpen[key] !== true) {
             next[key] = true;
+            root.loadClickApps();
         }
 
         root.desktopOptionsOpen = next;
@@ -1712,6 +1709,7 @@ PanelWindow {
         // Accordion: unfolding one module folds the others.
         if (root.tooltipOptionsOpen[key] !== true) {
             next[key] = true;
+            root.loadClickApps();
         }
 
         root.tooltipOptionsOpen = next;

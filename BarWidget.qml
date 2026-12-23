@@ -2007,6 +2007,10 @@ BarWidget {
     // Left press held while the double-click window runs.
     property string pendingClickKey: ""
     property real lastPressHandledAt: 0
+    // A click on the Settings gear opens Settings at once; a second click
+    // inside the double-click window closes it and shows the desktop widgets.
+    property bool settingsDesktopClickPending: false
+    property real settingsDesktopClickAt: 0
 
     // One press handler for both the overlay and the bar's click dispatch, so
     // the two paths cannot run the action twice.
@@ -2023,21 +2027,33 @@ BarWidget {
         const isRight = buttonCode === Qt.RightButton;
         const isMiddle = buttonCode === Qt.MiddleButton;
 
-        // Double-click on the Settings gear can show the desktop widgets; the
-        // single click still opens Settings once the double-click window ends.
+        // Double-click on the Settings gear can show the desktop widgets. The
+        // first click opens Settings at once instead of waiting out a
+        // double-click window; a second click inside that window closes the
+        // panel and shows the desktop widgets.
         if (isLeft && root.settingsDoubleClickDesktopWidgets) {
             const gearHit = root.segmentHitAt(tooltipTracker.mouseX, tooltipTracker.mouseY, true);
 
             if (gearHit && gearHit.key === "settings") {
-                if (settingsClickTimer.running && root.pendingClickKey === "settings") {
-                    settingsClickTimer.stop();
-                    root.pendingClickKey = "";
+                const clickAt = Date.now();
+
+                if (root.settingsDesktopClickPending && clickAt - root.settingsDesktopClickAt <= 400) {
+                    root.settingsDesktopClickPending = false;
+                    root.settingsDesktopClickAt = 0;
+                    settingsDesktopClickTimer.stop();
+
+                    if (root.opened) {
+                        root.close();
+                    }
+
                     root.showDesktopWidgets();
                     return;
                 }
 
-                root.pendingClickKey = "settings";
-                settingsClickTimer.restart();
+                root.settingsDesktopClickPending = true;
+                root.settingsDesktopClickAt = clickAt;
+                settingsDesktopClickTimer.restart();
+                root.togglePanel();
                 return;
             }
         }
@@ -5923,6 +5939,28 @@ BarWidget {
         });
     }
 
+    // Give the preloaded panel its host and screen while it is still hidden,
+    // so its host-bound controls and Repeater delegates are built during
+    // startup instead of synchronously on the first click.
+    function prepareSettingsPanel() {
+        const panel = settingsLoader.item;
+
+        if (!panel) {
+            return;
+        }
+
+        // qmllint disable missing-property
+        if (panel.hostWidget !== root) {
+            panel.hostWidget = root;
+        }
+
+        const barWindow = root.QsWindow.window;
+        if (barWindow && barWindow.screen && panel.screen !== barWindow.screen) {
+            panel.screen = barWindow.screen;
+        }
+        // qmllint enable missing-property
+    }
+
     function open() {
         if (root.opened || root.paletteMissing) {
             return;
@@ -5931,7 +5969,6 @@ BarWidget {
         root.tooltipPinned = false;
         root.resetTooltipPause();
         root.clearTooltip();
-        Yassm.SystemMetrics.ensureDeps();
         settingsLoader.active = true;
 
         const panel = settingsLoader.item;
@@ -5997,6 +6034,12 @@ BarWidget {
         }
 
         panel.visible = true;
+
+        // Context checks can wait for the first frame: the panel is already
+        // on screen, and neither script is needed to paint it.
+        Qt.callLater(function () {
+            Yassm.SystemMetrics.ensureDeps();
+        });
 
         if (root.pendingSettingsNotice !== "") {
             const notice = root.pendingSettingsNotice;
@@ -6324,6 +6367,20 @@ BarWidget {
 
     // Double-click mode delays the single-click action by one double-click
     // window; a second press opens the settings instead.
+    // Clears the double-click window of the Settings gear without delaying
+    // the single click, which has already opened Settings.
+    Timer {
+        id: settingsDesktopClickTimer
+
+        interval: 400
+        repeat: false
+
+        onTriggered: {
+            root.settingsDesktopClickPending = false;
+            root.settingsDesktopClickAt = 0;
+        }
+    }
+
     Timer {
         id: settingsClickTimer
 
@@ -6379,9 +6436,15 @@ BarWidget {
                     return;
                 }
 
-                if (root.settingsDoubleClickDesktopWidgets && root.pendingClickKey === "settings") {
-                    settingsClickTimer.stop();
-                    root.pendingClickKey = "";
+                if (root.settingsDoubleClickDesktopWidgets && root.settingsDesktopClickPending) {
+                    root.settingsDesktopClickPending = false;
+                    root.settingsDesktopClickAt = 0;
+                    settingsDesktopClickTimer.stop();
+
+                    if (root.opened) {
+                        root.close();
+                    }
+
                     root.lastPressHandledAt = Date.now();
                     root.showDesktopWidgets();
                     mouse.accepted = true;
@@ -6847,6 +6910,7 @@ BarWidget {
 
         active: !root.paletteMissing
         source: Qt.resolvedUrl("SettingsPanel.qml").toString()
+        onItemChanged: root.prepareSettingsPanel()
     }
 
     LazyLoader {
@@ -7318,6 +7382,7 @@ BarWidget {
         Yassm.SystemMetrics.setHistoryModules(root.historyScope);
         root.syncDesktopStacks();
         root.syncMetricsSubscriptions();
+        root.prepareSettingsPanel();
 
         if (root.recordingEnabled && root.primaryBar) {
             root.startRecordingSession();

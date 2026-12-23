@@ -118,6 +118,7 @@ checkNotFor("Desktop bubble no longer binds the live context reactively", deskto
 checkFor("A bar LOAD hover keeps CPU rows a visible desktop bubble reads", bar, "const desktopCpuUsesRows = root.desktopExposure.cpu === true\n                || (root.desktopExposure.load === true && root.desktopLoadTopCpu);");
 checkFor("A bar RAM hover keeps RAM rows a visible desktop bubble reads", bar, "const desktopMemoryUsesRows = root.desktopExposure.memory === true\n                || (root.desktopExposure.load === true && root.desktopLoadTopRam);");
 checkFor("Desktop passes the shared width to the content", desktop, "blockWidthChars: root.blockWidthChars");
+checkFor("Column bubbles do not feed the shared width back into their intrinsic width", desktop, "widthChars: root.horizontal ? (bubble.content.widthChars || 0) : 0");
 checkFor("Desktop waits for the width to settle", desktop, "onBlockWidthCharsChanged: widthSettle.restart()");
 checkFor("Desktop ignores a bubble still measuring", desktop, "root.sharedWidth < 120");
 checkFor("Desktop title uses the desktop value", desktop, "root.host.desktopModuleValue(bubble.modelData)");
@@ -529,7 +530,7 @@ checkFor("User names wait for their first consumer", metrics, "function ensureUs
 checkFor("Self uid waits for its first consumer", metrics, "function ensureSelfUid() {");
 checkFor("Install date waits for its first consumer", metrics, "function ensureInstallDate() {");
 checkFor("Startup scripts are not launched in Component.onCompleted", metrics, 'Component.onCompleted: {\n        metrics.updateAlertStates();\n    }');
-checkFor("Settings open requests the deps check", bar, "Yassm.SystemMetrics.ensureDeps();\n        settingsLoader.active = true;");
+checkFor("Settings open requests the deps check after the first frame", bar, "panel.visible = true;\n\n        // Context checks can wait for the first frame: the panel is already\n        // on screen, and neither script is needed to paint it.\n        Qt.callLater(function () {\n            Yassm.SystemMetrics.ensureDeps();\n        });");
 checkFor("Tooltip content requests process owners lazily", tooltip, "Yassm.SystemMetrics.ensureUserNames();\n        Yassm.SystemMetrics.ensureSelfUid();");
 checkFor("NET session read follows network collection", metrics, "if (metrics.networkEnabled && !metrics.netSessionLoaded && !netSessionProcess.running) {");
 checkFor("NET session consumers are tracked", metrics, "readonly property bool netSessionEnabled: netSessionUsers.length > 0");
@@ -1180,10 +1181,10 @@ checkFor("Clicking a desktop widget name unfolds its options", panel, 'onClicked
 checkTrue("Desktop widget chevrons sit before their labels like bar tooltips", panel.indexOf("id: desktopOptionsToggle") < panel.indexOf('text: String.fromCodePoint(desktopRow.modelData.icon)'));
 checkTrue("Bar widget chevrons sit before their labels like desktop and tooltips", panel.indexOf("id: packagesChevronArea") < panel.indexOf('text: String.fromCodePoint(barWidgetRow.modelData.icon)'));
 checkFor("Clicking a bar tooltip module name unfolds its options", panel, 'onClicked: root.toggleTooltipOptions(tooltipModuleRow.modelData.module)');
-checkFor("Unfolding a bar tooltip module folds the others", panel, '// Accordion: unfolding one module folds the others.\n        if (root.tooltipOptionsOpen[key] !== true) {\n            next[key] = true;\n        }');
+checkFor("Unfolding a bar tooltip module folds the others", panel, '// Accordion: unfolding one module folds the others.\n        if (root.tooltipOptionsOpen[key] !== true) {\n            next[key] = true;\n            root.loadClickApps();\n        }');
 checkFor("Clicking a bar widget name unfolds its options", panel, 'onClicked: root.toggleBarOptions(barWidgetRow.modelData.module)');
 checkFor("Unfolding a bar widget folds the others", panel, '// Accordion: unfolding one bar widget folds the others.\n        if (root.barOptionsOpen[key] !== true) {\n            next[key] = true;\n            root.loadClickApps();\n        }');
-checkFor("Unfolding a desktop widget folds the others", panel, '// Accordion: unfolding one desktop widget folds the others.\n        if (root.desktopOptionsOpen[key] !== true) {\n            next[key] = true;\n        }');
+checkFor("Unfolding a desktop widget folds the others", panel, '// Accordion: unfolding one desktop widget folds the others.\n        if (root.desktopOptionsOpen[key] !== true) {\n            next[key] = true;\n            root.loadClickApps();\n        }');
 checkFor("Desktop placement is a folded subsection", panel, 'visible: root.openSection === "desktop" && root.openSubsection === "desktopPlacement"');
 checkFor("Desktop widget drag dorp targets the live repeater rows", panel, 'for (let i = 0; i < desktopWidgetRepeater.count; i++) {');
 checkNotFor("Desktop drag no longer references the removed module list id", panel, "desktopModuleList");

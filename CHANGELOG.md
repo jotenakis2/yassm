@@ -5,6 +5,17 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **Settings opens on the first click.** The Settings gear no longer waits
+  out the 400 ms double-click timer: a single click opens the panel at once
+  and a second click inside the window closes it and shows the desktop
+  widgets. The preloaded panel receives its host and screen at startup so
+  its Repeater delegates are already built, and the dependency and app-list
+  scans wait until they are actually needed.
+
+- **Desktop bubbles no longer feed their forced width back into their
+  intrinsic width.** Column bubbles leave `widthChars` at zero so the shared
+  width -> block width -> content width -> bubble width cycle that logged a
+  `widthChars` binding loop is broken; horizontal rows keep the hint.
 - **Bar widgets Layout gains two side spaces.** **Space before first widget**
   and **Space after last widget** add 0–5 cells of empty space on either
   side of the group, both 0 by default.

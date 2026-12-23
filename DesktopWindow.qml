@@ -526,7 +526,13 @@ PanelWindow {
                     anchors.leftMargin: Style.space(10)
                     anchors.rightMargin: Style.space(10)
                     anchors.topMargin: Style.space(7)
-                    widthChars: bubble.content.widthChars || 0
+                    // A column bubble takes root.sharedWidth; forcing the
+                    // content width into its implicit width here would feed
+                    // sharedWidth -> blockWidthChars -> content back into the
+                    // width measurement (binding loop on widthChars). Only
+                    // the horizontal row, where blockWidthChars is 0, needs
+                    // the hint to size its natural bubble width.
+                    widthChars: root.horizontal ? (bubble.content.widthChars || 0) : 0
                     title: {
                         const text = root.host && !root.host.desktopTitleText ? "" : String(bubble.content.title);
                         const icon = root.host && root.host.desktopTitleLogo ? String(root.host.desktopTitleIcon(bubble.modelData)) : "";

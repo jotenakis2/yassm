@@ -1231,7 +1231,7 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
     checkFor("The settings widget delay handles the desktop-widget double click", bar,
         "if (isLeft && root.settingsDoubleClickDesktopWidgets) {");
     checkFor("The overlay catches the Settings double click before the global trigger", bar,
-        'if (root.settingsDoubleClickDesktopWidgets && root.pendingClickKey === "settings") {');
+        "if (root.settingsDoubleClickDesktopWidgets && root.settingsDesktopClickPending) {");
     checkFor("The show-desktop-widgets preset uses the shared action", bar,
         'if (preset === "desktopWidgets") {\n            root.showDesktopWidgets();\n            return;\n        }');
 
@@ -1266,8 +1266,15 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
     check("without desktop widgets the shared action is inert",
         dismissed === 0 && updates.length === 0 && focus === 0);
 
-    checkFor("Opening Settings still starts the deps check and the loader", openBody,
-        "Yassm.SystemMetrics.ensureDeps();\n        settingsLoader.active = true;");
+    checkFor("Opening Settings activates the loader", openBody,
+        "settingsLoader.active = true;");
+    checkFor("Opening Settings defers the deps check after the first frame", openBody,
+        "panel.visible = true;\n\n        // Context checks can wait for the first frame: the panel is already\n        // on screen, and neither script is needed to paint it.\n        Qt.callLater(function () {\n            Yassm.SystemMetrics.ensureDeps();\n        });");
+    checkFor("The preloaded Settings panel gets its host and screen before the click", bar, "onItemChanged: root.prepareSettingsPanel()");
+    checkFor("The Settings gear opens on the first click without a timer", bar,
+        'if (root.settingsDesktopClickPending && clickAt - root.settingsDesktopClickAt <= 400) {');
+    checkNotFor("The Settings gear no longer waits for the single-click timer", bar,
+        'root.pendingClickKey = "settings";');
 }
 
 // A settings import writes the whole entry once instead of once per key.
