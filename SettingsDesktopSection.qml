@@ -334,7 +334,7 @@ import "lib" as Yassm
 
                     Repeater {
                         id: desktopWidgetRepeater
-                        model: root.panel.desktopWidgetRows
+                        model: root.panel.openSection === "desktop" ? root.panel.desktopWidgetRows : []
 
                         ColumnLayout {
                             id: desktopRow
@@ -1621,7 +1621,7 @@ import "lib" as Yassm
                                     spacing: Style.spacing.labelGap
 
                                     Repeater {
-                                        model: root.panel.desktopAddOptions.slice(1)
+                                        model: root.panel.openSection === "desktop" ? root.panel.desktopAddOptions.slice(1) : []
 
                                         PopupMenuRow {
                                             required property var modelData

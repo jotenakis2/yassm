@@ -107,7 +107,7 @@ checkTrue("ThemeColorDropdown emits changed only", colorDropdown.includes("root.
 checkTrue("Role rows rebind on the theme revision",
     roleTable.includes("root.tokenChoice(roleRow.modelData, root.revision)")
     && roleTable.includes("root.opacityOf(roleRow.modelData, root.revision)"));
-checkTrue("Role rows receive the theme revision", (panel.match(/revision: root\.themeRevision/g) || []).length === 3);
+checkTrue("Role rows receive the theme revision", (panel.match(/item\.revision = Qt\.binding/g) || []).length === 3 && (panel.match(/return root\.themeRevision;/g) || []).length === 3);
 
 const resetBody = sliceFunction(panel, "resetThemeSurface");
 const copyBody = sliceFunction(panel, "copyThemeSurface");

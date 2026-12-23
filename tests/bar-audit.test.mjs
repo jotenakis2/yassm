@@ -7,6 +7,7 @@ import vm from "node:vm";
 const bar = readFileSync(new URL("../BarWidget.qml", import.meta.url), "utf8");
 const click = readFileSync(new URL("../ClickTargetRow.qml", import.meta.url), "utf8");
 const format = readFileSync(new URL("../lib/Format.qml", import.meta.url), "utf8");
+const panel = readFileSync(new URL("../SettingsPanel.qml", import.meta.url), "utf8");
 
 let failures = 0;
 
@@ -1269,7 +1270,43 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
     checkFor("Opening Settings activates the loader", openBody,
         "settingsLoader.active = true;");
     checkFor("Opening Settings defers the deps check after the first frame", openBody,
-        "panel.visible = true;\n\n        // Context checks can wait for the first frame: the panel is already\n        // on screen, and neither script is needed to paint it.\n        Qt.callLater(function () {\n            Yassm.SystemMetrics.ensureDeps();\n        });");
+        "panel.panelOpen = true;\n\n        // Context checks can wait for the first frame: the panel is already\n        // on screen, and neither script is needed to paint it.\n        Qt.callLater(function () {\n            Yassm.SystemMetrics.ensureDeps();\n        });");
+    checkFor("Opening Settings marks the panel open logically", openBody, "panel.panelOpen = true;");
+    checkFor("Closing Settings clears the logical open state", closeBody, "panel.panelOpen = false;");
+    checkFor("The Settings surface stays pre-mapped only behind its flag", bar,
+        'readonly property bool settingsPreMappedSurface: setting("settingsPreMappedSurface", false) === true');
+    checkFor("The preloaded panel receives the temporary pre-map flag", bar,
+        "if (panel.preMapped !== root.settingsPreMappedSurface) {\n            panel.preMapped = root.settingsPreMappedSurface;\n        }");
+    checkFor("A pre-mapped closed surface has zero opacity", panel,
+        "opacity: root.preMapped && !root.panelOpen ? 0 : 1");
+    checkFor("The closed pre-mapped surface hides the settings card", panel,
+        "// The window itself has no opacity: hide the card (and everything");
+    checkFor("A pre-mapped closed surface has an empty input mask", panel,
+        "item: root.preMapped && !root.panelOpen ? null : backdrop");
+    checkFor("A pre-mapped closed surface takes no keyboard focus", panel,
+        "WlrLayershell.keyboardFocus: root.preMapped && !root.panelOpen\n        ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand");
+    checkFor("The backdrop only closes an open panel", panel,
+        "if (root.panelOpen && root.hostWidget) {\n                root.hostWidget.close();\n            }");
+    checkFor("The Settings panel tracks its logical open state", panel,
+        "property bool panelOpen: false");
+    checkFor("The pre-map flag defaults off", bar, 'setting("settingsPreMappedSurface", false) === true');
+    checkFor("The pre-map flag is exported", bar, "entry.settingsPreMappedSurface = root.settingsPreMappedSurface;");
+    checkFor("Bar widget rows are created only when the bar section opens", panel,
+        'model: root.openSection === "bar" ? root.barWidgetRows : []');
+    checkFor("Tooltip option rows are created only when the tooltip section opens", panel,
+        'model: root.openSection === "tooltip" ? root.tooltipOptionRows : []');
+    checkFor("Sensor rows are created only when the sensors subsection opens", panel,
+        'model: root.openSection === "data" && root.openSubsection === "sensors" ? root.detectedSensors : []');
+    checkFor("Mount rows are created only when the mounts subsection opens", panel,
+        'model: root.openSection === "data" && root.openSubsection === "mounts" ? root.mountOptions : []');
+    checkFor("The desktop section is loaded on demand", panel,
+        'source: Qt.resolvedUrl("SettingsDesktopSection.qml").toString()');
+    checkFor("The desktop section loader follows the open section", panel,
+        'active: root.openSection === "desktop"');
+    checkFor("The theme role tables load on their subsection", panel,
+        'active: root.openSection === "theme" && root.openSubsection === "themeBar"');
+    checkFor("The file picker browses only while it is open", panel,
+        'folder: root.fileDialogOpen ? root.fileDialogUrl(root.fileDialogDir) : ""');
     checkFor("The preloaded Settings panel gets its host and screen before the click", bar, "onItemChanged: root.prepareSettingsPanel()");
     checkFor("The Settings gear opens on the first click without a timer", bar,
         'if (root.settingsDesktopClickPending && clickAt - root.settingsDesktopClickAt <= 400) {');

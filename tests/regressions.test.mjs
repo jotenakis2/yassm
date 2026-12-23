@@ -173,7 +173,7 @@ checkFor("The workspace picker writes the list", panel, 'updateSetting("desktopW
 checkFor("The workspace selector is in the desktop settings", panel, 'settings.desktop_workspace"');
 checkFor("Click targets are attached to each bar widget row", panel, "moduleKey: barWidgetItem.modelData.module");
 checkFor("Clicks keeps the global Settings and Pin bindings", panel, 'root.hostWidget.updateSetting("pinButton", value);');
-checkTrue("Pinning is a direct option in Bar tooltips", panel.indexOf('Yassm.I18n.t("settings.pin_button")') > panel.indexOf('Yassm.I18n.t("settings.show_tooltips")') && panel.indexOf('Yassm.I18n.t("settings.pin_button")') < panel.indexOf('model: root.tooltipOptionRows'));
+checkTrue("Pinning is a direct option in Bar tooltips", panel.indexOf('Yassm.I18n.t("settings.pin_button")') > panel.indexOf('Yassm.I18n.t("settings.show_tooltips")') && panel.indexOf('Yassm.I18n.t("settings.pin_button")') < panel.indexOf('model: root.openSection === "tooltip" ? root.tooltipOptionRows : []'));
 checkTrue("Settings button lives under the Settings widget chevron", panel.indexOf('Yassm.I18n.t("settings.settings_button")') > panel.indexOf('barWidgetItem.modelData.module === "settings"'));
 checkFor("The Settings click choices name all bar widgets", panel, 'Yassm.I18n.t("settings.settings_button_right")');
 checkFor("The Settings click tooltip explains the normal Settings click", i18n, '"settings.settings_button_tip": "Global trigger: this click on every bar widget opens Settings. The Settings widget itself also opens on a normal left click."');
@@ -355,7 +355,7 @@ const recentExports = [
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay", "diskDisplay", "showColorsDelay",
     "desktopGap", "desktopInset", "showTooltips",
     "desktopWidgetsVisible", "loadDisplay", "loadOtherSystemd", "desktopLoadOtherSystemd",
-    "settingsDoubleClickDesktopWidgets",
+    "settingsDoubleClickDesktopWidgets", "settingsPreMappedSurface",
     "spaceBeforeFirst", "spaceAfterLast"
 ];
 
@@ -530,7 +530,7 @@ checkFor("User names wait for their first consumer", metrics, "function ensureUs
 checkFor("Self uid waits for its first consumer", metrics, "function ensureSelfUid() {");
 checkFor("Install date waits for its first consumer", metrics, "function ensureInstallDate() {");
 checkFor("Startup scripts are not launched in Component.onCompleted", metrics, 'Component.onCompleted: {\n        metrics.updateAlertStates();\n    }');
-checkFor("Settings open requests the deps check after the first frame", bar, "panel.visible = true;\n\n        // Context checks can wait for the first frame: the panel is already\n        // on screen, and neither script is needed to paint it.\n        Qt.callLater(function () {\n            Yassm.SystemMetrics.ensureDeps();\n        });");
+checkFor("Settings open requests the deps check after the first frame", bar, "panel.panelOpen = true;\n\n        // Context checks can wait for the first frame: the panel is already\n        // on screen, and neither script is needed to paint it.\n        Qt.callLater(function () {\n            Yassm.SystemMetrics.ensureDeps();\n        });");
 checkFor("Tooltip content requests process owners lazily", tooltip, "Yassm.SystemMetrics.ensureUserNames();\n        Yassm.SystemMetrics.ensureSelfUid();");
 checkFor("NET session read follows network collection", metrics, "if (metrics.networkEnabled && !metrics.netSessionLoaded && !netSessionProcess.running) {");
 checkFor("NET session consumers are tracked", metrics, "readonly property bool netSessionEnabled: netSessionUsers.length > 0");
@@ -1616,8 +1616,8 @@ checkFor("Extended data is per module on the desktop", panel, 'root.extendedModu
 checkTrue("Extended data sits in the bar tooltip content", panel.indexOf('Yassm.I18n.t("settings.bar_tooltips")') < panel.indexOf('root.extendedModuleOn("tooltip", "cpu")') && panel.indexOf('root.extendedModuleOn("tooltip", "cpu")') < panel.indexOf('Yassm.I18n.t("settings.desktop")'));
 checkTrue("Extended data sits in the desktop content",
     desktopSection.includes('root.extendedModuleOn("desktop", "cpu")')
-    && panelText.indexOf('Yassm.I18n.t("settings.desktop")') < panelText.indexOf("SettingsDesktopSection {")
-    && panelText.indexOf("SettingsDesktopSection {") < panelText.indexOf('Yassm.I18n.t("settings.theme")'));
+    && panelText.indexOf('Yassm.I18n.t("settings.desktop")') < panelText.indexOf('Qt.resolvedUrl("SettingsDesktopSection.qml")')
+    && panelText.indexOf('Qt.resolvedUrl("SettingsDesktopSection.qml")') < panelText.indexOf('Yassm.I18n.t("settings.theme")'));
 checkTrue("Bar tooltip NET options sit in the NET submenu", panel.indexOf('visible: root.tooltipOptionsShown(tooltipModuleRow.modelData.module) && tooltipModuleRow.modelData.module === "net"') >= 0 && panel.indexOf('Yassm.I18n.t("settings.net_plot")') > panel.indexOf('tooltipModuleRow.modelData.module === "net"'));
 checkTrue("Desktop NET options sit in the NET submenu", panel.indexOf('visible: root.desktopOptionsShown(desktopRow.modelData.module) && desktopRow.modelData.module === "net"') >= 0 && panel.lastIndexOf('Yassm.I18n.t("settings.net_plot")') > panel.indexOf('desktopRow.modelData.module === "net"'));
 checkFor("The panel fits its folded menus", panel, "settingsColumn.implicitHeight + root.panelHeaderHeight + root.panelPadding");

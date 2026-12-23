@@ -5,6 +5,17 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **Settings sections load on demand.** Bar tooltip, bar widget, sensor,
+  mount and theme tables only instantiate their delegates when their section
+  or subsection is opened; the desktop section and theme role tables load
+  through `Loader`s, and the export/import picker no longer browses the
+  filesystem while closed.
+
+- **Temporary pre-mapped Settings surface flag.** `settingsPreMappedSurface`
+  (off by default, no UI) keeps the Settings layer surface mapped, laid out
+  and painted while logically closed, with the card at opacity 0, an empty
+  input mask and no keyboard focus. Opening only flips the logical state.
+
 - **Settings opens on the first click.** The Settings gear no longer waits
   out the 400 ms double-click timer: a single click opens the panel at once
   and a second click inside the window closes it and shows the desktop

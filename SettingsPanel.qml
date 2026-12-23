@@ -18,6 +18,12 @@ PanelWindow {
     id: root
 
     property var hostWidget: null
+    // Logical open state: the bar owns it and flips it on open/close. The
+    // layer surface may stay mapped while closed when preMapped is true.
+    property bool panelOpen: false
+    // Temporary pre-map flag: keep the hidden surface mapped, laid out and
+    // painted, with no opacity, no input mask and no keyboard focus.
+    property bool preMapped: false
     // Per-widget numeric thresholds only appear while at least one colour is
     // enabled globally; the switches themselves stay reachable.
     readonly property bool anyThresholdColorEnabled: !root.hostWidget
@@ -2187,20 +2193,20 @@ PanelWindow {
     // The panel lists sensors even when the Temperature module is off: while it
     // is open it counts as a temperature user, so the scan keeps running.
     function syncTemperatureUser() {
-        Yassm.SystemMetrics.setTemperatureUser(root, root.visible === true);
+        Yassm.SystemMetrics.setTemperatureUser(root, root.panelOpen === true);
     }
 
     // The Mounts checklist must be able to list local and network mounts even
     // when the bar itself is not hovering DISK. The panel is a legitimate
     // consumer while its Mounts subsection is open.
     function syncMountUsers() {
-        const on = root.visible === true && root.openSection === "data" && root.openSubsection === "mounts";
+        const on = root.panelOpen === true && root.openSection === "data" && root.openSubsection === "mounts";
 
         Yassm.SystemMetrics.setDiskUser(root, on);
         Yassm.SystemMetrics.setNetworkMountUser(root, on);
     }
 
-    onVisibleChanged: {
+    onPanelOpenChanged: {
         root.syncTemperatureUser();
         root.syncMountUsers();
     }
@@ -2957,10 +2963,17 @@ PanelWindow {
         root.hostWidget.updateSetting("desktopOrder", order);
     }
 
-    visible: false
+    visible: root.preMapped || root.panelOpen
     color: "transparent"
 
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: root.preMapped && !root.panelOpen
+        ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+
+    // The pre-mapped hidden surface accepts no pointer input at all; the
+    // backdrop region only exists while the panel is logically open.
+    mask: Region {
+        item: root.preMapped && !root.panelOpen ? null : backdrop
+    }
 
     anchors {
         top: true
@@ -2970,10 +2983,12 @@ PanelWindow {
     }
 
     MouseArea {
+        id: backdrop
+
         anchors.fill: parent
 
         onPressed: {
-            if (root.hostWidget) {
+            if (root.panelOpen && root.hostWidget) {
                 root.hostWidget.close();
             }
         }
@@ -2984,6 +2999,9 @@ PanelWindow {
 
         width: root.panelWidth
         height: root.panelHeight
+        // The window itself has no opacity: hide the card (and everything
+        // inside it) while the pre-mapped surface is logically closed.
+        opacity: root.preMapped && !root.panelOpen ? 0 : 1
         radius: Style.cornerRadius
         color: Commons.Color.popups.background
         borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.popups.border, Style.normalBorderWidth)
@@ -3352,7 +3370,7 @@ PanelWindow {
                     visible: root.openSection === "data" && root.hostWidget !== null
 
                     Repeater {
-                        model: root.moduleSettings
+                        model: root.openSection === "data" ? root.moduleSettings : []
 
                         BorderSurface {
                             id: dataCell
@@ -3592,7 +3610,7 @@ PanelWindow {
                         spacing: Style.space(8)
 
                         Repeater {
-                            model: root.detectedSensors
+                            model: root.openSection === "data" && root.openSubsection === "sensors" ? root.detectedSensors : []
 
                             ColumnLayout {
                                 id: sensorRow
@@ -3787,7 +3805,7 @@ PanelWindow {
                     visible: root.openSection === "data" && root.openSubsection === "mounts"
 
                     Repeater {
-                        model: root.mountOptions
+                        model: root.openSection === "data" && root.openSubsection === "mounts" ? root.mountOptions : []
 
                         RowLayout {
                             id: mountRow
@@ -4732,7 +4750,7 @@ PanelWindow {
 
                     Repeater {
                         id: barWidgetRepeater
-                        model: root.barWidgetRows
+                        model: root.openSection === "bar" ? root.barWidgetRows : []
 
                         ColumnLayout {
                             id: barWidgetItem
@@ -5902,7 +5920,7 @@ PanelWindow {
                                     }
 
                                     Repeater {
-                                        model: root.barAddOptions.slice(1)
+                                        model: root.openSection === "bar" ? root.barAddOptions.slice(1) : []
 
                                         PopupMenuRow {
                                             required property var modelData
@@ -6935,7 +6953,7 @@ PanelWindow {
                     }
 
                     Repeater {
-                        model: root.tooltipOptionRows
+                        model: root.openSection === "tooltip" ? root.tooltipOptionRows : []
 
                         ColumnLayout {
                             id: tooltipModuleRow
@@ -8849,10 +8867,22 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
-                SettingsDesktopSection {
-                    panel: root
-                    panelItem: settingsPanel
-                    columnItem: settingsColumn
+                Loader {
+                    id: desktopSectionLoader
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: item ? item.implicitHeight : 0
+                    active: root.openSection === "desktop"
+                    source: Qt.resolvedUrl("SettingsDesktopSection.qml").toString()
+
+                    onLoaded: {
+                        item.panel = root;
+                        item.panelItem = settingsPanel;
+                        item.columnItem = settingsColumn;
+                        item.width = Qt.binding(function () {
+                            return desktopSectionLoader.width;
+                        });
+                    }
                 }
 
                 Rectangle {
@@ -9142,13 +9172,28 @@ PanelWindow {
                             }
                         }
 
-                        ThemeRoleTable {
-                            hostWidget: root.hostWidget
-                            surface: "bar"
-                            revision: root.themeRevision
+                        Loader {
+                            id: barRolesLoader
 
-                            onScrollRequested: function (deltaY) {
-                                root.scrollPanel(deltaY);
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.openSection === "theme" && root.openSubsection === "themeBar"
+                            source: Qt.resolvedUrl("ThemeRoleTable.qml").toString()
+
+                            onLoaded: {
+                                item.surface = "bar";
+                                item.hostWidget = Qt.binding(function () {
+                                    return root.hostWidget;
+                                });
+                                item.revision = Qt.binding(function () {
+                                    return root.themeRevision;
+                                });
+                                item.width = Qt.binding(function () {
+                                    return barRolesLoader.width;
+                                });
+                                item.scrollRequested.connect(function (deltaY) {
+                                    root.scrollPanel(deltaY);
+                                });
                             }
                         }
                     }
@@ -9267,13 +9312,28 @@ PanelWindow {
                             }
                         }
 
-                        ThemeRoleTable {
-                            hostWidget: root.hostWidget
-                            surface: "tooltip"
-                            revision: root.themeRevision
+                        Loader {
+                            id: tooltipRolesLoader
 
-                            onScrollRequested: function (deltaY) {
-                                root.scrollPanel(deltaY);
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.openSection === "theme" && root.openSubsection === "themeTooltip"
+                            source: Qt.resolvedUrl("ThemeRoleTable.qml").toString()
+
+                            onLoaded: {
+                                item.surface = "tooltip";
+                                item.hostWidget = Qt.binding(function () {
+                                    return root.hostWidget;
+                                });
+                                item.revision = Qt.binding(function () {
+                                    return root.themeRevision;
+                                });
+                                item.width = Qt.binding(function () {
+                                    return tooltipRolesLoader.width;
+                                });
+                                item.scrollRequested.connect(function (deltaY) {
+                                    root.scrollPanel(deltaY);
+                                });
                             }
                         }
                     }
@@ -9392,13 +9452,28 @@ PanelWindow {
                             }
                         }
 
-                        ThemeRoleTable {
-                            hostWidget: root.hostWidget
-                            surface: "desktop"
-                            revision: root.themeRevision
+                        Loader {
+                            id: desktopRolesLoader
 
-                            onScrollRequested: function (deltaY) {
-                                root.scrollPanel(deltaY);
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
+                            active: root.openSection === "theme" && root.openSubsection === "themeDesktop"
+                            source: Qt.resolvedUrl("ThemeRoleTable.qml").toString()
+
+                            onLoaded: {
+                                item.surface = "desktop";
+                                item.hostWidget = Qt.binding(function () {
+                                    return root.hostWidget;
+                                });
+                                item.revision = Qt.binding(function () {
+                                    return root.themeRevision;
+                                });
+                                item.width = Qt.binding(function () {
+                                    return desktopRolesLoader.width;
+                                });
+                                item.scrollRequested.connect(function (deltaY) {
+                                    root.scrollPanel(deltaY);
+                                });
                             }
                         }
                     }
@@ -9541,7 +9616,7 @@ PanelWindow {
             FolderListModel {
                 id: fileFolderModel
 
-                folder: root.fileDialogUrl(root.fileDialogDir)
+                folder: root.fileDialogOpen ? root.fileDialogUrl(root.fileDialogDir) : ""
                 showDirs: true
                 showFiles: true
                 showDirsFirst: true
