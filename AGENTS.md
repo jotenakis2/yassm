@@ -43,3 +43,23 @@ Ne pas redéclarer ou masquer une propriété `final` d’un type de base QML
 `Cannot override FINAL property`, ce qui rend tout écran qui l’importe
 indisponible. Renommer la propriété (`textHorizontalPadding`) et vérifier le
 journal Quickshell après ajout d’un composant qui étend un contrôle Qt.
+
+### Flag temporaire — surface Settings pré-mappée
+
+`settingsPreMappedSurface` (clé de `shell.json`, boolean, désactivée par
+défaut, sans entrée UI) garde la `PanelWindow` de `SettingsPanel.qml` mappée
+et rendue quand le panneau est logiquement fermé :
+
+- `SettingsPanel.qml` porte l'état logique `panelOpen` (piloté par
+  `BarWidget.qml` : `open()`/`close()`, `opened`) distinct de `visible` ;
+- `preMapped` vient de `root.settingsPreMappedSurface` via
+  `prepareSettingsPanel()` ;
+- fermé : carte `opacity: 0`, `mask: Region { item: null }`,
+  `WlrLayershell.keyboardFocus: WlrKeyboardFocus.None`, backdrop inactif ;
+- ouvert : carte `opacity: 1`, masque sur le backdrop, focus
+  `OnDemand`.
+
+C'est un flag de validation temporaire : ne pas le passer par défaut ni le
+supprimer avant d'avoir confirmé sur plusieurs jours l'absence de régression
+d'input, de focus et de coût au repos. En cas de souci, repasser la clé à
+`false` dans `shell.json` suffit.
