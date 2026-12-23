@@ -5,10 +5,12 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
-- **Extended NET processes appear without the extra wait.** When the first
-  `net-procs.py` scan outlives the 250 ms warmup, the warmup now retries
-  every 100 ms until the baseline scan finishes, so the diff sample no
-  longer waits for the next fast tick.
+- **Extended NET processes appear without the extra wait.** The `net-procs.py`
+  baseline stays warm with a 15 s background sample while NET is collected,
+  so a hover shows the last rows at once and the immediate scan refines
+  them; rows and baseline also survive closing the tooltip. When the first
+  hover has no baseline yet, the 250 ms warmup retries every 100 ms until
+  the baseline scan finishes instead of waiting for the next fast tick.
 
 - **NET tooltip width stops ticking by one cell.** The PID column keeps six
   cells instead of growing from five to six when a six-digit PID enters the

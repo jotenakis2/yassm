@@ -525,15 +525,10 @@ Singleton {
         metrics.networkProcUsers = withUser(metrics.networkProcUsers, widget, enabled);
 
         if (enabled && !wasEnabled) {
-            metrics.networkProcRows = [];
-            metrics.networkProcPrevious = ({});
-            metrics.networkProcPreviousAt = 0;
+            // Keep the warm rows and baseline: the background sampler fills
+            // them before the hover, and the immediate scan refreshes them.
             netProcProcess.running = true;
             netProcWarmup.restart();
-        } else if (!metrics.networkProcEnabled) {
-            metrics.networkProcRows = [];
-            metrics.networkProcPrevious = ({});
-            metrics.networkProcPreviousAt = 0;
         }
     }
 
@@ -3529,7 +3524,7 @@ Singleton {
         const previous = metrics.networkProcPrevious || {};
         const previousAt = metrics.networkProcPreviousAt;
         const elapsed = previousAt > 0 ? (now - previousAt) / 1000 : 0;
-        const usable = elapsed > 0 && elapsed <= Math.max(5, 5 * metrics.fastIntervalMs / 1000);
+        const usable = elapsed > 0 && elapsed <= Math.max(60, 5 * metrics.fastIntervalMs / 1000);
         const current = Object.create(null);
         const groups = Object.create(null);
 
@@ -5631,6 +5626,22 @@ Singleton {
             id: netProcOutput
             waitForEnd: true
             onStreamFinished: metrics.applyNetworkProcs(netProcOutput.text)
+        }
+    }
+
+    // Keep the NET process baseline warm while NET is collected: a hover
+    // then shows the last rows at once and the immediate scan refines them,
+    // instead of starting from an empty baseline and waiting a warmup tick.
+    Timer {
+        id: netProcWarm
+        interval: 15000
+        repeat: true
+        running: metrics.networkEnabled && !metrics.networkProcEnabled
+        triggeredOnStart: true
+        onTriggered: {
+            if (!netProcProcess.running) {
+                netProcProcess.running = true;
+            }
         }
     }
 
