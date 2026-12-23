@@ -5,6 +5,10 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **PACKAGES mutes its flatpak rows when flatpak is not installed.** The
+  installed entry and the pending-upgrades entry recede like an empty reading
+  instead of looking like live counts.
+
 - **VRAM UMA max reads again on recent aurora kernels.** These kernels
   report `limit 0` in `gpu_memory` (no ceiling on reclaimable memory), which
   left the row at `--`. YASSM now falls back to `unreclaimable_limit`, the

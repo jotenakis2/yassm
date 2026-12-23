@@ -691,6 +691,8 @@ checkFor("The packages tooltip lists the plugins", tooltip, 'Yassm.I18n.t("packa
 checkFor("The package counts are parsed", metrics, "function applyPackages(content)");
 checkFor("Packages run on the slow tick", metrics, "if (metrics.packagesEnabled && !packagesProcess.running)");
 checkFor("The packages tooltip has its block", tooltip, 'if (key === "packages") {');
+checkFor("Missing flatpak is read from the dependency check", tooltip, 'const flatpakMissing = (metrics.missingDeps || []).some(function (dep) {');
+checkFor("The packages tooltip runs the dependency check", tooltip, 'if (module === "alerts" || module === "packages") {');
 checkFor("The packages block is titled", tooltip, 'Yassm.I18n.t("title.packages")');
 checkFor("The packages segment is opt-in", bar, 'setting("showPackages", false)');
 checkFor("Packages are a Settings data source", panel, 'key: "showPackages"');

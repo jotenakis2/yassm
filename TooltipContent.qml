@@ -130,7 +130,7 @@ QtObject {
         Yassm.SystemMetrics.ensureUserNames();
         Yassm.SystemMetrics.ensureSelfUid();
 
-        if (module === "alerts") {
+        if (module === "alerts" || module === "packages") {
             Yassm.SystemMetrics.ensureDeps();
         } else if (module === "uptime") {
             Yassm.SystemMetrics.ensureInstallDate();
@@ -4360,7 +4360,11 @@ QtObject {
         const metrics = Yassm.SystemMetrics;
         // Counts, not measurements: one row per ecosystem with its two
         // readings, then the upgrade date the Uptime bubble already
-        // carries. A missing tool answers -1, drawn as a dash.
+        // carries. A missing tool answers -1, drawn as a dash; a flatpak row
+        // also recedes when the flatpak command itself is absent.
+        const flatpakMissing = (metrics.missingDeps || []).some(function (dep) {
+            return dep && dep.name === "flatpak";
+        });
         const rows = [
             {
                 label: Yassm.I18n.t("packages.pacman"),
@@ -4378,7 +4382,8 @@ QtObject {
                 first: metrics.flatpakUser,
                 firstUnit: Yassm.I18n.t("packages.user"),
                 second: metrics.flatpakSystem,
-                secondUnit: Yassm.I18n.t("packages.system")
+                secondUnit: Yassm.I18n.t("packages.system"),
+                muted: flatpakMissing
             },
             {
                 label: Yassm.I18n.t("packages.mise"),
@@ -4447,7 +4452,8 @@ QtObject {
 
             tableRows.push({
                 left: left,
-                right: right
+                right: right,
+                muted: rows[i].muted === true
             });
         }
 
@@ -4460,7 +4466,8 @@ QtObject {
             },
             {
                 label: Yassm.I18n.t("packages.flatpak"),
-                value: metrics.updatesFlatpak
+                value: metrics.updatesFlatpak,
+                muted: flatpakMissing
             },
             {
                 label: Yassm.I18n.t("packages.mise"),
@@ -4567,7 +4574,9 @@ QtObject {
         const lines = [];
 
         for (let i = 0; i < tableRows.length; i++) {
-            lines.push(spreadCells(tableRows[i].left, tableRows[i].right, blockWidth));
+            const tableLine = spreadCells(tableRows[i].left, tableRows[i].right, blockWidth);
+
+            lines.push(tableRows[i].muted ? dimMark + tableLine + dimEndMark : tableLine);
         }
 
         if (footnote !== "") {
@@ -4585,7 +4594,7 @@ QtObject {
         for (let i = 0; i < pending.length; i++) {
             const pendingLine = spreadCells(pendingLeft(pending[i].label), pendingRight(pending[i].value), blockWidth);
 
-            lines.push(Number(pending[i].value) > 0 ? pendingLine : dimMark + pendingLine + dimEndMark);
+            lines.push(pending[i].muted === true || !(Number(pending[i].value) > 0) ? dimMark + pendingLine + dimEndMark : pendingLine);
 
             if (ctx.showExtended) {
                 for (let j = 0; j < shownNames[i].length; j++) {

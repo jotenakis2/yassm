@@ -177,6 +177,7 @@ function createHarness() {
         swapUsedKb: 0,
         zramStats: {},
         hasZswap: false,
+        missingDeps: [],
         temperatures: [],
         fans: []
     };
@@ -204,6 +205,20 @@ function createHarness() {
         "common.cum": "cum",
         "net.lan": "LAN",
         "net.wan": "WAN",
+        "title.packages": "Packages",
+        "packages.pacman": "pacman",
+        "packages.flatpak": "flatpak",
+        "packages.mise": "mise",
+        "packages.plugins": "plugins",
+        "packages.user": "user",
+        "packages.system": "system",
+        "packages.explicit": "explicit",
+        "packages.total": "total",
+        "packages.enabled": "enabled",
+        "packages.foreign": "foreign",
+        "packages.updates": "updates",
+        "packages.last_update": "last update",
+        "common.unknown": "unknown",
         "head.systemd": "Systemd",
         "systemd.services": "services",
         "systemd.timers": "timers",
@@ -662,6 +677,60 @@ console.log("PID column is left-aligned and only as wide as its content");
 
     check("a longer PID widens the column instead of overflowing", wide.pidWidth, 7);
     check("a wider column keeps its left edge", stripMarkers(pidField(1677, wide.pidWidth)), "1677   ");
+}
+
+console.log("missing flatpak mutes its package rows");
+{
+    const harness = createHarness();
+    const { content } = harness.api;
+    const ctx = harness.ctx;
+    const metrics = harness.metrics;
+
+    Object.assign(metrics, {
+        pacmanExplicit: 100,
+        pacmanTotal: 250,
+        pacmanForeign: 2,
+        flatpakUser: 3,
+        flatpakSystem: 4,
+        miseUser: 5,
+        miseSystem: 6,
+        omarchyPluginsEnabled: 1,
+        omarchyPluginsTotal: 2,
+        updatesPacman: 2,
+        updatesFlatpak: 2,
+        updatesMise: 0,
+        updateDate: "2026-12-01"
+    });
+    ctx.showExtended = false;
+
+    const flatpakLines = function (block) {
+        return block.lines.filter(function (line) {
+            return stripMarkers(line.text).trim().indexOf("flatpak") === 0;
+        });
+    };
+    const pacmanLines = function (block) {
+        return block.lines.filter(function (line) {
+            return stripMarkers(line.text).trim().indexOf("pacman") === 0;
+        });
+    };
+
+    metrics.missingDeps = [];
+    const present = content("packages", false);
+
+    check("an installed flatpak keeps two readable rows", flatpakLines(present).length, 2);
+    check("a present flatpak is not muted", flatpakLines(present).some(function (line) {
+        return line.text.indexOf(markers.dimMark) >= 0;
+    }), false);
+
+    metrics.missingDeps = [{ kind: "optional", name: "flatpak", purpose: "flatpak package counts" }];
+    const missing = content("packages", false);
+
+    check("both flatpak rows are muted when the command is absent", flatpakLines(missing).length === 2 && flatpakLines(missing).every(function (line) {
+        return line.text.startsWith(markers.dimMark) && line.text.endsWith(markers.dimEndMark);
+    }), true);
+    check("the other package rows stay unmuted", pacmanLines(missing).every(function (line) {
+        return line.text.indexOf(markers.dimMark) < 0;
+    }), true);
 }
 
 console.log("desktop process names use the room up to the graph edge");
