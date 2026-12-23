@@ -7812,7 +7812,7 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: Style.space(32)
                                                     spacing: Style.space(8)
-                                                    visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+                                                    visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) && root.hostWidget.netSingle : true
                                                     WheelHandler {
                                                         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 

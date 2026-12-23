@@ -1060,12 +1060,24 @@ QtObject {
     }
 
     // The NET table mirrors DISK's PID / Process / value / User grid; the
-    // value cell carries the down and up rates.
-    function netProcessTable(entries) {
-        const valueWidth = 24;
+    // value cell carries the down and up rates, or only the hovered direction
+    // when the bar splits NET (Single off).
+    function netProcessTable(entries, direction) {
+        const downOnly = direction === "down";
+        const upOnly = direction === "up";
+        const single = downOnly || upOnly;
+        const valueWidth = single ? 11 : 24;
         // The NET table already carries two rate columns: keep its process
         // names short (8 cells) so the bubble stays compact.
         const table = processTable(entries || [], false, valueWidth, function (entry) {
+            if (downOnly) {
+                return netRateField(entry.rxKib);
+            }
+
+            if (upOnly) {
+                return netRateField(entry.txKib);
+            }
+
             return netRateField(entry.rxKib) + "  " + netRateField(entry.txKib);
         }, true, "net", 8);
 
@@ -2099,7 +2111,7 @@ QtObject {
         }
 
         if (key === "net" || key === "netDown" || key === "netUp" || key === "netOffline") {
-            return netTooltip(withProcesses, ctx);
+            return netTooltip(withProcesses, ctx, key);
         }
 
         if (key === "power") {
@@ -3440,11 +3452,21 @@ QtObject {
         return tooltipBlock(Yassm.I18n.t("title.gpu"), lines.join("\n"));
     }
 
-    function netTooltip(withProcesses, ctx) {
+    function netTooltip(withProcesses, ctx, segment) {
         const metrics = Yassm.SystemMetrics;
+        // With Single off, the bar has one segment per direction (netDown or
+        // netUp): its tooltip carries only that direction's data and plot.
+        // The merged bar segment and the desktop bubble keep both directions
+        // and choose between stacked and mirrored plots (ctx.netPlot).
+        const direction = segment === "netDown" ? "down" : segment === "netUp" ? "up" : "";
+        const netTitle = direction === "down"
+            ? Yassm.I18n.t("title.net") + " ↓"
+            : direction === "up"
+                ? Yassm.I18n.t("title.net") + " ↑"
+                : Yassm.I18n.t("title.net");
 
         if (!metrics.hasNetwork) {
-            return tooltipBlock(Yassm.I18n.t("title.net"), Yassm.I18n.t("common.unavailable"));
+            return tooltipBlock(netTitle, Yassm.I18n.t("common.unavailable"));
         }
 
         const ifaceIcon = metrics.activeWifi ? ctx.iconWifi : ctx.iconEthernet;
@@ -3556,16 +3578,20 @@ QtObject {
 
             return metrics.pingMeasured ? (metrics.pingMs > 0 ? Math.round(metrics.pingMs) + " ms" : "KO") : "--";
         };
-        const ioReserve = Math.max(
-            netWidth("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum"))),
-            netWidth("↑ " + Yassm.Format.formatRateField(metrics.networkTxKib)) + 3 + netWidth(Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")))
-        );
+        const ioWidth = function (arrow, rate, total) {
+            return netWidth(arrow + " " + Yassm.Format.formatRateField(rate)) + 3 + netWidth(Yassm.Format.formatSessionCell(total, Yassm.I18n.t("common.cum")));
+        };
+        const ioReserve = direction === "down"
+            ? ioWidth("↓", metrics.networkRxKib, metrics.networkRxSessionKb)
+            : direction === "up"
+                ? ioWidth("↑", metrics.networkTxKib, metrics.networkTxSessionKb)
+                : Math.max(ioWidth("↓", metrics.networkRxKib, metrics.networkRxSessionKb), ioWidth("↑", metrics.networkTxKib, metrics.networkTxSessionKb));
         const latencyHost = Yassm.I18n.t(externalPing ? "net.latency_host_external" : "net.latency_host");
         const latencyReserve = ctx.hasPing ? netWidth(latencyHost) + 3 + netWidth(latencyText()) : 0;
         const netProcRows = ctx.showExtended ? limitedProcessRows(Yassm.SystemMetrics.networkProcRows || [], ctx) : [];
         // Reserve the table grid even before the first rows land (two samples
         // are needed): the bubble must not widen when processes appear.
-        const netProcTable = ctx.showExtended ? netProcessTable(netProcRows) : null;
+        const netProcTable = ctx.showExtended ? netProcessTable(netProcRows, direction) : null;
         const netProcWidth = netProcTable ? netProcTable.rowWidth : 0;
         // The widest line wins the bubble; laying every bar row out on
         // this floor keeps the I/O rows, the latency and the interface
@@ -3585,7 +3611,13 @@ QtObject {
         // and the graph captions, ruler margins included.
         const netBlock = Math.max(netFloor(), graphBlockWidth());
 
-        if (ctx.desktop === true) {
+        if (direction === "down") {
+            lines.push(spreadCells("↓ " + Yassm.Format.formatRateField(metrics.networkRxKib), Yassm.Format.formatSessionCell(metrics.networkRxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
+        } else if (direction === "up") {
+            // Keep the upload arrow dimmed, like its half of a two-way plot,
+            // while the single-direction reading and plot stay legible.
+            lines.push(spreadCells(dimMark + "↑" + dimEndMark + " " + Yassm.Format.formatRateField(metrics.networkTxKib), Yassm.Format.formatSessionCell(metrics.networkTxSessionKb, Yassm.I18n.t("common.cum")), netBlock));
+        } else if (ctx.desktop === true) {
             // Two columns on the desktop bubble, extended or not: download
             // at the left edge, upload at the right one. "cum" on both
             // surfaces: the line is already the widest thing in the bubble.
@@ -3714,16 +3746,25 @@ QtObject {
 
         if (netProcTable && netProcRows.length > 0) {
             const netProcFloor = Math.max(netBlock, netProcTable.rowWidth, linesFloor(lines));
+            const netProcHeader = direction === "down"
+                ? "↓".padStart(11)
+                : direction === "up"
+                    ? "↑".padStart(11)
+                    : "↓".padStart(11) + "  " + "↑".padStart(11);
 
             lines.push("");
             lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));
-            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, "↓".padStart(11) + "  " + "↑".padStart(11), netProcFloor);
+            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, netProcHeader, netProcFloor);
             appendTableRows(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, netProcFloor);
         }
 
-        insertGraph(lines, 0, Yassm.SystemMetrics.netRxHistory, Yassm.I18n.t("title.net"), 0, ctx.netRateScale !== "linear", Yassm.SystemMetrics.netTxHistory, undefined, undefined, "rate", undefined, ctx.netPlot === "mirror", undefined, netBlock);
+        const graphHistory = direction === "up" ? Yassm.SystemMetrics.netTxHistory : Yassm.SystemMetrics.netRxHistory;
+        const graphOther = direction === "" ? Yassm.SystemMetrics.netTxHistory : undefined;
+        const graphMirror = direction === "" && ctx.netPlot === "mirror";
 
-        return tooltipBlock(Yassm.I18n.t("title.net"), lines.join("\n"));
+        insertGraph(lines, 0, graphHistory, Yassm.I18n.t("title.net"), 0, ctx.netRateScale !== "linear", graphOther, undefined, undefined, "rate", undefined, graphMirror, undefined, netBlock);
+
+        return tooltipBlock(netTitle, lines.join("\n"));
     }
 
     function powerTooltip(withProcesses, ctx) {

@@ -198,7 +198,12 @@ function createHarness() {
         "common.unavailable": "n/a",
         "head.data": "Data",
         "head.trend": "Trend",
+        "head.io": "io",
+        "head.interface": "interface",
         "graph.max": "max",
+        "common.cum": "cum",
+        "net.lan": "LAN",
+        "net.wan": "WAN",
         "head.systemd": "Systemd",
         "systemd.services": "services",
         "systemd.timers": "timers",
@@ -224,13 +229,16 @@ function createHarness() {
             formatKib: function (value) { return String(Math.round(Number(value) || 0)) + " KiB"; },
             formatKibAsGib: function (value) { return String(Math.round(Number(value) || 0)) + " GiB"; },
             snapSwapKb: function (value) { return Number(value) || 0; },
-            formatRateField: function () { return "0 KiB/s"; },
-            formatRate: function () { return "0"; },
-            formatRateLong: function () { return "0"; },
+            formatRateField: function (value) { return String(Math.round(Number(value) || 0)).padStart(3, " ") + " KiB/s"; },
+            formatRate: function (value) { return String(Math.round(Number(value) || 0)); },
+            formatRateLong: function (value) { return String(Math.round(Number(value) || 0)); },
             formatLoad: function (value) { return (Number(value) || 0).toFixed(2); },
             cleanSensorName: function (value) { return String(value); },
             formatDuration: function (value) { return String(value); },
-            formatSessionCell: function () { return ""; },
+            formatBand: function (value) { return String(value); },
+            formatSessionCell: function (value, label) { return "(" + label + " " + Math.round(Number(value) || 0) + ")"; },
+            formatSessionCompact: function (value, label) { return label + " " + Math.round(Number(value) || 0); },
+            countryFlag: function () { return ""; },
             roundToTen: function (value) { return value; }
         },
         SystemMetrics: metrics,
@@ -254,14 +262,15 @@ function createHarness() {
     });
 
     vm.runInContext(
-        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor };`,
+        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable };`,
         context,
     );
 
     return {
         api: context.api,
         ctx: ctx,
-        metrics: metrics
+        metrics: metrics,
+        yassm: Yassm
     };
 }
 
@@ -625,6 +634,87 @@ console.log("swap compression badges look the same on the bar and desktop");
     check("compression badges wrap zram and zswap in the small type",
         barLine.indexOf(markers.smallMark + "zram (610 KiB)  zswap (2048 KiB)" + markers.smallEndMark) >= 0, true);
     check("no full-width dim run wraps the badges", barLine.indexOf(markers.dimMark) < 0, true);
+}
+
+console.log("NET tooltip follows Single and split directions");
+{
+    const harness = createHarness();
+    const { content, netProcessTable } = harness.api;
+    const ctx = harness.ctx;
+    const metrics = harness.metrics;
+
+    Object.assign(metrics, {
+        hasNetwork: true,
+        activeWifi: false,
+        ifaceIpv4: "10.0.0.2",
+        wanIp: "203.0.113.5",
+        networkRxKib: 12,
+        networkTxKib: 340,
+        networkRxSessionKb: 1,
+        networkTxSessionKb: 2,
+        netRxHistory: [1, 1, 1],
+        netTxHistory: [1000, 1000, 1000],
+        networkProcRows: [{ pid: 4321, name: "curl", rxKib: 12, txKib: 340 }]
+    });
+    ctx.showGraphs = false;
+    ctx.showExtended = false;
+    ctx.netPlot = "stacked";
+    ctx.hasPing = false;
+
+    const textOf = function (block) {
+        return [block.title].concat(block.lines.map(function (line) {
+            return stripMarkers(line.text);
+        })).join("\n");
+    };
+
+    const single = content("net", false);
+    const singleText = textOf(single);
+
+    check("the merged NET tooltip keeps the plain NET title", single.title, "NET");
+    check("the merged NET tooltip carries both directions", singleText.indexOf("12 KiB/s") >= 0 && singleText.indexOf("340 KiB/s") >= 0, true);
+
+    const down = content("netDown", false);
+    const downText = textOf(down);
+
+    check("the split download tooltip is titled NET ↓", down.title, "NET ↓");
+    check("the split download tooltip shows the download reading", downText.indexOf("12 KiB/s") >= 0, true);
+    check("the split download tooltip drops the upload reading", downText.indexOf("340 KiB/s") < 0 && downText.indexOf("↑") < 0, true);
+
+    const up = content("netUp", false);
+    const upText = textOf(up);
+
+    check("the split upload tooltip is titled NET ↑", up.title, "NET ↑");
+    check("the split upload tooltip shows the upload reading", upText.indexOf("340 KiB/s") >= 0, true);
+    check("the split upload tooltip drops the download reading", upText.indexOf("12 KiB/s") < 0 && upText.indexOf("↓") < 0, true);
+
+    ctx.showGraphs = true;
+    ctx.graphWidthChars = 30;
+    ctx.netPlot = "mirror";
+
+    const mirror = content("net", false);
+    const mirrorText = textOf(mirror);
+    const downGraph = textOf(content("netDown", false));
+    const upGraph = textOf(content("netUp", false));
+
+    check("the merged mirrored plot keeps its two signed peaks", (mirrorText.match(/max/g) || []).length, 2);
+    check("a split direction ignores the mirror setting and draws one peak", (downGraph.match(/max/g) || []).length, 1);
+    check("the split upload tooltip plots the upload history", upGraph.indexOf("max 1000iB/s") >= 0, true);
+    check("the split download tooltip plots the download history", downGraph.indexOf("max 1iB/s") >= 0 && downGraph.indexOf("max 1000iB/s") < 0, true);
+
+    ctx.showGraphs = false;
+    ctx.showExtended = true;
+
+    const downExtended = textOf(content("netDown", false));
+
+    check("the extended split download tooltip lists only its direction column", downExtended.indexOf("↓") >= 0 && downExtended.indexOf("↑") < 0, true);
+
+    const bothTable = netProcessTable(metrics.networkProcRows, "");
+    const downTable = netProcessTable(metrics.networkProcRows, "down");
+    const upTable = netProcessTable(metrics.networkProcRows, "up");
+
+    check("the split process table narrows to one direction column", downTable.valueWidth === 11 && upTable.valueWidth === 11 && bothTable.valueWidth === 24, true);
+    check("the split download table reads the rx column only", downTable.rows[0].value.trim(), "12 KiB/s");
+    check("the split upload table reads the tx column only", upTable.rows[0].value.trim(), "340 KiB/s");
 }
 
 if (failures > 0) {

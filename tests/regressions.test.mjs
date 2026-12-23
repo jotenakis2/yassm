@@ -308,8 +308,8 @@ checkFor("GPU names come from pci.ids", readFileSync(new URL("../scripts/detect-
 checkFor("GPU runtime PM follows the OmaStats gate", metrics, "function gpuGate(kind, driver, controlAuto, status, delayMs, openedAt, now) {");
 checkFor("GPU timers pass through the runtime gate", metrics, "gpuCardDelegate.requestRead(true, false)");
 checkFor("Network per-process collector exists", metrics, "function applyNetworkProcs(content) {");
-checkFor("NET process table uses DISK's PID/Process/User grid", tooltip, "function netProcessTable(entries) {");
-checkFor("NET reserves the process grid before rows appear", tooltip, "const netProcTable = ctx.showExtended ? netProcessTable(netProcRows) : null;");
+checkFor("NET process table uses DISK's PID/Process/User grid", tooltip, "function netProcessTable(entries, direction) {");
+checkFor("NET reserves the process grid before rows appear", tooltip, "const netProcTable = ctx.showExtended ? netProcessTable(netProcRows, direction) : null;");
 checkFor("NET tooltip uses the proc heading", tooltip, 'lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));\n            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth');
 checkFor("Network process rows keep their uid", metrics, "const key = name + \"\\u0000\" + String(uid);");
 checkFor("Tiny process traffic reads < 1 KiB/s with a fixed space", tooltip, 'return "<\\u00A01 KiB/s".padStart(11, " ");');
@@ -1251,6 +1251,9 @@ checkFor("The single NET segment follows the busier direction", bar, "const busi
 checkFor("The single NET segment joins the order", bar, 'keys.push("net", "netOffline");');
 checkFor("The single NET toggle lives in the NET options submenu", panel, 'visible: barWidgetItem.modelData.module === "net"');
 checkFor("The single NET toggle updates its setting", panel, 'root.hostWidget.updateSetting("netSingle", !checked);');
+checkFor("The bar NET plot choice is shown only with Single on", panel, 'visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) && root.hostWidget.netSingle : true');
+checkFor("NET tooltip receives the hovered segment", tooltip, "return netTooltip(withProcesses, ctx, key);");
+checkFor("Split NET tooltips drop the other direction history", tooltip, 'const graphOther = direction === "" ? Yassm.SystemMetrics.netTxHistory : undefined;');
 checkNotFor("No inline Single toggle remains in the widget rows", panel, 'key: "single",');
 checkFor("The single NET setting is exported", bar, "entry.netSingle = root.netSingle;");
 checkFor("The NET plot can mirror", bar, 'setting("netPlot", "stacked")');
@@ -1556,7 +1559,7 @@ checkFor("Optional missing tools hide the warning icon", panel, 'visible: depsWa
 checkFor("Optional missing tools drop the coloured frame", panel, 'border.width: depsWarning.hasRequired ? 1 : 0');
 checkFor("The NET process table cuts names to 8 cells", tooltip, '}, true, "net", 8);');
 checkFor("The NET process table saves one space before each rate", tooltip, 'return source.charAt(0) === " " ? source.slice(1).padEnd(11, " ") : source;');
-checkFor("The NET process rate headers match the narrow fields", tooltip, '"↓".padStart(11) + "  " + "↑".padStart(11), netProcFloor');
+checkFor("The NET process rate headers follow the hovered direction", tooltip, "appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth, netProcHeader, netProcFloor);");
 checkFor("Bar tooltips have a per-widget switch", bar, 'readonly property var tooltipModules: {\n        const stored = root.setting("tooltipModules", {});');
 checkFor("Per-widget tooltips default on", bar, 'return Object.prototype.hasOwnProperty.call(map, key) ? map[key] === true : true;');
 checkFor("Per-widget tooltip gate follows the master switch", bar, 'function tooltipEnabledFor(module) {\n        return root.showTooltips && root.tooltipModuleOn(module);\n    }');

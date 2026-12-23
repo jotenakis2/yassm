@@ -355,9 +355,11 @@ pour les piles de bureau par défaut.
   l'infobulle de barre comme sur un widget de bureau ; aucun hôte externe).
   **Segment NET unique** (Réglages → Widgets de barre) replie les deux
   lectures de la barre en une seule : l'icône indique le Wi-Fi ou l'Ethernet
-  et la valeur porte la flèche et le débit de la direction la plus active ;
-  sans Segment unique, chaque direction garde l'icône Wi-Fi/Ethernet, sa
-  flèche `↓`/`↑` restant devant le débit.
+  et la valeur porte la flèche et le débit de la direction la plus active,
+  et l'infobulle fusionnée propose le choix **Graphe NET** entre empilé et
+  miroir ; sans Segment unique, chaque direction garde l'icône Wi-Fi/Ethernet,
+  sa flèche `↓`/`↑` restant devant le débit, et son infobulle n'affiche que
+  ses propres débit, graphe et colonne étendue de processus.
   Une sonde séparée, **Sonde de latence externe (ping.omacom.io)** dans Réglages →
   Données, désactivée par défaut, remplace cette ligne par un ping vers
   `ping.omacom.io` ;

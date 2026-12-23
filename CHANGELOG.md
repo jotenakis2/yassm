@@ -3,6 +3,14 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
+## 2.6.0
+
+- **NET tooltips follow the split NET segments.** With **Single** on, the NET
+  tooltip keeps both directions and follows **NET plot** (stacked or mirror);
+  the plot choice is hidden while Single is off. With Single off, hovering the
+  `↓` or `↑` segment shows only that direction's title, rate/cumulative row,
+  graph and extended process column.
+
 ## 2.5.0
 
 - **Recorder streams rotate within their size cap.** The active `CSV.zst`
