@@ -180,6 +180,7 @@ function createHarness() {
         missingDeps: [],
         kernelVersion: "7.3.0-test",
         omarchyVersion: "4.6.0-test",
+        waylandVersion: "1.26.0",
         hyprlandVersion: "0.57.2",
         quickshellVersion: "0.3.2",
         ensureSystemVersions: function () {},
@@ -706,6 +707,7 @@ console.log("settings tooltip lists the system versions");
     check("the settings tooltip shows the System heading", text.indexOf("System") >= 0 && text.indexOf("System :") < 0, true);
     check("the settings tooltip lists kernel", text.indexOf("kernel       7.3.0-test") >= 0 || /kernel\s+7\.3\.0-test/.test(text), true);
     check("the settings tooltip lists omarchy", text.indexOf("4.6.0-test") >= 0, true);
+    check("the settings tooltip lists wayland", /wayland\s+1\.26\.0/.test(text), true);
     check("the settings tooltip lists hyprland", text.indexOf("hyprland     0.57.2") >= 0 || /hyprland\s+0\.57\.2/.test(text), true);
     check("the settings tooltip lists quickshell", text.indexOf("quickshell   0.3.2") >= 0 || /quickshell\s+0\.3\.2/.test(text), true);
 }

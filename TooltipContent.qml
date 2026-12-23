@@ -2166,6 +2166,7 @@ QtObject {
             const systemRows = [
                 ["kernel", String(metrics.kernelVersion || "").trim()],
                 ["omarchy", String(metrics.omarchyVersion || "").trim()],
+                ["wayland", String(metrics.waylandVersion || "").trim()],
                 ["hyprland", String(metrics.hyprlandVersion || "").trim()],
                 ["quickshell", String(metrics.quickshellVersion || "").trim()]
             ];

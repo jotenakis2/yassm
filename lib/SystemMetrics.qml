@@ -1002,6 +1002,7 @@ Singleton {
     // Settings tooltip system versions, queried once on first use.
     property string kernelVersion: ""
     property string omarchyVersion: ""
+    property string waylandVersion: ""
     property string hyprlandVersion: ""
     property string quickshellVersion: ""
     property bool systemVersionsChecked: false
@@ -4362,6 +4363,8 @@ Singleton {
                 metrics.kernelVersion = value;
             } else if (key === "omarchy") {
                 metrics.omarchyVersion = value;
+            } else if (key === "wayland") {
+                metrics.waylandVersion = value;
             } else if (key === "hyprland") {
                 metrics.hyprlandVersion = value;
             } else if (key === "quickshell") {
@@ -5364,7 +5367,7 @@ Singleton {
     Process {
         id: systemVersionsProcess
 
-        command: ["timeout", "3", "bash", "-c", "printf 'kernel\\t%s\\n' \"$(cat /proc/sys/kernel/osrelease 2>/dev/null || uname -r)\"; printf 'omarchy\\t%s\\n' \"$(omarchy version 2>/dev/null | head -n 1)\"; printf 'hyprland\\t%s\\n' \"$(hyprctl version 2>/dev/null | head -n 1 | cut -d' ' -f2)\"; printf 'quickshell\\t%s\\n' \"$(quickshell --version 2>/dev/null | head -n 1 | cut -d' ' -f2)\""]
+        command: ["timeout", "3", "bash", "-c", "printf 'kernel\\t%s\\n' \"$(cat /proc/sys/kernel/osrelease 2>/dev/null || uname -r)\"; printf 'omarchy\\t%s\\n' \"$(omarchy version 2>/dev/null | head -n 1)\"; printf 'wayland\\t%s\\n' \"$(pkg-config --modversion wayland-client 2>/dev/null || pacman -Q wayland 2>/dev/null | awk '{print $2}' || dpkg-query -W -f='${Version}' libwayland-client0 2>/dev/null)\"; printf 'hyprland\\t%s\\n' \"$(hyprctl version 2>/dev/null | head -n 1 | cut -d' ' -f2)\"; printf 'quickshell\\t%s\\n' \"$(quickshell --version 2>/dev/null | head -n 1 | cut -d' ' -f2)\""]
 
         stdout: StdioCollector {
             id: systemVersionsOutput
