@@ -3576,6 +3576,18 @@ QtObject {
             });
         }
 
+        if (ctx.showExtended && metrics.vpnInterface !== "") {
+            const kind = String(metrics.vpnKind || "").trim();
+
+            ifaceRows.push({
+                label: Yassm.I18n.t("net.vpn"),
+                value: kind !== "" ? metrics.vpnInterface + " (" + kind + ")" : metrics.vpnInterface,
+                // An interface name is one text value: its digits must not be
+                // split into a number run.
+                typed: "value"
+            });
+        }
+
         if (metrics.activeWifi) {
             ifaceRows.push({
                 label: Yassm.I18n.t("net.ssid"),
@@ -3592,18 +3604,6 @@ QtObject {
             ifaceRows.push({
                 label: Yassm.I18n.t("net.band"),
                 value: metrics.wifiFreqMhz > 0 ? Yassm.Format.formatBand(metrics.wifiFreqMhz) : "--"
-            });
-        }
-
-        if (ctx.showExtended && metrics.vpnInterface !== "") {
-            const kind = String(metrics.vpnKind || "").trim();
-
-            ifaceRows.push({
-                label: Yassm.I18n.t("net.vpn"),
-                value: kind !== "" ? metrics.vpnInterface + " (" + kind + ")" : metrics.vpnInterface,
-                // An interface name is one text value: its digits must not be
-                // split into a number run.
-                typed: "value"
             });
         }
 
