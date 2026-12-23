@@ -3596,9 +3596,11 @@ QtObject {
         }
 
         if (ctx.showExtended && metrics.vpnInterface !== "") {
+            const kind = String(metrics.vpnKind || "").trim();
+
             ifaceRows.push({
                 label: Yassm.I18n.t("net.vpn"),
-                value: metrics.vpnInterface,
+                value: kind !== "" ? metrics.vpnInterface + " (" + kind + ")" : metrics.vpnInterface,
                 // An interface name is one text value: its digits must not be
                 // split into a number run.
                 typed: "value"

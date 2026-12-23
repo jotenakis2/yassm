@@ -178,6 +178,7 @@ function createHarness() {
         zramStats: {},
         hasZswap: false,
         vpnInterface: "",
+        vpnKind: "",
         missingDeps: [],
         kernelVersion: "7.3.0-test",
         omarchyVersion: "4.6.0-test",
@@ -916,10 +917,12 @@ console.log("NET tooltip follows Single and split directions");
     check("the extended split download tooltip lists only its direction column", downExtended.indexOf("↓") >= 0 && downExtended.indexOf("↑") < 0, true);
 
     metrics.vpnInterface = "proton0";
+    metrics.vpnKind = "WG";
     const vpnExtended = textOf(content("net", false));
 
-    check("the extended NET interface lists the VPN tunnel", /VPN\s+proton0/.test(vpnExtended), true);
+    check("the extended NET interface lists the VPN tunnel and kind", /VPN\s+proton0 \(WG\)/.test(vpnExtended), true);
     metrics.vpnInterface = "";
+    metrics.vpnKind = "";
     const noVpnExtended = textOf(content("net", false));
 
     check("no VPN row appears without a tunnel", /VPN\s/.test(noVpnExtended), false);

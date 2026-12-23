@@ -669,6 +669,7 @@ Singleton {
 
     property string networkInterface: ""
     property string vpnInterface: ""
+    property string vpnKind: ""
     readonly property string vpnScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/vpn-interface.sh").toString().replace("file://", ""))
     property string networkRouteV4: ""
     property string gatewayV4: ""
@@ -4004,9 +4005,12 @@ Singleton {
 
     function applyVpnInterface(content) {
         const lines = metrics.boundedLines(content, 4096, 8, 64);
-        const name = lines && lines.length > 0 ? String(lines[0]).trim() : "";
+        const fields = lines && lines.length > 0 ? String(lines[0]).split("\t") : [];
+        const name = String(fields[0] || "").trim();
+        const kind = String(fields[1] || "").trim();
 
         metrics.vpnInterface = /^[A-Za-z0-9_.:-]{1,15}$/.test(name) ? name : "";
+        metrics.vpnKind = /^[A-Za-z0-9+./_-]{1,24}$/.test(kind) ? kind : "";
     }
 
     function refreshNetworkDetails(allowWan) {

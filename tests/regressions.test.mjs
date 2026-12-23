@@ -314,6 +314,7 @@ checkFor("The NET process baseline stays warm while NET is collected", metrics, 
 checkFor("NET process table uses DISK's PID/Process/User grid", tooltip, "function netProcessTable(entries, direction) {");
 checkFor("The NET interface table shows the VPN tunnel when extended", tooltip, 'if (ctx.showExtended && metrics.vpnInterface !== "") {');
 checkFor("VPN interfaces are detected by link type, not name", metrics, 'scripts/vpn-interface.sh');
+checkFor("The VPN row carries its detected kind", tooltip, 'value: kind !== "" ? metrics.vpnInterface + " (" + kind + ")" : metrics.vpnInterface,');
 checkFor("NET reserves the process grid before rows appear", tooltip, "const netProcTable = ctx.showExtended ? netProcessTable(netProcRows, direction) : null;");
 checkFor("NET tooltip uses the proc heading", tooltip, 'lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));\n            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth');
 checkFor("Network process rows keep their uid", metrics, "const key = name + \"\\u0000\" + String(uid);");
