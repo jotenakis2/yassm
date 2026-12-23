@@ -999,6 +999,12 @@ Singleton {
     readonly property string depsScriptPath: decodeURIComponent(Qt.resolvedUrl("../scripts/deps.sh").toString().replace("file://", ""))
     property var missingDeps: []
     property bool depsChecked: false
+    // Settings tooltip system versions, queried once on first use.
+    property string kernelVersion: ""
+    property string omarchyVersion: ""
+    property string hyprlandVersion: ""
+    property string quickshellVersion: ""
+    property bool systemVersionsChecked: false
     readonly property var missingRequiredDeps: missingDeps.filter(function (dep) {
         return dep.kind === "required";
     })
@@ -4331,6 +4337,39 @@ Singleton {
         metrics.missingDeps = missing;
     }
 
+    function ensureSystemVersions() {
+        if (metrics.systemVersionsChecked || systemVersionsProcess.running) {
+            return;
+        }
+
+        systemVersionsProcess.running = true;
+    }
+
+    function applySystemVersions(content) {
+        metrics.systemVersionsChecked = true;
+        const lines = metrics.boundedLines(content, 16384, 16, 512);
+
+        if (!lines) {
+            return;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+            const fields = lines[i].split("\t");
+            const key = fields[0] || "";
+            const value = String(fields[1] || "").trim();
+
+            if (key === "kernel") {
+                metrics.kernelVersion = value;
+            } else if (key === "omarchy") {
+                metrics.omarchyVersion = value;
+            } else if (key === "hyprland") {
+                metrics.hyprlandVersion = value;
+            } else if (key === "quickshell") {
+                metrics.quickshellVersion = value;
+            }
+        }
+    }
+
     function ensureInstallDate() {
         if (metrics.installDateLoaded || installDateProcess.running) {
             return;
@@ -5319,6 +5358,22 @@ Singleton {
 
         onExited: function (exitCode, exitStatus) {
             metrics.depsChecked = true;
+        }
+    }
+
+    Process {
+        id: systemVersionsProcess
+
+        command: ["timeout", "3", "bash", "-c", "printf 'kernel\\t%s\\n' \"$(cat /proc/sys/kernel/osrelease 2>/dev/null || uname -r)\"; printf 'omarchy\\t%s\\n' \"$(omarchy version 2>/dev/null | head -n 1)\"; printf 'hyprland\\t%s\\n' \"$(hyprctl version 2>/dev/null | head -n 1 | cut -d' ' -f2)\"; printf 'quickshell\\t%s\\n' \"$(quickshell --version 2>/dev/null | head -n 1 | cut -d' ' -f2)\""]
+
+        stdout: StdioCollector {
+            id: systemVersionsOutput
+            waitForEnd: true
+            onStreamFinished: metrics.applySystemVersions(systemVersionsOutput.text)
+        }
+
+        onExited: function (exitCode, exitStatus) {
+            metrics.systemVersionsChecked = true;
         }
     }
 

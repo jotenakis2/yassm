@@ -461,7 +461,12 @@ checkFor("A released grab stays released", bar, "const want = root.tooltipPinned
 checkFor("Closing the PID dialog hides the modal before unfreezing the pinned tooltip", bar, "if (dialog) {\n            dialog.visible = false;\n        }\n\n        // Return to the pinned tooltip live (unfrozen) after closing the PID\n        // dialog, whether the user cancelled or the signal was sent.\n        root.resetTooltipPause();");
 checkNotFor("The tooltip content cache never reassigns its reactive property", tooltip, "model.chartCache = ({});");
 checkFor("The settings widget reads its version from the manifest", bar, 'root.pluginVersion = String(JSON.parse(text()).version || "");');
-checkFor("The settings tooltip shows the YASSM version", tooltip, 'if (key === "settings") {\n            const version = String(ctx.pluginVersion || "").trim();');
+checkFor("The settings tooltip shows the YASSM version", tooltip, 'const version = String(ctx.pluginVersion || "").trim();');
+checkFor("The settings tooltip requests the system versions", tooltip, "metrics.ensureSystemVersions();");
+checkFor("The settings tooltip lists the four system tools", tooltip, '["kernel", String(metrics.kernelVersion || "").trim()],');
+checkFor("The settings tooltip has a System heading", tooltip, 'centeredMark + Yassm.I18n.t("settings.system") + " :"');
+checkFor("System versions are queried once", metrics, "function ensureSystemVersions() {");
+checkFor("System versions parse the four keys", metrics, '} else if (key === "quickshell") {');
 checkFor("The settings tooltip shows Recording ON or OFF", tooltip, 'ctx.recordingEnabled === true ? Yassm.I18n.t("settings.recording_on") : Yassm.I18n.t("settings.recording_off")');
 checkFor("The bar settings context carries the recorder state", bar, "recordingEnabled: root.recordingEnabled,");
 checkFor("The version reaches the tooltip context", bar, "pluginVersion: root.pluginVersion,");

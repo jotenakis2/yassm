@@ -2159,11 +2159,31 @@ QtObject {
         }
 
         if (key === "settings") {
+            const metrics = Yassm.SystemMetrics;
             const version = String(ctx.pluginVersion || "").trim();
             const line = version !== "" ? Yassm.I18n.t("settings.version") + " " + version : Yassm.I18n.t("common.unknown");
             const recording = ctx.recordingEnabled === true ? Yassm.I18n.t("settings.recording_on") : Yassm.I18n.t("settings.recording_off");
+            const systemRows = [
+                ["kernel", String(metrics.kernelVersion || "").trim()],
+                ["omarchy", String(metrics.omarchyVersion || "").trim()],
+                ["hyprland", String(metrics.hyprlandVersion || "").trim()],
+                ["quickshell", String(metrics.quickshellVersion || "").trim()]
+            ];
+            let labelWidth = 0;
 
-            return tooltipBlock("YASSM", line + "\n" + recording);
+            metrics.ensureSystemVersions();
+
+            for (let i = 0; i < systemRows.length; i++) {
+                labelWidth = Math.max(labelWidth, systemRows[i][0].length);
+            }
+
+            const lines = [line, recording, "", centeredMark + Yassm.I18n.t("settings.system") + " :"];
+
+            for (let i = 0; i < systemRows.length; i++) {
+                lines.push(systemRows[i][0].padEnd(labelWidth) + "  " + (systemRows[i][1] !== "" ? systemRows[i][1] : "--"));
+            }
+
+            return tooltipBlock("YASSM", lines.join("\n"));
         }
 
         return "";

@@ -178,6 +178,11 @@ function createHarness() {
         zramStats: {},
         hasZswap: false,
         missingDeps: [],
+        kernelVersion: "7.3.0-test",
+        omarchyVersion: "4.6.0-test",
+        hyprlandVersion: "0.57.2",
+        quickshellVersion: "0.3.2",
+        ensureSystemVersions: function () {},
         temperatures: [],
         fans: []
     };
@@ -219,6 +224,10 @@ function createHarness() {
         "packages.updates": "updates",
         "packages.last_update": "last update",
         "common.unknown": "unknown",
+        "settings.version": "Version",
+        "settings.recording_on": "Recorder ON",
+        "settings.recording_off": "Recorder OFF",
+        "settings.system": "System",
         "head.systemd": "Systemd",
         "systemd.services": "services",
         "systemd.timers": "timers",
@@ -677,6 +686,28 @@ console.log("PID column is left-aligned and only as wide as its content");
 
     check("a longer PID widens the column instead of overflowing", wide.pidWidth, 7);
     check("a wider column keeps its left edge", stripMarkers(pidField(1677, wide.pidWidth)), "1677   ");
+}
+
+console.log("settings tooltip lists the system versions");
+{
+    const harness = createHarness();
+    const { content } = harness.api;
+
+    harness.ctx.pluginVersion = "2.5.99";
+    harness.ctx.recordingEnabled = false;
+
+    const block = content("settings", false);
+    const text = [block.title].concat(block.lines.map(function (line) {
+        return stripMarkers(line.text);
+    })).join("\n");
+
+    check("the settings title stays YASSM", block.title, "YASSM");
+    check("the settings tooltip keeps the plugin version", text.indexOf("Version 2.5.99") >= 0, true);
+    check("the settings tooltip shows the System heading", text.indexOf("System :") >= 0, true);
+    check("the settings tooltip lists kernel", text.indexOf("kernel       7.3.0-test") >= 0 || /kernel\s+7\.3\.0-test/.test(text), true);
+    check("the settings tooltip lists omarchy", text.indexOf("4.6.0-test") >= 0, true);
+    check("the settings tooltip lists hyprland", text.indexOf("hyprland     0.57.2") >= 0 || /hyprland\s+0\.57\.2/.test(text), true);
+    check("the settings tooltip lists quickshell", text.indexOf("quickshell   0.3.2") >= 0 || /quickshell\s+0\.3\.2/.test(text), true);
 }
 
 console.log("missing flatpak mutes its package rows");

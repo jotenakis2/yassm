@@ -5,6 +5,10 @@ the current HEAD; pick a tag to stay on a version.
 
 ## 2.5.99
 
+- **The Settings tooltip lists the system stack.** Below the YASSM version
+  and recorder state, a System section shows the kernel, Omarchy, Hyprland
+  and Quickshell versions, queried once on first use.
+
 - **Settings sections load on demand.** Bar tooltip, bar widget, sensor,
   mount and theme tables only instantiate their delegates when their section
   or subsection is opened; the desktop section and theme role tables load
