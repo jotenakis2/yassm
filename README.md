@@ -275,13 +275,13 @@ stacks by default.
   wide columns with frequencies when extended, more only past 20 cores), the
   columns spread across the widget width, cores read `01 → 4%`, the number
   dimmed on the desktop widgets; the top userland processes, one row per PID
-  with a small PID column and a PID / Process / CPU / User header, above the
+  with a narrow, left-aligned PID column and a PID / Process / CPU / User header, above the
   you / root / others split; PSI — 10s/60s/300s on one line, at the left,
   centre and right — and per-core frequencies (extended);
 - **RAM**: a braille graph, total, used, available and cache — two
   columns, label at the left edge and size at the right, in the bar's default
   view and on the desktop widgets; the top userland processes, one row per
-  PID with a small PID column and a PID / Process / RAM / User header, above
+  PID with a narrow, left-aligned PID column and a PID / Process / RAM / User header, above
   the you / root / others split; buffers, shared, the
   htop-style used figure and PSI (extended). **SWAP in RAM** in Settings →
   Bar tooltips (and → Desktop widgets) repeats the Swap readings under the RAM
@@ -473,7 +473,7 @@ stacks by default.
   open; kernel threads are left out like htop's default view), then the **top
   five processes** by CPU and by RAM, each list using the same PID / Process /
   CPU (or RAM) / User table as the CPU and RAM tooltips — one row per PID, a
-  small PID column and a header — each list behind its own switch (all off by
+  narrow, left-aligned PID column and a header — each list behind its own switch (all off by
   default). **Stats in LOAD** adds a section for the modules whose history is
   kept: LOAD, CPU, RAM, TEMP (labelled `Temp`), GPU and POWER, in that order
   in the graph. **Stats display** chooses **Graph** (default, titled

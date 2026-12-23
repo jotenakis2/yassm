@@ -294,15 +294,16 @@ pour les piles de bureau par défaut.
   étendu, davantage seulement au-delà de 20 cœurs), les colonnes réparties sur
   la largeur du widget, cœurs lus `01 → 4 %`, le numéro atténué sur les
   widgets de bureau ; le top des processus utilisateur, une ligne par PID avec
-  une colonne PID en petit et un en-tête PID / Processus / CPU / Utilisateur,
+  une colonne PID étroite et alignée à gauche et un en-tête PID / Processus / CPU / Utilisateur,
   au-dessus de la répartition vous / root / autres ; PSI — 10s/60s/300s sur
   une ligne, à gauche, au centre et à droite — et fréquences par cœur
   (étendu) ;
 - **RAM** : un graphe braille de la fenêtre choisie, total, utilisée,
   disponible et cache — deux colonnes, libellé au bord gauche et taille au
   bord droit, dans la vue par défaut de la barre et sur les widgets de bureau ;
-  le top des processus utilisateur, une ligne par PID avec une colonne PID en
-  petit et un en-tête PID / Processus / RAM / Utilisateur, au-dessus de la
+  le top des processus utilisateur, une ligne par PID avec une colonne PID
+  étroite et alignée à gauche et un en-tête PID / Processus / RAM /
+  Utilisateur, au-dessus de la
   répartition vous / root / autres ; tampon, partagée, la valeur
   « utilisée » façon htop et PSI (étendu). **SWAP en RAM** dans Réglages →
   Infobulles de barre (et → Widgets de bureau) reprend les mesures du Swap
@@ -518,7 +519,7 @@ pour les piles de bureau par défaut.
   exclus, comme dans la vue par défaut de htop), puis les cinq processus les
   plus gourmands en CPU et en RAM, chacun avec le même tableau PID / Processus
   / CPU (ou RAM) / Utilisateur que les infobulles CPU et RAM — une ligne par
-  PID, colonne PID en petit et en-tête — chaque liste derrière son interrupteur
+  PID, colonne PID étroite et alignée à gauche et en-tête — chaque liste derrière son interrupteur
   (toutes désactivées par défaut). **Stats dans CHARGE** ajoute une section pour les modules dont l'historique
   est gardé : CHARGE, CPU, RAM, TEMP (libellé `Temp`), GPU et PUISSANCE, dans
   cet ordre sur le graphe. **Affichage des stats** choisit **Graphe** (par

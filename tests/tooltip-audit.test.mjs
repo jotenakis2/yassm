@@ -262,7 +262,7 @@ function createHarness() {
     });
 
     vm.runInContext(
-        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable };`,
+        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable, processTable, pidField };`,
         context,
     );
 
@@ -634,6 +634,81 @@ console.log("swap compression badges look the same on the bar and desktop");
     check("compression badges wrap zram and zswap in the small type",
         barLine.indexOf(markers.smallMark + "zram (610 KiB)  zswap (2048 KiB)" + markers.smallEndMark) >= 0, true);
     check("no full-width dim run wraps the badges", barLine.indexOf(markers.dimMark) < 0, true);
+}
+
+console.log("PID column is left-aligned and only as wide as its content");
+{
+    const { processTable, rowPidField, pidField } = createHarness().api;
+    const value = function () {
+        return "1.0%";
+    };
+    const entries = [
+        { pid: 65960, name: "brave" },
+        { pid: 1677, name: "quickshell" },
+        { multi: true, multiCount: 15, pids: [], name: "brave" }
+    ];
+    const table = processTable(entries, false, 10, value, false, "", 15);
+    const cells = table.rows.map(function (row) {
+        return stripMarkers(rowPidField(row, table.pidWidth));
+    });
+
+    check("the PID column shrinks to five cells", table.pidWidth, 5);
+    check("a five-digit PID fills the column", cells[0], "65960");
+    check("a four-digit PID keeps the same left edge", cells[1], "1677 ");
+    check("a group label keeps the same left edge", cells[2], "(x15)");
+    check("an empty PID cell keeps the column width", stripMarkers(pidField(0, table.pidWidth)), "     ");
+
+    const wide = processTable([{ pid: 1234567, name: "x" }], false, 10, value, false, "", 15);
+
+    check("a longer PID widens the column instead of overflowing", wide.pidWidth, 7);
+    check("a wider column keeps its left edge", stripMarkers(pidField(1677, wide.pidWidth)), "1677   ");
+}
+
+console.log("desktop process names use the room up to the graph edge");
+{
+    const harness = createHarness();
+    const { content } = harness.api;
+    const ctx = harness.ctx;
+    const longName = "a-very-long-process-name";
+    const row = function (pid) {
+        return { pid: pid, name: longName, value: 10, uid: 1000, starttime: "123" };
+    };
+
+    harness.metrics.accountCpuPercent = function (value) {
+        return Number(value) || 0;
+    };
+    harness.metrics.userName = function () {
+        return "mbanjieu";
+    };
+    ctx.processCpuPids = [row(1677)];
+    ctx.processCpu = [row(1677)];
+    ctx.processCpuSelf = 0;
+    ctx.processCpuRoot = 0;
+    ctx.processCpuOther = 0;
+    ctx.showGraphs = true;
+    ctx.graphWidthChars = 36;
+
+    const nameIn = function (block) {
+        const text = block.lines.map(function (line) {
+            // The hidden click action repeats the name: drop it first.
+            return stripMarkers(line.text.replace(/\uE006[^\uE007]*\uE007/g, ""));
+        }).join("\n");
+        const start = text.indexOf("a-very");
+
+        return start < 0 ? "" : text.slice(start).split(/\s+/)[0];
+    };
+
+    const barName = nameIn(content("cpu", true));
+
+    ctx.desktop = true;
+    const desktopName = nameIn(content("cpu", true));
+    ctx.showGraphs = false;
+    const noGraphName = nameIn(content("cpu", true));
+
+    check("the bar tooltip cuts the name at 15 cells", barName, "a-very-long-pr…");
+    check("the desktop name column grows towards the graph edge", desktopName.length > barName.length, true);
+    check("the desktop name column stays within the graph block", desktopName, "a-very-long-proc…");
+    check("a desktop without graphs keeps the 9-cell name", noGraphName, "a-very-l…");
 }
 
 console.log("NET tooltip follows Single and split directions");

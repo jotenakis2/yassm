@@ -10,6 +10,18 @@ the current HEAD; pick a tag to stay on a version.
   left the row at `--`. YASSM now falls back to `unreclaimable_limit`, the
   ceiling that refuses an allocation, whenever `limit` is zero.
 
+- **Desktop CPU and RAM tables give process names more room.** On a desktop
+  bubble with its plot shown, the process name column grows from 9 cells up
+  to the plot's block edge instead of leaving that stretch empty, so names
+  like `quickshell` or `wireplumber` are cut later. The bubble does not get
+  wider; with the plot off the column keeps 9 cells.
+
+- **The PID column is narrower and left-aligned.** In every process table
+  (CPU, RAM, DISK, NET, GPU) the PID cells keep the body size but start at
+  the header's left edge instead of the right one, and the column shrinks
+  from seven cells to five: it still fits a five-digit PID and the `(x15)`
+  group label, and grows only for a longer one.
+
 - **NET tooltips follow the split NET segments.** With **Single** on, the NET
   tooltip keeps both directions and follows **NET plot** (stacked or mirror);
   the plot choice is hidden while Single is off. With Single off, hovering the

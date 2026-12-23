@@ -875,15 +875,18 @@ QtObject {
         return "(x" + String(Math.max(1, Math.round(Number(count) || 1))) + ")";
     }
 
+    // The PID column is left-aligned and only as wide as its widest content:
+    // five cells cover a five-digit PID and the "(x15)" group label, and the
+    // column grows for a longer PID or label instead of clipping it.
     function pidField(value, width) {
-        const column = Math.max(7, Number(width) || 7);
+        const column = Math.max(5, Number(width) || 5);
         const text = Number(value) > 0 ? String(Math.round(Number(value))) : "";
 
         if (text === "") {
             return pidMark + smallMark + " ".repeat(column) + smallEndMark + pidEndMark;
         }
 
-        return pidMark + smallMark + text.padStart(column) + smallEndMark + pidEndMark;
+        return pidMark + smallMark + text.padEnd(column) + smallEndMark + pidEndMark;
     }
 
     // A start time is a canonical digit string: "0" is a real start time
@@ -900,13 +903,13 @@ QtObject {
     }
 
     function rowPidField(row, pidWidth) {
-        const column = Math.max(7, Number(pidWidth) || 7);
+        const column = Math.max(5, Number(pidWidth) || 5);
 
         if (row.multi === true && row.multiCount > 1) {
             const source = String(row.actionSource || "");
             const starts = row.starttimes || {};
             const pids = row.pids || [];
-            const label = pidMark + smallMark + multiPidLabel(row.multiCount).padStart(column) + smallEndMark + pidEndMark;
+            const label = pidMark + smallMark + multiPidLabel(row.multiCount).padEnd(column) + smallEndMark + pidEndMark;
             const specs = [];
             let complete = pids.length > 0;
 
@@ -959,7 +962,7 @@ QtObject {
                     + encodeURIComponent(canonical) + ":"
                     + encodeURIComponent(String(row.actionName));
 
-                return pidActionMark + action + pidActionEndMark + pidMark + smallMark + pidKey.padStart(column) + smallEndMark + pidEndMark;
+                return pidActionMark + action + pidActionEndMark + pidMark + smallMark + pidKey.padEnd(column) + smallEndMark + pidEndMark;
             }
         }
 
@@ -973,7 +976,9 @@ QtObject {
         // Sizing this column from the widest user widened every bubble the
         // moment systemd-resolve appeared.
         const ownerColumn = 8;
-        let pidWidth = 7;
+        // Five cells: a five-digit PID and the "(x15)" group label. The
+        // column follows a wider entry (see pidField).
+        let pidWidth = 5;
         let valueWidth = 0;
         let hasOwner = forceOwner === true;
         const rows = [];
@@ -989,6 +994,8 @@ QtObject {
 
             if (multi && multiCount > 1) {
                 pidWidth = Math.max(pidWidth, multiPidLabel(multiCount).length);
+            } else if (Number(entries[i].pid) > 0) {
+                pidWidth = Math.max(pidWidth, String(Math.round(Number(entries[i].pid))).length);
             }
 
             valueWidth = Math.max(valueWidth, value.length);
@@ -1085,6 +1092,23 @@ QtObject {
         return table;
     }
 
+    // A desktop bubble is as wide as its graph block, and the compact
+    // process table leaves the stretch between the name and the value empty.
+    // The name column takes that room: the table grows up to the graph's
+    // block edge (never past it, so the bubble does not widen) and the other
+    // columns keep their compact width. `table` is built at `base` cells, so
+    // the difference between its row width and `base` is what the other
+    // columns cost.
+    function roomyNameWidth(table, base) {
+        const fixed = (Number(table.rowWidth) || 0) - base;
+
+        if (ctx.showGraphs === false) {
+            return base;
+        }
+
+        return Math.max(base, Math.floor(graphBlockWidth()) - fixed);
+    }
+
     function appendTableRows(lines, table, nameWidth, valueWidth, floorWidth) {
         const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
@@ -1098,7 +1122,7 @@ QtObject {
         // widest owner: spreadCells pushes it to the same target as the
         // header, so a small PID column cannot shift the two apart.
         const floor = floorWidth === undefined ? linesFloor(lines) : Number(floorWidth);
-        const pw = Number(table.pidWidth) || 7;
+        const pw = Number(table.pidWidth) || 5;
 
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
@@ -1117,8 +1141,8 @@ QtObject {
         const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
         const ow = table.ownerWidth || 0;
-        const pw = Number(table.pidWidth) || 7;
-        const left = headerMark + Yassm.I18n.t("row.pid").padStart(pw) + headerEndMark + "  "
+        const pw = Number(table.pidWidth) || 5;
+        const left = headerMark + Yassm.I18n.t("row.pid").padEnd(pw) + headerEndMark + "  "
             + headerMark + Yassm.I18n.t("row.process").padEnd(nw) + headerEndMark + "  "
             + headerMark + String(valueLabel).padStart(vw) + headerEndMark;
         const owner = ow > 0 ? headerMark + Yassm.I18n.t("row.user").padStart(ow) + headerEndMark : "";
@@ -2797,9 +2821,10 @@ QtObject {
         const showKernel = ctx.showExtended && metrics.kernelTotalKb > 0;
         const ramCompact = ctx.desktop === true;
         const ramRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.processMemoryApps || []) : (ctx.processMemoryPids || []), ctx);
-        const ramNameWidth = ramCompact ? 9 : 15;
         const ramValueWidth = ramCompact ? 8 : 10;
-        const table = withProcesses ? processTable(ramRows, true, ramValueWidth, undefined, undefined, "memory", ramCompact ? ramNameWidth : undefined) : [];
+        const ramBase = withProcesses ? processTable(ramRows, true, ramValueWidth, undefined, undefined, "memory", ramCompact ? 9 : undefined) : null;
+        const ramNameWidth = ramCompact && ramBase ? roomyNameWidth(ramBase, 9) : 15;
+        const table = !withProcesses ? [] : ramCompact && ramNameWidth !== 9 ? processTable(ramRows, true, ramValueWidth, undefined, undefined, "memory", ramNameWidth) : ramBase;
         const ramMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, true, ramCompact).length, table.rowWidth || 0) : 0;
         const kernelValue = showKernel ? Yassm.Format.formatKib(metrics.kernelTotalKb) : "";
         // Fixed columns: the process list follows the bar refresh and the
@@ -2977,8 +3002,9 @@ QtObject {
         // The graph opens the tooltip: the usage split reads under it.
         const graphAt = 0;
         const cpuRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.processCpuApps || []) : (ctx.processCpuPids || []), ctx);
-        const cpuNameWidth = cpuCompact ? 9 : 15;
-        const table = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu", cpuCompact ? cpuNameWidth : undefined) : [];
+        const cpuBase = withProcesses ? processTable(cpuRows, false, 7, undefined, undefined, "cpu", cpuCompact ? 9 : undefined) : null;
+        const cpuNameWidth = cpuCompact && cpuBase ? roomyNameWidth(cpuBase, 9) : 15;
+        const table = !withProcesses ? [] : cpuCompact && cpuNameWidth !== 9 ? processTable(cpuRows, false, 7, undefined, undefined, "cpu", cpuNameWidth) : cpuBase;
         const cpuMinWidth = withProcesses ? Math.max(userSummaryLine(0, 0, 0, false, cpuCompact).length, table.rowWidth || 0) : 0;
 
         if (cores.length > 0) {
