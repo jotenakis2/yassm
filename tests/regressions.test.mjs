@@ -464,7 +464,7 @@ checkFor("The settings widget reads its version from the manifest", bar, 'root.p
 checkFor("The settings tooltip shows the YASSM version", tooltip, 'const version = String(ctx.pluginVersion || "").trim();');
 checkFor("The settings tooltip requests the system versions", tooltip, "metrics.ensureSystemVersions();");
 checkFor("The settings tooltip lists the four system tools", tooltip, '["kernel", String(metrics.kernelVersion || "").trim()],');
-checkFor("The settings tooltip has a System heading", tooltip, 'centeredMark + Yassm.I18n.t("settings.system") + " :"');
+checkFor("The settings tooltip has a System heading", tooltip, 'centeredMark + Yassm.I18n.t("settings.system")');
 checkFor("System versions are queried once", metrics, "function ensureSystemVersions() {");
 checkFor("System versions parse the four keys", metrics, '} else if (key === "quickshell") {');
 checkFor("The settings tooltip shows Recording ON or OFF", tooltip, 'ctx.recordingEnabled === true ? Yassm.I18n.t("settings.recording_on") : Yassm.I18n.t("settings.recording_off")');

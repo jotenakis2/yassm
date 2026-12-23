@@ -2177,7 +2177,7 @@ QtObject {
                 labelWidth = Math.max(labelWidth, systemRows[i][0].length);
             }
 
-            const lines = [line, recording, "", centeredMark + Yassm.I18n.t("settings.system") + " :"];
+            const lines = [line, recording, "", centeredMark + Yassm.I18n.t("settings.system")];
 
             for (let i = 0; i < systemRows.length; i++) {
                 lines.push(systemRows[i][0].padEnd(labelWidth) + "  " + (systemRows[i][1] !== "" ? systemRows[i][1] : "--"));
