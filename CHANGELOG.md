@@ -3,7 +3,7 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
-## 2.6.0
+## 2.5.99
 
 - **VRAM UMA max reads again on recent aurora kernels.** These kernels
   report `limit 0` in `gpu_memory` (no ceiling on reclaimable memory), which
