@@ -309,6 +309,7 @@ checkFor("GPU names come from pci.ids", readFileSync(new URL("../scripts/detect-
 checkFor("GPU runtime PM follows the OmaStats gate", metrics, "function gpuGate(kind, driver, controlAuto, status, delayMs, openedAt, now) {");
 checkFor("GPU timers pass through the runtime gate", metrics, "gpuCardDelegate.requestRead(true, false)");
 checkFor("Network per-process collector exists", metrics, "function applyNetworkProcs(content) {");
+checkFor("The NET process warmup retries while the first scan runs", metrics, "netProcWarmup.interval = 100;\n                netProcWarmup.restart();");
 checkFor("NET process table uses DISK's PID/Process/User grid", tooltip, "function netProcessTable(entries, direction) {");
 checkFor("NET reserves the process grid before rows appear", tooltip, "const netProcTable = ctx.showExtended ? netProcessTable(netProcRows, direction) : null;");
 checkFor("NET tooltip uses the proc heading", tooltip, 'lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));\n            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth');

@@ -5639,9 +5639,22 @@ Singleton {
         interval: 250
         repeat: false
         onTriggered: {
-            if (metrics.networkProcEnabled && !netProcProcess.running) {
-                netProcProcess.running = true;
+            if (!metrics.networkProcEnabled) {
+                return;
             }
+
+            // The second sample gives the first one a baseline to diff the
+            // socket counters against. If the first scan is still running,
+            // retry shortly instead of skipping it and waiting for the fast
+            // tick (the table would stay empty for a second or two).
+            if (netProcProcess.running) {
+                netProcWarmup.interval = 100;
+                netProcWarmup.restart();
+                return;
+            }
+
+            netProcWarmup.interval = 250;
+            netProcProcess.running = true;
         }
     }
 
