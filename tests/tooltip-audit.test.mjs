@@ -291,7 +291,7 @@ function createHarness() {
     });
 
     vm.runInContext(
-        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable, processTable, pidField, userSummaryLine };`,
+        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable, processTable, pidField, userSummaryLine, pressureLine };`,
         context,
     );
 
@@ -703,6 +703,17 @@ console.log("usage rows spread their three groups across the bubble");
     check("the usage row ends at the right edge", line.endsWith("0.3%"), true);
     check("the usage row keeps the three labels in order", line.indexOf("you") < line.indexOf("root") && line.indexOf("root") < line.indexOf("others"), true);
     check("the usage row keeps one label-value pair together", line.indexOf("you ") >= 0 && line.indexOf("root ") >= 0 && line.indexOf("others ") >= 0, true);
+}
+
+console.log("CPU pressure row spreads its three groups across the bubble");
+{
+    const { pressureLine } = createHarness().api;
+    const line = stripMarkers(pressureLine(1.1, 1.4, 3.4, 44));
+
+    check("the pressure row fills its target width", line.length, 44);
+    check("the pressure row starts at the left edge", line.indexOf("10s"), 0);
+    check("the pressure row ends at the right edge", line.endsWith("3.4%"), true);
+    check("the pressure row keeps its intervals in order", line.indexOf("10s") < line.indexOf("60s") && line.indexOf("60s") < line.indexOf("300s"), true);
 }
 
 console.log("settings tooltip lists the system versions");

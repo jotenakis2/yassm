@@ -8,7 +8,8 @@ the current HEAD; pick a tag to stay on a version.
 - **CPU and RAM usage rows spread across the bubble.** The `you`, `root` and
   `others` readings keep each label next to its fixed-width value and share
   the row's full width, so the last value reaches the block edge instead of
-  stopping short with uneven gaps.
+  stopping short with uneven gaps. The CPU pressure row follows the same
+  layout for `10s`, `60s` and `300s`.
 
 - **The Settings tooltip lists the system stack.** Below the YASSM version
   and recorder state, a System section shows the kernel, Omarchy, Wayland,

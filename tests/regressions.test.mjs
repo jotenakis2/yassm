@@ -613,7 +613,7 @@ checkFor("Desktop load uses the shared data table", tooltip, "lines.push(loadRow
 checkFor("Load always shows the 15-minute column", tooltip, "const count = loads.length;");
 checkFor("Load data shares the pressure column grid", tooltip, 'const header = " ".repeat(columnStart) + windows.map(function (value) {');
 checkFor("The pressure column headers wear the header type", tooltip, "return headerMark + value.padStart(valueWidth) + headerEndMark;");
-checkFor("The CPU pressure intervals wear the header type", tooltip, "return headerMark + label.padStart(4) + headerEndMark");
+checkFor("The CPU pressure intervals wear the header type", tooltip, "return headerMark + label + headerEndMark + \" \" + values[index].padStart(valueWidth);");
 checkFor("The RAM and disk pressure headers wear the header type", tooltip, "return headerMark + label.padStart(valueWidth) + headerEndMark;");
 checkFor("The LOAD data pairs load and CPU percentage", tooltip, 'return absolute + " →" + relative;');
 checkFor("The LOAD data keeps one value row", tooltip, 'lines.push(loadRow(Yassm.I18n.t("module.load"), loadValues.slice(0, count)));');

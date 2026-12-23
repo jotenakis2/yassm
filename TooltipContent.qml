@@ -1382,10 +1382,12 @@ QtObject {
         const values = [ten, sixty, threeHundred].map(function (value) {
             return Number(value || 0).toFixed(1) + "%";
         });
-        // Fixed fields: PSI values never shift when a digit appears.
+        // Fixed fields: PSI values never shift when a digit appears. Like
+        // the usage split, each interval stays next to its value and the
+        // three pairs spread across the row.
         const valueWidth = 6;
         const cells = labels.map(function (label, index) {
-            return headerMark + label.padStart(4) + headerEndMark + "  " + values[index].padStart(valueWidth);
+            return headerMark + label + headerEndMark + " " + values[index].padStart(valueWidth);
         });
 
         return spreadThree(cells[0], cells[1], cells[2], width);
