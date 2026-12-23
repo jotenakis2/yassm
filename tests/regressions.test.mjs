@@ -939,7 +939,7 @@ checkFor("The PID helper verifies group ownership before signalling", pidAction,
 checkFor("The PID dialog sends a group signal", pidDialog, 'root.hostWidget.sendPidGroupSignal("TERM")');
 checkFor("The PID dialog copies all group PIDs", pidDialog, "function pidList() {");
 checkFor("The PID column is left-aligned", tooltip, "smallMark + text.padEnd(column) + smallEndMark");
-checkFor("The PID column starts at six cells", tooltip, "let pidWidth = 6;");
+checkFor("The PID column starts at seven cells", tooltip, "let pidWidth = 7;");
 checkFor("The PID column widens for a longer PID", tooltip, "pidWidth = Math.max(pidWidth, String(Math.round(Number(entries[i].pid))).length);");
 checkFor("The PID header is a body-size column header", tooltip, 'headerMark + Yassm.I18n.t("row.pid").padEnd(pw) + headerEndMark');
 checkTrue("The header role outranks the small type", view.indexOf(": runHeader ? Yassm.Roles.color(\"header\"") < view.indexOf(": runSmall ? Yassm.Roles.color(\"small\""));

@@ -873,12 +873,12 @@ QtObject {
         return "(x" + String(Math.max(1, Math.round(Number(count) || 1))) + ")";
     }
 
-    // The PID column is left-aligned and six cells wide so it holds the
-    // six-digit PIDs this kernel hands out without widening the table (and
-    // the tooltip) when one enters or leaves the rows. Longer PIDs or group
-    // labels still widen it instead of being clipped.
+    // The PID column is left-aligned and seven cells wide: Linux caps
+    // pid_max at 4194304 (seven digits), so this is the widest PID that can
+    // appear and the column never widens the table (and the tooltip) when
+    // PIDs roll over to another digit count.
     function pidField(value, width) {
-        const column = Math.max(6, Number(width) || 6);
+        const column = Math.max(7, Number(width) || 7);
         const text = Number(value) > 0 ? String(Math.round(Number(value))) : "";
 
         if (text === "") {
@@ -902,7 +902,7 @@ QtObject {
     }
 
     function rowPidField(row, pidWidth) {
-        const column = Math.max(6, Number(pidWidth) || 6);
+        const column = Math.max(7, Number(pidWidth) || 7);
 
         if (row.multi === true && row.multiCount > 1) {
             const source = String(row.actionSource || "");
@@ -975,9 +975,9 @@ QtObject {
         // Sizing this column from the widest user widened every bubble the
         // moment systemd-resolve appeared.
         const ownerColumn = 8;
-        // Six cells: this kernel's six-digit PIDs and group labels fit
-        // without the column jumping by one cell as rows change.
-        let pidWidth = 6;
+        // Seven cells: the whole Linux PID range (pid_max caps at 4194304)
+        // fits without the column jumping by one cell as rows change.
+        let pidWidth = 7;
         let valueWidth = 0;
         let hasOwner = forceOwner === true;
         const rows = [];
@@ -1121,7 +1121,7 @@ QtObject {
         // widest owner: spreadCells pushes it to the same target as the
         // header, so a small PID column cannot shift the two apart.
         const floor = floorWidth === undefined ? linesFloor(lines) : Number(floorWidth);
-        const pw = Number(table.pidWidth) || 6;
+        const pw = Number(table.pidWidth) || 7;
 
         for (let i = 0; i < table.rows.length; i++) {
             const row = table.rows[i];
@@ -1140,7 +1140,7 @@ QtObject {
         const nw = nameWidth === undefined ? table.nameWidth : nameWidth;
         const vw = valueWidth === undefined ? table.valueWidth : valueWidth;
         const ow = table.ownerWidth || 0;
-        const pw = Number(table.pidWidth) || 6;
+        const pw = Number(table.pidWidth) || 7;
         const left = headerMark + Yassm.I18n.t("row.pid").padEnd(pw) + headerEndMark + "  "
             + headerMark + Yassm.I18n.t("row.process").padEnd(nw) + headerEndMark + "  "
             + headerMark + String(valueLabel).padStart(vw) + headerEndMark;

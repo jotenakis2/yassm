@@ -17,10 +17,10 @@ the current HEAD; pick a tag to stay on a version.
   hover has no baseline yet, the 250 ms warmup retries every 100 ms until
   the baseline scan finishes instead of waiting for the next fast tick.
 
-- **NET tooltip width stops ticking by one cell.** The PID column keeps six
-  cells instead of growing from five to six when a six-digit PID enters the
-  extended NET process table, so the table (and the whole bubble) no longer
-  widens and narrows between ticks.
+- **NET tooltip width stops ticking by one cell.** The PID column keeps seven
+  cells, matching Linux's maximum `pid_max` (4194304), so no PID digit count
+  can widen the extended NET process table and the whole bubble between
+  ticks, while the column stays left-aligned.
 
 - **CPU and RAM usage rows spread across the bubble.** The `you`, `root` and
   `others` readings keep each label next to its fixed-width value and share
