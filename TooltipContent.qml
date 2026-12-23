@@ -3520,7 +3520,7 @@ QtObject {
             return tooltipBlock(netTitle, Yassm.I18n.t("common.unavailable"));
         }
 
-        const ifaceIcon = metrics.activeWifi ? ctx.iconWifi : ctx.iconEthernet;
+        const ifaceIcon = metrics.vpnInterface ? (ctx.iconVpn || ctx.iconWifi) : (metrics.activeWifi ? ctx.iconWifi : ctx.iconEthernet);
         const lines = [centeredMark + ctx.iconSwap + " " + Yassm.I18n.t("head.io")];
 
         // The interface rows are built before the I/O lines so the block
@@ -3576,7 +3576,7 @@ QtObject {
             });
         }
 
-        if (ctx.showExtended && metrics.vpnInterface !== "") {
+        if (ctx.showExtended && metrics.vpnInterface) {
             const kind = String(metrics.vpnKind || "").trim();
 
             ifaceRows.push({

@@ -10,7 +10,9 @@ the current HEAD; pick a tag to stay on a version.
   (tun/WireGuard) and route, not by a hardcoded name, then resolves its kind
   from the kernel link type, the active NetworkManager VPN service or the
   daemon: the extended interface table adds a `VPN` row such as
-  `proton0 (WG)` or `tun0 (OVPN)`.
+  `proton0 (WG)` or `tun0 (OVPN)`. While a tunnel is active, the NET bar
+  segments, tooltip interface heading and desktop title use a shield glyph
+  instead of the Wi-Fi/Ethernet link icon.
 
 - **Extended NET processes appear without the extra wait.** The `net-procs.py`
   baseline stays warm with a 15 s background sample while NET is collected,

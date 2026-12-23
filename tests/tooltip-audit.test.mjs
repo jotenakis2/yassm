@@ -132,6 +132,7 @@ function createHarness() {
         iconUptime: "U",
         iconUser: "U",
         iconWifi: "W",
+        iconVpn: "V",
         iconZip: "Z"
     };
     const metrics = {
@@ -921,6 +922,7 @@ console.log("NET tooltip follows Single and split directions");
     const vpnExtended = textOf(content("net", false));
 
     check("the extended NET interface lists the VPN tunnel and kind", /VPN\s+proton0 \(WG\)/.test(vpnExtended), true);
+    check("the VPN switches the interface heading icon to the shield", /V interface/.test(vpnExtended), true);
     metrics.vpnInterface = "";
     metrics.vpnKind = "";
     const noVpnExtended = textOf(content("net", false));

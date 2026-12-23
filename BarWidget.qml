@@ -526,6 +526,7 @@ BarWidget {
         iconGpu: root.iconGpu,
         iconWifi: root.iconWifi,
         iconEthernet: root.iconEthernet,
+        iconVpn: root.iconVpn,
         iconBatteryFull: root.iconBatteryFull,
         iconBatteryEmpty: root.iconBatteryEmpty,
         iconAlert: root.iconAlert,
@@ -674,6 +675,7 @@ BarWidget {
         iconGpu: root.iconGpu,
         iconWifi: root.iconWifi,
         iconEthernet: root.iconEthernet,
+        iconVpn: root.iconVpn,
         iconBatteryFull: root.iconBatteryFull,
         iconBatteryEmpty: root.iconBatteryEmpty,
         iconAlert: root.iconAlert,
@@ -2409,6 +2411,8 @@ BarWidget {
     readonly property string iconNetOff: String.fromCodePoint(0xF0C9B)
     readonly property string iconWifi: String.fromCodePoint(0xF05A9)
     readonly property string iconEthernet: String.fromCodePoint(0xF0200)
+    // Font Awesome shield: the NET glyph while a VPN tunnel is detected.
+    readonly property string iconVpn: String.fromCodePoint(0xF132)
     readonly property string iconTemp: String.fromCodePoint(0xF050F)
     readonly property string iconFan: String.fromCodePoint(0xF0210)
     readonly property string iconProc: String.fromCodePoint(0xF018D)
@@ -2714,7 +2718,7 @@ BarWidget {
             if (root.netSingle) {
                 const busier = down >= up ? down : up;
                 const rateValue = Math.round(busier);
-                const icon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;
+                const icon = metrics.vpnInterface ? root.iconVpn : (metrics.activeWifi ? root.iconWifi : root.iconEthernet);
                 const arrow = down >= up ? "↓" : "↑";
                 const valueText = arrow + Yassm.Format.formatRate(busier) + "/s";
 
@@ -2731,9 +2735,10 @@ BarWidget {
             } else {
                 const downValue = Math.round(down);
                 const upValue = Math.round(up);
-                // Both directions keep the link icon (Wi-Fi or Ethernet); the
-                // segment label already carries the direction arrow.
-                const icon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;
+                // Both directions keep the link icon (Wi-Fi or Ethernet, or
+                // the VPN shield); the segment label already carries the
+                // direction arrow.
+                const icon = metrics.vpnInterface ? root.iconVpn : (metrics.activeWifi ? root.iconWifi : root.iconEthernet);
 
                 if (root.barConditionalAllows("net", downValue, "netDown")) {
                     const downText = Yassm.Format.formatRate(down) + "/s";
@@ -3920,7 +3925,9 @@ BarWidget {
         case "disk":
             return root.iconDisk;
         case "net":
-            return metrics.hasNetwork ? (metrics.activeWifi ? root.iconWifi : root.iconEthernet) : root.iconNetOff;
+            return metrics.hasNetwork
+                ? (metrics.vpnInterface ? root.iconVpn : (metrics.activeWifi ? root.iconWifi : root.iconEthernet))
+                : root.iconNetOff;
         case "temp":
             return root.iconTemp;
         case "power":

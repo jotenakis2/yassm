@@ -312,9 +312,11 @@ checkFor("Network per-process collector exists", metrics, "function applyNetwork
 checkFor("The NET process warmup retries while the first scan runs", metrics, "netProcWarmup.interval = 100;\n                netProcWarmup.restart();");
 checkFor("The NET process baseline stays warm while NET is collected", metrics, "running: metrics.networkEnabled && !metrics.networkProcEnabled");
 checkFor("NET process table uses DISK's PID/Process/User grid", tooltip, "function netProcessTable(entries, direction) {");
-checkFor("The NET interface table shows the VPN tunnel when extended", tooltip, 'if (ctx.showExtended && metrics.vpnInterface !== "") {');
+checkFor("The NET interface table shows the VPN tunnel when extended", tooltip, "if (ctx.showExtended && metrics.vpnInterface) {");
 checkFor("VPN interfaces are detected by link type, not name", metrics, 'scripts/vpn-interface.sh');
 checkFor("The VPN row carries its detected kind", tooltip, 'value: kind !== "" ? metrics.vpnInterface + " (" + kind + ")" : metrics.vpnInterface,');
+checkFor("The VPN shield replaces the NET link icon", bar, 'readonly property string iconVpn: String.fromCodePoint(0xF132)');
+checkFor("The NET tooltip interface heading uses the VPN shield", tooltip, "metrics.vpnInterface ? (ctx.iconVpn || ctx.iconWifi) : (metrics.activeWifi ? ctx.iconWifi : ctx.iconEthernet)");
 checkFor("NET reserves the process grid before rows appear", tooltip, "const netProcTable = ctx.showExtended ? netProcessTable(netProcRows, direction) : null;");
 checkFor("NET tooltip uses the proc heading", tooltip, 'lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc"));\n            appendTableHeader(lines, netProcTable, netProcTable.nameWidth, netProcTable.valueWidth');
 checkFor("Network process rows keep their uid", metrics, "const key = name + \"\\u0000\" + String(uid);");
@@ -1414,7 +1416,7 @@ checkFor("The systemd stats script prints active and running counts", systemdSta
 checkFor("The disk I/O reading uses the busier direction", bar, 'const rate = Math.max(read, write);\n            const arrow = write >= read ? "↓" : "↑";');
 checkFor("The disk I/O segment uses the compact rate per second", bar, 'const valueText = arrow + Yassm.Format.formatRate(rate) + "/s";');
 checkFor("The single NET segment shows its direction arrow and rate per second", bar, 'const arrow = down >= up ? "↓" : "↑";\n                const valueText = arrow + Yassm.Format.formatRate(busier) + "/s";');
-checkFor("The single NET segment uses Wi-Fi or Ethernet icon", bar, "const icon = metrics.activeWifi ? root.iconWifi : root.iconEthernet;");
+checkFor("The single NET segment uses Wi-Fi, Ethernet or the VPN shield", bar, "const icon = metrics.vpnInterface ? root.iconVpn : (metrics.activeWifi ? root.iconWifi : root.iconEthernet);");
 checkFor("The NET download segment shows its rate per second", bar, 'const downText = Yassm.Format.formatRate(down) + "/s";');
 checkFor("The NET upload segment shows its rate per second", bar, 'const upText = Yassm.Format.formatRate(up) + "/s";');
 checkFor("The disk I/O segment keeps its kind", bar, 'kind: "diskIo"');
