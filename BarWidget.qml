@@ -1437,6 +1437,11 @@ BarWidget {
             return;
         }
 
+        if (value === "psim:threads") {
+            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -p --header --footer -T"]);
+            return;
+        }
+
         if (value.indexOf("systemd:") === 0) {
             root.openSystemdUnits(value);
             return;

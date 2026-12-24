@@ -676,9 +676,9 @@ console.log("other metrics carry the window peak and its age");
                 && line.indexOf(")") === peakLines[0].indexOf(")");
         }),
         true);
-    check("Tasks is not clickable without psim",
+    check("Tasks and Threads are not clickable without psim",
         peaks.lines.every(function (line) {
-            return line.text.indexOf("psim:open") < 0;
+            return line.text.indexOf("psim:open") < 0 && line.text.indexOf("psim:threads") < 0;
         }),
         true);
 
@@ -696,12 +696,14 @@ console.log("other metrics carry the window peak and its age");
             return text.indexOf("psim:open") >= 0 && text.indexOf("134") >= 0;
         }),
         true);
-    check("Threads never carries the psim action",
-        linkedRaw.every(function (text) {
-            return text.indexOf("715") < 0 || text.indexOf("psim:open") < 0;
+    check("Threads carries the psim threads action when psim is found",
+        linkedRaw.some(function (text) {
+            return text.indexOf("psim:threads") >= 0 && text.indexOf("715") >= 0
+                && text.indexOf("psim:open") < 0;
         }),
         true);
     check("the Tasks link keeps the aligned value", linkedText.indexOf("134 (max 150 3min ago)") >= 0, true);
+    check("the Threads link keeps the aligned value", linkedText.indexOf("715 (max 800 2min ago)") >= 0, true);
     ctx.hasPsim = false;
 
     metrics.cpuHistory = [10, 45, 100];

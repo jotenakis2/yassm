@@ -225,7 +225,8 @@ same suffix from their timestamped count history (`134 (max 150 3min ago)`),
 recorded while the process snapshots run and pruned to the configured graph
 window by BarWidget. When `psim` is found on PATH, the Tasks value is a
 clickable link (`psim:open`) that runs `psim --0 -p --header --footer` in the
-command terminal.
+command terminal, and the Threads value is a link (`psim:threads`) running
+`psim --0 -p --header --footer -T`.
 The systemd services/timers rows carry a small `user` label over each
 parenthesised user count; in a frozen
 pinned tooltip each system count is a link action `systemd:system:<unit>:<state>`

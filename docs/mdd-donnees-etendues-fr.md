@@ -235,7 +235,8 @@ horodaté des compteurs (`134 (max 150 3min ago)`), enregistré tant que les
 instantanés de processus tournent et élagué à la fenêtre de graphe configurée
 par BarWidget. Si `psim` est trouvé dans le PATH, la valeur Tasks est un lien
 cliquable (`psim:open`) qui lance `psim --0 -p --header --footer` dans le
-terminal de commande.
+terminal de commande, et la valeur Threads est un lien (`psim:threads`) qui
+lance `psim --0 -p --header --footer -T`.
 Les lignes systemd services/timers portent un petit libellé `user` au-dessus de
 chaque compteur utilisateur entre
 parenthèses ; dans une infobulle figée et épinglée, chaque compteur système est

@@ -856,12 +856,14 @@ checkFor("The desktop task histories follow its tasks switch", bar, "taskHistory
 checkFor("The bubble reads the counters", tooltip, 'ctx.loadOtherTasks === true');
 checkFor("The Tasks row reads the count history peak", tooltip, 'peak: tasks > 0 ? countHistoryPeak(ctx.taskHistory, now) : null');
 checkFor("The Tasks row opens psim only when psim is found", tooltip, 'action: ctx.hasPsim === true ? "psim:open" : ""');
+checkFor("The Threads row opens psim with -T only when psim is found", tooltip, 'action: ctx.hasPsim === true ? "psim:threads" : ""');
 checkFor("Clickable values keep padding outside the link", tooltip, 'return source.slice(0, pad) + linkRun(source.slice(pad), action);');
 checkFor("Tool check finds psim", bar, "for tool in btop htop ping psim;");
 checkFor("Tool check records psim", bar, 'root.hasPsim = found.indexOf("psim") >= 0;');
 checkFor("Tool check clears psim on failure", bar, 'root.hasPsim = false;');
 checkTrue("Both tooltip contexts carry psim", bar.split("hasPsim: root.hasPsim,").length === 3);
 checkFor("Clicked Tasks launches psim sorted by PID with header and footer", bar, 'Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -p --header --footer"]);');
+checkFor("Clicked Threads launches psim with threads enabled", bar, 'Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -p --header --footer -T"]);');
 checkFor("The Threads row reads the count history peak", tooltip, 'peak: threads > 0 ? countHistoryPeak(ctx.threadHistory, now) : null');
 checkFor("The bar LOAD tasks switch is wired", panel, 'updateSetting("loadOtherTasks", !checked)');
 checkFor("The desktop LOAD tasks switch is wired", panel, 'updateSetting("desktopLoadOtherTasks", !checked)');

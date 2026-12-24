@@ -2900,7 +2900,8 @@ QtObject {
             otherRows.push({
                 label: Yassm.I18n.t("row.threads"),
                 value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark,
-                peak: threads > 0 ? countHistoryPeak(ctx.threadHistory, now) : null
+                peak: threads > 0 ? countHistoryPeak(ctx.threadHistory, now) : null,
+                action: ctx.hasPsim === true ? "psim:threads" : ""
             });
         }
 
