@@ -236,8 +236,8 @@ instantanés de processus tournent et élagué à la fenêtre de graphe configur
 par BarWidget. Si `psim` est trouvé dans le PATH, la valeur Tasks est un lien
 cliquable (`psim:open`) qui lance `psim --0 -p --header --footer` dans le
 terminal de commande.
-Les lignes systemd services/timers sont sous un filet discret
-avec un petit libellé `user` au-dessus de chaque compteur utilisateur entre
+Les lignes systemd services/timers portent un petit libellé `user` au-dessus de
+chaque compteur utilisateur entre
 parenthèses ; dans une infobulle figée et épinglée, chaque compteur système est
 un lien `systemd:system:<unit>:<state>` et chaque compteur utilisateur
 `systemd:user:<unit>:<state>`, qui ouvre dans le terminal de commande

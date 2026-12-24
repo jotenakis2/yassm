@@ -1424,8 +1424,8 @@ checkFor("Systemd rows bind each value to its scope, unit and state", tooltip, '
 checkFor("Systemd system counts are clickable", tooltip, 'return text.slice(0, pad) + linkRun(text.slice(pad), action);');
 checkFor("Systemd user counts are clickable", tooltip, 'return value >= 0 ? linkRun(text, action) : text;');
 checkFor("Systemd rows show a small user label over the parentheses", tooltip, 'text += " ".repeat(firstParen) + smallMark + userLabel + smallEndMark;');
-checkFor("Systemd rows draw a rule above the count rows", tooltip, 'if (otherRows[i].separatorBefore === true && ctx.sectionRuleStyle !== "none") {');
-checkFor("The systemd user header carries the separator flag", tooltip, 'separatorBefore: true');
+checkFor("The systemd user header row has no extra separator", tooltip, "otherRows.push({\n                label: \"\",\n                value: header\n            });");
+checkNotFor("Systemd rows draw no separator rule", tooltip, "separatorBefore");
 checkFor("Clicked systemd counts open the units view", bar, "root.openSystemdUnits(value);");
 checkFor("Systemd units view validates its action", bar, 'const match = /^systemd:(system|user):(service|timer):(active|running)$/.exec(String(action || ""));');
 checkFor("Systemd units view lists the selected scope and state", bar, 'command.push("list-units", "--type=" + match[2], "--state=" + match[3], "--all", "--plain", "--no-pager");');

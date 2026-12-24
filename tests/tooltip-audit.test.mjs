@@ -609,11 +609,6 @@ console.log("systemd unknown counts");
         && rawTimer.indexOf("systemd:user:timer:running") >= 0,
         true);
     check("a small user label sits over each user count", (rawUserHeader.match(/\u0006user\u0007/g) || []).length === 2, true);
-    check("a rule precedes the systemd count rows",
-        rawTexts.some(function (text) {
-            return text.indexOf("\u0008╌") >= 0 || text.indexOf("\u0008─") >= 0 || text.indexOf("\u0008.") >= 0;
-        }),
-        true);
 }
 
 console.log("other metrics carry the window peak and its age");

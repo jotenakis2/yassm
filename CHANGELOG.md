@@ -108,9 +108,9 @@ the current HEAD; pick a tag to stay on a version.
   PATH; clicking it opens `psim --0 -p --header --footer` in the command
   terminal. Threads stays plain.
 
-- **The systemd counts in Other metrics are labelled and clickable.** A faint
-  rule separates the two systemd rows from the readings above, a small `user`
-  sits over each parenthesised user count, and in a frozen pinned tooltip the
+- **The systemd counts in Other metrics are labelled and clickable.** A small
+  `user` sits over each parenthesised user count, and in a frozen pinned
+  tooltip the
   system counts open `systemctl list-units` (system scope) while the user
   counts open it with `--user`; the row's unit type and active/running state
   are kept in the command, shown in the command terminal.

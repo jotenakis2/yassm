@@ -768,8 +768,8 @@ quand c'est utile :
   restant sur l'espace courant s'ils sont autorisés partout ; sans effet s'il
   n'y a aucun widget de bureau) ; **Autres mesures dans CHARGE** ajoute
   **Unités systemd** (services et minuteurs actifs/en cours pour le système et
-  `systemctl --user` ; un compteur illisible affiche `--` plutôt que `0` ; un
-  filet discret et de petits libellés `user` surmontent les compteurs
+  `systemctl --user` ; un compteur illisible affiche `--` plutôt que `0` ; de
+  petits libellés `user` surmontent les compteurs
   utilisateur entre parenthèses, et dans une infobulle figée et épinglée un
   clic sur un compteur système ou utilisateur liste les unités de cette portée,
   de ce type et de cet état actif/en cours) ;

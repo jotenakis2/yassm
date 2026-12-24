@@ -226,8 +226,8 @@ recorded while the process snapshots run and pruned to the configured graph
 window by BarWidget. When `psim` is found on PATH, the Tasks value is a
 clickable link (`psim:open`) that runs `psim --0 -p --header --footer` in the
 command terminal.
-The systemd services/timers rows sit under a faint rule
-with a small `user` label over each parenthesised user count; in a frozen
+The systemd services/timers rows carry a small `user` label over each
+parenthesised user count; in a frozen
 pinned tooltip each system count is a link action `systemd:system:<unit>:<state>`
 and each user count `systemd:user:<unit>:<state>`, opening
 `systemctl [--user] list-units --type=<unit> --state=<state> --all --plain

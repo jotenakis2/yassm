@@ -687,7 +687,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
   are allowed everywhere), with no effect when no desktop widget is
   configured; **Other metrics in LOAD** gains **Systemd units** (active and
   running service/timer counts for system and `systemctl --user`; a count that
-  could not be read shows `--` rather than `0`; a faint rule and small `user`
+  could not be read shows `--` rather than `0`; small `user`
   labels sit over the parenthesised user counts, and in a frozen pinned
   tooltip clicking a system count or a user count lists the units for that
   scope, type and active/running state);

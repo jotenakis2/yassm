@@ -3025,8 +3025,7 @@ QtObject {
 
             otherRows.push({
                 label: "",
-                value: header,
-                separatorBefore: true
+                value: header
             });
 
             for (let i = 0; i < rows.length; i++) {
@@ -3110,10 +3109,6 @@ QtObject {
             }
 
             for (let i = 0; i < otherRows.length; i++) {
-                if (otherRows[i].separatorBefore === true && ctx.sectionRuleStyle !== "none") {
-                    lines.push(faintMark + sectionRuleChar().repeat(otherFloor) + faintEndMark);
-                }
-
                 lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
             }
 
