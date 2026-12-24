@@ -89,6 +89,53 @@ the current HEAD; pick a tag to stay on a version.
   `↓` or `↑` segment shows only that direction's title, rate/cumulative row,
   graph and extended process column.
 
+- **DISK's extended table pushes its Busy column to the right edge.** The
+  `disk / R / W / Busy` columns are right-aligned instead of centred, so
+  `Busy` ends on the bubble edge like the other justified rows.
+
+- **DISK gains NET's Single/Dual segments.** Bar DISK in I/O mode is one
+  merged segment by default (`diskSingle` on): the busier direction's lowercase
+  `r`/`w` and rate. With Single off, reads and writes each get their own
+  segment (`diskRead`/`diskWrite`), conditional slots and click mapping, and
+  hovering one opens a `DISK R` / `DISK W` tooltip with only that direction's
+  live rate, graph, extended disk column and process column (the mirror plot
+  is ignored while split). The setting is exported and the DISK plot dropdown
+  hides while split in I/O mode.
+
+- **Tasks opens psim when it is installed.** In other metrics of the LOAD
+  bubble, the Tasks value is a clickable link only when `psim` is found on
+  PATH; clicking it opens `psim --0 -p --header --footer` in the command
+  terminal. Threads stays plain.
+
+- **The systemd counts in Other metrics are labelled and clickable.** A faint
+  rule separates the two systemd rows from the readings above, a small `user`
+  sits over each parenthesised user count, and in a frozen pinned tooltip the
+  system counts open `systemctl list-units` (system scope) while the user
+  counts open it with `--user`; the row's unit type and active/running state
+  are kept in the command, shown in the command terminal.
+
+- **DISK I/O readings use R/W instead of up/down arrows.** The bar segment in
+  I/O mode (and the bar tooltip title that repeats it) marks the busier
+  direction with lowercase `r` (read) or `w` (write); the desktop bubble title
+  and the mirrored DISK graph captions keep uppercase `R`/`W`. NET keeps its
+  arrows.
+
+- **Other metrics percentages show their window peak.** In the LOAD bubble,
+  CPU, GPU, RAM and Swap append the maximum of the kept history window and its
+  age in parentheses (`CPU 10% (max 45% 3min ago)`, `now` when the newest
+  sample is the peak), with the values, peaks, ages and parentheses aligned
+  on one column across the rows. Tasks and Threads do the same from the
+  timestamped snapshot history (`134 (max 150 3min ago)`), ignoring entries
+  older than the graph window. The percentage age comes from the ring index
+  and each series' interval; fewer than two readings or an unavailable
+  GPU/swap omit it. The CPU peak follows the Core/global accounting mode.
+
+- **The alerts report shows its colours again.** The report's sanitiser keeps
+  SGR colour sequences (`grc` and systemd colour the journal with them) while
+  still dropping every other escape and control character, instead of
+  stripping their ESC byte and printing raw `[0m`/`[32m` text. Non-SGR CSI
+  sequences are dropped whole.
+
 ## 2.5.0
 
 - **Recorder streams rotate within their size cap.** The active `CSV.zst`
