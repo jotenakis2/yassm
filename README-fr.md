@@ -18,34 +18,41 @@ disque, réseau, capteurs, puissance (batterie et rails machine), uptime,
 paquets et alertes, chacun avec une infobulle détaillée. Avec des widgets de bureau depuis
 YASSM 2.0.
 
-## Nouveautés de la 2.5
+## Nouveautés de la 2.6
 
-### Menu Réglages repensé
-- **Options repliées et hiérarchisées** : dans Bar widgets, Bar tooltips et Desktop widgets, chaque widget/module déplie désormais ses propres réglages (texte/icône/valeur/cadre, données étendues, affichage conditionnel, seuils, action de clic, options propres au module), avec les sections **Contenu**, **Processus** et **Placement** regroupées au même endroit. Déplier un élément replie les autres de la même liste.
-- **Seuils par widget** (CPU, RAM, swap, GPU, disque, E/S disque, réseau, charge, batterie, température) et **affichage conditionnel avec délai** : un widget n'apparaît qu'après X secondes de condition tenue ; une infobulle épinglée le garde visible.
-- **Infobulles de barre désactivables** par widget ou globalement ; épinglage conservé même en cliquant ailleurs.
-- **Réglages plus agiles** : panneau préchargé et conservé entre les ouvertures, **import appliqué en une seule écriture** au lieu d'une par clé, imports/exports durcis (clés sensibles, commandes de clic, cartes rejetées sans effacer l'existant) et messages d'aide alignés sur le comportement réel.
+- **CHARGE — pics et âges.** CPU, GPU, RAM et Swap affichent le maximum de la
+  fenêtre d'historique conservée et son moment ; Tasks et Threads font de même
+  depuis leurs instantanés horodatés, le tout aligné sur une colonne.
+- **Compteurs systemd cliquables.** Dans une infobulle de barre figée et
+  épinglée, les compteurs de services/timers système et `user` ouvrent
+  `systemctl list-units` (avec `--user` pour les unités utilisateur) ; les
+  bulles de bureau restent neutres.
+- **Raccourcis psim.** Quand `psim` est dans le PATH, CPU, RAM, Tasks, Threads
+  et la ligne `kernel` du CPU étendu deviennent des liens cliquables dans les
+  infobulles de barre figées et épinglées. Le lancement passe par un
+  assistant à modes fixes sans shell, avec vérifications du propriétaire et des
+  droits d'exécution et un environnement épuré ; `psim` est optionnel et n'est
+  jamais installé par YASSM.
+- **DISK — Single par défaut, Dual à la demande.** Avec **Valeur → E/S**, le
+  segment de barre fusionne les deux directions par défaut (`r`/`w` en
+  minuscules pour la direction la plus active) ; désactivez **Single** pour des
+  segments et infobulles `diskRead`/`diskWrite` séparés. Le tableau disque
+  étendu est aligné à droite.
+- **NET.** Le tableau des interfaces gagne une ligne `VPN`, les segments NET
+  affichent une icône bouclier quand un tunnel est actif, les processus NET
+  étendus gardent leur base chaude entre deux survols, et la colonne PID
+  réserve la largeur des PID à sept chiffres pour une infobulle stable.
+- **Rapport d'alertes coloré.** Les couleurs SGR émises par `grc` ou systemd
+  sont conservées tandis que toute autre séquence d'échappement ou caractère
+  de contrôle reste filtré.
+- **Finitions Réglages et affichage.** Les Réglages s'ouvrent au premier clic
+  avec des sections chargées à la demande ; l'infobulle Réglages liste les
+  versions du noyau, d'Omarchy, Wayland, Hyprland et Quickshell ; nouveaux
+  réglages d'espacement de la barre ; répartitions CPU/RAM plus propres ; les
+  noms de processus sur le bureau atteignent le bord du graphe ; repli pour le
+  max VRAM UMA ; boucle de liaison de largeur des colonnes de bureau corrigée.
 
-### Widgets de bureau
-- **Tables de processus sur le bureau** : les bulles CPU, RAM et DISK affichent enfin leurs processus, avec un sous-menu **Processus** propre au bureau (mode Par processus / Par app, nombre de lignes 1–30, indépendant de la barre).
-- **SWAP in RAM** retrouve ses valeurs zram sur le bureau.
-
-### Affichage et personnalisation
-- **Couleurs adaptatives par cible** : choisissez ce qui suit les seuils et états — Valeur, Icône, Texte, Bordure ou Tout — avec un **délai** avant application.
-- **Nouvelles lectures** : DISK en valeur E/S, LOAD en absolu ou relatif, NET en segment unique par défaut, unité `/s` sur les débits, valeurs en accents dans les graphes.
-
-### Surveillance système
-- **Multi-GPU complet** (jusqu'à 4 cartes : VRAM, température, puissance, % busy) avec **gate runtime-PM strict** : une carte NVIDIA ou AMD qui peut s'endormir n'est lue que dans une fenêtre partagée de 500 ms, puis laissée tranquille pendant son cooldown ; une carte endormie n'a plus de lignes de processus, une carte en cooldown garde les siennes.
-- **Nouveaux collecteurs par processus** : trafic TCP par processus (NET étendu) et usage moteur/mémoire GPU (DRM `fdinfo` + `nvidia-smi pmon`), sans root.
-- **Tendances LOAD** : la section STATS de LOAD devient un vrai graphe de courbes intitulé **tendances** pour chaque métrique gardée (Charge, CPU, RAM, Temp, GPU, Puissance), aux couleurs du thème, avec min/max sur la courbe lissée, dernière moyenne par minute à droite et graduations de temps ; **Affichage Stats** choisit **Graphe** ou l'ancien **Tableau** par surface.
-- **Systemd dans LOAD** (services et timers actifs/en cours, système et `--user`), **tableau Disques** (R/W/busy), déduplication des montages, **puissance CPU RAPL**, date actuelle dans UPTIME.
-- **Températures hors cadre** : le graphe des capteurs trace les valeurs négatives et au-dessus de 100 °C au lieu de les écrêter.
-- **Enregistreur long terme** : flux `CSV.zst` privés (échantillons + top 5 CPU/RAM toutes les 30 s), rétention par âge et taille, prêt à analyser (prompt copiable).
-- **Profil minimal par défaut** : barre courte (Réglages, LOAD, CPU, RAM, NET), 2 s de rafraîchissement, sources et modules activables à la demande ; les scripts auxiliaires ne tournent qu'au premier usage.
-
-### Sécurité et fiabilité
-- **Identité des processus complète** : l'heure de démarrage accompagne désormais toutes les tables (CPU, RAM, DISK, NET, GPU) ; une action sans identité valide est refusée, le PID 1 (démarrage à 0) reste ciblable, et un PID réutilisé ne peut plus recevoir un signal à la place du processus affiché.
-- **Scripts durcis** : état et instantanés bornés et vérifiés (propriétaire, taille, fichiers spéciaux), assainissement Unicode cohérent partout, troncature UTF-8 sûre, budgets de temps respectés (mises à jour 45 s, alertes).
+*La liste complète est dans le [journal des versions](CHANGELOG.md).*
 
 ## Nouveautés de la 2.4
 

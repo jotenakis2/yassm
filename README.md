@@ -17,34 +17,36 @@ A compact Omarchy bar widget: CPU, RAM, swap, load, GPU, disk, network,
 sensors, power (battery and machine rails), uptime, package counts and alerts,
 each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
-## What's new in 2.5
+## What's new in 2.6
 
-### Settings menu revamped
-- **Folded, structured options**: in Bar widgets, Bar tooltips and Desktop widgets, each widget/module now unfolds its own settings (text/icon/value/box, extended data, conditional display, thresholds, click action, module-specific options), with **Content**, **Processes** and **Placement** sections grouped in the same place. Unfolding one item folds the others in the same list.
-- **Per-widget thresholds** (CPU, RAM, swap, GPU, disk, disk I/O, network, load, battery, temperature) and **conditional display with delay**: a widget appears only after X seconds of the condition holding; a pinned tooltip keeps it visible.
-- **Bar tooltips can be turned off** per widget or globally; pinning survives clicks elsewhere.
-- **Faster settings**: the panel is preloaded and kept between opens, **import applies in one write** instead of one per key, hardened imports/exports (sensitive keys, click commands, rejected maps leave existing bindings intact) and help texts aligned with actual behaviour.
+- **LOAD — peaks and ages.** CPU, GPU, RAM and Swap show the maximum of the
+  kept-history window and when it happened; Tasks and Threads show theirs from
+  timestamped snapshots, all aligned on one column.
+- **Clickable systemd counts.** In a frozen pinned bar tooltip, system and
+  `user` service/timer counts open `systemctl list-units` (with `--user` for
+  user units); desktop bubbles stay plain.
+- **psim shortcuts.** When `psim` is on PATH, CPU, RAM, Tasks, Threads and the
+  extended CPU `kernel` row become clickable links in frozen pinned bar
+  tooltips. They launch through a fixed-mode helper without a shell, with
+  executable/ownership checks and a clean environment; `psim` is optional and
+  never installed by YASSM.
+- **DISK — Single by default, Dual on demand.** With **Value → I/O**, the bar
+  segment merges both directions by default (the busier direction's lowercase
+  `r`/`w`); turn **Single** off for separate `diskRead`/`diskWrite` segments
+  and tooltips. The extended disk table is right-aligned.
+- **NET.** The interface table gains a `VPN` row, the NET segments use a shield
+  icon while a tunnel is active, extended NET processes warm their baseline
+  between hovers, and the PID column reserves the seven-digit PID range for a
+  stable tooltip width.
+- **Coloured alerts report.** SGR colours emitted by `grc` or systemd are kept
+  while every other escape and control character is still stripped.
+- **Settings and display polish.** Settings opens on the first click with
+  sections loaded on demand; the Settings tooltip lists kernel, Omarchy,
+  Wayland, Hyprland and Quickshell versions; new bar spacing controls; cleaner
+  CPU/RAM usage splits; desktop process names can reach the graph edge; VRAM
+  UMA max fallback; desktop column width binding loop fixed.
 
-### Desktop widgets
-- **Process tables on the desktop**: CPU, RAM and DISK bubbles finally list their processes, with a desktop-specific **Processes** submenu (Per process / Per app mode, 1–30 rows, independent of the bar).
-- **SWAP in RAM** shows its zram values again on the desktop.
-
-### Display and customisation
-- **Adaptive colours per target**: choose what follows thresholds and states — Value, Icon, Text, Border or All — with a **delay** before applying.
-- **New readings**: DISK as I/O value, LOAD absolute or relative, NET as a single segment by default, `/s` unit on rates, accent-coloured figures in graphs.
-
-### System monitoring
-- **Full multi-GPU support** (up to 4 cards: VRAM, temperature, power, % busy) with a **strict runtime-PM gate**: an NVIDIA or AMD card that can autosuspend is read only inside a shared 500 ms window, then left alone for its cooldown; a sleeping card has no process rows, a card in cooldown keeps its own.
-- **New per-process collectors**: per-process TCP throughput (extended NET) and GPU engine/memory use (DRM `fdinfo` + `nvidia-smi pmon`), without root.
-- **LOAD trends**: the STATS section of LOAD becomes a real line graph titled **trends** for each kept metric (Load, CPU, RAM, Temp, GPU, Power), in theme colours, with min/max on the smoothed curve, latest per-minute average on the right and time ticks; **Stats display** chooses **Graph** or the legacy **Table** per surface.
-- **Systemd in LOAD** (active/running service and timer counts, system and `--user`), **Disks table** (R/W/busy), mount deduplication, **RAPL CPU power**, current date in UPTIME.
-- **Off-frame temperatures**: the sensors graph plots negative and above-100 °C readings instead of clamping them.
-- **Long-term recorder**: private `CSV.zst` streams (samples + top 5 CPU/RAM every 30 s), age and size retention, ready to analyse (copyable prompt).
-- **Minimal default profile**: short bar (Settings, LOAD, CPU, RAM, NET), 2 s refresh, sources and modules enabled on demand; helper scripts run only on first use.
-
-### Security and reliability
-- **Complete process identity**: start times now accompany every table (CPU, RAM, DISK, NET, GPU); an action without a valid identity is refused, PID 1 (start time 0) remains targetable, and a reused PID can no longer receive a signal in place of the displayed process.
-- **Hardened scripts**: bounded and checked state and snapshots (owner, size, special files), consistent Unicode sanitisation everywhere, safe UTF-8 truncation, respected time budgets (updates 45 s, alerts).
+*The full list is in the [changelog](CHANGELOG.md).*
 
 ## What's new in 2.4
 
