@@ -67,11 +67,11 @@ frozen tooltips, and restores colour in the alerts report.
 
 ## Settings and display polish
 
+- **Settings opens instantly.** The Settings menu now opens on the first click
+  with its panel preloaded and kept between opens; sections load on demand and
+  the dependency/app-list scans wait until they are actually needed.
 - **System versions in the Settings tooltip.** The tooltip lists the kernel,
   Omarchy, Wayland, Hyprland and Quickshell versions.
-- **Faster Settings.** The panel opens on the first click, sections load on
-  demand, the panel is kept preloaded, and the dependency/app-list scans wait
-  until needed.
 - **Layout controls.** **Space before first widget** and **Space after last
   widget** add 0–5 cells on either side of the bar group.
 - **Cleaner readings.** CPU and RAM usage splits spread across the full bubble
