@@ -2829,7 +2829,9 @@ QtObject {
                 value: Math.round(Number(globalCpuPercent(metrics.cpuPercent)) || 0) + "%",
                 peak: historyPeak(metrics.cpuHistory, metrics.fastIntervalMs, function (value) {
                     return globalCpuPercent(value);
-                }, "%")
+                }, "%"),
+                action: ctx.hasPsim === true ? "psim:cpu" : "",
+                labelAction: ctx.hasPsim === true ? "psim:cpu" : ""
             });
         }
 
@@ -2849,7 +2851,9 @@ QtObject {
             otherRows.push({
                 label: Yassm.I18n.t("title.ram"),
                 value: Math.round(Number(metrics.memoryPercent) || 0) + "%",
-                peak: historyPeak(metrics.memoryHistory, metrics.fastIntervalMs, undefined, "%")
+                peak: historyPeak(metrics.memoryHistory, metrics.fastIntervalMs, undefined, "%"),
+                action: ctx.hasPsim === true ? "psim:mem" : "",
+                labelAction: ctx.hasPsim === true ? "psim:mem" : ""
             });
         }
 

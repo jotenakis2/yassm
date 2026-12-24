@@ -223,10 +223,12 @@ parentheses line up across the rows; fewer than two finite samples or an
 unavailable GPU/swap keep the row without a suffix. Tasks and Threads carry the
 same suffix from their timestamped count history (`134 (max 150 3min ago)`),
 recorded while the process snapshots run and pruned to the configured graph
-window by BarWidget. When `psim` is found on PATH, the Tasks value and label
-word are links (`psim:open`) that run `psim --0 -p --header --footer` in the
-command terminal, and the Threads value and label word are links
-(`psim:threads`) running `psim --0 -p --header --footer -T`.
+window by BarWidget. When `psim` is found on PATH, the CPU, RAM (MEM), Tasks
+and Threads labels and values are clickable links that run in the command
+terminal: CPU `psim --0 -c --header --footer` (`psim:cpu`), RAM
+`psim --0 -m --header --footer` (`psim:mem`), Tasks
+`psim --0 -p --header --footer` (`psim:open`), and Threads
+`psim --0 -p --header --footer -T` (`psim:threads`).
 The systemd services/timers rows carry a small `user` label over each
 parenthesised user count; in a frozen
 pinned tooltip each system count is a link action `systemd:system:<unit>:<state>`

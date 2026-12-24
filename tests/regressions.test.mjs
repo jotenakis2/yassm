@@ -859,6 +859,10 @@ checkFor("The Tasks row opens psim only when psim is found", tooltip, 'action: c
 checkFor("The Tasks word opens psim too", tooltip, 'labelAction: ctx.hasPsim === true ? "psim:open" : ""');
 checkFor("The Threads row opens psim with -T only when psim is found", tooltip, 'action: ctx.hasPsim === true ? "psim:threads" : ""');
 checkFor("The Threads word opens psim with -T too", tooltip, 'labelAction: ctx.hasPsim === true ? "psim:threads" : ""');
+checkFor("The CPU row and word open psim by CPU when psim is found", tooltip, 'action: ctx.hasPsim === true ? "psim:cpu" : "",\n                labelAction: ctx.hasPsim === true ? "psim:cpu" : ""');
+checkFor("The RAM row and word open psim by memory when psim is found", tooltip, 'action: ctx.hasPsim === true ? "psim:mem" : "",\n                labelAction: ctx.hasPsim === true ? "psim:mem" : ""');
+checkFor("Clicked CPU launches psim sorted by CPU", bar, 'Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -c --header --footer"]);');
+checkFor("Clicked RAM launches psim sorted by memory", bar, 'Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -m --header --footer"]);');
 checkFor("The clickable label is wrapped like the value", tooltip, 'const label = otherRows[i].labelAction\n                    ? wrapAction(otherRows[i].label, otherRows[i].labelAction)\n                    : otherRows[i].label;');
 checkFor("Clickable values keep padding outside the link", tooltip, 'return source.slice(0, pad) + linkRun(source.slice(pad), action);');
 checkFor("Tool check finds psim", bar, "for tool in btop htop ping psim;");
@@ -1008,7 +1012,7 @@ checkFor("The LOAD bubble gains an Other metrics section", tooltip, 'centeredMar
 checkFor("The LOAD section only exists when a reading is on", tooltip, "if (otherRows.length > 0 || topCpuTable !== null || topRamTable !== null) {");
 checkTrue("LOAD stats close the bubble", tooltip.slice(tooltip.indexOf("function loadTooltip"), tooltip.indexOf("function memoryTooltip")).lastIndexOf("for (let i = 0; i < statsLines.length; i++) {") > tooltip.slice(tooltip.indexOf("function loadTooltip"), tooltip.indexOf("function memoryTooltip")).indexOf('Yassm.I18n.t("head.other_metrics")'));
 checkFor("The DISK reading carries both directions", tooltip, '"R" + Yassm.Format.formatRateField(metrics.diskReadKib)');
-checkFor("RAM reads before SWAP", tooltip, 'otherRows.push({\n                label: Yassm.I18n.t("title.ram"),\n                value: Math.round(Number(metrics.memoryPercent) || 0) + "%",\n                peak: historyPeak(metrics.memoryHistory, metrics.fastIntervalMs, undefined, "%")\n            });\n        }\n\n        if (ctx.loadOtherSwap === true) {');
+checkFor("RAM reads before SWAP", tooltip, 'otherRows.push({\n                label: Yassm.I18n.t("title.ram"),\n                value: Math.round(Number(metrics.memoryPercent) || 0) + "%",\n                peak: historyPeak(metrics.memoryHistory, metrics.fastIntervalMs, undefined, "%"),\n                action: ctx.hasPsim === true ? "psim:mem" : "",\n                labelAction: ctx.hasPsim === true ? "psim:mem" : ""\n            });\n        }\n\n        if (ctx.loadOtherSwap === true) {');
 checkFor("SWAP reads before DISK", tooltip, 'otherRows.push({\n                label: Yassm.I18n.t("title.swap"),\n                value: metrics.hasSwap\n                    ? Math.round(Number(metrics.swapPercent) || 0) + "%"\n                    : dimMark + "--" + dimEndMark,\n                peak: metrics.hasSwap ? historyPeak(metrics.swapHistory, metrics.fastIntervalMs, undefined, "%") : null\n            });\n        }\n\n        if (ctx.loadOtherDisk === true) {');
 checkFor("Other metrics percentages show the window peak and its age", tooltip, 'return Yassm.I18n.tf("graph.ago", [duration]);');
 checkFor("Other metrics show now for a current peak", tooltip, 'return Yassm.I18n.t("graph.now");');

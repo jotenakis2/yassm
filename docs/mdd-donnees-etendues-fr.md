@@ -233,11 +233,12 @@ deux échantillons finis ou un GPU/swap indisponible laissent la ligne sans
 suffixe. Tasks et Threads portent le même suffixe depuis leur historique
 horodaté des compteurs (`134 (max 150 3min ago)`), enregistré tant que les
 instantanés de processus tournent et élagué à la fenêtre de graphe configurée
-par BarWidget. Si `psim` est trouvé dans le PATH, la valeur et le mot Tasks
-sont des liens cliquables (`psim:open`) qui lancent
-`psim --0 -p --header --footer` dans le terminal de commande, et la valeur et
-le mot Threads sont des liens (`psim:threads`) qui lancent
-`psim --0 -p --header --footer -T`.
+par BarWidget. Si `psim` est trouvé dans le PATH, les libellés et valeurs CPU,
+RAM (MEM), Tasks et Threads sont des liens cliquables qui lancent dans le
+terminal de commande : CPU `psim --0 -c --header --footer` (`psim:cpu`), RAM
+`psim --0 -m --header --footer` (`psim:mem`), Tasks
+`psim --0 -p --header --footer` (`psim:open`) et Threads
+`psim --0 -p --header --footer -T` (`psim:threads`).
 Les lignes systemd services/timers portent un petit libellé `user` au-dessus de
 chaque compteur utilisateur entre
 parenthèses ; dans une infobulle figée et épinglée, chaque compteur système est

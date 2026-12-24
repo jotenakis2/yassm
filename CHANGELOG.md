@@ -103,12 +103,12 @@ the current HEAD; pick a tag to stay on a version.
   while **Value** is disk usage, and the DISK plot dropdown hides while split
   in I/O mode.
 
-- **Tasks and Threads open psim when it is installed.** In other metrics of the
-  LOAD bubble, the Tasks and Threads values are clickable links only when
-  `psim` is found on PATH; clicking Tasks (its value or its label word) opens
-  `psim --0 -p --header --footer` in the command terminal, clicking Threads
-  (its value or its label word) adds `-T`
-  (`psim --0 -p --header --footer -T`).
+- **CPU, RAM, Tasks and Threads open psim when it is installed.** In other
+  metrics of the LOAD bubble, the CPU, RAM (MEM), Tasks and Threads labels and
+  values are clickable links only when `psim` is found on PATH: CPU opens
+  `psim --0 -c --header --footer`, RAM `psim --0 -m --header --footer`, Tasks
+  `psim --0 -p --header --footer`, and Threads adds `-T`
+  (`psim --0 -p --header --footer -T`), all in the command terminal.
 
 - **The systemd counts in Other metrics are labelled and clickable.** A small
   `user` sits over each parenthesised user count, and in a frozen pinned

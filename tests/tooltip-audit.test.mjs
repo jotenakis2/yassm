@@ -678,7 +678,7 @@ console.log("other metrics carry the window peak and its age");
         true);
     check("Tasks and Threads are not clickable without psim",
         peaks.lines.every(function (line) {
-            return line.text.indexOf("psim:open") < 0 && line.text.indexOf("psim:threads") < 0;
+            return line.text.indexOf("psim:") < 0;
         }),
         true);
 
@@ -702,6 +702,25 @@ console.log("other metrics carry the window peak and its age");
             return text.indexOf("psim:threads") >= 0 && text.indexOf("715") >= 0
                 && text.indexOf("psim:open") < 0
                 && (text.match(/psim:threads/g) || []).length === 2;
+        }),
+        true);
+    check("CPU carries the psim cpu action on label and value when psim is found",
+        linkedRaw.some(function (text) {
+            return text.indexOf("psim:cpu") >= 0 && text.indexOf("10%") >= 0
+                && (text.match(/psim:cpu/g) || []).length === 2;
+        }),
+        true);
+    check("RAM carries the psim mem action on label and value when psim is found",
+        linkedRaw.some(function (text) {
+            return text.indexOf("psim:mem") >= 0 && text.indexOf("42%") >= 0
+                && (text.match(/psim:mem/g) || []).length === 2;
+        }),
+        true);
+    check("GPU and Swap have no psim action",
+        linkedRaw.filter(function (text) {
+            return text.indexOf("GPU") >= 0 || text.indexOf("Swap") >= 0;
+        }).every(function (text) {
+            return text.indexOf("psim:") < 0;
         }),
         true);
     check("the Tasks link keeps the aligned value", linkedText.indexOf("134 (max 150 3min ago)") >= 0, true);

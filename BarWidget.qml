@@ -1442,6 +1442,16 @@ BarWidget {
             return;
         }
 
+        if (value === "psim:cpu") {
+            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -c --header --footer"]);
+            return;
+        }
+
+        if (value === "psim:mem") {
+            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -m --header --footer"]);
+            return;
+        }
+
         if (value.indexOf("systemd:") === 0) {
             root.openSystemdUnits(value);
             return;
