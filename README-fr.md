@@ -68,6 +68,8 @@ YASSM 2.0.
 
 ![Les widgets de bureau de YASSM sur un thème clair](docs/screenshots/desktop-light.png)
 
+![Le panneau de réglages de YASSM, section par section](docs/media/yassm-settings-demo.gif)
+
 *Le panneau de réglages, section par section : Données, Widgets de barre,
 Infobulles de barre, Widgets de bureau et Thème — [visite des Réglages, MP4 de 10 s](docs/media/yassm-settings-demo.mp4).*
 
