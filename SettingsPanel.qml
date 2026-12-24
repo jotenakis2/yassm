@@ -5223,6 +5223,7 @@ PanelWindow {
                                     Layout.preferredHeight: root.toggleRowHeight
                                     spacing: Style.space(6)
                                     visible: barWidgetItem.modelData.module === "disk"
+                                        && (!root.hostWidget || root.hostWidget.diskDisplay === "io")
 
                                     HoverHandler {
                                         id: diskSingleHover

@@ -99,8 +99,9 @@ the current HEAD; pick a tag to stay on a version.
   segment (`diskRead`/`diskWrite`), conditional slots and click mapping, and
   hovering one opens a `DISK R` / `DISK W` tooltip with only that direction's
   live rate, graph, extended disk column and process column (the mirror plot
-  is ignored while split). The setting is exported and the DISK plot dropdown
-  hides while split in I/O mode.
+  is ignored while split). The setting is exported, the Single row is hidden
+  while **Value** is disk usage, and the DISK plot dropdown hides while split
+  in I/O mode.
 
 - **Tasks opens psim when it is installed.** In other metrics of the LOAD
   bubble, the Tasks value is a clickable link only when `psim` is found on

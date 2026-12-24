@@ -1452,7 +1452,7 @@ checkFor("DISK write segments obey their conditional slot", bar, 'root.barCondit
 checkFor("DISK read/write segments share the disk click target", bar, 'if (key === "diskRead" || key === "diskWrite") {\n            return "disk";');
 checkFor("DISK segments share the disk module key", bar, 'if (key === "disk" || key === "diskRead" || key === "diskWrite") {\n            return "disk";');
 checkFor("The single DISK setting is exported", bar, "entry.diskSingle = root.diskSingle;");
-checkFor("The DISK Single toggle lives in the DISK options submenu", panel, 'visible: barWidgetItem.modelData.module === "disk"');
+checkFor("The DISK Single toggle lives in the DISK options submenu", panel, 'visible: barWidgetItem.modelData.module === "disk"\n                                        && (!root.hostWidget || root.hostWidget.diskDisplay === "io")');
 checkFor("The DISK Single toggle updates its setting", panel, 'root.hostWidget.updateSetting("diskSingle", !checked);');
 checkFor("DISK tooltip receives the hovered segment", tooltip, "return diskTooltip(withProcesses, ctx, key);");
 checkFor("Split DISK tooltips drop the other direction history", tooltip, 'const graphOther = direction === "" ? (Yassm.SystemMetrics.diskWriteHistory || []) : undefined;');
