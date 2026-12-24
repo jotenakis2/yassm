@@ -1226,6 +1226,7 @@ checkFor("Desktop widget options fold per module", panel, "function toggleDeskto
 checkFor("Bar tooltip options fold per module", panel, "function toggleTooltipOptions(module) {");
 checkFor("Clicking a desktop widget name unfolds its options", panel, 'onClicked: root.toggleDesktopOptions(desktopRow.modelData.module)');
 checkTrue("Desktop widget chevrons sit before their labels like bar tooltips", panel.indexOf("id: desktopOptionsToggle") < panel.indexOf('text: String.fromCodePoint(desktopRow.modelData.icon)'));
+checkFor("Desktop widget rows without options keep the chevron slot", desktopSection, 'opacity: root.moduleHasOptions(desktopRow.modelData.module) ? 1 : 0');
 checkTrue("Bar widget chevrons sit before their labels like desktop and tooltips", panel.indexOf("id: packagesChevronArea") < panel.indexOf('text: String.fromCodePoint(barWidgetRow.modelData.icon)'));
 checkFor("Clicking a bar tooltip module name unfolds its options", panel, 'onClicked: root.toggleTooltipOptions(tooltipModuleRow.modelData.module)');
 checkFor("Unfolding a bar tooltip module folds the others", panel, '// Accordion: unfolding one module folds the others.\n        if (root.tooltipOptionsOpen[key] !== true) {\n            next[key] = true;\n            root.loadClickApps();\n        }');

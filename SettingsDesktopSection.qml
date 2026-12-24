@@ -502,7 +502,9 @@ import "lib" as Yassm
                                     Layout.preferredWidth: Style.space(10)
                                     Layout.alignment: Qt.AlignVCenter
                                     horizontalAlignment: Text.AlignHCenter
-                                    visible: root.panel.moduleHasOptions(desktopRow.modelData.module)
+                                    // Keep the chevron slot even for rows without
+                                    // options (Alerts) so their icons line up.
+                                    opacity: root.panel.moduleHasOptions(desktopRow.modelData.module) ? 1 : 0
                                     text: String.fromCodePoint(root.panel.desktopOptionsShown(desktopRow.modelData.module) ? 0xF0140 : 0xF0142)
                                     color: desktopOptionsToggle.containsMouse ? Commons.Color.popups.text : Qt.darker(Commons.Color.popups.text, 1.4)
                                     font.family: Style.font.family
@@ -512,8 +514,9 @@ import "lib" as Yassm
                                         id: desktopOptionsToggle
                                         anchors.fill: parent
                                         anchors.margins: -Style.space(4)
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
+                                        enabled: root.panel.moduleHasOptions(desktopRow.modelData.module)
+                                        hoverEnabled: enabled
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onClicked: root.panel.toggleDesktopOptions(desktopRow.modelData.module)
                                     }
                                 }
