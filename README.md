@@ -48,26 +48,6 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 
 *The full list is in the [changelog](CHANGELOG.md).*
 
-## What's new in 2.4
-
-- **Frozen tooltip actions.** Pin a tooltip and pause it to freeze its display;
-  click a PID to send TERM or KILL through a confirmation dialog, or click a
-  mountpoint in DISK to open the file manager there.
-- **CPU accounting.** Choose Per machine or Per core independently for Global
-  CPU and Process CPU in Settings → Data.
-- **LOAD evolution.** A sticky 100 → 120 → 150 % graph frame, a per-minute
-  sliding-average Stats table, and the bar sensor display limit.
-- **A settings widget on the bar.** The Settings glyph is installed by default,
-  opens the panel on click, shows the YASSM version on hover and can drop its
-  box independently.
-- **DISK per-process table.** `proc (user)` now uses the same
-  PID / Process / I/O / User grid as CPU and RAM, one row per PID.
-- **Graph polish.** Ruler labels hug the first and last ticks, scales sit on
-  the bubble edge, and the new Graph legend theme role separates scales and
-  peaks from the axis ticks.
-
-*The full list is in the [changelog](CHANGELOG.md).*
-
 ## Screenshots
 
 ![YASSM in the Omarchy bar](docs/screenshots/bar.png)

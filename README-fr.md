@@ -54,28 +54,6 @@ YASSM 2.0.
 
 *La liste complète est dans le [journal des versions](CHANGELOG.md).*
 
-## Nouveautés de la 2.4
-
-- **Actions dans les infobulles figées.** Épinglez une infobulle puis mettez-la
-  en pause pour figer son affichage ; cliquez un PID pour envoyer TERM ou KILL
-  via une boîte de confirmation, ou un point de montage dans DISK pour ouvrir
-  le gestionnaire de fichiers.
-- **Décompte CPU.** Choisissez Par machine ou Par cœur séparément pour le CPU
-  global et le CPU des processus dans Réglages → Données.
-- **Évolutions de CHARGE.** Échelle collante 100 → 120 → 150 %, tableau Stats
-  de moyennes glissantes par minute, et limite de capteurs affichés dans la
-  barre.
-- **Un widget Réglages dans la barre.** Le glyphe Réglages est installé par
-  défaut, ouvre le panneau au clic, affiche la version de YASSM au survol et
-  peut masquer son cadre indépendamment.
-- **Tableau par processus dans DISK.** `processus (user)` reprend la grille
-  PID / Processus / E/S / Utilisateur de CPU et RAM, une ligne par PID.
-- **Finitions des graphes.** Les libellés de la règle restent à un espace des
-  premier et dernier ticks, les échelles sont collées au bord de la bulle, et
-  le nouveau rôle Graph legend sépare échelles et pics des ticks de l'axe.
-
-*La liste complète est dans le [journal des versions](CHANGELOG.md).*
-
 ## Captures
 
 ![YASSM dans la barre Omarchy](docs/screenshots/bar.png)
