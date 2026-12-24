@@ -105,7 +105,7 @@ the current HEAD; pick a tag to stay on a version.
 
 - **Tasks and Threads open psim when it is installed.** In other metrics of the
   LOAD bubble, the Tasks and Threads values are clickable links only when
-  `psim` is found on PATH; clicking Tasks opens
+  `psim` is found on PATH; clicking Tasks (its value or its label word) opens
   `psim --0 -p --header --footer` in the command terminal, clicking Threads
   (its value or its label word) adds `-T`
   (`psim --0 -p --header --footer -T`).

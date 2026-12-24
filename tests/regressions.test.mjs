@@ -856,6 +856,7 @@ checkFor("The desktop task histories follow its tasks switch", bar, "taskHistory
 checkFor("The bubble reads the counters", tooltip, 'ctx.loadOtherTasks === true');
 checkFor("The Tasks row reads the count history peak", tooltip, 'peak: tasks > 0 ? countHistoryPeak(ctx.taskHistory, now) : null');
 checkFor("The Tasks row opens psim only when psim is found", tooltip, 'action: ctx.hasPsim === true ? "psim:open" : ""');
+checkFor("The Tasks word opens psim too", tooltip, 'labelAction: ctx.hasPsim === true ? "psim:open" : ""');
 checkFor("The Threads row opens psim with -T only when psim is found", tooltip, 'action: ctx.hasPsim === true ? "psim:threads" : ""');
 checkFor("The Threads word opens psim with -T too", tooltip, 'labelAction: ctx.hasPsim === true ? "psim:threads" : ""');
 checkFor("The clickable label is wrapped like the value", tooltip, 'const label = otherRows[i].labelAction\n                    ? wrapAction(otherRows[i].label, otherRows[i].labelAction)\n                    : otherRows[i].label;');

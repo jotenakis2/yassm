@@ -2895,7 +2895,8 @@ QtObject {
                 label: Yassm.I18n.t("row.tasks"),
                 value: tasks > 0 ? String(tasks) : dimMark + "--" + dimEndMark,
                 peak: tasks > 0 ? countHistoryPeak(ctx.taskHistory, now) : null,
-                action: ctx.hasPsim === true ? "psim:open" : ""
+                action: ctx.hasPsim === true ? "psim:open" : "",
+                labelAction: ctx.hasPsim === true ? "psim:open" : ""
             });
             otherRows.push({
                 label: Yassm.I18n.t("row.threads"),
