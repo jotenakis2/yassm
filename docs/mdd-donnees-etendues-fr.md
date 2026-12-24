@@ -238,7 +238,9 @@ RAM (MEM), Tasks et Threads sont des liens cliquables qui lancent dans le
 terminal de commande : CPU `psim --0 -c --header --footer` (`psim:cpu`), RAM
 `psim --0 -m --header --footer` (`psim:mem`), Tasks
 `psim --0 -p --header --footer` (`psim:open`) et Threads
-`psim --0 -p --header --footer -T` (`psim:threads`).
+`psim --0 -p --header --footer -T` (`psim:threads`). Dans le tableau étendu de
+l'infobulle CPU, le libellé et la valeur `kernel` sont des liens
+(`psim:kernel`) qui lancent `psim --0 -c -K --footer --header`.
 Les lignes systemd services/timers portent un petit libellé `user` au-dessus de
 chaque compteur utilisateur entre
 parenthèses ; dans une infobulle figée et épinglée, chaque compteur système est

@@ -228,7 +228,9 @@ and Threads labels and values are clickable links that run in the command
 terminal: CPU `psim --0 -c --header --footer` (`psim:cpu`), RAM
 `psim --0 -m --header --footer` (`psim:mem`), Tasks
 `psim --0 -p --header --footer` (`psim:open`), and Threads
-`psim --0 -p --header --footer -T` (`psim:threads`).
+`psim --0 -p --header --footer -T` (`psim:threads`). In the CPU tooltip's
+extended table, the `kernel` label and value are links (`psim:kernel`) that run
+`psim --0 -c -K --footer --header`.
 The systemd services/timers rows carry a small `user` label over each
 parenthesised user count; in a frozen
 pinned tooltip each system count is a link action `systemd:system:<unit>:<state>`

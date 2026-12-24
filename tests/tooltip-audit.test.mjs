@@ -1008,6 +1008,33 @@ console.log("desktop process names use the room up to the graph edge");
     check("the desktop name column grows towards the graph edge", desktopName.length > barName.length, true);
     check("the desktop name column stays within the graph block", desktopName, longName);
     check("a desktop without graphs keeps the 9-cell name", noGraphName, "a-very-l…");
+
+    ctx.showExtended = true;
+    harness.metrics.kernelPercent = 1.2;
+    ctx.hasPsim = false;
+    const kernelRawOff = content("cpu", true).lines.map(function (line) {
+        return line.text;
+    });
+    check("the CPU kernel row is plain without psim",
+        kernelRawOff.some(function (text) {
+            return text.indexOf("kernel") >= 0 && text.indexOf("1.2%") >= 0;
+        }) && kernelRawOff.every(function (text) {
+            return text.indexOf("psim:kernel") < 0;
+        }),
+        true);
+    ctx.hasPsim = true;
+    const kernelRawOn = content("cpu", true).lines.map(function (line) {
+        return line.text;
+    });
+    const kernelLine = kernelRawOn.filter(function (text) {
+        return text.indexOf("psim:kernel") >= 0;
+    })[0] || "";
+    const kernelText = stripMarkers(kernelLine.replace(/\uE006[^\uE007]*\uE007/g, ""));
+    check("the CPU kernel row links label and value to psim",
+        (kernelLine.match(/psim:kernel/g) || []).length === 2
+        && kernelText.indexOf("kernel") >= 0 && kernelText.indexOf("1.2%") >= 0,
+        true);
+    ctx.hasPsim = false;
 }
 
 console.log("NET tooltip follows Single and split directions");

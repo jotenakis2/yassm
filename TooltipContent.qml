@@ -3540,7 +3540,14 @@ QtObject {
             appendTableHeader(lines, table, nameWidth, valueWidth, Yassm.I18n.t("title.cpu"), cpuTableFloor);
 
             if (showKernel) {
-                lines.push(boldMark + pidField(0, table.pidWidth) + "  " + Yassm.I18n.t("row.kernel").padEnd(nameWidth) + "  " + kernelValue.padStart(valueWidth));
+                const kernelLabel = Yassm.I18n.t("row.kernel");
+                const kernelPad = " ".repeat(Math.max(0, nameWidth - kernelLabel.length));
+                const kernelValuePad = " ".repeat(Math.max(0, valueWidth - kernelValue.length));
+                const kernelLink = ctx.hasPsim === true;
+                const kernelText = kernelLink ? linkRun(kernelLabel, "psim:kernel") : kernelLabel;
+                const kernelValueText = kernelLink ? linkRun(kernelValue, "psim:kernel") : kernelValue;
+
+                lines.push(boldMark + pidField(0, table.pidWidth) + "  " + kernelText + kernelPad + "  " + kernelValuePad + kernelValueText);
             }
 
             if (cpuRows.length > 0) {

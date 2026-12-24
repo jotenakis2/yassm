@@ -974,7 +974,11 @@ checkFor("The process table has a header", tooltip, "appendTableHeader(lines, ta
 checkFor("The PID column is reserved in the table width", tooltip, "pidWidth + 2 + nameColumn + 2 + effectiveValue");
 checkFor("The multi PID column widens for its label", tooltip, "pidWidth = Math.max(pidWidth, multiPidLabel(multiCount).length);");
 checkFor("The owner column is eight cells", tooltip, "const ownerColumn = 8;");
-checkFor("The kernel row keeps its style at the line start", tooltip, 'lines.push(boldMark + pidField(0, table.pidWidth) + "  " + Yassm.I18n.t("row.kernel")');
+checkFor("The kernel row keeps its style at the line start", tooltip, 'lines.push(boldMark + pidField(0, table.pidWidth) + "  " + kernelText');
+checkFor("The CPU kernel row opens psim kernel-only when psim is found", tooltip, 'const kernelText = kernelLink ? linkRun(kernelLabel, "psim:kernel") : kernelLabel;');
+checkFor("The CPU kernel value opens psim kernel-only too", tooltip, 'const kernelValueText = kernelLink ? linkRun(kernelValue, "psim:kernel") : kernelValue;');
+checkFor("The CPU kernel link only appears with psim", tooltip, 'const kernelLink = ctx.hasPsim === true;');
+checkFor("Clicked CPU kernel launches psim kernel-only", bar, 'Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -c -K --footer --header"]);');
 checkFor("A small table rounds the block width", tooltip, "width = Math.ceil(width);");
 checkFor("The bar top CPU switch is wired", panel, 'updateSetting("loadTopCpu", !checked)');
 checkFor("The desktop top RAM switch is wired", panel, 'updateSetting("desktopLoadTopRam", !checked)');

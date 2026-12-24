@@ -108,7 +108,9 @@ the current HEAD; pick a tag to stay on a version.
   values are clickable links only when `psim` is found on PATH: CPU opens
   `psim --0 -c --header --footer`, RAM `psim --0 -m --header --footer`, Tasks
   `psim --0 -p --header --footer`, and Threads adds `-T`
-  (`psim --0 -p --header --footer -T`), all in the command terminal.
+  (`psim --0 -p --header --footer -T`), all in the command terminal. The CPU
+  tooltip's extended `kernel` row (label and value) opens
+  `psim --0 -c -K --footer --header` (`psim:kernel`).
 
 - **The systemd counts in Other metrics are labelled and clickable.** A small
   `user` sits over each parenthesised user count, and in a frozen pinned

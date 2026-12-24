@@ -1452,6 +1452,11 @@ BarWidget {
             return;
         }
 
+        if (value === "psim:kernel") {
+            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -c -K --footer --header"]);
+            return;
+        }
+
         if (value.indexOf("systemd:") === 0) {
             root.openSystemdUnits(value);
             return;
