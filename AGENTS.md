@@ -63,3 +63,12 @@ C'est un flag de validation temporaire : ne pas le passer par défaut ni le
 supprimer avant d'avoir confirmé sur plusieurs jours l'absence de régression
 d'input, de focus et de coût au repos. En cas de souci, repasser la clé à
 `false` dans `shell.json` suffit.
+
+**À retirer juste avant la publication :**
+
+- [ ] propriété `settingsPreMappedSurface` et `entry.settingsPreMappedSurface`
+  dans `BarWidget.qml` ;
+- [ ] passage de `preMapped` vers `SettingsPanel.qml` et la logique de surface
+  masquée associée ;
+- [ ] tests `bar-audit` / `regressions` correspondants ;
+- [ ] mentions dans `AGENTS.md` et `CHANGELOG.md`.
