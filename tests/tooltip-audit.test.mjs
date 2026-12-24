@@ -699,7 +699,8 @@ console.log("other metrics carry the window peak and its age");
     check("Threads carries the psim threads action when psim is found",
         linkedRaw.some(function (text) {
             return text.indexOf("psim:threads") >= 0 && text.indexOf("715") >= 0
-                && text.indexOf("psim:open") < 0;
+                && text.indexOf("psim:open") < 0
+                && (text.match(/psim:threads/g) || []).length === 2;
         }),
         true);
     check("the Tasks link keeps the aligned value", linkedText.indexOf("134 (max 150 3min ago)") >= 0, true);

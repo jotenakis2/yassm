@@ -107,7 +107,8 @@ the current HEAD; pick a tag to stay on a version.
   LOAD bubble, the Tasks and Threads values are clickable links only when
   `psim` is found on PATH; clicking Tasks opens
   `psim --0 -p --header --footer` in the command terminal, clicking Threads
-  adds `-T` (`psim --0 -p --header --footer -T`).
+  (its value or its label word) adds `-T`
+  (`psim --0 -p --header --footer -T`).
 
 - **The systemd counts in Other metrics are labelled and clickable.** A small
   `user` sits over each parenthesised user count, and in a frozen pinned

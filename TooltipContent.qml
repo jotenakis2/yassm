@@ -2901,7 +2901,8 @@ QtObject {
                 label: Yassm.I18n.t("row.threads"),
                 value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark,
                 peak: threads > 0 ? countHistoryPeak(ctx.threadHistory, now) : null,
-                action: ctx.hasPsim === true ? "psim:threads" : ""
+                action: ctx.hasPsim === true ? "psim:threads" : "",
+                labelAction: ctx.hasPsim === true ? "psim:threads" : ""
             });
         }
 
@@ -3110,7 +3111,11 @@ QtObject {
             }
 
             for (let i = 0; i < otherRows.length; i++) {
-                lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
+                const label = otherRows[i].labelAction
+                    ? wrapAction(otherRows[i].label, otherRows[i].labelAction)
+                    : otherRows[i].label;
+
+                lines.push(spreadCells(label, otherRows[i].value, otherFloor));
             }
 
             if (topCpuTable !== null) {
