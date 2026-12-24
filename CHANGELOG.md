@@ -3,7 +3,7 @@
 The releases after 2.1.0, newest first. `omarchy plugin add` always installs
 the current HEAD; pick a tag to stay on a version.
 
-## 2.5.99
+## 2.6.0
 
 - **Extended NET interface shows the VPN tunnel and its kind.** A small
   helper finds the active tunnel by its ARPHRD_NONE link type
@@ -41,11 +41,6 @@ the current HEAD; pick a tag to stay on a version.
   or subsection is opened; the desktop section and theme role tables load
   through `Loader`s, and the export/import picker no longer browses the
   filesystem while closed.
-
-- **Temporary pre-mapped Settings surface flag.** `settingsPreMappedSurface`
-  (off by default, no UI) keeps the Settings layer surface mapped, laid out
-  and painted while logically closed, with the card at opacity 0, an empty
-  input mask and no keyboard focus. Opening only flips the logical state.
 
 - **Settings opens on the first click.** The Settings gear no longer waits
   out the 400 ms double-click timer: a single click opens the panel at once

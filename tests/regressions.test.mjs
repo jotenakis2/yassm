@@ -364,7 +364,7 @@ const recentExports = [
     "packagesPendingOnly", "packagesDisplay", "desktopPackagesDisplay", "diskDisplay", "showColorsDelay",
     "desktopGap", "desktopInset", "showTooltips",
     "desktopWidgetsVisible", "loadDisplay", "loadOtherSystemd", "desktopLoadOtherSystemd",
-    "settingsDoubleClickDesktopWidgets", "settingsPreMappedSurface",
+    "settingsDoubleClickDesktopWidgets",
     "spaceBeforeFirst", "spaceAfterLast"
 ];
 

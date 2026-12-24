@@ -1325,24 +1325,15 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
         "panel.panelOpen = true;\n\n        // Context checks can wait for the first frame: the panel is already\n        // on screen, and neither script is needed to paint it.\n        Qt.callLater(function () {\n            Yassm.SystemMetrics.ensureDeps();\n        });");
     checkFor("Opening Settings marks the panel open logically", openBody, "panel.panelOpen = true;");
     checkFor("Closing Settings clears the logical open state", closeBody, "panel.panelOpen = false;");
-    checkFor("The Settings surface stays pre-mapped only behind its flag", bar,
-        'readonly property bool settingsPreMappedSurface: setting("settingsPreMappedSurface", false) === true');
-    checkFor("The preloaded panel receives the temporary pre-map flag", bar,
-        "if (panel.preMapped !== root.settingsPreMappedSurface) {\n            panel.preMapped = root.settingsPreMappedSurface;\n        }");
-    checkFor("A pre-mapped closed surface has zero opacity", panel,
-        "opacity: root.preMapped && !root.panelOpen ? 0 : 1");
-    checkFor("The closed pre-mapped surface hides the settings card", panel,
-        "// The window itself has no opacity: hide the card (and everything");
-    checkFor("A pre-mapped closed surface has an empty input mask", panel,
-        "item: root.preMapped && !root.panelOpen ? null : backdrop");
-    checkFor("A pre-mapped closed surface takes no keyboard focus", panel,
-        "WlrLayershell.keyboardFocus: root.preMapped && !root.panelOpen\n        ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand");
     checkFor("The backdrop only closes an open panel", panel,
         "if (root.panelOpen && root.hostWidget) {\n                root.hostWidget.close();\n            }");
     checkFor("The Settings panel tracks its logical open state", panel,
         "property bool panelOpen: false");
-    checkFor("The pre-map flag defaults off", bar, 'setting("settingsPreMappedSurface", false) === true');
-    checkFor("The pre-map flag is exported", bar, "entry.settingsPreMappedSurface = root.settingsPreMappedSurface;");
+    checkFor("The Settings surface is mapped only while open", panel, "visible: root.panelOpen");
+    checkFor("The Settings surface takes keyboard focus on demand", panel,
+        "WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand");
+    checkNotFor("The temporary pre-map flag is gone from the launcher", bar, "preMapped");
+    checkNotFor("The temporary pre-map flag is gone from the panel", panel, "preMapped");
     checkFor("Bar widget rows are created only when the bar section opens", panel,
         'model: root.openSection === "bar" ? root.barWidgetRows : []');
     checkFor("Tooltip option rows are created only when the tooltip section opens", panel,

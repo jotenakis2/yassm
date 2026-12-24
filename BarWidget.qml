@@ -5136,7 +5136,6 @@ BarWidget {
         entry.pinButton = root.pinButton;
         entry.settingsButton = root.settingsButton;
         entry.settingsDoubleClickDesktopWidgets = root.settingsDoubleClickDesktopWidgets;
-        entry.settingsPreMappedSurface = root.settingsPreMappedSurface;
         entry.wanLookup = root.wanLookup;
         // The module used to be called Battery: read once, then stop writing it.
         delete entry.showBattery;
@@ -6069,10 +6068,6 @@ BarWidget {
         metrics.setSystemdStatsUser(root, false);
     }
 
-    // Temporary flag: keep the Settings layer surface mapped and painted
-    // while hidden so the first open only switches opacity, mask and focus.
-    // Off by default until the always-mapped surface has been validated.
-    readonly property bool settingsPreMappedSurface: setting("settingsPreMappedSurface", false) === true
     readonly property bool opened: settingsLoader.item !== null && settingsLoader.item.panelOpen === true
     property string pendingSettingsNotice: ""
 
@@ -6110,10 +6105,6 @@ BarWidget {
         // qmllint disable missing-property
         if (panel.hostWidget !== root) {
             panel.hostWidget = root;
-        }
-
-        if (panel.preMapped !== root.settingsPreMappedSurface) {
-            panel.preMapped = root.settingsPreMappedSurface;
         }
 
         const barWindow = root.QsWindow.window;

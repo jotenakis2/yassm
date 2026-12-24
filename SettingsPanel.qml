@@ -18,12 +18,8 @@ PanelWindow {
     id: root
 
     property var hostWidget: null
-    // Logical open state: the bar owns it and flips it on open/close. The
-    // layer surface may stay mapped while closed when preMapped is true.
+    // Logical open state: the bar owns it and flips it on open/close.
     property bool panelOpen: false
-    // Temporary pre-map flag: keep the hidden surface mapped, laid out and
-    // painted, with no opacity, no input mask and no keyboard focus.
-    property bool preMapped: false
     // Per-widget numeric thresholds only appear while at least one colour is
     // enabled globally; the switches themselves stay reachable.
     readonly property bool anyThresholdColorEnabled: !root.hostWidget
@@ -2963,17 +2959,10 @@ PanelWindow {
         root.hostWidget.updateSetting("desktopOrder", order);
     }
 
-    visible: root.preMapped || root.panelOpen
+    visible: root.panelOpen
     color: "transparent"
 
-    WlrLayershell.keyboardFocus: root.preMapped && !root.panelOpen
-        ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
-
-    // The pre-mapped hidden surface accepts no pointer input at all; the
-    // backdrop region only exists while the panel is logically open.
-    mask: Region {
-        item: root.preMapped && !root.panelOpen ? null : backdrop
-    }
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
     anchors {
         top: true
@@ -2999,9 +2988,6 @@ PanelWindow {
 
         width: root.panelWidth
         height: root.panelHeight
-        // The window itself has no opacity: hide the card (and everything
-        // inside it) while the pre-mapped surface is logically closed.
-        opacity: root.preMapped && !root.panelOpen ? 0 : 1
         radius: Style.cornerRadius
         color: Commons.Color.popups.background
         borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.popups.border, Style.normalBorderWidth)

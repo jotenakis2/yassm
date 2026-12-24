@@ -907,7 +907,7 @@ console.log("settings tooltip lists the system versions");
     const harness = createHarness();
     const { content } = harness.api;
 
-    harness.ctx.pluginVersion = "2.5.99";
+    harness.ctx.pluginVersion = "2.6.0";
     harness.ctx.recordingEnabled = false;
 
     const block = content("settings", false);
@@ -916,7 +916,7 @@ console.log("settings tooltip lists the system versions");
     })).join("\n");
 
     check("the settings title stays YASSM", block.title, "YASSM");
-    check("the settings tooltip keeps the plugin version", text.indexOf("Version 2.5.99") >= 0, true);
+    check("the settings tooltip keeps the plugin version", text.indexOf("Version 2.6.0") >= 0, true);
     check("the settings tooltip shows the System heading", text.indexOf("System") >= 0 && text.indexOf("System :") < 0, true);
     check("the settings tooltip lists kernel", text.indexOf("kernel       7.3.0-test") >= 0 || /kernel\s+7\.3\.0-test/.test(text), true);
     check("the settings tooltip lists omarchy", text.indexOf("4.6.0-test") >= 0, true);
