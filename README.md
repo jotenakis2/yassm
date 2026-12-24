@@ -81,7 +81,7 @@ each with a detailed tooltip. With desktop widgets since YASSM 2.0.
 ![YASSM desktop widgets on a light theme](docs/screenshots/desktop-light.png)
 
 *The settings panel, one section at a time: Data, Bar widgets, Bar tooltips,
-Desktop widgets and Theme.*
+Desktop widgets and Theme — [Settings tour, 10 s MP4](docs/media/yassm-settings-demo.mp4).*
 
 <table>
   <tr>
