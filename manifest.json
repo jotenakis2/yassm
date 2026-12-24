@@ -6,6 +6,9 @@
   "author": "Jotenakis",
   "license": "MIT",
   "homepage": "https://github.com/jotenakis2/yassm",
+  "repository": "https://github.com/jotenakis2/yassm",
+  "category": "system",
+  "tags": ["monitoring", "hardware", "bar"],
   "description": "System monitor for the Omarchy bar: CPU, RAM, swap, GPU, network, disk, sensors, power, uptime, packages and alerts, each with live graphs, per-process tables and detailed tooltips, plus optional click-through desktop widgets.",
   "kinds": ["bar-widget"],
   "entryPoints": {
