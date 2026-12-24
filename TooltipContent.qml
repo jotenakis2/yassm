@@ -134,7 +134,9 @@ QtObject {
 
         if (module === "alerts" || module === "packages") {
             Yassm.SystemMetrics.ensureDeps();
-        } else if (module === "uptime") {
+        }
+
+        if (module === "uptime" || module === "packages") {
             Yassm.SystemMetrics.ensureInstallDate();
         }
 

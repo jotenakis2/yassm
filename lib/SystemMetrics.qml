@@ -4388,8 +4388,12 @@ Singleton {
         }
     }
 
-    function ensureInstallDate() {
-        if (metrics.installDateLoaded || installDateProcess.running) {
+    function ensureInstallDate(force) {
+        if (installDateProcess.running) {
+            return;
+        }
+
+        if (metrics.installDateLoaded && force !== true) {
             return;
         }
 
@@ -4560,7 +4564,7 @@ Singleton {
             metrics.refreshUpdates(0);
         }
 
-        metrics.ensureInstallDate();
+        metrics.ensureInstallDate(true);
     }
 
     function setPackagesUser(widget, enabled) {
