@@ -466,11 +466,15 @@ stacks by default.
   Bar tooltips / Desktop widgets → **Other metrics in LOAD** adds independent
   readings to an **Other metrics** section at the end of the widget: CPU and
   GPU utilisation, the RAM used percentage, the swap used percentage (a dash
-  without swap), DISK read/write and NET download/upload throughput in
+  without swap), each followed in parentheses by the peak of the kept history
+  window and when it happened (`max 45% 3min ago`, `now` at the current
+  sample), DISK read/write and NET download/upload throughput in
   fixed-width fields, so the rows never move as
   the rates change, the global task and thread counts (from the process
   snapshot, which that switch wakes on the slow interval while the bubble is
-  open; kernel threads are left out like htop's default view), then the **top
+  open; kernel threads are left out like htop's default view), the Tasks and
+  Threads counts also carry the peak of that snapshot history window and its
+  age (`134 (max 150 3min ago)`), then the **top
   five processes** by CPU and by RAM, each list using the same PID / Process /
   CPU (or RAM) / User table as the CPU and RAM tooltips — one row per PID, a
   narrow, left-aligned PID column and a header — each list behind its own switch (all off by
@@ -678,7 +682,10 @@ groups, one open at a time, with collapsible sub-sections where useful:
   are allowed everywhere), with no effect when no desktop widget is
   configured; **Other metrics in LOAD** gains **Systemd units** (active and
   running service/timer counts for system and `systemctl --user`; a count that
-  could not be read shows `--` rather than `0`);
+  could not be read shows `--` rather than `0`; a faint rule and small `user`
+  labels sit over the parenthesised user counts, and in a frozen pinned
+  tooltip clicking a system count or a user count lists the units for that
+  scope, type and active/running state);
 - **Bar tooltips**: **Show tooltips** is the master switch for bar hover and
   pinned tooltips; off disables those tooltip-only samplers while desktop
   widgets keep their own bubbles and required samples if enabled. The bar

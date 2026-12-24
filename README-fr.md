@@ -511,12 +511,17 @@ pour les piles de bureau par défaut.
   CHARGE** ajoute des mesures instantanées indépendantes à une section
   **Autres mesures** au bas du widget :
   utilisation CPU et GPU, pourcentage de RAM utilisée, pourcentage de swap
-  utilisé (un tiret sans swap), débit lecture/écriture disque dans des champs
-  à largeur fixe, pour que la ligne ne bouge pas quand
+  utilisé (un tiret sans swap), chacun suivi entre parenthèses du pic de la
+  fenêtre d'historique gardée et de son ancienneté (`max 45% il y a 3min`,
+  `à l'instant` quand le dernier échantillon est le pic lui-même), débit
+  lecture/écriture disque dans des champs à largeur fixe, pour que la ligne
+  ne bouge pas quand
   les débits changent, et les nombres globaux de tâches et de threads (lus
   dans l'instantané des processus, que cet interrupteur réveille à
   l'intervalle lent pendant que la bulle est ouverte ; les threads noyau sont
-  exclus, comme dans la vue par défaut de htop), puis les cinq processus les
+  exclus, comme dans la vue par défaut de htop), et les compteurs Tasks et
+  Threads portent aussi le pic de cette fenêtre d'historique des instantanés
+  et son ancienneté (`134 (max 150 3min ago)`), puis les cinq processus les
   plus gourmands en CPU et en RAM, chacun avec le même tableau PID / Processus
   / CPU (ou RAM) / Utilisateur que les infobulles CPU et RAM — une ligne par
   PID, colonne PID étroite et alignée à gauche et en-tête — chaque liste derrière son interrupteur
@@ -755,7 +760,11 @@ quand c'est utile :
   restant sur l'espace courant s'ils sont autorisés partout ; sans effet s'il
   n'y a aucun widget de bureau) ; **Autres mesures dans CHARGE** ajoute
   **Unités systemd** (services et minuteurs actifs/en cours pour le système et
-  `systemctl --user` ; un compteur illisible affiche `--` plutôt que `0`) ;
+  `systemctl --user` ; un compteur illisible affiche `--` plutôt que `0` ; un
+  filet discret et de petits libellés `user` surmontent les compteurs
+  utilisateur entre parenthèses, et dans une infobulle figée et épinglée un
+  clic sur un compteur système ou utilisateur liste les unités de cette portée,
+  de ce type et de cet état actif/en cours) ;
   une infobulle épinglée garde son widget conditionnel visible même quand le
   critère ne correspond plus, jusqu'au dépinage
   (Alertes n'apparaît déjà que lorsqu'une alerte est active) ;

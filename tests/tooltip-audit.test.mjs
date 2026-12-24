@@ -172,6 +172,9 @@ function createHarness() {
         hasSwap: false,
         hasPowerRail: false,
         loadHistory: [],
+        cpuHistory: [],
+        memoryHistory: [],
+        swapHistory: [],
         systemdStats: {},
         swapDevices: [],
         swapTotalKb: 0,
@@ -212,6 +215,8 @@ function createHarness() {
         "head.io": "io",
         "head.interface": "interface",
         "graph.max": "max",
+        "graph.ago": "%1 ago",
+        "graph.now": "now",
         "common.cum": "cum",
         "net.lan": "LAN",
         "net.wan": "WAN",
@@ -242,6 +247,7 @@ function createHarness() {
         "systemd.timers": "timers",
         "systemd.active": "active",
         "systemd.running": "running",
+        "systemd.user_short": "user",
         "module.load": "Load",
         "head.other_metrics": "Other metrics",
         "head.disk": "Disk",
@@ -253,6 +259,15 @@ function createHarness() {
         I18n: {
             t: function (key) {
                 return translations[key] === undefined ? key : translations[key];
+            },
+            tf: function (key, values) {
+                let text = Yassm.I18n.t(key);
+
+                for (let i = 0; i < values.length; i++) {
+                    text = text.replace(new RegExp("%" + (i + 1), "g"), String(values[i]));
+                }
+
+                return text;
             },
             plural: function (key, count) {
                 return String(count);
@@ -547,9 +562,12 @@ console.log("systemd unknown counts");
     };
 
     const unknown = content("load", false);
-    const unknownText = unknown.lines.map(function (line) {
-        return stripMarkers(line.text);
-    }).join("\n");
+    const cleanLines = function (lines) {
+        return lines.map(function (line) {
+            return stripMarkers(line.text.replace(/\uE006[^\uE007]*\uE007/g, ""));
+        });
+    };
+    const unknownText = cleanLines(unknown.lines).join("\n");
 
     check("unknown systemd count renders as --", unknownText.indexOf("active -- (--)") >= 0, true);
     check("unknown systemd count never leaks -1", unknownText.indexOf("-1") >= 0, false);
@@ -563,12 +581,138 @@ console.log("systemd unknown counts");
     };
 
     const zero = content("load", false);
-    const zeroText = zero.lines.map(function (line) {
-        return stripMarkers(line.text);
-    }).join("\n");
+    const zeroText = cleanLines(zero.lines).join("\n");
+    const rawTexts = zero.lines.map(function (line) {
+        return line.text;
+    });
+    const rawService = rawTexts.filter(function (text) {
+        return text.indexOf("services") >= 0 && text.indexOf("active") >= 0;
+    })[0] || "";
+    const rawTimer = rawTexts.filter(function (text) {
+        return text.indexOf("timers") >= 0 && text.indexOf("active") >= 0;
+    })[0] || "";
+    const rawUserHeader = rawTexts.filter(function (text) {
+        return text.indexOf("\u0006user\u0007") >= 0;
+    })[0] || "";
 
     check("all real zero counts render as 0", zeroText.indexOf("active 0 (0)") >= 0, true);
     check("all real running zeros render as 0", zeroText.indexOf("running 0 (0)") >= 0, true);
+    check("the systemd values carry system and user actions for both states",
+        rawService.indexOf("systemd:system:service:active") >= 0
+        && rawService.indexOf("systemd:user:service:active") >= 0
+        && rawService.indexOf("systemd:system:service:running") >= 0
+        && rawService.indexOf("systemd:user:service:running") >= 0
+        && rawTimer.indexOf("systemd:system:timer:active") >= 0
+        && rawTimer.indexOf("systemd:user:timer:running") >= 0,
+        true);
+    check("a small user label sits over each user count", (rawUserHeader.match(/\u0006user\u0007/g) || []).length === 2, true);
+    check("a rule precedes the systemd count rows",
+        rawTexts.some(function (text) {
+            return text.indexOf("\u0008╌") >= 0 || text.indexOf("\u0008─") >= 0 || text.indexOf("\u0008.") >= 0;
+        }),
+        true);
+}
+
+console.log("other metrics carry the window peak and its age");
+{
+    const harness = createHarness();
+    const { content } = harness.api;
+    const ctx = harness.ctx;
+    const metrics = harness.metrics;
+
+    ctx.loadOtherCpu = true;
+    ctx.loadOtherGpu = true;
+    ctx.loadOtherRam = true;
+    ctx.loadOtherSwap = true;
+    ctx.loadOtherTasks = true;
+    ctx.taskCount = 134;
+    ctx.threadCount = 715;
+    metrics.fastIntervalMs = 60000;
+    metrics.gpuSampleInterval = 60000;
+    metrics.cpuPercent = 10;
+    metrics.cpuHistory = [10, 45, 20, 15, 10];
+    metrics.gpu = 0;
+    metrics.gpuHistory = [5, 80, 10, 0, 2, 1];
+    metrics.memoryPercent = 42;
+    metrics.memoryHistory = [30, 50, 42];
+    metrics.hasSwap = true;
+    metrics.swapPercent = 0;
+    metrics.swapHistory = [3, 70, 5, 0];
+    const historyNow = Date.now();
+
+    ctx.taskHistory = [
+        { value: 999, at: historyNow - 600000 },
+        { value: 120, at: historyNow - 240000 },
+        { value: 150, at: historyNow - 180000 },
+        { value: 134, at: historyNow - 60000 }
+    ];
+    ctx.threadHistory = [
+        { value: 700, at: historyNow - 240000 },
+        { value: 800, at: historyNow - 120000 },
+        { value: 715, at: historyNow - 60000 }
+    ];
+
+    const peaks = content("load", false);
+    const peaksText = peaks.lines.map(function (line) {
+        return stripMarkers(line.text);
+    }).join("\n");
+
+    check("a stale task peak outside the window is ignored", peaksText.indexOf("max 999") < 0, true);
+
+    const peakLines = peaks.lines.map(function (line) {
+        return stripMarkers(line.text);
+    }).filter(function (line) {
+        return line.indexOf("(max") >= 0;
+    });
+
+    check("CPU shows its peak and age", peaksText.indexOf("10% (max 45% 3min ago)") >= 0, true);
+    check("GPU shows its peak and age", peaksText.indexOf("0% (max 80% 4min ago)") >= 0, true);
+    check("RAM shows its peak and age", peaksText.indexOf("42% (max 50% 1min ago)") >= 0, true);
+    check("Swap shows its peak and age", peaksText.indexOf("0% (max 70% 2min ago)") >= 0, true);
+    check("Tasks shows its peak and age", peaksText.indexOf("134 (max 150 3min ago)") >= 0, true);
+    check("Threads shows its peak and age", peaksText.indexOf("715 (max 800 2min ago)") >= 0, true);
+    check("the peak parentheses share one column",
+        peakLines.length === 6
+        && peakLines.every(function (line) {
+            return line.indexOf("(") === peakLines[0].indexOf("(")
+                && line.indexOf(")") === peakLines[0].indexOf(")");
+        }),
+        true);
+    check("Tasks is not clickable without psim",
+        peaks.lines.every(function (line) {
+            return line.text.indexOf("psim:open") < 0;
+        }),
+        true);
+
+    ctx.hasPsim = true;
+    const linked = content("load", false);
+    const linkedRaw = linked.lines.map(function (line) {
+        return line.text;
+    });
+    const linkedText = linkedRaw.map(function (text) {
+        return stripMarkers(text.replace(/\uE006[^\uE007]*\uE007/g, ""));
+    }).join("\n");
+
+    check("Tasks carries the psim action when psim is found",
+        linkedRaw.some(function (text) {
+            return text.indexOf("psim:open") >= 0 && text.indexOf("134") >= 0;
+        }),
+        true);
+    check("Threads never carries the psim action",
+        linkedRaw.every(function (text) {
+            return text.indexOf("715") < 0 || text.indexOf("psim:open") < 0;
+        }),
+        true);
+    check("the Tasks link keeps the aligned value", linkedText.indexOf("134 (max 150 3min ago)") >= 0, true);
+    ctx.hasPsim = false;
+
+    metrics.cpuHistory = [10, 45, 100];
+    const current = content("load", false);
+    const currentText = current.lines.map(function (line) {
+        return stripMarkers(line.text);
+    }).join("\n");
+
+    check("a peak reached at the newest sample reads now", currentText.indexOf("10% (max 100%") >= 0 && currentText.indexOf("now)") >= 0, true);
 }
 
 console.log("single GPU usage row follows the graph");

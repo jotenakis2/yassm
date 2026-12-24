@@ -76,6 +76,11 @@ BarWidget {
     // switch is on.
     property int taskCount: 0
     property int threadCount: 0
+    // Timestamped rings of the counts for the LOAD bubble's peak suffix.
+    // They are only sampled while a process snapshot runs and drop entries
+    // older than the configured graph window.
+    property var taskHistory: []
+    property var threadHistory: []
 
     property string hoveredSegment: ""
     // Segment waiting behind the short pinned-hover delay.
@@ -475,6 +480,8 @@ BarWidget {
         loadStatsDisplay: root.loadStatsDisplay,
         taskCount: root.taskCount,
         threadCount: root.threadCount,
+        taskHistory: root.taskHistory,
+        threadHistory: root.threadHistory,
         loadTopCpu: root.loadTopCpu,
         loadTopRam: root.loadTopRam,
         topCpuPids: root.processMode === "app" ? root.processCpuApps : root.processCpuPids,
@@ -499,6 +506,7 @@ BarWidget {
         temperatureWarm: root.temperatureWarm,
         temperatureCritical: root.temperatureCritical,
         hasPing: root.hasPing,
+        hasPsim: root.hasPsim,
         processCpu: root.processCpu,
         processCpuSelf: root.processCpuSelf,
         processCpuRoot: root.processCpuRoot,
@@ -660,6 +668,7 @@ BarWidget {
         temperatureCritical: root.temperatureCritical,
         sensorLimit: root.desktopSensorCount,
         hasPing: root.hasPing,
+        hasPsim: root.hasPsim,
         mountsWidth: 0,
         setMountsWidth: function () {},
         powerWidth: 0,
@@ -697,6 +706,8 @@ BarWidget {
         return {
             taskCount: root.desktopLoadOtherTasks ? root.taskCount : 0,
             threadCount: root.desktopLoadOtherTasks ? root.threadCount : 0,
+            taskHistory: root.desktopLoadOtherTasks ? root.taskHistory : [],
+            threadHistory: root.desktopLoadOtherTasks ? root.threadHistory : [],
             topCpuPids: root.desktopLoadTopCpu ? (root.desktopProcessMode === "app" ? root.processCpuApps : root.processCpuPids) : [],
             topRamPids: root.desktopLoadTopRam ? (root.desktopProcessMode === "app" ? root.processMemoryApps : root.processMemoryPids) : [],
             processCpu: root.processCpu,
@@ -798,6 +809,7 @@ BarWidget {
     property bool hasBtop: false
     property bool hasHtop: false
     property bool hasPing: false
+    property bool hasPsim: false
 
     property bool showCpu: setting("showCpu", true)
     property bool showMemory: setting("showMemory", true)
@@ -1396,8 +1408,35 @@ BarWidget {
         root.tooltipPaused = true;
     }
 
+    function openSystemdUnits(action) {
+        const match = /^systemd:(system|user):(service|timer):(active|running)$/.exec(String(action || ""));
+
+        if (!match) {
+            return;
+        }
+
+        const command = ["systemctl"];
+
+        if (match[1] === "user") {
+            command.push("--user");
+        }
+
+        command.push("list-units", "--type=" + match[2], "--state=" + match[3], "--all", "--plain", "--no-pager");
+        Quickshell.execDetached(["bash", root.commandOpenScriptPath, command.join(" ")]);
+    }
+
     function openWanLink(link) {
         const value = String(link === undefined || link === null ? "" : link).trim();
+
+        if (value === "psim:open") {
+            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -p --header --footer"]);
+            return;
+        }
+
+        if (value.indexOf("systemd:") === 0) {
+            root.openSystemdUnits(value);
+            return;
+        }
 
         if (value.indexOf("wan:") !== 0) {
             return;
@@ -4485,6 +4524,39 @@ BarWidget {
         root.taskCount = tasks;
         root.threadCount = threads;
 
+        // Keep the counts in timestamped rings over the configured graph
+        // window so the LOAD bubble can show their peak and when it happened.
+        // Only when a Tasks display is enabled: otherwise no consumer exists.
+        if (root.loadOtherTasks || root.desktopLoadOtherTasks) {
+            const historySeconds = Number(Yassm.SystemMetrics && Yassm.SystemMetrics.historySeconds);
+            const windowMs = Math.max(1, Number.isFinite(historySeconds) ? historySeconds : 300) * 1000;
+            const keepRecent = function (entries) {
+                const source = Array.isArray(entries) ? entries : [];
+                const kept = [];
+
+                for (let i = 0; i < source.length; i++) {
+                    const entry = source[i];
+                    const entryAt = Number(entry && entry.at);
+
+                    if (Number.isFinite(entryAt) && now - entryAt >= 0 && now - entryAt <= windowMs) {
+                        kept.push(entry);
+                    }
+                }
+
+                while (kept.length > 1000) {
+                    kept.shift();
+                }
+
+                return kept;
+            };
+            const taskEntries = keepRecent(root.taskHistory);
+            taskEntries.push({ value: tasks, at: now });
+            root.taskHistory = taskEntries;
+            const threadEntries = keepRecent(root.threadHistory);
+            threadEntries.push({ value: threads, at: now });
+            root.threadHistory = threadEntries;
+        }
+
         const previous = root.cpuSnapshot;
         const previousTime = root.cpuSnapshotTime;
 
@@ -6110,7 +6182,7 @@ BarWidget {
     Process {
         id: toolCheck
 
-        command: ["bash", "-c", "for tool in btop htop ping; do if command -v \"$tool\" >/dev/null 2>&1; then printf '%s\\n' \"$tool\"; fi; done"]
+        command: ["bash", "-c", "for tool in btop htop ping psim; do if command -v \"$tool\" >/dev/null 2>&1; then printf '%s\\n' \"$tool\"; fi; done"]
 
         stdout: StdioCollector {
             id: toolCheckOutput
@@ -6120,6 +6192,7 @@ BarWidget {
                 root.hasBtop = found.indexOf("btop") >= 0;
                 root.hasHtop = found.indexOf("htop") >= 0;
                 root.hasPing = found.indexOf("ping") >= 0;
+                root.hasPsim = found.indexOf("psim") >= 0;
             }
         }
 
@@ -6128,6 +6201,7 @@ BarWidget {
                 root.hasBtop = false;
                 root.hasHtop = false;
                 root.hasPing = false;
+                root.hasPsim = false;
             }
         }
     }

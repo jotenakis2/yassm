@@ -212,7 +212,23 @@ are empty of CPU `full` rows by construction, not by a display filter.
 (`loadOtherCpu`, `loadOtherGpu`, `loadOtherRam`, `loadOtherSwap`,
 `loadOtherDisk`, `loadOtherNet`, `loadOtherTasks`, `loadOtherSystemd`,
 `loadTopCpu`, `loadTopRam`, and their `desktopLoad*` counterparts). They are not
-part of Extended data and are disabled by default. `loadOtherSystemd` runs
+part of Extended data and are disabled by default. The four percentages (CPU,
+GPU, RAM, Swap) carry the peak of the kept history window and its age in
+parentheses (`(max 45% 3min ago)`), computed from the ring index against the
+series interval, with the value, peak and age columns padded so the
+parentheses line up across the rows; fewer than two finite samples or an
+unavailable GPU/swap keep the row without a suffix. Tasks and Threads carry the
+same suffix from their timestamped count history (`134 (max 150 3min ago)`),
+recorded while the process snapshots run and pruned to the configured graph
+window by BarWidget. When `psim` is found on PATH, the Tasks value is a
+clickable link (`psim:open`) that runs `psim --0 -p --header --footer` in the
+command terminal.
+The systemd services/timers rows sit under a faint rule
+with a small `user` label over each parenthesised user count; in a frozen
+pinned tooltip each system count is a link action `systemd:system:<unit>:<state>`
+and each user count `systemd:user:<unit>:<state>`, opening
+`systemctl [--user] list-units --type=<unit> --state=<state> --all --plain
+--no-pager` in the command terminal (`openSystemdUnits`). `loadOtherSystemd` runs
 `scripts/systemd-stats.sh` at the slow interval while a LOAD tooltip or
 exposed desktop bubble shows the counts; a scope that could not be read (a
 failed query, a missing `systemctl`, or a scope killed by the 5 s timeout

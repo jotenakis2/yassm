@@ -219,7 +219,26 @@ section `Autres mesures` / `Other metrics` viennent de réglages indépendants
 (`loadOtherCpu`, `loadOtherGpu`, `loadOtherRam`, `loadOtherSwap`,
 `loadOtherDisk`, `loadOtherNet`, `loadOtherTasks`, `loadOtherSystemd`,
 `loadTopCpu`, `loadTopRam`, et leurs équivalents `desktopLoad*`). Elles ne font
-pas partie de Données étendues et sont désactivées par défaut.
+pas partie de Données étendues et sont désactivées par défaut. Les quatre
+pourcentages (CPU, GPU, RAM, Swap) portent entre parenthèses le pic de la
+fenêtre d'historique gardée et son âge (`(max 45% 3min ago)` en anglais,
+`(max 45% il y a 3min)` en français), calculé depuis l'indice dans l'anneau et
+l'intervalle de la série, avec les colonnes valeur, pic et âge complétées
+d'espaces pour que les parenthèses s'alignent sur les lignes ; moins de
+deux échantillons finis ou un GPU/swap indisponible laissent la ligne sans
+suffixe. Tasks et Threads portent le même suffixe depuis leur historique
+horodaté des compteurs (`134 (max 150 3min ago)`), enregistré tant que les
+instantanés de processus tournent et élagué à la fenêtre de graphe configurée
+par BarWidget. Si `psim` est trouvé dans le PATH, la valeur Tasks est un lien
+cliquable (`psim:open`) qui lance `psim --0 -p --header --footer` dans le
+terminal de commande.
+Les lignes systemd services/timers sont sous un filet discret
+avec un petit libellé `user` au-dessus de chaque compteur utilisateur entre
+parenthèses ; dans une infobulle figée et épinglée, chaque compteur système est
+un lien `systemd:system:<unit>:<state>` et chaque compteur utilisateur
+`systemd:user:<unit>:<state>`, qui ouvre dans le terminal de commande
+`systemctl [--user] list-units --type=<unit> --state=<state> --all --plain
+--no-pager` (`openSystemdUnits`).
 `loadOtherSystemd` lance `scripts/systemd-stats.sh` à l'intervalle lent tant
 qu'une infobulle LOAD ou une bulle de bureau exposée affiche les compteurs ;
 un scope illisible (requête en échec, `systemctl` absent, ou scope tué par le

@@ -336,6 +336,7 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
     };
     const good = base();
 
+    good.loadOtherTasks = true;
     context.root = good;
     context.apply("--proc-snapshot-v4--\n"
         + "10\t1000\t1\t2\t40\t20\t2048\tworker name\n"
@@ -345,12 +346,22 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
         && good.cpuSnapshot[10].rssKb === 2048 && good.cpuSnapshot[10].starttime === "20"
         && good.cpuSnapshot[10].comm === "worker name");
     check("the v4 CPU snapshot counts userland tasks", good.taskCount === 1 && good.threadCount === 2);
+    check("the v4 CPU snapshot records the task and thread histories",
+        good.taskHistory.length === 1 && good.taskHistory[0].value === 1
+        && good.threadHistory.length === 1 && good.threadHistory[0].value === 2);
 
     const truncated = base();
 
     context.root = truncated;
     context.apply("--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t20\t2048");
     check("a truncated v4 CPU snapshot is refused", truncated.cpuSnapshot === null && truncated.taskCount === 0);
+
+    const countsOff = base();
+
+    context.root = countsOff;
+    context.apply("--proc-snapshot-v4--\n10\t1000\t1\t2\t40\t20\t2048\tworker");
+    check("the count histories stay untouched when Tasks is off",
+        countsOff.taskHistory === undefined && countsOff.threadHistory === undefined);
 
     const oldMarker = base();
 

@@ -333,6 +333,23 @@ QtObject {
     function linkRun(text, action) {
         return linkMark + pidActionMark + action + pidActionEndMark + text + linkEndMark;
     }
+    // A plain value run that becomes clickable when an action is present,
+    // keeping any leading padding outside the link so the columns stay put.
+    function wrapAction(text, action) {
+        const source = String(text || "");
+
+        if (!action) {
+            return source;
+        }
+
+        let pad = 0;
+
+        while (pad < source.length && source.charAt(pad) === " ") {
+            pad += 1;
+        }
+
+        return source.slice(0, pad) + linkRun(source.slice(pad), action);
+    }
     function packageRun(text) {
         return packageMark + text + packageEndMark;
     }
@@ -377,6 +394,118 @@ QtObject {
         }
 
         return Graph.historyTrend(values, minuteSamples, stableBelow);
+    }
+
+    // Peak of a history ring and how long ago it was sampled, for the
+    // parenthesised suffix on the Other metrics percentages. The rings carry
+    // no timestamps: there is one sample per interval, so the distance from
+    // the newest sample gives the age. Nulls from a restored series are
+    // skipped, and fewer than two readings have no maximum worth showing.
+    function historyPeak(history, intervalMs, transform, unit) {
+        const values = Array.isArray(history) ? history : [];
+        let peak = -Infinity;
+        let peakIndex = -1;
+        let count = 0;
+
+        for (let i = 0; i < values.length; i++) {
+            const raw = values[i];
+
+            if (raw === null || raw === undefined || raw === "") {
+                continue;
+            }
+
+            const value = Number(raw);
+
+            if (!Number.isFinite(value)) {
+                continue;
+            }
+
+            count += 1;
+
+            const shown = transform ? Number(transform(value)) : value;
+
+            if (!Number.isFinite(shown)) {
+                continue;
+            }
+
+            // Last occurrence: a reading that is still at its maximum is
+            // "now", not the first time it reached that level.
+            if (shown >= peak) {
+                peak = shown;
+                peakIndex = i;
+            }
+        }
+
+        if (count < 2 || peakIndex < 0) {
+            return null;
+        }
+
+        return {
+            text: Math.round(peak) + String(unit || ""),
+            elapsed: (values.length - 1 - peakIndex) * Math.max(0, Number(intervalMs) || 0) / 1000
+        };
+    }
+
+    // Peak of the timestamped task/thread counter history, kept only while
+    // the process snapshots run. Entries older than the configured graph
+    // window are ignored, and fewer than two in-window readings show no max.
+    function countHistoryPeak(history, now) {
+        const entries = Array.isArray(history) ? history : [];
+        const windowMs = Math.max(1, Number(Yassm.SystemMetrics.historySeconds) || 300) * 1000;
+        let peak = -Infinity;
+        let peakAt = 0;
+        let count = 0;
+
+        for (let i = 0; i < entries.length; i++) {
+            const entry = entries[i];
+
+            if (!entry) {
+                continue;
+            }
+
+            const value = Number(entry.value);
+            const at = Number(entry.at);
+            const age = now - at;
+
+            if (!Number.isFinite(value) || value < 0 || !Number.isFinite(at)
+                || !Number.isFinite(age) || age < 0 || age > windowMs) {
+                continue;
+            }
+
+            count += 1;
+
+            if (value >= peak) {
+                peak = value;
+                peakAt = at;
+            }
+        }
+
+        if (count < 2 || peakAt <= 0) {
+            return null;
+        }
+
+        return {
+            text: String(Math.round(peak)),
+            elapsed: Math.max(0, (now - peakAt) / 1000)
+        };
+    }
+
+    // The age part of the peak suffix, as one phrase so the rows can
+    // right-align it inside the parentheses.
+    function historyAgeText(elapsed) {
+        const totalMinutes = Math.round(Math.max(0, Number(elapsed) || 0) / 60);
+
+        if (totalMinutes < 1) {
+            return Yassm.I18n.t("graph.now");
+        }
+
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        const duration = hours > 0
+            ? hours + "h" + String(minutes).padStart(2, "0") + "min"
+            : minutes + "min";
+
+        return Yassm.I18n.tf("graph.ago", [duration]);
     }
 
     function graphScaleText(value, unit) {
@@ -2642,21 +2771,30 @@ QtObject {
         if (ctx.loadOtherCpu === true) {
             otherRows.push({
                 label: Yassm.I18n.t("title.cpu"),
-                value: Math.round(Number(globalCpuPercent(metrics.cpuPercent)) || 0) + "%"
+                value: Math.round(Number(globalCpuPercent(metrics.cpuPercent)) || 0) + "%",
+                peak: historyPeak(metrics.cpuHistory, metrics.fastIntervalMs, function (value) {
+                    return globalCpuPercent(value);
+                }, "%")
             });
         }
 
         if (ctx.loadOtherGpu === true) {
+            const gpuAvailable = metrics.gpu !== null && metrics.gpu !== undefined;
+
             otherRows.push({
                 label: Yassm.I18n.t("title.gpu"),
-                value: metrics.gpu === null ? dimMark + "--" + dimEndMark : Math.round(Number(metrics.gpu) || 0) + "%"
+                value: gpuAvailable
+                    ? Math.round(Number(metrics.gpu) || 0) + "%"
+                    : dimMark + "--" + dimEndMark,
+                peak: gpuAvailable ? historyPeak(metrics.gpuHistory, metrics.gpuSampleInterval, undefined, "%") : null
             });
         }
 
         if (ctx.loadOtherRam === true) {
             otherRows.push({
                 label: Yassm.I18n.t("title.ram"),
-                value: Math.round(Number(metrics.memoryPercent) || 0) + "%"
+                value: Math.round(Number(metrics.memoryPercent) || 0) + "%",
+                peak: historyPeak(metrics.memoryHistory, metrics.fastIntervalMs, undefined, "%")
             });
         }
 
@@ -2664,7 +2802,10 @@ QtObject {
             // No swap space reads as unavailable, not as 0 %.
             otherRows.push({
                 label: Yassm.I18n.t("title.swap"),
-                value: metrics.hasSwap ? Math.round(Number(metrics.swapPercent) || 0) + "%" : dimMark + "--" + dimEndMark
+                value: metrics.hasSwap
+                    ? Math.round(Number(metrics.swapPercent) || 0) + "%"
+                    : dimMark + "--" + dimEndMark,
+                peak: metrics.hasSwap ? historyPeak(metrics.swapHistory, metrics.fastIntervalMs, undefined, "%") : null
             });
         }
 
@@ -2693,14 +2834,18 @@ QtObject {
             // first snapshot lands (a machine always has at least one).
             const tasks = Number(ctx.taskCount) || 0;
             const threads = Number(ctx.threadCount) || 0;
+            const now = Date.now();
 
             otherRows.push({
                 label: Yassm.I18n.t("row.tasks"),
-                value: tasks > 0 ? String(tasks) : dimMark + "--" + dimEndMark
+                value: tasks > 0 ? String(tasks) : dimMark + "--" + dimEndMark,
+                peak: tasks > 0 ? countHistoryPeak(ctx.taskHistory, now) : null,
+                action: ctx.hasPsim === true ? "psim:open" : ""
             });
             otherRows.push({
                 label: Yassm.I18n.t("row.threads"),
-                value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark
+                value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark,
+                peak: threads > 0 ? countHistoryPeak(ctx.threadHistory, now) : null
             });
         }
 
@@ -2753,16 +2898,93 @@ QtObject {
             const padCount = function (value, width) {
                 return systemdCountText(value).padStart(width, " ");
             };
+            const actionFor = function (scope, unit, state) {
+                return "systemd:" + scope + ":" + unit + ":" + state;
+            };
+            const systemCell = function (value, width, action) {
+                const text = padCount(value, width);
+
+                if (value < 0) {
+                    return text;
+                }
+
+                let pad = 0;
+
+                while (pad < text.length && text.charAt(pad) === " ") {
+                    pad += 1;
+                }
+
+                return text.slice(0, pad) + linkRun(text.slice(pad), action);
+            };
+            const userCell = function (value, width, action) {
+                const text = "(" + padCount(value, width) + ")";
+
+                return value >= 0 ? linkRun(text, action) : text;
+            };
+            const activeLabel = Yassm.I18n.t("systemd.active");
+            const runningLabel = Yassm.I18n.t("systemd.running");
+            const plainRow = function (row) {
+                return activeLabel + " " + padCount(row.system.active, activeWidth)
+                    + " (" + padCount(row.user.active, userActiveWidth) + ")"
+                    + " " + runningLabel + " " + padCount(row.system.running, runningWidth)
+                    + " (" + padCount(row.user.running, userRunningWidth) + ")";
+            };
+
+            // Small "user" headers over each parenthesised user count, padded
+            // to the row width so the labels land over the parentheses.
+            const template = plainRow(rows[0]);
+            const firstParen = template.indexOf("(");
+            const secondParen = template.indexOf("(", firstParen + 1);
+            const userLabel = Yassm.I18n.t("systemd.user_short");
+            const smallWidth = userLabel.length * (Number(model.smallRatio) || 0.78);
+            const buildHeader = function (between) {
+                let text = "";
+
+                if (firstParen >= 0) {
+                    text += " ".repeat(firstParen) + smallMark + userLabel + smallEndMark;
+
+                    if (secondParen > firstParen) {
+                        text += " ".repeat(between) + smallMark + userLabel + smallEndMark;
+                    }
+                }
+
+                return text;
+            };
+            let between = secondParen > firstParen
+                ? Math.max(1, Math.round(secondParen - firstParen - smallWidth))
+                : 0;
+            let header = buildHeader(between);
+            let headerWidth = visibleCells(header);
+
+            // A narrow user column rounds the small run up one cell: give up
+            // a gap cell rather than letting the header outgrow the row.
+            if (headerWidth > template.length && between > 1) {
+                between = Math.max(1, between - (headerWidth - template.length));
+                header = buildHeader(between);
+                headerWidth = visibleCells(header);
+            }
+
+            if (headerWidth < template.length) {
+                header += " ".repeat(template.length - headerWidth);
+            }
+
+            otherRows.push({
+                label: "",
+                value: header,
+                separatorBefore: true
+            });
 
             for (let i = 0; i < rows.length; i++) {
                 const row = rows[i];
 
                 otherRows.push({
                     label: Yassm.I18n.t("head.systemd") + " " + Yassm.I18n.t(row.unit === "service" ? "systemd.services" : "systemd.timers"),
-                    value: headerMark + Yassm.I18n.t("systemd.active") + headerEndMark + " " + padCount(row.system.active, activeWidth)
-                        + " (" + padCount(row.user.active, userActiveWidth) + ")"
-                        + " " + headerMark + Yassm.I18n.t("systemd.running") + headerEndMark + " " + padCount(row.system.running, runningWidth)
-                        + " (" + padCount(row.user.running, userRunningWidth) + ")"
+                    value: headerMark + activeLabel + headerEndMark + " "
+                        + systemCell(row.system.active, activeWidth, actionFor("system", row.unit, "active"))
+                        + " " + userCell(row.user.active, userActiveWidth, actionFor("user", row.unit, "active"))
+                        + " " + headerMark + runningLabel + headerEndMark + " "
+                        + systemCell(row.system.running, runningWidth, actionFor("system", row.unit, "running"))
+                        + " " + userCell(row.user.running, userRunningWidth, actionFor("user", row.unit, "running"))
                 });
             }
         }
@@ -2774,6 +2996,45 @@ QtObject {
         const topRamRows = ctx.loadTopRam === true ? (ctx.topRamPids || []).slice(0, 5) : [];
         const topCpuTable = topCpuRows.length > 0 ? processTable(topCpuRows, false, 7, undefined, undefined, "cpu") : null;
         const topRamTable = topRamRows.length > 0 ? processTable(topRamRows, true, 10, undefined, undefined, "memory") : null;
+
+        // The percentage and task/thread rows line up their parentheses: the
+        // current value, the peak text and the age share one width across the
+        // shown rows, inside a suffix every row closes at the same column.
+        let peakValueWidth = 0;
+        let peakTextWidth = 0;
+        let peakAgeWidth = 0;
+
+        for (let i = 0; i < otherRows.length; i++) {
+            const row = otherRows[i];
+
+            if (!row.peak) {
+                continue;
+            }
+
+            row.peakAge = historyAgeText(row.peak.elapsed);
+            peakValueWidth = Math.max(peakValueWidth, visibleCells(row.value));
+            peakTextWidth = Math.max(peakTextWidth, visibleCells(String(row.peak.text)));
+            peakAgeWidth = Math.max(peakAgeWidth, visibleCells(row.peakAge));
+        }
+
+        for (let i = 0; i < otherRows.length; i++) {
+            const row = otherRows[i];
+
+            if (!row.peak) {
+                if (row.action) {
+                    row.value = wrapAction(row.value, row.action);
+                }
+
+                continue;
+            }
+
+            const inner = Yassm.I18n.t("graph.max") + " "
+                + String(row.peak.text).padStart(peakTextWidth, " ") + " "
+                + String(row.peakAge).padStart(peakAgeWidth, " ");
+            const base = String(row.value).padStart(peakValueWidth, " ");
+
+            row.value = (row.action ? wrapAction(base, row.action) : base) + " (" + inner + ")";
+        }
 
         if (otherRows.length > 0 || topCpuTable !== null || topRamTable !== null) {
             lines.push("");
@@ -2794,6 +3055,10 @@ QtObject {
             }
 
             for (let i = 0; i < otherRows.length; i++) {
+                if (otherRows[i].separatorBefore === true && ctx.sectionRuleStyle !== "none") {
+                    lines.push(faintMark + sectionRuleChar().repeat(otherFloor) + faintEndMark);
+                }
+
                 lines.push(spreadCells(otherRows[i].label, otherRows[i].value, otherFloor));
             }
 
