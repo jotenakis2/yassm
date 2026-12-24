@@ -84,11 +84,16 @@ readonly c_thresh=$'\033[1;33m'  # thresholds: disk, memory, battery
 
 # Neutralise C0 controls (including ESC/ANSI from process names or journal
 # fields), C1, bidi/format controls, line separators and the private-use
-# tooltip markers while keeping tabs and newlines; the report colours are
-# added by this script after this filter.
+# tooltip markers while keeping tabs and newlines. SGR colour sequences
+# (ESC[...m) are the one escape kept: grc and systemd emit them for the
+# journal, and SGR cannot move the cursor or hijack the terminal. Every other
+# CSI sequence is dropped and any other ESC becomes a space.
 sanitize_stream() {
 	LC_ALL=C sed -E '
-		s/[\x00-\x08\x0B-\x1F\x7F]/ /g
+		s/[\x01\x02]/ /g
+		s/\x1B\[([0-9;:]*)m/\x01\1\x02/g
+		s/\x1B\[[\x30-\x3F]*[\x20-\x2F]*[\x40-\x7E]//g
+		s/[\x00\x03-\x08\x0B-\x1F\x7F]/ /g
 		s/\xC2[\x80-\x9F]/ /g
 		s/\xC2\xAD/ /g
 		s/\xD8[\x80-\x85]/ /g
@@ -113,6 +118,7 @@ sanitize_stream() {
 		s/\xF0\x9B\xB2[\xA0-\xA3]/ /g
 		s/\xF0\x9D\x85[\xB3-\xBA]/ /g
 		s/\xF3\xA0[\x80\x81][\x80-\xBF]/ /g
+		s/\x01([0-9;:]*)\x02/\x1B[\1m/g
 	'
 }
 

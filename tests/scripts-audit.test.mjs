@@ -666,6 +666,8 @@ esac
             join(bin, "journalctl"),
             "#!/bin/sh\nprintf 'A\\302\\205B\\342\\200\\256C\\356\\200\\200D\\033E\\n'\n"
                 + `printf 'X${extraEscapes}Y\\n'\n`
+                + "printf '\\033[32mGREEN\\033[0m\\n'\n"
+                + "printf 'K\\033[2JL\\n'\n"
         );
         write(join(bin, "systemctl"), "#!/bin/sh\nexit 0\n");
         write(join(root, "state/yassm/alerts.log"), `1700000000\tunit\t${longMessage}\n`);
@@ -710,6 +712,10 @@ cat "$file"
         check(
             "sanitize_stream output has no raw extra format character",
             !Array.from(extraChars).some((character) => result.stdout.includes(character))
+        );
+        check(
+            "sanitize_stream keeps SGR colours but drops other CSI sequences",
+            reportLines.includes("\u001b[32mGREEN\u001b[0m") && reportLines.includes("KL")
         );
 
         for (const locale of ["C", "en_US.UTF-8"]) {
