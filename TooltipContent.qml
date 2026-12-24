@@ -119,9 +119,11 @@ QtObject {
 
         // One module can opt into extended data while the rest keep the
         // surface default: the map holds the per-module choices, and the
-        // network's three segment keys share the net module.
+        // network's and disk's split segment keys share their module.
         let context = model.ctx || {};
-        const module = segment === "netDown" || segment === "netUp" || segment === "netOffline" ? "net" : segment;
+        const isNetSegment = segment === "netDown" || segment === "netUp" || segment === "netOffline";
+        const isDiskSegment = segment === "diskRead" || segment === "diskWrite";
+        const module = isNetSegment ? "net" : (isDiskSegment ? "disk" : segment);
         const modules = context.extendedModules;
 
         // Startup helper scripts wait for the first tooltip/desktop content
@@ -1162,13 +1164,24 @@ QtObject {
 
     // The DISK table uses the same PID / Process / value / User grid as CPU
     // and RAM; its value cell carries the fixed-width read and write rates.
-    function diskProcessTable(entries, context) {
+    function diskProcessTable(entries, context, direction) {
         const compact = context && context.desktop === true;
-        const valueWidth = compact ? 24 : 26;
+        const readOnly = direction === "read";
+        const writeOnly = direction === "write";
+        const single = readOnly || writeOnly;
+        const valueWidth = single ? (compact ? 11 : 12) : (compact ? 24 : 26);
         const rateField = function (kib) {
             return compact ? netRateField(kib) : Yassm.Format.formatRateField(kib);
         };
         const table = processTable(entries || [], false, valueWidth, function (entry) {
+            if (readOnly) {
+                return rateField(entry.read / 1024);
+            }
+
+            if (writeOnly) {
+                return rateField(entry.write / 1024);
+            }
+
             return rateField(entry.read / 1024) + "  " + rateField(entry.write / 1024);
         }, true, "disk", compact ? 9 : undefined);
 
@@ -1742,8 +1755,15 @@ QtObject {
         return padded.join("\n");
     }
 
-    function mountsTooltip(withProcesses, context) {
+    function mountsTooltip(withProcesses, context, segment) {
         const ctx = context || model.ctx;
+        const direction = segment === "diskRead" ? "read" : segment === "diskWrite" ? "write" : "";
+        const diskTitle = direction === "read"
+            ? Yassm.I18n.t("title.disk") + " R"
+            : direction === "write"
+                ? Yassm.I18n.t("title.disk") + " W"
+                : Yassm.I18n.t("title.disk");
+
         if (withProcesses === undefined) {
             withProcesses = true;
         }
@@ -1758,7 +1778,7 @@ QtObject {
         });
 
         if (mounts.length === 0) {
-            return tooltipBlock(Yassm.I18n.t("title.disk"), Yassm.I18n.t("common.unavailable"));
+            return tooltipBlock(diskTitle, Yassm.I18n.t("common.unavailable"));
         }
 
         let targetWidth = 0;
@@ -1805,7 +1825,7 @@ QtObject {
         // whichever is wider), so no row stops short of the block edge. DISK
         // uses the same PID / Process / value / User grid as CPU and RAM.
         const diskRows = limitedProcessRows(ctx.processMode === "app" ? (ctx.diskApps || []) : (ctx.diskProcesses || []), ctx);
-        const diskTable = withProcesses ? diskProcessTable(diskRows, ctx) : null;
+        const diskTable = withProcesses ? diskProcessTable(diskRows, ctx, direction) : null;
         const processWidth = diskTable ? diskTable.rowWidth : 0;
         const usageNatural = targetWidth + 2 + usedWidth + 3 + totalWidth + 1 + percentWidth;
         const usageFloor = Math.max(usageNatural, graphBlockWidth(), ctx.showExtended && withProcesses ? processWidth : 0, Number(ctx.mountsWidth) || 0);
@@ -1815,7 +1835,9 @@ QtObject {
         let diskNameWidth = diskLabelWidth;
         let diskDeviceWidth = 0;
         const diskRateWidth = 12;
-        const diskBlockWidth = diskRateWidth + 2 + diskRateWidth + 2 + diskBusyWidth;
+        const showRead = direction !== "write";
+        const showWrite = direction !== "read";
+        const diskBlockWidth = (showRead ? diskRateWidth + 2 : 0) + (showWrite ? diskRateWidth + 2 : 0) + diskBusyWidth;
 
         if (ctx.showExtended) {
             const devices = metrics.diskIoDevices || [];
@@ -1844,7 +1866,7 @@ QtObject {
             diskDeviceWidth
         );
         const diskTableTarget = Math.max(diskFloor, diskNameWidth + 1 + diskBlockWidth);
-        const diskColumnStart = Math.max(diskNameWidth + 1, Math.floor((diskTableTarget - diskBlockWidth) / 2));
+        const diskColumnStart = Math.max(diskNameWidth + 1, diskTableTarget - diskBlockWidth);
         const mountValueGroup = function (row) {
             const used = row.usedValue + " " + row.unit;
             const total = row.totalValue + " " + row.unit;
@@ -1912,19 +1934,40 @@ QtObject {
         // reference below it.
         const lines = [];
 
+        // A split direction carries its own live reading like a split NET
+        // segment; the merged and desktop views keep the R/W columns below.
+        if (direction !== "") {
+            const reading = direction === "read" ? metrics.diskReadKib : metrics.diskWriteKib;
+            const mark = direction === "read" ? "R" : "W";
+
+            lines.push(mark + " " + Yassm.Format.formatRateField(reading));
+        }
+
         if (ctx.showExtended) {
             const diskLine = function (name, read, write, busy) {
-                return labelRun(String(name).padEnd(diskColumnStart))
-                    + String(read).padStart(diskRateWidth) + "  "
-                    + String(write).padStart(diskRateWidth) + "  "
-                    + String(busy).padStart(diskBusyWidth);
+                let line = labelRun(String(name).padEnd(diskColumnStart));
+
+                if (showRead) {
+                    line += String(read).padStart(diskRateWidth) + "  ";
+                }
+
+                if (showWrite) {
+                    line += String(write).padStart(diskRateWidth) + "  ";
+                }
+
+                return line + String(busy).padStart(diskBusyWidth);
             };
-            const diskHeader = headerMark
-                + Yassm.I18n.t("row.disk").padEnd(diskColumnStart)
-                + "R".padStart(diskRateWidth) + "  "
-                + "W".padStart(diskRateWidth) + "  "
-                + Yassm.I18n.t("row.busy").padStart(diskBusyWidth)
-                + headerEndMark;
+            let diskHeader = headerMark + Yassm.I18n.t("row.disk").padEnd(diskColumnStart);
+
+            if (showRead) {
+                diskHeader += "R".padStart(diskRateWidth) + "  ";
+            }
+
+            if (showWrite) {
+                diskHeader += "W".padStart(diskRateWidth) + "  ";
+            }
+
+            diskHeader += Yassm.I18n.t("row.busy").padStart(diskBusyWidth) + headerEndMark;
 
             lines.push(centeredMark + ctx.iconDisk + " " + Yassm.I18n.t("head.disks"));
             lines.push(diskHeader);
@@ -1960,7 +2003,13 @@ QtObject {
                 lines.push("");
                 lines.push(centeredMark + ctx.iconProc + " " + Yassm.I18n.t("head.proc_user"));
                 const diskRateWidth = ctx.desktop === true ? 11 : 12;
-                appendTableHeader(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, "R".padStart(diskRateWidth) + "  " + "W".padStart(diskRateWidth), diskTableFloor);
+                const diskValueHeader = direction === "read"
+                    ? "R".padStart(diskRateWidth)
+                    : direction === "write"
+                        ? "W".padStart(diskRateWidth)
+                        : "R".padStart(diskRateWidth) + "  " + "W".padStart(diskRateWidth);
+
+                appendTableHeader(lines, diskTable, diskTable.nameWidth, diskTable.valueWidth, diskValueHeader, diskTableFloor);
 
                 if (diskTable.rows.length === 0) {
                     // Keep the row width so the bubble does not shrink when the
@@ -1983,14 +2032,20 @@ QtObject {
         // (see brailleGraph).
         // The plain "trend" label: the title already says this is I/O, and the
         // section arrow sits next to the plot it describes.
-        insertGraph(lines, 0, Yassm.SystemMetrics.diskReadHistory || [], Yassm.I18n.t("title.disk"), 0, ctx.diskRateScale !== "linear", Yassm.SystemMetrics.diskWriteHistory || [], undefined, undefined, "rate", undefined, ctx.diskPlot === "mirror", ["W", "R"], Math.max(diskFloor, graphBlockWidth()));
+        const graphHistory = direction === "write"
+            ? (Yassm.SystemMetrics.diskWriteHistory || [])
+            : (Yassm.SystemMetrics.diskReadHistory || []);
+        const graphOther = direction === "" ? (Yassm.SystemMetrics.diskWriteHistory || []) : undefined;
+        const graphMirror = direction === "" && ctx.diskPlot === "mirror";
+
+        insertGraph(lines, 0, graphHistory, Yassm.I18n.t("title.disk"), 0, ctx.diskRateScale !== "linear", graphOther, undefined, undefined, "rate", undefined, graphMirror, ["W", "R"], Math.max(diskFloor, graphBlockWidth()));
 
         // Fixed width: reserved from the last full build, so the first frame
         // of a fresh shell is already as wide as the rows that follow.
         const visible = function (text) {
             return visibleCells(text);
         };
-        let width = visible(Yassm.I18n.t("title.disk"));
+        let width = visible(diskTitle);
 
         for (let i = 0; i < lines.length; i++) {
             width = Math.max(width, visible(lines[i]));
@@ -2014,7 +2069,7 @@ QtObject {
             });
         }
 
-        return tooltipBlock(Yassm.I18n.t("title.disk"), lines.join("\n"), ctx.mountsWidth);
+        return tooltipBlock(diskTitle, lines.join("\n"), ctx.mountsWidth);
     }
 
     // The rows of the Swap bubble, shared by the Swap tooltip and the optional
@@ -2252,8 +2307,8 @@ QtObject {
             return swapTooltip(withProcesses, ctx);
         }
 
-        if (key === "disk") {
-            return diskTooltip(withProcesses, ctx);
+        if (key === "disk" || key === "diskRead" || key === "diskWrite") {
+            return diskTooltip(withProcesses, ctx, key);
         }
 
         if (key === "cpu") {
@@ -3269,8 +3324,8 @@ QtObject {
         return tooltipBlock(Yassm.I18n.t("title.swap"), swapLines.join("\n"));
     }
 
-    function diskTooltip(withProcesses, ctx) {
-        return mountsTooltip(withProcesses, ctx);
+    function diskTooltip(withProcesses, ctx, segment) {
+        return mountsTooltip(withProcesses, ctx, segment);
     }
 
     function cpuTooltip(withProcesses, ctx) {

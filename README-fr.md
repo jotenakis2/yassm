@@ -243,7 +243,9 @@ fenêtres, sur l'écran choisi dans **Réglages → Widgets de bureau**.
   affiché ou non dans la barre.
 - Pour le réseau et le disque, le titre affiche un débit orienté : le réseau
   la direction la plus active des deux (`↓ 32M/s`, `↑ 4,1M/s`), le disque le
-  débit instantané d'E/S avec sa direction (`↓` écriture, `↑` lecture).
+  débit instantané d'E/S avec sa direction (`R 16M/s` lecture, `W 8M/s`
+  écriture). Dans le segment de barre la direction est en minuscules
+  (`r`/`w`), et l'infobulle de barre la reprend.
 - Une pile visible suit l'intervalle rapide. Dès qu'une fenêtre la recouvre
   entièrement, elle ne tire son contenu qu'une fois par minute ;
   l'échantillonneur continue, donc les graphes restent
@@ -343,7 +345,12 @@ pour les piles de bureau par défaut.
   Dans l'infobulle de barre, les débits d'E/S et les valeurs d'usage s'alignent à droite sur une même
   colonne ; les valeurs utilisé/total (MiB/GiB) et les pourcentages d'usage
   sont arrondis à la dizaine — le segment de barre aussi, sa couleur de seuil
-  gardant la valeur brute ;
+  gardant la valeur brute. Dans la barre, **DISQUE** avec **Valeur → E/S** est
+  un seul segment **Unique** par défaut (la lettre minuscule `r`/`w` et le
+  débit de la direction la plus active). Sans Unique, lectures et écritures ont
+  chacune leur segment et leur infobulle (`DISK R` / `DISK W`, uniquement le
+  débit, le graphe, la colonne disque et la colonne processus de cette
+  direction), sur le modèle de NET ;
 - **Réseau** : un graphe braille du débit des cinq dernières minutes (↓ + ↑,
   logarithmique par défaut, linéaire sur demande, la part montante empilée
   au-dessus et atténuée — ou, avec **Graphe NET → Miroir**, l'upload au-dessus de
@@ -747,8 +754,9 @@ quand c'est utile :
   et **Cadre** (bordure, activée par défaut sauf pour Réglages et Alertes) ;
   chaque ligne sauf Réglages et Alertes ouvre un sous-menu replié — Paquets
   porte son choix **Valeur** et l'option de mise à jour en attente, DISQUE
-  porte son choix **Valeur** (usage disque, par défaut, ou E/S), NET ajoute
-  **Unique** (un seul segment de débit fusionné, activé par défaut), et les
+  porte son choix **Valeur** (usage disque, par défaut, ou E/S) et **Unique**
+  pour les segments E/S (un seul segment fusionné, activé par défaut), NET
+  ajoute **Unique** (un seul segment de débit fusionné, activé par défaut), et les
   autres widgets portent **Affichage conditionnel** avec **Si Valeur** `<`/`>`
   et un seuil, plus un **Délai** en secondes (`0` l'affiche tout de suite ;
   une valeur plus grande attend que le critère tienne pendant ce temps) ; LOAD

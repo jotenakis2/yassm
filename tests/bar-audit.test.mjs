@@ -285,11 +285,11 @@ checkFor("bar GPU process sampler uses wants()", bar,
 checkFor("bar NET process sampler uses wants()", bar,
     'metrics.setNetworkProcUser(root, wants("net", root.hoveredSegment.indexOf("net") === 0));');
 checkFor("bar DISK refresh follows the per-module flag", bar,
-    'if ((root.hoveredSegment === "disk" && root.extendedFor("disk"))');
+    'if ((root.hoveredSegment.indexOf("disk") === 0 && root.extendedFor("disk"))');
 checkFor("bar DISK hover reset follows the per-module flag", bar,
-    '} else if (hit.key === "disk" && root.extendedFor("disk")) {');
+    '} else if (hit.key.indexOf("disk") === 0 && root.extendedFor("disk")) {');
 checkFor("bar DISK timer follows the per-module flag", bar,
-    '|| (root.hoveredSegment === "disk" && root.extendedFor("disk"))');
+    '|| (root.hoveredSegment.indexOf("disk") === 0 && root.extendedFor("disk"))');
 checkNotFor("bar DISK path no longer gates on showExtended", bar,
     'root.hoveredSegment === "disk" && root.showExtended');
 checkFor("bar uptime read follows the recorder", bar,
@@ -1038,11 +1038,12 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
         },
         titleValueCache: {}
     };
-    const makeDiskSegment = new Function("root", "Yassm", extractPropertyBody(bar, "segmentDisk"));
-    const diskSegment = makeDiskSegment(diskRoot, diskYassm);
+    const makeDiskEntries = new Function("root", "Yassm", extractPropertyBody(bar, "segmentDiskEntries"));
+    const diskEntries = makeDiskEntries(diskRoot, diskYassm);
+    const diskSegment = diskEntries["disk"];
 
     diskRoot.segmentEntry = function (key) {
-        return key === "disk" ? diskSegment : null;
+        return key === "disk" ? diskEntries["disk"] || null : null;
     };
     titleContext.root = diskRoot;
     titleContext.Yassm = diskYassm;
@@ -1060,6 +1061,46 @@ checkFor("bar recorder RAM table is fed by the shared snapshot", bar, "root.appl
         && titleContext.titleValueFor("disk") !== "DESKTOP");
     check("a never-seen hidden segment falls back to the desktop value",
         titleContext.titleValueFor("cpu") === "DESKTOP");
+
+    const ioRoot = Object.assign({}, diskRoot, {
+        diskDisplay: "io",
+        diskSingle: true,
+        barConditionalAllows: function () {
+            return true;
+        }
+    });
+    const ioWrites = {
+        SystemMetrics: { diskReadKib: 2048, diskWriteKib: 8192 },
+        Format: Format
+    };
+    const ioReads = {
+        SystemMetrics: { diskReadKib: 16384, diskWriteKib: 1024 },
+        Format: Format
+    };
+    const writeEntries = makeDiskEntries(ioRoot, ioWrites);
+    const readEntries = makeDiskEntries(ioRoot, ioReads);
+
+    check("the single DISK I/O segment marks the busier write with a lowercase w",
+        writeEntries["disk"].valueText.trim() === "w8.0M/s");
+    check("the single DISK I/O segment marks the busier read with a lowercase r",
+        readEntries["disk"].valueText.trim() === "r 16M/s");
+
+    const dualRoot = Object.assign({}, ioRoot, { diskSingle: false });
+
+    dualRoot.segmentEntry = function (key) {
+        return makeDiskEntries(dualRoot, ioReads)[key] || null;
+    };
+    titleContext.root = dualRoot;
+    const dualEntries = makeDiskEntries(dualRoot, ioReads);
+
+    check("DISK Single off splits reads and writes into two segments",
+        dualEntries["disk"] === undefined
+        && dualEntries["diskRead"].valueText.trim() === "r 16M/s"
+        && dualEntries["diskWrite"].valueText.trim() === "w1.0M/s");
+    check("a hovered DISK read segment keeps its own rate",
+        titleContext.titleValueFor("diskRead") === "r 16M/s"
+        && titleContext.titleValueFor("diskWrite") === "w1.0M/s");
+    check("DISK Single defaults on", bar.includes('setting("diskSingle", true)'));
 
     const netMetrics = {
         hasNetwork: true,

@@ -896,6 +896,10 @@ BarWidget {
     // Which reading the bar DISK segment shows: root filesystem usage (the
     // default) or the busier I/O direction, like the desktop title.
     readonly property string diskDisplay: setting("diskDisplay", "usage") === "io" ? "io" : "usage"
+    // DISK I/O is one merged segment by default, like NET: the busier
+    // direction's lowercase mark and rate. With Single off, reads and writes
+    // get their own segments and tooltips.
+    readonly property bool diskSingle: setting("diskSingle", true) === true
     // LOAD bar reading: relative percentage (load1 / cores) or the absolute
     // 1-minute load average.
     readonly property string loadDisplay: setting("loadDisplay", "relative") === "absolute" ? "absolute" : "relative"
@@ -2161,11 +2165,16 @@ BarWidget {
         }
     }
 
-    // NET is drawn as two segments (down and up) plus a third one when the
-    // link is down; all three share the single "net" row in CLICS.
+    // NET and DISK are drawn as two directions (down and up, or read and
+    // write) plus NET's offline segment; all of them share their module row in
+    // CLICS and their module settings.
     function clickKey(key) {
         if (key === "netDown" || key === "netUp" || key === "netOffline") {
             return "net";
+        }
+
+        if (key === "diskRead" || key === "diskWrite") {
+            return "disk";
         }
 
         return key;
@@ -2695,46 +2704,79 @@ BarWidget {
             : null;
     }
 
-    readonly property var segmentDisk: {
+    readonly property var segmentDiskEntries: {
         if (root.paletteMissing) {
-            return null;
+            return {};
         }
 
         const metrics = Yassm.SystemMetrics;
         const collected = root.dataModules || {};
+        const entries = {};
 
         if (!(root.showDisk && collected["disk"] !== false)) {
-            return null;
+            return entries;
         }
 
         if (root.diskDisplay === "io") {
             const read = Number(metrics.diskReadKib) || 0;
             const write = Number(metrics.diskWriteKib) || 0;
-            const rate = Math.max(read, write);
-            const arrow = write >= read ? "↓" : "↑";
-            const diskValue = Math.round(rate);
 
-            if (!root.barConditionalAllows("disk", diskValue)) {
-                return null;
+            if (root.diskSingle) {
+                const rate = Math.max(read, write);
+                const mark = write >= read ? "w" : "r";
+                const diskValue = Math.round(rate);
+
+                if (root.barConditionalAllows("disk", diskValue)) {
+                    const valueText = mark + Yassm.Format.formatRate(rate) + "/s";
+
+                    entries["disk"] = {
+                        key: "disk",
+                        icon: root.iconDisk,
+                        valueText: valueText,
+                        text: root.iconDisk + " " + valueText,
+                        value: diskValue,
+                        kind: "diskIo"
+                    };
+                }
+            } else {
+                const readValue = Math.round(read);
+                const writeValue = Math.round(write);
+
+                if (root.barConditionalAllows("disk", readValue, "diskRead")) {
+                    const readText = "r" + Yassm.Format.formatRate(read) + "/s";
+
+                    entries["diskRead"] = {
+                        key: "diskRead",
+                        icon: root.iconDisk,
+                        valueText: readText,
+                        text: root.iconDisk + " " + readText,
+                        value: readValue,
+                        kind: "diskIo"
+                    };
+                }
+
+                if (root.barConditionalAllows("disk", writeValue, "diskWrite")) {
+                    const writeText = "w" + Yassm.Format.formatRate(write) + "/s";
+
+                    entries["diskWrite"] = {
+                        key: "diskWrite",
+                        icon: root.iconDisk,
+                        valueText: writeText,
+                        text: root.iconDisk + " " + writeText,
+                        value: writeValue,
+                        kind: "diskIo"
+                    };
+                }
             }
+        } else {
+            const diskValue = Yassm.Format.roundToTen(metrics.diskPercent);
 
-            const valueText = arrow + Yassm.Format.formatRate(rate) + "/s";
-
-            return {
-                key: "disk",
-                icon: root.iconDisk,
-                valueText: valueText,
-                text: root.iconDisk + " " + valueText,
-                value: diskValue,
-                kind: "diskIo"
-            };
+            if (root.barConditionalAllows("disk", diskValue)) {
+                entries["disk"] = root.makeSegment("disk", root.iconDisk, diskValue, "%", "disk");
+            }
         }
 
-        const diskValue = Yassm.Format.roundToTen(metrics.diskPercent);
-
-        return root.barConditionalAllows("disk", diskValue)
-            ? root.makeSegment("disk", root.iconDisk, diskValue, "%", "disk")
-            : null;
+        return entries;
     }
 
     readonly property var segmentNetEntries: {
@@ -2920,7 +2962,9 @@ BarWidget {
         case "swap":
             return root.segmentSwap;
         case "disk":
-            return root.segmentDisk;
+        case "diskRead":
+        case "diskWrite":
+            return root.segmentDiskEntries[String(key)] || null;
         case "net":
         case "netDown":
         case "netUp":
@@ -3013,6 +3057,12 @@ BarWidget {
                 } else {
                     keys.push("netDown", "netUp", "netOffline");
                 }
+            } else if (key === "disk") {
+                if (root.diskDisplay === "io" && !root.diskSingle) {
+                    keys.push("diskRead", "diskWrite");
+                } else {
+                    keys.push("disk");
+                }
             } else {
                 keys.push(key);
             }
@@ -3061,7 +3111,15 @@ BarWidget {
     }
 
     function segmentModuleKey(key) {
-        return key === "net" || key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
+        if (key === "net" || key === "netDown" || key === "netUp" || key === "netOffline") {
+            return "net";
+        }
+
+        if (key === "disk" || key === "diskRead" || key === "diskWrite") {
+            return "disk";
+        }
+
+        return key;
     }
 
     readonly property var barTextDefaultModules: ["load", "cpu", "memory", "net"]
@@ -3408,6 +3466,8 @@ BarWidget {
         case "swap":
             return Yassm.I18n.t("title.swap");
         case "disk":
+        case "diskRead":
+        case "diskWrite":
             return Yassm.I18n.t("title.disk");
         case "net":
             return Yassm.I18n.t("title.net");
@@ -3530,17 +3590,19 @@ BarWidget {
             return cache[key];
         }
 
-        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
+        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net"
+            : (key === "diskRead" || key === "diskWrite" ? "disk" : key);
 
         return root.desktopModuleValue(module);
     }
 
     // The title icon follows the same module mapping as the title value: the
-    // NET segments all wear the link glyph (Wi-Fi, Ethernet or off when there
-    // is no network), and every other key is its own module.
+    // NET and DISK segments all wear their module glyph, and every other key
+    // is its own module.
     function titleIconFor(segment) {
         const key = String(segment);
-        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net" : key;
+        const module = key === "netDown" || key === "netUp" || key === "netOffline" ? "net"
+            : (key === "diskRead" || key === "diskWrite" ? "disk" : key);
 
         return root.desktopTitleIcon(module);
     }
@@ -3548,7 +3610,7 @@ BarWidget {
     // The desktop bubbles have room for the unit and the direction the bar
     // segment drops: the network title reads as an oriented rate ("↓ 32M/s",
     // ↓ download, ↑ upload) and the disk title as an oriented I/O rate
-    // (↓ write, ↑ read). A placeholder ("--") stays a placeholder.
+    // (W write, R read). A placeholder ("--") stays a placeholder.
     function desktopModuleValue(key) {
         const value = root.moduleValue(key);
         const metrics = Yassm.SystemMetrics;
@@ -3570,9 +3632,9 @@ BarWidget {
 
             const read = Number(metrics.diskReadKib) || 0;
             const write = Number(metrics.diskWriteKib) || 0;
-            const arrow = write >= read ? "↓" : "↑";
+            const mark = write >= read ? "W" : "R";
 
-            return arrow + " " + Yassm.Format.formatRate(Math.max(read, write)).trim() + "/s";
+            return mark + " " + Yassm.Format.formatRate(Math.max(read, write)).trim() + "/s";
         }
 
         return value;
@@ -4815,7 +4877,7 @@ BarWidget {
             root.startCpuSnapshot();
         }
 
-        if ((root.hoveredSegment === "disk" && root.extendedFor("disk"))
+        if ((root.hoveredSegment.indexOf("disk") === 0 && root.extendedFor("disk"))
             || (root.desktopExposure.disk === true && root.desktopExtendedFor("disk"))) {
             root.startDiskIo();
         }
@@ -4865,7 +4927,7 @@ BarWidget {
                 root.processMemoryPids = [];
                 root.processMemoryApps = [];
             }
-        } else if (hit.key === "disk" && root.extendedFor("disk")) {
+        } else if (hit.key.indexOf("disk") === 0 && root.extendedFor("disk")) {
             const desktopDiskUsesRows = root.desktopExposure.disk === true && root.desktopExtendedFor("disk");
 
             if (!desktopDiskUsesRows) {
@@ -5094,6 +5156,7 @@ BarWidget {
         entry.tooltipTitleIcon = root.tooltipTitleIcon;
         entry.showNet = root.showNet;
         entry.netSingle = root.netSingle;
+        entry.diskSingle = root.diskSingle;
         entry.showTemp = root.showTemp;
         entry.showLoad = root.showLoad;
         entry.showDisk = root.showDisk;
@@ -5919,12 +5982,12 @@ BarWidget {
         metrics.setGpuActiveUser(root, (root.collects("gpu") && (root.showGpu || root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
         metrics.setGpuMemoryUser(root, (root.collects("gpu") && (root.hoveredSegment === "gpu" || desktop("gpu"))) || rec("gpu"));
         metrics.setGpuProcUser(root, wants("gpu", root.hoveredSegment === "gpu"));
-        metrics.setPressureUser(root, wants("load", root.hoveredSegment === "load") || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment === "disk"));
+        metrics.setPressureUser(root, wants("load", root.hoveredSegment === "load") || wants("cpu", root.hoveredSegment === "cpu") || wants("memory", root.hoveredSegment === "memory") || wants("disk", root.hoveredSegment.indexOf("disk") === 0));
         // cpu-freq.sh also prints the SMC power rail, which the battery
         // tooltip shows, so it runs for either tooltip.
         metrics.setCpuFreqUser(root, wants("cpu", root.hoveredSegment === "cpu"));
-        metrics.setDiskIoUser(root, wants("disk", root.hoveredSegment === "disk"));
-        metrics.setNetworkMountUser(root, root.collects("disk") && (root.showDisk || desktop("disk")) && (root.hoveredSegment === "disk" || desktop("disk")));
+        metrics.setDiskIoUser(root, wants("disk", root.hoveredSegment.indexOf("disk") === 0));
+        metrics.setNetworkMountUser(root, root.collects("disk") && (root.showDisk || desktop("disk")) && (root.hoveredSegment.indexOf("disk") === 0 || desktop("disk")));
         // Swap details feed both the Swap bubble and the SWAP in RAM section
         // (including the zram/zswap badges in the default view), so sample
         // them whenever any Swap or swapInRam surface is visible.
@@ -6320,7 +6383,7 @@ BarWidget {
         running: root.hoveredSegment === "cpu"
             || root.hoveredSegment === "memory"
             || (root.hoveredSegment === "load" && (root.loadTopCpu || root.loadTopRam || root.loadOtherTasks))
-            || (root.hoveredSegment === "disk" && root.extendedFor("disk"))
+            || (root.hoveredSegment.indexOf("disk") === 0 && root.extendedFor("disk"))
             || root.desktopExposure.cpu === true
             || root.desktopExposure.memory === true
             || (root.desktopExposure.disk === true && root.desktopExtendedFor("disk"))

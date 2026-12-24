@@ -5220,6 +5220,38 @@ PanelWindow {
 
                                 RowLayout {
                                     Layout.fillWidth: true
+                                    Layout.preferredHeight: root.toggleRowHeight
+                                    spacing: Style.space(6)
+                                    visible: barWidgetItem.modelData.module === "disk"
+
+                                    HoverHandler {
+                                        id: diskSingleHover
+                                    }
+
+                                    YassmToolTip {
+                                        visible: diskSingleHover.hovered
+                                        text: Yassm.I18n.t("settings.disk_single_tip")
+                                    }
+
+                                    CompactToggle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: root.toggleRowHeight
+                                        label: Yassm.I18n.t("settings.bar_single")
+                                        fontFamily: Style.font.family
+                                        titleSize: Style.font.body
+                                        foreground: Commons.Color.popups.text
+                                        checked: root.hostWidget ? root.hostWidget.diskSingle : true
+
+                                        onClicked: {
+                                            if (root.hostWidget) {
+                                                root.hostWidget.updateSetting("diskSingle", !checked);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
                                     Layout.preferredHeight: Style.space(32)
                                     spacing: Style.space(8)
                                     visible: barWidgetItem.modelData.module === "load"
@@ -7775,7 +7807,7 @@ PanelWindow {
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: Style.space(32)
                                                     spacing: Style.space(8)
-                                                    visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) : true
+                                                    visible: root.hostWidget ? root.hostWidget.setting("showGraphs", true) && (root.hostWidget.diskSingle || root.hostWidget.diskDisplay !== "io") : true
                                                     WheelHandler {
                                                         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
 

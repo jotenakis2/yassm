@@ -230,7 +230,8 @@ Desktop widgets**.
   the collected sample whether or not the module is shown in the bar.
 - For Network and Disk the title carries an oriented rate instead: Network
   shows the busier direction (`↓ 32M/s`, `↑ 4.1M/s`), Disk the instantaneous
-  I/O rate with its direction (`↓` write, `↑` read).
+  I/O rate with its direction (`R 16M/s` read, `W 8M/s` write). In the bar
+  segment the direction is lowercase (`r`/`w`), and the bar tooltip repeats it.
 - A visible stack follows the fast interval. Once a mapped window covers it
   entirely, it pulls its content once a minute; the sampler keeps running, so
   the graphs stay complete and the stack is current as soon as it
@@ -317,7 +318,11 @@ stacks by default.
   three columns with `some` and `full` as rows. In the bar tooltip the I/O rates and the
   usage values right-align on one column; the used/total figures (MiB/GiB) and
   the usage percentages are rounded to the nearest ten — the bar segment too,
-  while its threshold colour still uses the raw figure;
+  while its threshold colour still uses the raw figure. In the bar, **DISK**
+  with **Value → I/O** is one merged **Single** segment by default (the busier
+  direction's lowercase `r`/`w` and rate). With Single off, reads and writes
+  each get their own segment and tooltip (`DISK R` / `DISK W`, only that
+  direction's rate, graph, disk column and process column), modelled on NET;
 - **Network**: a throughput graph (down + up, logarithmic by
   default, linear on request; the upload part is stacked on top and dimmed, or —
   with **NET plot → Mirror** — upload above the zero line (dimmed like the
@@ -670,7 +675,7 @@ groups, one open at a time, with collapsible sub-sections where useful:
   or label, then LOAD, CPU, RAM and NET with icon, label and value; only those
   four data sources are checked by default, the other modules and sources are
   off until enabled) (including **Add all** to append every missing module, and a
-  bar-only **Settings** glyph, installed by default, whose click opens this panel, whose hover shows the YASSM version and **Recorder ON/OFF**, and whose folded options add **Double-click: show desktop widgets**, off by default, which shows the desktop widgets on a double-click while a single click still opens Settings after the double-click window); LOAD's options choose its bar **Value** (**Relative (%)**, the default, or the **Absolute** 1-minute load average); each module row also carries **Text** (short module name, on by default for the minimal LOAD/CPU/RAM/NET modules, off for others), **Icon** (module glyph, on by default), **Value** (the reading, on by default; at least one of Text/Icon/Value stays on) and **Box** (frame, on by default except Settings and Alerts) toggles; each row except Settings and Alerts opens a folded sub-menu — Packages has its **Value** choice and pending-only switch, DISK has its **Value** choice (disk usage, the default, or I/O), NET adds **Single** (one merged rate segment, on by default), and the other widgets have **Conditional display** with **If Value** `<`/`>` and a threshold, plus a **Delay** in seconds (`0` shows it at once; a higher value waits until the criterion has held that long); a pinned tooltip keeps its own conditional widget visible even when the criterion stops matching, until it is unpinned (Alerts is already shown only while an alert is active); then colors (Adaptive colors is a dropdown defaulting to Off; choose Value, Icon, Text, Border or All, with an optional Delay in seconds), widget background,
+  bar-only **Settings** glyph, installed by default, whose click opens this panel, whose hover shows the YASSM version and **Recorder ON/OFF**, and whose folded options add **Double-click: show desktop widgets**, off by default, which shows the desktop widgets on a double-click while a single click still opens Settings after the double-click window); LOAD's options choose its bar **Value** (**Relative (%)**, the default, or the **Absolute** 1-minute load average); each module row also carries **Text** (short module name, on by default for the minimal LOAD/CPU/RAM/NET modules, off for others), **Icon** (module glyph, on by default), **Value** (the reading, on by default; at least one of Text/Icon/Value stays on) and **Box** (frame, on by default except Settings and Alerts) toggles; each row except Settings and Alerts opens a folded sub-menu — Packages has its **Value** choice and pending-only switch, DISK has its **Value** choice (disk usage, the default, or I/O) and **Single** for the I/O segments (one merged segment, on by default), NET adds **Single** (one merged rate segment, on by default), and the other widgets have **Conditional display** with **If Value** `<`/`>` and a threshold, plus a **Delay** in seconds (`0` shows it at once; a higher value waits until the criterion has held that long); a pinned tooltip keeps its own conditional widget visible even when the criterion stops matching, until it is unpinned (Alerts is already shown only while an alert is active); then colors (Adaptive colors is a dropdown defaulting to Off; choose Value, Icon, Text, Border or All, with an optional Delay in seconds), widget background,
   and the **Layout** sub-section (box border, corner radius, space between
   widgets and space between label and value), followed by the **Clicks** and
   **Thresholds** sub-sections (Thresholds covers usage, disk, load, network,

@@ -112,6 +112,8 @@ function createHarness() {
         extendedModules: {},
         sensorNames: {},
         mounts: {},
+        mountsWidth: 0,
+        setMountsWidth: function () {},
         iconAlert: "!",
         iconBatteryEmpty: "B",
         iconBatteryFull: "B",
@@ -287,7 +289,8 @@ function createHarness() {
             formatSessionCell: function (value, label) { return "(" + label + " " + Math.round(Number(value) || 0) + ")"; },
             formatSessionCompact: function (value, label) { return label + " " + Math.round(Number(value) || 0); },
             countryFlag: function () { return ""; },
-            roundToTen: function (value) { return value; }
+            roundToTen: function (value) { return value; },
+            roundSize: function (value) { return String(Math.round(Number(value) || 0)); }
         },
         SystemMetrics: metrics,
         Sensors: {
@@ -310,7 +313,7 @@ function createHarness() {
     });
 
     vm.runInContext(
-        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable, processTable, pidField, userSummaryLine, pressureLine };`,
+        `${functions}\nthis.api = { safeText, rowPidField, content, swapRows, systemdCountText, brailleGraph, graphScaleText, insertGraph, visibleCells, linesFloor, netProcessTable, diskProcessTable, processTable, pidField, userSummaryLine, pressureLine };`,
         context,
     );
 
@@ -1080,6 +1083,86 @@ console.log("NET tooltip follows Single and split directions");
     check("the split process table narrows to one direction column", downTable.valueWidth === 11 && upTable.valueWidth === 11 && bothTable.valueWidth === 24, true);
     check("the split download table reads the rx column only", downTable.rows[0].value.trim(), "12 KiB/s");
     check("the split upload table reads the tx column only", upTable.rows[0].value.trim(), "340 KiB/s");
+}
+
+console.log("DISK Single split segments");
+{
+    const harness = createHarness();
+    const { content, diskProcessTable } = harness.api;
+    const ctx = harness.ctx;
+    const metrics = harness.metrics;
+
+    metrics.mounts = [{ target: "/", totalBytes: 100 * 1073741824, usedBytes: 40 * 1073741824, percent: 40 }];
+    metrics.networkMounts = [];
+    metrics.diskReadKib = 12;
+    metrics.diskWriteKib = 340;
+    metrics.diskReadHistory = [1, 1, 1];
+    metrics.diskWriteHistory = [1000, 1000, 1000];
+    metrics.diskIoDevices = [{ name: "nvme0n1", readKib: 12, writeKib: 340, busyPercent: 5 }];
+    ctx.mounts = { "/": true };
+    ctx.showGraphs = false;
+    ctx.showExtended = false;
+    ctx.desktop = false;
+    ctx.diskPlot = "stacked";
+    ctx.diskRateScale = "log";
+
+    const textOf = function (block) {
+        return [block.title].concat(block.lines.map(function (line) {
+            return stripMarkers(line.text);
+        })).join("\n");
+    };
+
+    const single = content("disk", false);
+    const read = content("diskRead", false);
+    const write = content("diskWrite", false);
+
+    check("the merged DISK tooltip keeps the plain DISK title", single.title, "DISK");
+    check("the split read tooltip is titled DISK R", read.title, "DISK R");
+    check("the split write tooltip is titled DISK W", write.title, "DISK W");
+    check("the split read tooltip shows the read reading",
+        textOf(read).indexOf("12 KiB/s") >= 0 && textOf(read).indexOf("340 KiB/s") < 0,
+        true);
+    check("the split write tooltip shows the write reading",
+        textOf(write).indexOf("340 KiB/s") >= 0 && textOf(write).indexOf("12 KiB/s") < 0,
+        true);
+
+    ctx.showGraphs = true;
+    ctx.graphWidthChars = 30;
+    ctx.diskPlot = "mirror";
+
+    const mirror = content("disk", false);
+    const readGraph = textOf(content("diskRead", false));
+    const writeGraph = textOf(content("diskWrite", false));
+
+    check("the merged mirrored DISK plot keeps its two peaks", (textOf(mirror).match(/max/g) || []).length, 2);
+    check("a split DISK direction ignores the mirror setting and draws one peak",
+        (readGraph.match(/max/g) || []).length === 1 && (writeGraph.match(/max/g) || []).length === 1,
+        true);
+    check("the split read tooltip plots the read history", readGraph.indexOf("max 1iB/s") >= 0 && readGraph.indexOf("max 1000iB/s") < 0, true);
+    check("the split write tooltip plots the write history", writeGraph.indexOf("max 1000iB/s") >= 0, true);
+
+    ctx.showGraphs = false;
+    ctx.showExtended = true;
+    const readExtended = textOf(content("diskRead", false));
+    const writeExtended = textOf(content("diskWrite", false));
+
+    check("the extended split read tooltip lists only its rate column",
+        readExtended.indexOf("12 KiB/s") >= 0 && readExtended.indexOf("340 KiB/s") < 0,
+        true);
+    check("the extended split write tooltip lists only its rate column",
+        writeExtended.indexOf("340 KiB/s") >= 0 && writeExtended.indexOf("12 KiB/s") < 0,
+        true);
+
+    const entry = { pid: 4321, name: "dd", read: 12 * 1024, write: 340 * 1024 };
+    const bothTable = diskProcessTable([entry], {}, "");
+    const readTable = diskProcessTable([entry], {}, "read");
+    const writeTable = diskProcessTable([entry], {}, "write");
+
+    check("the split DISK process table narrows to one direction column",
+        readTable.valueWidth === 12 && writeTable.valueWidth === 12 && bothTable.valueWidth === 26,
+        true);
+    check("the split DISK read table reads the read value", readTable.rows[0].value.trim(), "12 KiB/s");
+    check("the split DISK write table reads the write value", writeTable.rows[0].value.trim(), "340 KiB/s");
 }
 
 if (failures > 0) {
