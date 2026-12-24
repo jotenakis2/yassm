@@ -2822,6 +2822,7 @@ QtObject {
         // each section only exists when at least one reading or module is
         // available.
         const otherRows = [];
+        const psimLinks = ctx.hasPsim === true && ctx.desktop !== true;
 
         if (ctx.loadOtherCpu === true) {
             otherRows.push({
@@ -2830,8 +2831,8 @@ QtObject {
                 peak: historyPeak(metrics.cpuHistory, metrics.fastIntervalMs, function (value) {
                     return globalCpuPercent(value);
                 }, "%"),
-                action: ctx.hasPsim === true ? "psim:cpu" : "",
-                labelAction: ctx.hasPsim === true ? "psim:cpu" : ""
+                action: psimLinks ? "psim:cpu" : "",
+                labelAction: psimLinks ? "psim:cpu" : ""
             });
         }
 
@@ -2852,8 +2853,8 @@ QtObject {
                 label: Yassm.I18n.t("title.ram"),
                 value: Math.round(Number(metrics.memoryPercent) || 0) + "%",
                 peak: historyPeak(metrics.memoryHistory, metrics.fastIntervalMs, undefined, "%"),
-                action: ctx.hasPsim === true ? "psim:mem" : "",
-                labelAction: ctx.hasPsim === true ? "psim:mem" : ""
+                action: psimLinks ? "psim:mem" : "",
+                labelAction: psimLinks ? "psim:mem" : ""
             });
         }
 
@@ -2899,15 +2900,15 @@ QtObject {
                 label: Yassm.I18n.t("row.tasks"),
                 value: tasks > 0 ? String(tasks) : dimMark + "--" + dimEndMark,
                 peak: tasks > 0 ? countHistoryPeak(ctx.taskHistory, now) : null,
-                action: ctx.hasPsim === true ? "psim:open" : "",
-                labelAction: ctx.hasPsim === true ? "psim:open" : ""
+                action: psimLinks ? "psim:open" : "",
+                labelAction: psimLinks ? "psim:open" : ""
             });
             otherRows.push({
                 label: Yassm.I18n.t("row.threads"),
                 value: threads > 0 ? String(threads) : dimMark + "--" + dimEndMark,
                 peak: threads > 0 ? countHistoryPeak(ctx.threadHistory, now) : null,
-                action: ctx.hasPsim === true ? "psim:threads" : "",
-                labelAction: ctx.hasPsim === true ? "psim:threads" : ""
+                action: psimLinks ? "psim:threads" : "",
+                labelAction: psimLinks ? "psim:threads" : ""
             });
         }
 
@@ -2960,13 +2961,16 @@ QtObject {
             const padCount = function (value, width) {
                 return systemdCountText(value).padStart(width, " ");
             };
+            // Desktop bubbles are display-only: no link runs there, so the
+            // counts keep the plain value styling instead of looking clickable.
+            const systemdLinks = ctx.desktop !== true;
             const actionFor = function (scope, unit, state) {
                 return "systemd:" + scope + ":" + unit + ":" + state;
             };
             const systemCell = function (value, width, action) {
                 const text = padCount(value, width);
 
-                if (value < 0) {
+                if (value < 0 || !systemdLinks) {
                     return text;
                 }
 
@@ -2981,7 +2985,7 @@ QtObject {
             const userCell = function (value, width, action) {
                 const text = "(" + padCount(value, width) + ")";
 
-                return value >= 0 ? linkRun(text, action) : text;
+                return value >= 0 && systemdLinks ? linkRun(text, action) : text;
             };
             const activeLabel = Yassm.I18n.t("systemd.active");
             const runningLabel = Yassm.I18n.t("systemd.running");
@@ -3543,7 +3547,7 @@ QtObject {
                 const kernelLabel = Yassm.I18n.t("row.kernel");
                 const kernelPad = " ".repeat(Math.max(0, nameWidth - kernelLabel.length));
                 const kernelValuePad = " ".repeat(Math.max(0, valueWidth - kernelValue.length));
-                const kernelLink = ctx.hasPsim === true;
+                const kernelLink = ctx.hasPsim === true && ctx.desktop !== true;
                 const kernelText = kernelLink ? linkRun(kernelLabel, "psim:kernel") : kernelLabel;
                 const kernelValueText = kernelLink ? linkRun(kernelValue, "psim:kernel") : kernelValue;
 

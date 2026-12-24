@@ -103,6 +103,10 @@ the current HEAD; pick a tag to stay on a version.
   while **Value** is disk usage, and the DISK plot dropdown hides while split
   in I/O mode.
 
+- **Clickable links stay bar-only.** Desktop bubbles are display-only, so the
+  systemd counts and psim rows keep their plain value/label styling there and
+  no dead link runs are emitted in the desktop context.
+
 - **CPU, RAM, Tasks and Threads open psim when it is installed.** In other
   metrics of the LOAD bubble, the CPU, RAM (MEM), Tasks and Threads labels and
   values are clickable links only when `psim` is found on PATH: CPU opens

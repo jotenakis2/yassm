@@ -609,6 +609,14 @@ console.log("systemd unknown counts");
         && rawTimer.indexOf("systemd:user:timer:running") >= 0,
         true);
     check("a small user label sits over each user count", (rawUserHeader.match(/\u0006user\u0007/g) || []).length === 2, true);
+    harness.ctx.desktop = true;
+    const desktopSystemd = content("load", false);
+    check("desktop systemd counts carry no links",
+        desktopSystemd.lines.every(function (line) {
+            return line.text.indexOf("systemd:") < 0;
+        }),
+        true);
+    harness.ctx.desktop = false;
 }
 
 console.log("other metrics carry the window peak and its age");
@@ -723,6 +731,14 @@ console.log("other metrics carry the window peak and its age");
             return text.indexOf("psim:") < 0;
         }),
         true);
+    ctx.desktop = true;
+    const desktopLinked = content("load", false);
+    check("desktop Other metrics carry no psim links",
+        desktopLinked.lines.every(function (line) {
+            return line.text.indexOf("psim:") < 0;
+        }),
+        true);
+    ctx.desktop = false;
     check("the Tasks link keeps the aligned value", linkedText.indexOf("134 (max 150 3min ago)") >= 0, true);
     check("the Threads link keeps the aligned value", linkedText.indexOf("715 (max 800 2min ago)") >= 0, true);
     ctx.hasPsim = false;
@@ -1011,6 +1027,7 @@ console.log("desktop process names use the room up to the graph edge");
 
     ctx.showExtended = true;
     harness.metrics.kernelPercent = 1.2;
+    ctx.desktop = false;
     ctx.hasPsim = false;
     const kernelRawOff = content("cpu", true).lines.map(function (line) {
         return line.text;
@@ -1034,6 +1051,13 @@ console.log("desktop process names use the room up to the graph edge");
         (kernelLine.match(/psim:kernel/g) || []).length === 2
         && kernelText.indexOf("kernel") >= 0 && kernelText.indexOf("1.2%") >= 0,
         true);
+    ctx.desktop = true;
+    check("the desktop CPU kernel row carries no psim link",
+        content("cpu", true).lines.every(function (line) {
+            return line.text.indexOf("psim:kernel") < 0;
+        }),
+        true);
+    ctx.desktop = false;
     ctx.hasPsim = false;
 }
 

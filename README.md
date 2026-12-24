@@ -688,9 +688,9 @@ groups, one open at a time, with collapsible sub-sections where useful:
   configured; **Other metrics in LOAD** gains **Systemd units** (active and
   running service/timer counts for system and `systemctl --user`; a count that
   could not be read shows `--` rather than `0`; small `user`
-  labels sit over the parenthesised user counts, and in a frozen pinned
+  labels sit over the parenthesised user counts, and in a frozen pinned bar
   tooltip clicking a system count or a user count lists the units for that
-  scope, type and active/running state);
+  scope, type and active/running state (desktop bubbles stay plain);
 - **Bar tooltips**: **Show tooltips** is the master switch for bar hover and
   pinned tooltips; off disables those tooltip-only samplers while desktop
   widgets keep their own bubbles and required samples if enabled. The bar

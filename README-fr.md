@@ -770,9 +770,10 @@ quand c'est utile :
   **Unités systemd** (services et minuteurs actifs/en cours pour le système et
   `systemctl --user` ; un compteur illisible affiche `--` plutôt que `0` ; de
   petits libellés `user` surmontent les compteurs
-  utilisateur entre parenthèses, et dans une infobulle figée et épinglée un
-  clic sur un compteur système ou utilisateur liste les unités de cette portée,
-  de ce type et de cet état actif/en cours) ;
+  utilisateur entre parenthèses, et dans une infobulle figée et épinglée de
+  barre un clic sur un compteur système ou utilisateur liste les unités de
+  cette portée, de ce type et de cet état actif/en cours (les bulles de bureau
+  restent sans liens) ;
   une infobulle épinglée garde son widget conditionnel visible même quand le
   critère ne correspond plus, jusqu'au dépinage
   (Alertes n'apparaît déjà que lorsqu'une alerte est active) ;

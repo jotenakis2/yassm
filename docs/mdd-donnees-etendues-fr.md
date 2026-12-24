@@ -243,9 +243,10 @@ l'infobulle CPU, le libellé et la valeur `kernel` sont des liens
 (`psim:kernel`) qui lancent `psim --0 -c -K --footer --header`.
 Les lignes systemd services/timers portent un petit libellé `user` au-dessus de
 chaque compteur utilisateur entre
-parenthèses ; dans une infobulle figée et épinglée, chaque compteur système est
-un lien `systemd:system:<unit>:<state>` et chaque compteur utilisateur
-`systemd:user:<unit>:<state>`, qui ouvre dans le terminal de commande
+parenthèses ; dans une infobulle figée et épinglée de barre, chaque compteur
+système est un lien `systemd:system:<unit>:<state>` et chaque compteur
+utilisateur `systemd:user:<unit>:<state>`, qui ouvre dans le terminal de
+commande
 `systemctl [--user] list-units --type=<unit> --state=<state> --all --plain
 --no-pager` (`openSystemdUnits`).
 `loadOtherSystemd` lance `scripts/systemd-stats.sh` à l'intervalle lent tant

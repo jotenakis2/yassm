@@ -11,12 +11,13 @@ frozen tooltips, and restores colour in the alerts report.
   The values, peaks, ages and parentheses are aligned on one column. Tasks and
   Threads show the same peak from their timestamped snapshot history.
 - **Systemd counts are labelled and clickable.** A small `user` label sits over
-  each parenthesised user count. In a frozen pinned tooltip, clicking a system
-  count opens `systemctl list-units` for that row's service/timer and
+  each parenthesised user count. In a frozen pinned bar tooltip, clicking a
+  system count opens `systemctl list-units` for that row's service/timer and
   active/running state; clicking a user count runs the same command with
-  `--user`.
-- **psim shortcuts.** When `psim` is found on PATH, the CPU, RAM (MEM), Tasks
-  and Threads labels and values become clickable links in frozen tooltips:
+  `--user`. Desktop bubbles stay plain.
+- **psim shortcuts (bar tooltips).** When `psim` is found on PATH, the CPU,
+  RAM (MEM), Tasks and Threads labels and values become clickable links in
+  frozen pinned bar tooltips (desktop bubbles stay plain and display-only):
   - CPU → `psim --0 -c --header --footer`
   - RAM → `psim --0 -m --header --footer`
   - Tasks → `psim --0 -p --header --footer`
