@@ -230,7 +230,12 @@ terminal: CPU `psim --0 -c --header --footer` (`psim:cpu`), RAM
 `psim --0 -p --header --footer` (`psim:open`), and Threads
 `psim --0 -p --header --footer -T` (`psim:threads`). In the CPU tooltip's
 extended table, the `kernel` label and value are links (`psim:kernel`) that run
-`psim --0 -c -K --footer --header`.
+`psim --0 -c -K --footer --header`. Clicks go through `scripts/psim-open.sh`
+and `scripts/psim-view.sh`: five fixed modes only, fixed argument arrays, no
+shell command string or `bash -lc`, executable resolved with `type -P`
+(aliases/functions ignored), absolute regular file owned by the user or root
+and not group/other-writable, run under `env -i` with a fixed `PATH`.
+`psim` is optional and never installed by YASSM.
 The systemd services/timers rows carry a small `user` label over each
 parenthesised user count; in a frozen
 pinned tooltip each system count is a link action `systemd:system:<unit>:<state>`

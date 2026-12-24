@@ -23,6 +23,11 @@ frozen tooltips, and restores colour in the alerts report.
   - Tasks → `psim --0 -p --header --footer`
   - Threads → `psim --0 -p --header --footer -T`
 
+  The clicks go through a dedicated fixed-mode launcher: no shell command
+  string, `type -P` executable resolution (not aliases/functions), owner and
+  write-permission checks, and a minimal `env -i` environment. `psim` is
+  optional and never installed by YASSM.
+
 ## CPU tooltip
 
 - **Kernel row links to psim.** In the extended CPU process table, the `kernel`

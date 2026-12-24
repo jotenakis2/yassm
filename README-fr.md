@@ -528,7 +528,12 @@ pour les piles de bureau par défaut.
   l'intervalle lent pendant que la bulle est ouverte ; les threads noyau sont
   exclus, comme dans la vue par défaut de htop), et les compteurs Tasks et
   Threads portent aussi le pic de cette fenêtre d'historique des instantanés
-  et son ancienneté (`134 (max 150 3min ago)`), puis les cinq processus les
+  et son ancienneté (`134 (max 150 3min ago)`). Si un exécutable optionnel
+  `psim` est dans le PATH, les libellés et valeurs CPU, RAM, Tasks et Threads
+  (et la ligne `kernel` du CPU en données étendues) sont des liens dans les
+  infobulles de barre figées et épinglées qui lancent des commandes `psim`
+  fixes via un script dédié ; les bulles de bureau restent sans liens. Puis
+  les cinq processus les
   plus gourmands en CPU et en RAM, chacun avec le même tableau PID / Processus
   / CPU (ou RAM) / Utilisateur que les infobulles CPU et RAM — une ligne par
   PID, colonne PID étroite et alignée à gauche et en-tête — chaque liste derrière son interrupteur

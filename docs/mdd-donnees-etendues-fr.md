@@ -240,7 +240,13 @@ terminal de commande : CPU `psim --0 -c --header --footer` (`psim:cpu`), RAM
 `psim --0 -p --header --footer` (`psim:open`) et Threads
 `psim --0 -p --header --footer -T` (`psim:threads`). Dans le tableau étendu de
 l'infobulle CPU, le libellé et la valeur `kernel` sont des liens
-(`psim:kernel`) qui lancent `psim --0 -c -K --footer --header`.
+(`psim:kernel`) qui lancent `psim --0 -c -K --footer --header`. Les clics
+passent par `scripts/psim-open.sh` et `scripts/psim-view.sh` : cinq modes fixes,
+tableaux d'arguments fixes, aucune chaîne shell ni `bash -lc`, exécutable résolu
+par `type -P` (alias/fonctions ignorés), fichier régulier absolu appartenant à
+l'utilisateur ou root et non modifiable par le groupe/les autres, lancé sous
+`env -i` avec un `PATH` fixe. `psim` reste optionnel et n'est jamais installé
+par YASSM.
 Les lignes systemd services/timers portent un petit libellé `user` au-dessus de
 chaque compteur utilisateur entre
 parenthèses ; dans une infobulle figée et épinglée de barre, chaque compteur

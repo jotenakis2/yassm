@@ -38,6 +38,7 @@ BarWidget {
     readonly property string alertsViewScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/alerts-view.sh").toString().replace("file://", ""))
     readonly property string sensorsOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/sensors-open.sh").toString().replace("file://", ""))
     readonly property string commandOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/command-open.sh").toString().replace("file://", ""))
+    readonly property string psimOpenScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/psim-open.sh").toString().replace("file://", ""))
     readonly property string appLauncherScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/launch-app.sh").toString().replace("file://", ""))
     readonly property string appListScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/list-apps.sh").toString().replace("file://", ""))
     readonly property string historyScriptPath: decodeURIComponent(Qt.resolvedUrl("scripts/save-history.sh").toString().replace("file://", ""))
@@ -1429,31 +1430,21 @@ BarWidget {
         Quickshell.execDetached(["bash", root.commandOpenScriptPath, command.join(" ")]);
     }
 
+    function openPisim(mode) {
+        const key = String(mode === undefined || mode === null ? "" : mode).trim();
+
+        if (!/^(cpu|mem|tasks|threads|kernel)$/.test(key)) {
+            return;
+        }
+
+        Quickshell.execDetached(["bash", root.psimOpenScriptPath, key]);
+    }
+
     function openWanLink(link) {
         const value = String(link === undefined || link === null ? "" : link).trim();
 
-        if (value === "psim:open") {
-            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -p --header --footer"]);
-            return;
-        }
-
-        if (value === "psim:threads") {
-            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -p --header --footer -T"]);
-            return;
-        }
-
-        if (value === "psim:cpu") {
-            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -c --header --footer"]);
-            return;
-        }
-
-        if (value === "psim:mem") {
-            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -m --header --footer"]);
-            return;
-        }
-
-        if (value === "psim:kernel") {
-            Quickshell.execDetached(["bash", root.commandOpenScriptPath, "psim --0 -c -K --footer --header"]);
+        if (value.indexOf("psim:") === 0) {
+            root.openPisim(value.slice(5));
             return;
         }
 
@@ -6265,7 +6256,7 @@ BarWidget {
     Process {
         id: toolCheck
 
-        command: ["bash", "-c", "for tool in btop htop ping psim; do if command -v \"$tool\" >/dev/null 2>&1; then printf '%s\\n' \"$tool\"; fi; done"]
+        command: ["bash", "-c", "for tool in btop htop ping psim; do if type -P \"$tool\" >/dev/null 2>&1; then printf '%s\\n' \"$tool\"; fi; done"]
 
         stdout: StdioCollector {
             id: toolCheckOutput

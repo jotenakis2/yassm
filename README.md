@@ -483,7 +483,11 @@ stacks by default.
   five processes** by CPU and by RAM, each list using the same PID / Process /
   CPU (or RAM) / User table as the CPU and RAM tooltips — one row per PID, a
   narrow, left-aligned PID column and a header — each list behind its own switch (all off by
-  default). **Stats in LOAD** adds a section for the modules whose history is
+  default). When an optional `psim` executable is on PATH, the CPU, RAM, Tasks
+  and Threads labels and values (and the CPU kernel row in extended data) are
+  links in frozen pinned bar tooltips that launch fixed `psim` commands through
+  a dedicated script; desktop bubbles stay plain. **Stats in LOAD** adds a
+  section for the modules whose history is
   kept: LOAD, CPU, RAM, TEMP (labelled `Temp`), GPU and POWER, in that order
   in the graph. **Stats display** chooses **Graph** (default, titled
   **trends**) or **Table** (per-minute sliding-average table; each bucket is a

@@ -114,7 +114,13 @@ the current HEAD; pick a tag to stay on a version.
   `psim --0 -p --header --footer`, and Threads adds `-T`
   (`psim --0 -p --header --footer -T`), all in the command terminal. The CPU
   tooltip's extended `kernel` row (label and value) opens
-  `psim --0 -c -K --footer --header` (`psim:kernel`).
+  `psim --0 -c -K --footer --header` (`psim:kernel`). A click only selects one
+  of five fixed modes; `psim-open.sh` and `psim-view.sh` map it to fixed
+  arguments, resolve the binary with `type -P` (never aliases or shell
+  functions), check it is an absolute regular executable owned by the user or
+  root and not group/other-writable, and run it with `env -i` and no shell
+  string or `bash -lc`. `psim` remains an optional user tool: YASSM never
+  installs it and the links stay hidden when it is missing.
 
 - **The systemd counts in Other metrics are labelled and clickable.** A small
   `user` sits over each parenthesised user count, and in a frozen pinned
